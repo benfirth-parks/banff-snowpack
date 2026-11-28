@@ -4455,3 +4455,88 @@ reports in training and holding them out as a test set are later, separate steps
   First look: Carver never shows surface hoar, so every surface-hoar report differs; at Sunshine Meadows the crust
   over facets and the depth agree; at Bow Summit early-November depths reported on drifted glacier slopes 8 km away
   are far deeper than the plot's.
+
+## ADR-165 The original pit files leave the public repository (owner, 2026-11-27)
+Ben, 2026-11-27: "observer names dont stay in the public repo". ADR-121 cleaned the repository's text; what was left
+was `profiles/`, the original pit files (1,704 files, 237 MB): scanned charts, PDFs and photos print the observer's
+full name and some a work e-mail address, and SnowPro files carry initials. An image cannot be edited clean and the
+transcriptions record each file's sha256, so the files leave git whole. Ben chose where they live (decision card):
+the project's private folder and his Mac, no new repository. Choices:
+- `profiles/` keeps its path and is git-ignored; no reader changes. The last commit that tracked it is the parent of
+  this change.
+- Private store: a folder of tar archives (`SNOWAGENT_PITS_STORE`, default `/mnt/project-files/private/pits`, the
+  project folder every cloud thread mounts): `profiles.tar` holds every file the repository tracked, byte for byte,
+  and `snowagent obs pits-save` adds a `new-<UTC time>.tar` of the files no archive has yet. Archives, not loose
+  files, because the project folder rewrites images it is given (350 of the 1,704 files came back different when
+  copied loose; the archive round-trips identical).
+- `snowagent obs pits-restore` fills missing files from the store, else from the clone's own git history (works until
+  a history rewrite); it never overwrites. `scripts/setup_env.sh --data` runs it.
+- The owner's Mac keeps its files: its update fast-forward deletes the tracked files from disk, so the lab app (at
+  start), the Mac queue (each tick) and every `snowagent` command (so a queue job started right after the queue's
+  own pull) put back any file the removal deleted, from the commit before it, as untracked ignored files
+  (`obs.pits.keep_pits`). Only on a clone whose HEAD once stood before the removal (its reflog): a fresh clone (CI,
+  a new container) is left alone and uses `pits-restore`. New pits reach the Mac only when a thread copies them over (owner's choice).
+- Daily update: new pit files are filed into `profiles/` by the inbox as before but are stored with
+  `snowagent obs pits-save`, not committed. Receipts and transcriptions (clean text, ADR-121) stay in git.
+- A unit test fails when any file under `profiles/` is tracked.
+- Git history still holds every pit file and the pre-ADR-121 transcription text. Rewriting it is a separate step for
+  the owner to decide (it changes every commit id and needs every clone made again).
+
+## ADR-166 Promotion checks hold out winters drawn at random (owner, 2026-11-27)
+Ben: "Can we test against random winters going forward? Not testing against the same winters", then "yes to the
+random winter testing". Until now the training report told him to hold out the run's last three winters
+(2020-21, 2021-22, 2022-23) in every reduced promotion check, so every candidate was judged on the same three winters
+and a procedure could come to look good on them by luck or by repeated selection. Choices:
+- `check-loso --random-winters N [--draw-seed S]` holds out N winters drawn at random (`loso.draw_winters`: Python's
+  `random.Random("lab-winter-draw-S").sample` of the sorted pool, returned sorted). Without `--draw-seed` a new
+  four-digit draw number is chosen and printed. The same pool and number always give the same winters.
+- The pool (`loso.check_draw_pool`): the run's training winters minus the winters kept out of the test, the locked
+  test winters (the run's own and the lab's three most recent, ADR-083), anything at or after the earliest locked
+  winter (so the live 2026-27 blind-test winter can never be drawn) and the winters the run's seeding agents trained
+  on (ADR-097: these used to make a check unfair; a draw now simply skips them).
+- Recorded: the plan gets `draw` {winters, seed, pool, drawn, never_drawn} (part of the plan hash, so a resume must
+  repeat the draw, and `resume_check_args` does); the result gets `held_out` and `draw`. A check with a hand-picked
+  list keeps its old plan form (old checks resume unchanged).
+- App: the Promotion check page offers Random draw (default, 3 winters) or Choose them myself, shows the winters the
+  draw holds out before the estimate, and keeps the estimated draw across a page reload until a check uses it
+  (`workflow.pending_draw_seed`). The default check id ends `-draw<S>-<N>w`. Results show whether the winters were
+  drawn and the draw number; the training report's next step asks for a random draw and lists the held-out winters
+  of a finished check.
+- Unchanged: the pass rule (ADR-068), the bar, the fold procedure (a fold still trains on every other winter it had
+  before), the winter-by-winter test (ADR-125, which already holds out every winter in turn). The draw is pure
+  random with no memory of earlier checks' winters: simplest, and over several checks every winter gets its turn.
+  Past results are not re-run; their held-out winters stay 2020-21 to 2022-23.
+
+
+## ADR-167 Hard refrozen melt layers stay crusts: a `proc_sw_meltkeep` option (owner, 2026-11-27)
+Ben, 2026-11-27, on the site's Carver Daniels showing knife- and pencil-hard facets in the shallow Goat's Eye pack
+(37 cm): "These are likely a meltfreeze crust if they are this hard with a shallow snow pack." Diagnosis on that run
+(no pit yet this season, so Carver builds the pack from bare ground): the bottom 2 cm formed as a crust in mid
+October and was wetted and refrozen again and again up to about 510 kg/m3. Each wetting made it a melt form (MF);
+each refreeze was too small for the column's crust threshold or came while the crust gate (ADR-141) was closed, so
+the dry melt form stayed MF, and the strong gradient of a thin pack faceted it within a day. Carver takes a model
+layer's hardness from density, so the near-ice layer read K+ facets. Crusts form but are then lost; hardness does not
+grow with age (facets of the last pit keep the observer's hardness, ADR-128). The pits agree with the owner: in
+packs under 60 cm observers drew 151 facet or depth hoar layers (Banff and Jasper), none K hard; over all packs
+19 of about 3,200.
+
+Decision: a fifth value `refreeze` of the fixed choice `proc_sw_meltkeep` (ADR-156). It does what `crust` does and,
+each hour, turns a melt form that is dry and below 0 degC and dense enough for pencil hardness on the pits'
+density-hardness line (ADR-039, 308 kg/m3) into a melt-freeze crust, whatever the crust gate says. Below 0 rather than
+-0.1 degC because a melt layer on the ground dries at about -0.05 degC. A softer melt form can still facet. No number
+was tuned: the line is the column model's own crust minimum (pencil). Default off, so every saved genome keeps its id
+and predictions; the site's genome is unchanged.
+
+Results against Carver (site genome f010e90861, per pit, 90 % bootstrap): training 877 -0.03 (-0.12..+0.06), 23
+better 21 worse; locked 68 -0.38 (-0.95..+0.02), 2 better 5 worse; Parker Ridge 227 -0.07 (-0.24..+0.04). Weak-layer
+crusts found 323 -> 330 (false 355 -> 392) training, 112 -> 121 (false 110 -> 120) Parker; facet false alarms 447 ->
+432 training. K-hard facet layers in the forecasts 92 -> 64 (Banff), 45 -> 41 (Parker): most lab cases start from a
+recent pit, whose hard facets are the observer's own. On the site's season runs (bare ground, restarted at each pit,
+profiles every 6 h, winters 2019-20 to 2025-26) K-hard facet layer-profiles fall from 490 to 218 at Goat's Eye, 200 to
+128 at Bow Summit and 307 to 66 at Simpson; the agreement with the 109 pits of those winters is unchanged (grain
+0.583 -> 0.581, hardness error 0.606 -> 0.608, boundaries 0.358 -> 0.359). Most of what remains is in 2025-26, where
+the restarts carry the observers' own hard facets. Today's Goat's Eye bottom layer becomes a K+ crust. Composite tie.
+
+Site (owner's choice 2026-11-27 22:48 UTC, "Yes, put it on the site"): the main model Carver Daniels runs with
+`proc_sw_meltkeep` refreeze (`config/site_main_model.json`, genome process-2ac9d1ec3b, same name). Past seasons
+change when their main run is made again (`snowagent update main-model --season <year>`).

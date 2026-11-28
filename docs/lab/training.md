@@ -185,7 +185,14 @@ rather than the snowpack process; it is a warning signal only. The evidence is t
 ```bash
 snowagent lab check-loso --genome <run_id>/<round>/<rank> --workers 4 --estimate-only   # the estimate
 snowagent lab check-loso --genome <run_id>/<round>/<rank> --workers 4 --source /path/to/checkout
+snowagent lab check-loso --genome <run_id>/<round>/<rank> --random-winters 3 --draw-seed 4242 ...  # ADR-166
 ```
+
+ADR-166: `--random-winters N` holds out N winters drawn at random instead of a fixed list (`--season`). The draw
+number (`--draw-seed`, a new one printed when left out) fixes the draw: the same number repeats it. The pool is the
+run's winters minus the locked test winters, anything later, and winters the run's starting agents trained on. The
+draw (number, pool, winters drawn, winters never drawn) is in the check's `check.json` plan and `result.json`; a
+resumed check repeats it. The app's Promotion check page draws at random by default.
 
 It re-runs the whole training (same options and seed) once per season with that season held out (split mode `loso`;
 one fold per season with training cases: 28 with the older seasons, 11 without;
@@ -627,8 +634,291 @@ composite 0.6418 (round 1 best 0.6331; gains flattened after round 6, 0.6406). L
 - The 10x10 winner and the site's main model pick weak layers equally well; nothing here favours either.
 - Carver's numbers differ slightly from the 2026-11-23 smoke check (+3.6 pts layering skill) because of code
   changes in between (`54947f7f` here).
-- The 10x10 winner's promotion check (`check-loso`) is the next step. Nothing here changes the site, the scores or
+- The 10x10 winner's promotion check (`check-loso`) is the next step (result below: PASS). Nothing here changes the site, the scores or
   `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Promotion check of the 10x10 facet-hours winner (reduced, 3 winters): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry
+`train-facet-hours-r10-p10-2026-11-25-b-r10-k1-loso-reduced-3s`: `snowagent lab check-loso --genome
+train-facet-hours-r10-p10-2026-11-25-b/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023
+--rounds 5 --population 6 --source .` (6 workers, 44 min of computing, code `b15016c6`). The checked agent is
+`r10-x01-process` (`process-05eb26e86f`). The run has no standard model (ADR-134 applies to runs that start from a
+SNOWPACK standard), so the bar is plain SNOWPACK (`snowpack-default`): the same 91 held-out cases and SNOWPACK scores
+as Adriana Kensington's check above.
+
+| Held-out season | Cases | Fold winner | Evolved | SNOWPACK | Difference | Result |
+|---|---|---|---|---|---|---|
+| 2020-2021 | 29 | r03-x01-process | 0.6400 | 0.5566 | +0.0834 | win |
+| 2021-2022 | 37 | r05-m02-process | 0.6243 | 0.5163 | +0.1080 | win |
+| 2022-2023 | 25 | r04-m02-process | 0.6028 | 0.5946 | +0.0082 | win |
+
+Pooled over 91 held-out cases: 0.6189 vs 0.5496 (+0.0693); 3 wins, 0 losses, 0 ties. **Result: PASS** under the
+ADR-068 rule, for the reduced procedure (5 rounds of 6, not 10 of 10).
+
+| Pooled component | Evolved | SNOWPACK |
+|---|---|---|
+| Snow depth | 0.615 | 0.597 |
+| Layer structure | 0.574 | 0.510 |
+| Critical layers | 0.643 | 0.489 |
+| Uncertainty | 0.656 | 0.646 |
+| Robustness | 0.653 | 0.678 |
+| Depth MAE | 0.085 m | 0.097 m |
+
+Reading:
+- The first promotion check in the lab that an evolved agent's training procedure passes: training from
+  `process-facet-hours`, with each test winter held out, beats plain SNOWPACK in all three winters, most of it on
+  critical layers and layer structure, with a smaller depth error. Robustness is the one component below SNOWPACK.
+- The margin is large in 2020-2021 and 2021-2022 (+8 and +11 points) and small in 2022-2023 (+0.8 points).
+- What this tests: the reduced procedure from the run's start, not `r10-x01-process` itself. Each fold's winner is
+  a 5-round agent (fold training composites 0.632 to 0.637, against 0.642 for the 10x10 winner), and three winters
+  are a small sample. A PASS is necessary, not sufficient (principle 1's physical checks still apply).
+- The bar is plain SNOWPACK, not the best standard (`snowpack-era5-fix`) or the site's main model, Carver Daniels.
+  The stability check (above) has the winner level with Carver.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Plain-process winter-by-winter tests: seeds 1 and 2 (Quick)
+
+Same Quick settings as the seed-0 test (ADR-125: 5 groups, 6 rounds of 10, 2 survivors, 877 pits of 25 winters,
+locked winters 2023-2024 to 2025-2026 kept out), on the owner's Mac through the Mac queue, 6 workers, both approved
+by the owner. Entries `winter-test-process-quick-s1` (`snowagent lab winter-test --initial process --seed 1`, code
+`54947f7f`) and `winter-test-process-quick-s2` (`--seed 2`, code `821e765d`).
+
+| from `process` | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| Pooled, all held-out pits: trained / SNOWPACK (untrained 0.5861) | 0.6136 / 0.6161 | 0.6144 / 0.6161 | 0.6212 / 0.6161 |
+| Against SNOWPACK, mean per winter (90% range) | -0.0071 (-0.0192 to +0.0042) | -0.0044 (-0.0144 to +0.0052) | +0.0023 (-0.0076 to +0.0123) |
+| Winters better / worse than SNOWPACK | 11 / 14 | 11 / 14 | 12 / 13 |
+| Training gain, mean per winter (90% range) | +0.0257 (+0.0174 to +0.0340) | +0.0284 (+0.0218 to +0.0350) | +0.0352 (+0.0268 to +0.0435) |
+| Winters training helped / hurt | 18 / 7 | 23 / 2 | 22 / 3 |
+| Promotion rule of the check (pooled beats SNOWPACK, loses at most 12 of 25) | fail | fail | fail (13 losses) |
+
+Reading:
+- From plain `process`, trained agents are level with standard SNOWPACK on unseen winters on every seed (-0.7,
+  -0.4, +0.2 a winter; every 90% range includes zero), and all three fail the check's rule. From
+  `process-facet-hours` the three Quick seeds gave +1.2, +1.8 and +1.9. Facets-by-hours is the better training start.
+- Training carries to new winters from plain `process` too (+2.6 to +3.5 a winter), with no sign of memorising.
+- Seed 2's pooled score beats SNOWPACK's, but it is below SNOWPACK in 13 of 25 winters, one more than the rule
+  allows. It gains on layer structure (0.562 vs 0.547) and critical layers (0.675 vs 0.661) and loses on snow depth
+  (0.613 vs 0.630; depth MAE 0.094 vs 0.087 m).
+- Seed 2 took 8 h 51 min of computing time although its rounds took about 3 min each (seed 1: 1 h 31 min); the Mac
+  was most likely asleep for part of it.
+
+Research and decision support only, not an avalanche forecast.
+
+## 10x10 facet-hours runs, seeds 1 and 2, and their reduced promotion checks: both PASS
+
+Two repeats of the 10x10 run from `process-facet-hours` (ADR-161: adopt only what several seeds agree on), on the
+owner's Mac through the Mac queue, 6 workers, code `b15016c6`: `snowagent lab train --initial process-facet-hours
+--rounds 10 --population 10 --seed 1` (entry `train-facet-hours-r10-p10-s1-2026-11-27`, 33 min) and `--seed 2`
+(`train-facet-hours-r10-p10-s2-2026-11-27`, 39 min of computing).
+
+| 10x10 from `process-facet-hours` | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| Winner | `r10-x01-process` | `r10-x01-process` | `r08-x01-process` |
+| Training composite | 0.6418 | 0.6415 | 0.6412 |
+| Locked winters (68 cases) | 0.6278 | 0.6176 | 0.6144 |
+| Reduced promotion check (3 winters, 5 rounds of 6): pooled evolved / SNOWPACK, 91 cases | 0.6189 / 0.5496 | 0.6299 / 0.5496 | 0.6245 / 0.5496 |
+| Check wins / losses / ties; result | 3 / 0 / 0; PASS | 3 / 0 / 0; PASS | 3 / 0 / 0; PASS |
+
+Checks: entries `train-facet-hours-r10-p10-s1-2026-11-27-r10-k1-loso-reduced-3s` and `...-s2-...`: `snowagent lab
+check-loso --genome <run>/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5
+--population 6 --source .` (38 and 43 min of computing). The check re-runs training with the run's own seed, so
+these are two independent repeats of seed 0's PASS. The bar is plain SNOWPACK (`snowpack-default`), the same 91
+held-out cases and scores as seed 0's check.
+
+| Held-out season (cases) | SNOWPACK | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|---|
+| 2020-2021 (29) | 0.5566 | 0.6400 | 0.6441 | 0.6523 |
+| 2021-2022 (37) | 0.5163 | 0.6243 | 0.6157 | 0.6067 |
+| 2022-2023 (25) | 0.5946 | 0.6028 | 0.6391 | 0.6178 |
+
+| Pooled component | SNOWPACK | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|---|
+| Snow depth | 0.597 | 0.615 | 0.613 | 0.624 |
+| Layer structure | 0.510 | 0.574 | 0.572 | 0.587 |
+| Critical layers | 0.489 | 0.643 | 0.657 | 0.633 |
+| Uncertainty | 0.646 | 0.656 | 0.663 | 0.659 |
+| Robustness | 0.678 | 0.653 | 0.718 | 0.679 |
+| Depth MAE | 0.097 m | 0.085 m | 0.085 m | 0.082 m |
+
+Reading:
+- The PASS repeats on all three seeds: 9 of 9 held-out winters won, pooled margins +6.9, +8.0 and +7.5 points.
+  2022-2023 stays the closest winter (+0.8, +4.4, +2.3 points). Most of the gain is again on critical layers and
+  layer structure, with a smaller depth error.
+- Seed 0's low robustness (below SNOWPACK) does not repeat: seed 1 is above SNOWPACK and seed 2 level.
+- The three runs reach the same training score (within 0.0006). On the locked winters seeds 1 and 2 are 1.0 to 1.3
+  points below seed 0, so seed 0's locked score was partly luck.
+- What the seeds agree on, beyond the `process-facet-hours` start: all three winners turn off the surface and wind
+  process switches. Faceting hours (44 / 24 / 24), depth hoar hours (572 / 404 / 400) and the plot snowfall factors
+  disagree, so they are not adopted from these runs.
+- Same caveats as seed 0: the reduced procedure (5 rounds of 6, not 10 of 10), three winters, and plain SNOWPACK as
+  the bar rather than `snowpack-era5-fix` or Carver Daniels. Next, approved by the owner: the full-strength check of
+  the seed-0 winner (10 rounds of 10 per fold), then the stability check of the seed-1 and seed-2 winners.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Stability check of the 10x10 facet-hours seed-1 and seed-2 winners: level with seed 0 and Carver
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `stability-train-facet-hours-r10-p10-s1-s2-2026-11-27`:
+`snowagent lab stability-check --agent train-facet-hours-r10-p10-s1-2026-11-27/10/1 --agent
+train-facet-hours-r10-p10-s2-2026-11-27/10/1` (6 workers, code `ce1e6e10`, 1 min 16 s of computing, no failed runs;
+the same 590 pits with a test that broke at a known depth, 1076 broken layers, 350 of them easy and sudden, locked
+winters left out). The lab names the seed-1 winner Kima Baccalieri and the seed-2 winner Avon Funkhouser. Seed 0 and
+Carver Daniels are from the seed-0 check above (code `54947f7f`); Carver was not re-run.
+
+| | seed 0 (`r10-x01`) | seed 1 (`r10-x01`, Kima) | seed 2 (`r08-x01`, Avon) | Carver Daniels | Chance |
+|---|---|---|---|---|---|
+| SK38 weakest-spot hits / depth alone (layering skill) | 56% / 53% (+2.8 pts) | 56% / 53% (+3.7 pts) | 57% / 53% (+4.0 pts) | 56% / 53% (+3.0 pts) | 33% |
+| Four-sign count hits | 38% | 39% | 40% | 39% | 33% |
+| Easy and sudden: SK38 / depth alone | 52% / 49% | 52% / 49% | 52% / 49% | 51% / 49% | 25% |
+| Easy and sudden: four-sign count | 28% (no better than chance) | 29% (no better than chance) | 30% | 29% | 25% |
+| SK38 by plot: BOW / GOAT / SIMP | 49% / 62% / 60% | 49% / 63% / 60% | 50% / 63% / 60% | 49% / 62% / 59% | 35% / 33% / 29% |
+
+Reading:
+- All three 10x10 winners pick weak layers about as well as each other and as Carver Daniels: SK38 hits within one
+  point, layering skill +2.8 to +4.0 points over depth alone. The spread between seeds is about the size of the
+  spread between code versions, so nothing here separates them.
+- The 9 of 9 promotion-check wins come from depth, structure and critical-layer scores, not from better
+  weakest-spot picking; on this check the winners stay level with the site's main model.
+- The check took about a minute, against 2 h 19 min for the seed-0 check (which also ran Carver); the earlier
+  estimate of 2 to 3 h was too high.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Full-strength promotion check of the 10x10 facet-hours seed-0 winner (3 winters): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-2026-11-25-b-r10-k1-loso-full-3s`
+(owner approval on the dashboard, `snowpack-104-p2`): `snowagent lab check-loso --genome
+train-facet-hours-r10-p10-2026-11-25-b/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023
+--source .` (6 workers, code `ce1e6e10`, 1 h 40 min of computing). No `--rounds`/`--population` override, so each fold
+re-ran the run's own 10 rounds of 10 from `process-facet-hours` with seed 0. Same 3 winters and same 91 held-out cases
+as the reduced check above.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff | Reduced check diff |
+|---|---|---|---|---|---|---|
+| 2020-2021 | 29 | `r09-x01-process` | 0.6311 | 0.5566 | +0.075 | +0.083 |
+| 2021-2022 | 37 | `r07-x02-process` | 0.6302 | 0.5163 | +0.114 | +0.108 |
+| 2022-2023 | 25 | `r08-x02-process` | 0.5995 | 0.5946 | +0.005 | +0.008 |
+| Pooled | 91 | | 0.6206 | 0.5496 | +0.071 | +0.069 |
+
+3 wins, 0 losses, 0 ties: **PASS**. Pooled components (evolved vs SNOWPACK): snow depth 0.615 vs 0.597, layer
+structure 0.573 vs 0.510, critical layers 0.640 vs 0.489, uncertainty 0.671 vs 0.646, robustness 0.658 vs 0.678;
+depth error 0.084 vs 0.097 m.
+
+Reading:
+- The full-strength check repeats the reduced PASS almost exactly (pooled +0.071 vs +0.069), so the "weaker test"
+  caveat on the reduced check does not change the outcome: 5 rounds of 6 were already enough here.
+- 2022-2023 stays the closest winter and is thinner at full strength (+0.5 points, against +0.8 reduced). One more
+  close winter like it would turn into a loss, so three winters remain a small sample.
+- Robustness stays below SNOWPACK (0.658 vs 0.678) for seed 0; the gain is again on critical layers and structure.
+- The bar is still plain SNOWPACK, not Carver Daniels or `snowpack-era5-fix`.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## 10x10 facet-hours run, seed 3: lower score, and the seeds' agreement narrows
+
+A fourth repeat of the 10x10 run from `process-facet-hours` (ADR-161), on the owner's Mac through the Mac queue,
+entry `train-facet-hours-r10-p10-s3-2026-11-27`: `snowagent lab train --initial process-facet-hours --rounds 10
+--population 10 --seed 3` (6 workers, code `1ee2bee3`, 38 min of computing, cache hit rate 18%, no engine runs).
+
+| 10x10 from `process-facet-hours` | seed 0 | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|
+| Winner | `r10-x01-process` | `r10-x01-process` | `r08-x01-process` | `r08-x02-process` |
+| Best composite, round 1 | 0.6331 | 0.6327 | 0.6331 | 0.6223 |
+| Training composite | 0.6418 | 0.6415 | 0.6412 | 0.6338 |
+| Locked winters (68 cases) | 0.6278 | 0.6176 | 0.6144 | 0.6006 |
+| Faceting hours | 44 | 24 | 24 | 24 |
+| Depth hoar hours | 572 | 404 | 400 | 252 |
+| Surface / wind / kinetics switches | off / off / off | off / off / off | off / off / off | off / on / on |
+
+Reading:
+- Seed 3 started about 1 point lower in round 1 (0.6223 against 0.633) and never caught up: it stalled at 0.6338
+  from round 8, 0.8 points below the other three, and 1.4 to 2.7 points lower on the locked winters.
+- The train-vs-held-out gap on the monitor winter (2022-2023) widened four rounds in a row (flags in rounds 9 and
+  10). That is a warning signal only, since the monitor winter is also training data; `check-loso` is the evidence.
+- What all four seeds agree on: the surface switch off, and faceting hours at the 24 h floor on three of four. Seed 3
+  keeps the wind and kinetics switches on, so "wind off" is no longer unanimous. Depth hoar hours keep disagreeing
+  (252 to 572). Under ADR-161 nothing new is adopted from this run.
+- Next, by the queue's rule: its reduced 3-winter promotion check, after the approved full-strength checks of the
+  seed-1 and seed-2 winners.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Full-strength promotion checks of the 10x10 facet-hours seed-1 and seed-2 winners (3 winters): both PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entries
+`train-facet-hours-r10-p10-s1-2026-11-27-r10-k1-loso-full-3s` and
+`train-facet-hours-r10-p10-s2-2026-11-27-r10-k1-loso-full-3s` (owner approval on the dashboard, `snowpack-104-p3`):
+`snowagent lab check-loso --genome train-facet-hours-r10-p10-s<N>-2026-11-27/10/1 --engine auto --season 2020-2021
+--season 2021-2022 --season 2022-2023 --source .` (6 workers; seed 1 code `7eb1f27d`, 2 h 0 min of computing; seed 2
+code `92a74014`, 2 h 8 min). No `--rounds`/`--population` override, so each fold re-ran the run's own 10 rounds of 10
+from `process-facet-hours` with the run's seed. Same 3 winters and 91 held-out cases as the reduced checks; the
+SNOWPACK scores are identical, so the held-out cases did not change between the two code versions.
+
+| Held-out winter | Cases | SNOWPACK | Seed 0 full | Seed 1 full | Seed 1 reduced | Seed 2 full | Seed 2 reduced |
+|---|---|---|---|---|---|---|---|
+| 2020-2021 | 29 | 0.5566 | +0.075 | +0.073 | +0.088 | +0.108 | +0.096 |
+| 2021-2022 | 37 | 0.5163 | +0.114 | +0.122 | +0.100 | +0.116 | +0.090 |
+| 2022-2023 | 25 | 0.5946 | +0.005 | +0.046 | +0.044 | +0.057 | +0.023 |
+| Pooled | 91 | 0.5496 | +0.071 (0.6206) | +0.082 (0.6319) | +0.080 | +0.098 (0.6474) | +0.075 |
+
+Both: 3 wins, 0 losses, 0 ties: **PASS**. Pooled components (seed 1 / seed 2 / SNOWPACK): snow depth 0.615 / 0.625 /
+0.597, layer structure 0.581 / 0.586 / 0.510, critical layers 0.667 / 0.694 / 0.489, uncertainty 0.664 / 0.684 /
+0.646, robustness 0.674 / 0.688 / 0.678; depth error 0.084 / 0.081 / 0.097 m.
+
+Reading:
+- All three seeds now pass at full strength as well as reduced: 6 checks, 18 held-out winter folds, no losses.
+- Full strength scored as well as or better than reduced for seeds 1 and 2 (+0.082 vs +0.080, +0.098 vs +0.075), as
+  it did for seed 0, so the reduced 5x6 check is not flattering these runs.
+- 2022-2023, the close winter for seed 0 (+0.005), is clearer for seeds 1 and 2 (+0.046, +0.057).
+- Seed 2 is the first evolved agent here to edge SNOWPACK on robustness (0.688 vs 0.678); seeds 0 and 1 stay just
+  below. The gain remains mostly critical layers and layer structure.
+- The bar is still plain SNOWPACK, not Carver Daniels or `snowpack-era5-fix`; three winters remain a small sample.
+- Next, by the queue's rule: the reduced 3-winter promotion check of the seed-3 winner.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Carver Daniels retrained on the corrected pits (seed 31): level with the start
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-carver-pitfix-s31-2026-11-27` (owner's
+approval, 2026-11-27 20:34 UTC): `snowagent lab train --initial data/lab/outputs/exports/carver-site-genome.json
+--rounds 15 --population 20 --survivors 3 --seed 31 --area-check jasper` (6 workers, code `d126ae6b`, 1 h 23 min of
+computing), after the pit-reader fixes and crust-code change (ADR-162/163) and the case rebuild of 2026-11-27. The
+start is the site genome as exported before ADR-167 (`proc_sw_meltkeep` crust, not refreeze). It stopped itself
+after round 11 (no locked-winter gain above 0.001 in 8 rounds, ADR-094).
+
+| | Start (site Carver, `carver-facet-hours-dh-base-crusts`) | Winner `r11-x04-process` |
+|---|---|---|
+| Training composite (877 cases) | 0.6403 | 0.6433 (+0.003) |
+| Locked winters 2023-24 to 2025-26 (68) | 0.6332 | 0.6341 (+0.001) |
+| Parker Ridge check (227) | 0.6036 | 0.6045 (+0.001) |
+
+`snowpack-era5-fix` scored 0.5881 on the same locked winters. Best locked score in the run: 0.6363
+(`r03-m03-process`, round 3, not selected). Winner reference `train-carver-pitfix-s31-2026-11-27/11/1`, genome
+`process-e9b4a6b404`.
+
+Largest moves from the start: Bow Summit snowfall 1.01 -> 1.19 and Simpson 1.13 -> 1.01; crust boost above
+1.81 -> 1.53; new-surface-facet gradient 78 -> 100 K/m and hours 32 -> 21; precipitation particle hours 24 -> 36.
+
+Reading:
+- On the corrected pits the retrain gains almost nothing over Carver's own settings: +0.003 on training winters and
+  +0.001 on the locked winters and Parker Ridge, well inside the round-to-round wobble. Carver's settings were
+  already near the best this search finds; the corrected pits did not open a new direction.
+- More Bow Summit snowfall and a weaker crust boost above repeat what the three ADR-161 seeds agreed on.
+- No promotion check queued: every fold would restart from Carver's site genome, which was trained on all the
+  held-out winters (ADR-097's reason; the draw pool of ADR-166 cannot see an `--initial` genome's history), so the
+  check would not test unseen winters.
+- Nothing here changes the site, the scores or `config/site_main_model.json`.
 
 Research and decision support only, not an avalanche forecast.
 

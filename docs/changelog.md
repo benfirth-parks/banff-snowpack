@@ -409,6 +409,13 @@
 - Lab (ADR-161, owner 2026-11-24): `snowagent lab train --genes` evolves only a named list of genes. Three seeds on 10 of Carver's genes agreed on more Bow Summit snowfall, slower depth hoar and a weaker crust effect on the snow above; that candidate scores +0.2 (training), +0.2 (locked), +0.5 (Parker) per pit against the site Carver, all inside chance; not adopted. 1 new unit test. No model behaviour, score or site change.
 - Lab results (2026-11-25): reduced 3-winter promotion check (5 rounds of 7) of Adriana Kensington, the 2026-11-19 SNOWPACK training winner, on the owner's Mac (Mac queue): every fold's winner was plain SNOWPACK, 3 ties, pooled 0.5496 vs 0.5496 on 91 held-out cases: FAIL; five rounds do not repeat the 17-round search, so the reduced check cannot test her. Written up in `docs/lab/training.md`. No model behaviour, score or site change.
 - Lab results (2026-11-25/26, owner's Mac): thorough winter-by-winter test of training from `process-facet-hours` (every winter held out, seed 0): pooled 0.6277 vs SNOWPACK 0.6161, +0.6 a winter (90% range -0.5 to +1.8), 12 wins / 12 losses / 1 tie: pass at the limit. 10x10 training run from `process-facet-hours`: winner `r10-x01-process`, composite 0.6418, locked 0.6278. Its stability check beside Carver Daniels: level (SK38 56% both, layering skill +2.8 vs +3.0 pts). Written up in `docs/lab/training.md`. No model behaviour or verification number changes.
+- Lab results (2026-11-26/27, owner's Mac): reduced 3-winter promotion check (5 rounds of 6) of the 10x10 facet-hours winner `r10-x01-process`: 3 wins, pooled 0.6189 vs plain SNOWPACK 0.5496 on 91 held-out cases (+0.069; 2022-2023 only +0.008): PASS, the first passing check in the lab; it tests the reduced procedure against plain SNOWPACK, not against Carver Daniels. Plain-process Quick winter tests, seeds 1 and 2: -0.4 and +0.2 a winter vs SNOWPACK (seed 0 -0.7), all fail the check's rule; facets-by-hours stays the better start. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-27, owner's Mac): 10x10 runs from `process-facet-hours` with seeds 1 and 2 (winners `r10-x01-process` 0.6415 / locked 0.6176 and `r08-x01-process` 0.6412 / 0.6144; seed 0 0.6418 / 0.6278) and their reduced 3-winter promotion checks: both PASS with 3 wins, pooled 0.6299 and 0.6245 vs plain SNOWPACK 0.5496 on 91 held-out cases, repeating seed 0's PASS. All three seeds turn off the surface and wind switches; other genes disagree. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-27, owner's Mac): stability check of the 10x10 facet-hours seed-1 and seed-2 winners: SK38 weakest-spot hits 56% and 57% vs 53% depth alone (+3.7 and +4.0 pts layering skill; seed 0 +2.8, Carver Daniels +3.0), four-sign count 39% and 40%; level with seed 0 and Carver. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-27, owner's Mac): full-strength 3-winter promotion check (the run's own 10 rounds of 10) of the 10x10 facet-hours seed-0 winner `r10-x01-process`: 3 wins, pooled 0.6206 vs plain SNOWPACK 0.5496 on 91 held-out cases (+0.071; reduced check +0.069; 2022-2023 only +0.005): PASS, repeating the reduced result. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-27, owner's Mac): 10x10 run from `process-facet-hours` with seed 3: winner `r08-x02-process`, training composite 0.6338 and locked winters 0.6006, below seeds 0-2 (0.6412-0.6418 / 0.6144-0.6278); it started 1 point lower and stalled from round 8. All four seeds turn the surface switch off and three of four put faceting hours at 24 h; seed 3 keeps wind and kinetics on and depth hoar hours still disagree (252-572 h), so nothing new is adopted (ADR-161). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-27, owner's Mac): full-strength 3-winter promotion checks (the runs' own 10 rounds of 10) of the 10x10 facet-hours seed-1 and seed-2 winners: both PASS with 3 wins, pooled 0.6319 and 0.6474 vs plain SNOWPACK 0.5496 on 91 held-out cases (+0.082 and +0.098; reduced checks +0.080 and +0.075; seed 0 full +0.071). All three seeds now pass at full strength; seed 2 also edges SNOWPACK on robustness (0.688 vs 0.678). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-28, owner's Mac): Carver Daniels retrained from the site genome on the corrected pits (ADR-162/163; seed 31, 15 x 20, stopped after round 11): winner `r11-x04-process` 0.6433 vs the start's 0.6403 on training, 0.6341 vs 0.6332 on the locked winters and 0.6045 vs 0.6036 at Parker Ridge: level with Carver. No promotion check (each fold would restart from Carver, who saw every held-out winter). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 
 ## Pit conversion audit — 2026-11-26 (ADR-162)
 - SnowPro 2.1 hardness read as a 0-based index (0 = F); SnowPro Plus "TopDown" files reordered, their temperature and
@@ -425,3 +432,28 @@
   into snowpack statements by fixed word rules (`obs.min_layers`) and says whether Carver Daniels' profile at the
   plot agrees; writes `data/lab/min_checks/<season>.json` and `.md`. The site lists each report once, otherwise as before.
 - 6 new unit tests. No model behaviour or verification number changes.
+
+## Pit files out of the public repository — 2026-11-27 (ADR-165)
+- `profiles/` (original pit files, which print observer names) is no longer tracked; the code reads the same path.
+  Its files live in a private store of tar archives in the project's private folder and on the owner's Mac.
+- `snowagent obs pits-restore` fills `profiles/` from the store or the clone's git history; `snowagent obs pits-save`
+  stores new pit files; `scripts/setup_env.sh --data` restores. The lab app, the Mac queue and every `snowagent`
+  command keep the Mac's files after the update that removes them from git.
+- 7 new unit tests (one fails if a pit file is tracked again). No model behaviour or verification number changes.
+
+## Random held-out winters for promotion checks — 2026-11-27 (ADR-166)
+- Lab: `snowagent lab check-loso --random-winters N [--draw-seed S]` holds out N winters drawn at random, a new
+  draw each check; the locked test winters, anything later and winters the run's starting agents saw are never
+  drawn. The draw is recorded in the check's plan and result and a resume repeats it.
+- App: the Promotion check page draws at random by default (3 winters), shows the drawn winters before the estimate,
+  and its results say how the winters were picked. The training report's next step asks for a random draw.
+- 5 new unit tests and an updated app test. No model behaviour or verification number changes.
+
+
+## Hard refrozen melt layers stay crusts — 2026-11-27 (ADR-167)
+- `proc_sw_meltkeep: refreeze` (process family, fixed, off): a dry melt form below 0 degC that is pencil hard or
+  harder by density becomes a melt-freeze crust whatever the crust gate says, so a refrozen melt layer can no longer
+  facet into knife-hard facets in a thin pack. Composite vs the site's Carver: training -0.03, locked -0.38, Parker
+  -0.07 (tie); a few more real crusts found, fewer K-hard facets.
+- Site (owner, 2026-11-27): Carver Daniels runs with it on (genome `2ac9d1ec3b`, same name). Past seasons change
+  when their main run is made again.
