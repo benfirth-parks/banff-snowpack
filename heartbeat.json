@@ -1,12 +1,12 @@
 {
- "at": "2026-11-27T14:23:06+00:00",
+ "at": "2026-11-28T15:13:19+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "stability-train-facet-hours-r10-p10-s1-s2-2026-11-27: started",
+ "status": "2 queued, not started: only 0.3 GB free (needs 50)",
  "idle": false,
  "idle_since": null,
  "workers": 6,
- "mains_power": true,
- "free_gb": 112.0,
+ "mains_power": false,
+ "free_gb": 0.3,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -209,12 +209,64 @@
    "published": true
   },
   "stability-train-facet-hours-r10-p10-s1-s2-2026-11-27": {
-   "state": "running",
+   "state": "finished",
    "job_id": "job-stability-check-20261127T142306Z-8d34ce",
    "attempts": 1,
    "workers": 6,
    "kind": "stability-check",
-   "started_at": "2026-11-27T14:23:06+00:00"
+   "started_at": "2026-11-27T14:23:06+00:00",
+   "ended_at": "2026-11-27T14:28:13+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-2026-11-25-b-r10-k1-loso-full-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261127T143110Z-9b04a8",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-11-27T14:31:10+00:00",
+   "ended_at": "2026-11-27T16:12:27+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-s3-2026-11-27": {
+   "state": "finished",
+   "job_id": "job-train-20261127T180618Z-ac27c2",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-11-27T18:06:18+00:00",
+   "ended_at": "2026-11-27T18:45:48+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-s1-2026-11-27-r10-k1-loso-full-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261127T185804Z-fbb0a4",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-11-27T18:58:04+00:00",
+   "ended_at": "2026-11-27T20:59:46+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-s2-2026-11-27-r10-k1-loso-full-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261127T205953Z-71fdbf",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-11-27T20:59:53+00:00",
+   "ended_at": "2026-11-27T23:08:53+00:00",
+   "published": true
+  },
+  "train-carver-pitfix-s31-2026-11-27": {
+   "state": "finished",
+   "job_id": "job-train-20261127T230859Z-007447",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-11-27T23:09:00+00:00",
+   "ended_at": "2026-11-28T00:32:22+00:00",
+   "published": true
   }
  }
 }
