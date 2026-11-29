@@ -46,6 +46,10 @@ PRESETS: dict[str, dict] = {
     "Process switches + melt, no SNOWPACK": {
         "rounds": 30, "population": 20, "survivors": 3, "screen_cases": 0, "plots": None, "case_types": None,
         "initial": ["process_melt"]},
+    # ADR-169: process switches with the settling (compaction) settings free; aimed at snow depth
+    "Process switches + settling, no SNOWPACK": {
+        "rounds": 30, "population": 20, "survivors": 3, "screen_cases": 0, "plots": None, "case_types": None,
+        "initial": ["process_settle"]},
     "Weather recipes, no SNOWPACK": {
         "rounds": 30, "population": 20, "survivors": 3, "screen_cases": 0, "plots": None, "case_types": None,
         "initial": ["recipe"]},

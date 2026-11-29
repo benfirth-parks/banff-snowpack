@@ -29,6 +29,7 @@ WINTER_EVOLUTIONS: dict[str, list[str]] = {
     "column": ["column"],
     "process": ["process"],
     "process_melt": ["process_melt"],
+    "process_settle": ["process_settle"],
     "recipe": ["recipe"],
     "story": ["story"],
     "column_site": ["scorecard"],

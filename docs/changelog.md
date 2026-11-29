@@ -466,3 +466,9 @@
 - A fall of 5 GB or more between ticks with no job running stops orphaned snowagent/SNOWPACK process groups (SIGTERM;
   never the runner or a running job) and removes `sp_*` folders older than two hours from the system temp folder.
 - 8 new unit tests. No model behaviour or verification number changes.
+
+## Process switches + settling — 2026-11-29 (ADR-169)
+- New opt-in agent family `process_settle`: process switches whose settling (compaction) settings evolve too
+  (`col_viscosity_mult`, `col_destructive_mult`, `col_max_density_kg_m3`). The site Carver widens to it unchanged.
+- `WIDER_FAMILIES` (process -> process_melt, process_settle); training preset "Process switches + settling".
+- 4 new unit tests (`tests/unit/test_lab_settle.py`). No model behaviour or verification number changes yet.

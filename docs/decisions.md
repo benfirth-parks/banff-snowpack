@@ -4571,3 +4571,23 @@ of the blind spot: the tick sets `TMPDIR` to `outputs/mac_queue/tmp` (ADR-158) b
 **Consequences.** The next fall names its cause, and leftover workers or work folders no longer need a restart to
 free space. A process that ignores SIGTERM is left for the owner (no SIGKILL). If the space is held by another app,
 the report shows where and the runner leaves it to the owner. Advisory only.
+
+## ADR-169 Process switches + settling: Carver's settling speed as genes (owner, 2026-11-29)
+
+Context: the depth study (`/mnt/project-files/lab/analysis/carver-depth-2026-11-29/report.md`) found Carver Daniels'
+snow too shallow in cases without a snow depth sensor because it packs snow down too fast (Banff no-sensor pits with
+full density: 245 against 221 kg/m3 at about the right mass). The process family keeps the column model's settling
+block (`col_settlement`: viscosity and new-snow breakdown multipliers, maximum density) fixed at its textbook
+defaults. A quick what-if with 1.5 times stiffer snow raised the depth score everywhere. The owner agreed ("yes") to
+let training tune the settling speed and to judge the result on the full score, not depth alone.
+
+Decision: a new opt-in family `process_settle` = the process family's blocks plus `col_settlement`, built by the
+same `ProcessAgent` (its genes override the fixed defaults, as `process_melt`'s do). It keeps `proc_weather`, so the
+site Carver (phase switch on) widens to it with every gene kept and at the settling defaults predicts exactly as
+before (64 genes, at the cap). `WIDER_FAMILIES` lists every wider family of `process`; seeds widen to the one a run
+starts with (`process_melt` first, as before). A preset "Process switches + settling, no SNOWPACK" is added. No
+existing genome, preset, score or site output changes.
+
+Training: from the site Carver as `process_settle`, only the settling genes free (`--genes`, ADR-161), three seeds,
+training winters only (locked 2023-26 and the 2026-27 blind test untouched), corrected pits, Parker Ridge checked
+each round, in the cloud. Results below when the runs finish. Decision support only, not an avalanche forecast.
