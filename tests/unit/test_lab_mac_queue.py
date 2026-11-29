@@ -331,3 +331,136 @@ def test_a_sharp_fall_in_free_space_gets_a_published_disk_report(setup, monkeypa
     monkeypatch.setattr(mq, "free_gb", lambda p: 150.0)  # another fall within the hour: no second report
     q.tick()
     assert len(list((q.root / "disk").glob("*.txt"))) == 1
+
+
+# --------------------------------------------------------------------------------------------- ADR-168
+
+
+def test_the_real_system_temp_dir_is_captured_before_tmpdir_is_set(setup, tmp_path, monkeypatch):
+    q, fake, origin, data = setup
+    system = tmp_path / "var" / "folders" / "ab" / "xyz" / "T"
+    system.mkdir(parents=True)
+    monkeypatch.setattr(mq, "START_TMPDIR", str(system))
+    q.tick()
+    assert os.environ["TMPDIR"] == str(q.tmp.resolve())  # jobs still get their own folder
+    assert q.system_tmp == system.resolve()  # but the report and the sweep look at the system's
+    assert mq.system_temp_dir(q.tmp) == system.resolve()
+
+
+def test_a_tmpdir_that_points_into_the_jobs_folder_falls_back_to_getconf(tmp_path, monkeypatch):
+    own = tmp_path / "mac_queue" / "tmp"
+    own.mkdir(parents=True)
+    darwin = tmp_path / "T"
+    darwin.mkdir()
+    monkeypatch.setattr(mq, "START_TMPDIR", str(own))  # inherited from a job, say
+    monkeypatch.setenv("TMPDIR", str(own))
+    monkeypatch.setattr(mq, "darwin_dir", lambda name: darwin if name == "DARWIN_USER_TEMP_DIR" else None)
+    assert mq.system_temp_dir(own) == darwin
+    monkeypatch.setattr(mq, "darwin_dir", lambda name: None)  # not a Mac
+    assert mq.system_temp_dir(own) == Path("/tmp").resolve()
+
+
+def test_the_sp_sweep_clears_old_work_folders_in_the_real_temp_dir_only(setup, tmp_path):
+    q, fake, origin, data = setup
+    system = tmp_path / "systmp"
+    system.mkdir()
+    q.system_tmp = system
+    old, new, other = system / "sp_old", system / "sp_new", system / "com.apple.thing"
+    for d in (old, new, other):
+        d.mkdir()
+        (d / "f").write_bytes(b"x" * 100)
+    two_h_ago = __import__("time").time() - 3 * 3600
+    os.utime(old, (two_h_ago, two_h_ago))
+    os.utime(other, (two_h_ago, two_h_ago))
+    q.tick()
+    assert not old.exists() and new.exists() and other.exists()  # only old sp_* folders; other apps' files stay
+
+
+PS = """\
+  100   100     1   {uid} Sat Nov 28 00:10:00 2026 /venv/bin/python -m snowagent.lab.services.jobs /d/jobs/job-a
+  101   100   100   {uid} Sat Nov 28 00:10:01 2026 /venv/bin/python -m snowagent.cli lab train --run-id a
+  201   200     1   {uid} Fri Nov 27 21:00:05 2026 /venv/bin/python -m snowagent.cli lab compete --workers 6
+  202   200   201   {uid} Fri Nov 27 21:00:06 2026 /opt/snowpack/bin/snowpack -c io.ini -e NOW
+  301   300     1   {uid} Fri Nov 27 21:30:00 2026 /usr/local/bin/meteoio_timeseries -c io.ini
+  401   400   399   {uid} Sat Nov 28 01:00:00 2026 /Users/b/banff-snowpack/.venv/bin/python -m streamlit run /Users/b/banff-snowpack/lab_app/Home.py
+  402   400   401   {uid} Sat Nov 28 01:00:00 2026 /usr/bin/vim /Users/b/banff-snowpack/README.md
+  501   500     1   999999 Fri Nov 27 21:00:05 2026 /opt/snowpack/bin/snowpack -c other.ini
+  600   600   599   {uid} Sat Nov 28 01:00:00 2026 /venv/bin/snowagent lab check-loso
+  701   700   600   {uid} Sat Nov 28 01:00:00 2026 /venv/bin/snowagent lab mac-queue tick
+"""
+
+
+def _procs():
+    procs = mq.parse_ps(PS.format(uid=os.getuid()))
+    assert len(procs) == 10 and procs[3].started == "Fri Nov 27 21:00:06 2026"
+    return procs
+
+
+def test_orphan_detection_finds_groups_whose_leader_is_gone():
+    procs = _procs()
+    groups = mq.orphan_groups(procs, protected={100})
+    # 200: the compete job's runner is gone, its command and SNOWPACK engine are left. 300: a stray MeteoIO tool.
+    assert sorted(groups) == [200, 300]
+    assert [p.pid for p in groups[200]] == [201, 202]
+    strays = {p.pid for p in mq.stray_processes(procs, protected={100})}
+    # the running job (group 100), the lab app and an editor on a repo file, another user's engine, and
+    # Mac-queue ticks are never strays; a command the owner runs in a terminal (600) is listed but not orphaned
+    assert strays == {201, 202, 301, 600}
+
+
+def test_orphan_detection_never_includes_the_runner(monkeypatch):
+    procs = _procs()
+    monkeypatch.setattr(mq.os, "getpgrp", lambda: 200)  # the runner itself in group 200
+    assert 200 not in mq.orphan_groups(procs, protected=set())
+    monkeypatch.setattr(mq.os, "getpgrp", lambda: 1)
+    monkeypatch.setattr(mq.os, "getpid", lambda: 301)
+    assert 300 not in mq.orphan_groups(procs, protected=set())
+
+
+def test_a_sharp_fall_while_idle_stops_orphans_and_clears_stray_work_folders(setup, tmp_path, monkeypatch):
+    q, fake, origin, data = setup
+    fake.states["owner-job"] = "finished"
+    system = tmp_path / "systmp"
+    (system / "sp_left").mkdir(parents=True)
+    (system / "sp_left" / "out.pro").write_bytes(b"x" * 100)
+    t = __import__("time").time() - 3 * 3600
+    q.system_tmp = system
+    killed = []
+    monkeypatch.setattr(mq, "list_processes", _procs)
+    monkeypatch.setattr(mq.os, "killpg", lambda pgid, sig: killed.append((pgid, sig)))
+    monkeypatch.setattr(mq.Queue, "disk_report", lambda self, *a, **k: None)
+    q.tick()  # remembers 200 GB, starts night1
+    assert killed == []
+    fake.states["job-1"] = "finished"  # night1 ends: nothing runs any more
+    os.utime(system / "sp_left", (t, t))  # now a stray: older than two hours
+    monkeypatch.setattr(mq, "free_gb", lambda p: 190.0)
+    q.tick()
+    assert sorted(killed) == [(200, mq.signal.SIGTERM), (300, mq.signal.SIGTERM)]
+    assert os.getpgrp() not in {k[0] for k in killed}
+    assert not (system / "sp_left").exists()
+    log = (q.root / "runner.log").read_text()
+    assert "stopped orphaned process group 200 (2 processes" in log and "removing 1 stray sp_* folders" in log
+
+
+def test_no_recovery_while_a_job_runs(setup, monkeypatch):
+    q, fake, origin, data = setup
+    killed = []
+    monkeypatch.setattr(mq, "list_processes", _procs)
+    monkeypatch.setattr(mq.os, "killpg", lambda pgid, sig: killed.append(pgid))
+    monkeypatch.setattr(mq.Queue, "disk_report", lambda self, *a, **k: None)
+    q.tick()  # starts night1
+    monkeypatch.setattr(mq, "free_gb", lambda p: 190.0)
+    q.tick()
+    assert killed == [] and "recovering" not in (q.root / "runner.log").read_text()
+
+
+def test_the_disk_report_covers_system_folders_library_open_files_and_strays(setup, monkeypatch):
+    q, fake, origin, data = setup
+    monkeypatch.setattr(mq, "list_processes", _procs)
+    out = q.disk_report(42.0, "test", protected={100})
+    text = out.read_text()
+    for title in ("/private/var/folders/*/*/T, C, 0", "Library folders", "biggest open files",
+                  "deleted but still open", "outside the current job"):
+        assert title in text
+    assert "202 200 Fri Nov 27 21:00:06 2026 /opt/snowpack/bin/snowpack -c io.ini -e NOW [orphaned]" in text
+    assert "101 100" not in text  # the current job is not listed

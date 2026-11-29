@@ -457,3 +457,12 @@
   -0.07 (tie); a few more real crusts found, fewer K-hard facets.
 - Site (owner, 2026-11-27): Carver Daniels runs with it on (genome `2ac9d1ec3b`, same name). Past seasons change
   when their main run is made again.
+
+## Mac queue: real system temp folder and recovery without a restart — 2026-11-28 (ADR-168)
+- The tick captures the real system temporary folder before it sets `TMPDIR` for jobs; the disk report and the
+  `sp_*` sweep now look there instead of at the jobs' own folder twice.
+- The disk report adds `/private/var/folders/*/*/{T,C,0}`, the biggest `~/Library` folders (Application
+  Support/Claude included), the 20 biggest open files and snowagent/SNOWPACK/MeteoIO processes outside the current job.
+- A fall of 5 GB or more between ticks with no job running stops orphaned snowagent/SNOWPACK process groups (SIGTERM;
+  never the runner or a running job) and removes `sp_*` folders older than two hours from the system temp folder.
+- 8 new unit tests. No model behaviour or verification number changes.
