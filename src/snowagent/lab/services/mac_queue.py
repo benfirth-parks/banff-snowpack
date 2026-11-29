@@ -24,6 +24,13 @@ stopped below ``SNOWAGENT_MAC_STOP_FREE_GB`` (default 20) and resumed once there
 cache (``outputs/cache``, rebuildable) is cleared when it grows past ``SNOWAGENT_MAC_CACHE_MAX_GB`` (default 30, checked every 6 hours) or
 the disk is low. Clearing never holds up a tick: folders are renamed aside and deleted in the background (ADR-160).
 
+The real system temporary folder (ADR-168): the tick sets ``TMPDIR`` for its jobs, so ``tempfile.gettempdir()`` then
+names the jobs' folder. The system's own (``/private/var/folders/<x>/<y>/T`` on a Mac) is captured first and is what
+the disk report measures and the ``sp_*`` sweep clears. When free space falls by ``DROP_REPORT_GB`` or more between
+ticks while no lab job runs, the tick recovers without a restart: orphaned snowagent/SNOWPACK process groups (their
+leader is gone, never the runner's own group or a running job's) get SIGTERM and ``sp_*`` folders older than two
+hours in the real system temporary folder are removed. Nothing else in that folder, or of any other app, is touched.
+
 Only the lab commands in ``KINDS`` can be queued, as an argument list (never a shell string); ``--data-root``,
 ``--config`` and ``--workers`` are set by the runner and refused in a queue entry. Research and decision support only.
 """
@@ -38,7 +45,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -67,7 +73,9 @@ PUBLISH_EXT = {".json", ".jsonl", ".md", ".csv", ".txt", ".log", ".yaml"}
 SKIP_DIRS = {"cache", "genomes_cache", "__pycache__"}
 HEARTBEAT_EVERY = timedelta(hours=24)
 GB = 1_000_000_000
-DROP_REPORT_GB = 5.0  # a fall this big between two 5-minute ticks gets a disk report (ADR-159)
+DROP_REPORT_GB = 5.0  # a fall this big between two 5-minute ticks gets a disk report (ADR-159) and, idle, recovery
+WORK_FOLDER_AGE = 2 * 3600  # seconds: a live SNOWPACK case folder is minutes old; older sp_* folders are strays
+START_TMPDIR = os.environ.get("TMPDIR")  # as the process started, before any tick overrides it (ADR-168)
 
 
 def _env_gb(name: str, default: float) -> float:
@@ -155,6 +163,106 @@ def clear_dir(path: Path) -> int:
         else:
             child.unlink(missing_ok=True)
     return freed
+
+
+# --------------------------------------------------------------------------------------------- system temp, processes
+
+
+def darwin_dir(name: str) -> Path | None:
+    """``getconf DARWIN_USER_TEMP_DIR`` / ``DARWIN_USER_CACHE_DIR`` (the Mac's per-user folders), None elsewhere."""
+    try:
+        r = _run(["getconf", name], timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = r.stdout.decode(errors="replace").strip() if r.returncode == 0 else ""
+    return Path(out).resolve() if out and Path(out).is_dir() else None
+
+
+def _inside(p: Path, folder: Path) -> bool:
+    return p == folder or folder in p.parents
+
+
+def system_temp_dir(own_tmp: Path) -> Path:
+    """The real system temporary folder, not the jobs' own one (ADR-168): ``TMPDIR`` as the process started (or as
+    it is now) unless it points into ``own_tmp``, else the Mac's ``DARWIN_USER_TEMP_DIR``, else ``/tmp``."""
+    own = Path(own_tmp).resolve()
+    for value in (START_TMPDIR, os.environ.get("TMPDIR")):
+        if value:
+            p = Path(value).resolve()
+            if p.is_dir() and not _inside(p, own):
+                return p
+    return darwin_dir("DARWIN_USER_TEMP_DIR") or Path("/tmp").resolve()
+
+
+@dataclass
+class Proc:
+    pid: int
+    pgid: int
+    ppid: int
+    uid: int
+    started: str
+    command: str
+
+
+def list_processes() -> list[Proc]:
+    """Every process (pid, group, parent, owner, start time, command) from ``ps``; empty when ``ps`` fails."""
+    try:
+        r = _run(["ps", "-axww", "-o", "pid=,pgid=,ppid=,uid=,lstart=,command="], timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return parse_ps(r.stdout.decode(errors="replace"))
+
+
+def parse_ps(text: str) -> list[Proc]:
+    out = []
+    for line in text.splitlines():
+        parts = line.split(None, 9)  # pid pgid ppid uid, five lstart words (Sat Nov 28 00:32:01 2026), command
+        if len(parts) < 10:
+            continue
+        try:
+            pid, pgid, ppid, uid = (int(x) for x in parts[:4])
+        except ValueError:
+            continue
+        out.append(Proc(pid, pgid, ppid, uid, " ".join(parts[4:9]), parts[9]))
+    return out
+
+
+SNOW_NAMES = {"snowagent", "snowpack"}
+
+
+def is_snow_process(command: str) -> bool:
+    """A snowagent command, a SNOWPACK engine or a MeteoIO tool, by the program or module named (not by any path that
+    merely holds "snowpack", like the repository folder). The lab app (streamlit) and Mac-queue ticks are not."""
+    words = command.split()
+    if "streamlit" in words or "mac-queue" in words:
+        return False
+    for i, w in enumerate(words):
+        base = os.path.basename(w).lower()
+        if base in SNOW_NAMES or base.startswith("meteoio"):
+            return True
+        if w == "-m" and i + 1 < len(words) and words[i + 1].split(".")[0] == "snowagent":
+            return True
+    return False
+
+
+def stray_processes(procs: list[Proc], protected: set[int]) -> list[Proc]:
+    """This user's snowagent/SNOWPACK/MeteoIO processes outside the runner's own group and every running job's
+    group (``protected``: the jobs' process groups)."""
+    me, mine = os.getpid(), os.getpgrp()
+    uid = os.getuid()
+    return [p for p in procs if p.uid == uid and p.pid != me and p.pgid != mine and p.pgid > 1
+            and p.pgid not in protected and is_snow_process(p.command)]
+
+
+def orphan_groups(procs: list[Proc], protected: set[int]) -> dict[int, list[Proc]]:
+    """Stray processes whose process group has lost its leader (the job runner that started them is gone), by group.
+    A group whose leader still runs (a command the owner started in a terminal, say) is left alone."""
+    leaders = {p.pid for p in procs if p.pid == p.pgid}
+    groups: dict[int, list[Proc]] = {}
+    for p in stray_processes(procs, protected):
+        if p.pgid not in leaders:
+            groups.setdefault(p.pgid, []).append(p)
+    return groups
 
 
 class QueueError(ValueError):
@@ -266,6 +374,12 @@ class Queue:
     repo: Path
     data_root: Path
     config: Path
+    system_tmp: Path | None = None  # the real system temporary folder, captured before TMPDIR is set (ADR-168)
+
+    def real_tmp(self) -> Path:
+        if self.system_tmp is None:
+            self.system_tmp = system_temp_dir(self.tmp)
+        return self.system_tmp
 
     @property
     def root(self) -> Path:
@@ -297,10 +411,7 @@ class Queue:
         size = du_bytes(self.tmp, timeout=60)
         if discard(self.tmp) and (size or 0) >= GB // 10:
             notes.append(f"clearing {size / GB:.1f} GB of temporary files")
-        old = datetime.now().timestamp() - 2 * 3600  # a live SNOWPACK case folder is minutes old; leave those
-        for d in Path(tempfile.gettempdir()).glob("sp_*"):
-            if d.is_dir() and d.stat().st_mtime < old:
-                discard(d, recreate=False)
+        self.sweep_work_folders()
         stamp = self.root / "cache_checked"
         due = not stamp.exists() or stamp.stat().st_mtime < datetime.now().timestamp() - 6 * 3600
         if self.cache.is_dir() and (low or due):
@@ -314,10 +425,54 @@ class Queue:
             self.log(n)
         return notes
 
-    def disk_report(self, free: float, why: str) -> Path:
+    def sweep_work_folders(self, measure: bool = False) -> tuple[int, int]:
+        """Remove ``sp_*`` folders (SNOWPACK work folders) older than two hours from the real system temporary
+        folder (ADR-168), nothing else there. Returns (folders, bytes; bytes only when ``measure``)."""
+        old = datetime.now().timestamp() - WORK_FOLDER_AGE
+        n = size = 0
+        for d in self.real_tmp().glob("sp_*"):
+            try:
+                if d.is_symlink() or not d.is_dir() or d.stat().st_mtime >= old:
+                    continue
+            except OSError:
+                continue
+            b = du_bytes(d, timeout=30) if measure else 0
+            if discard(d, recreate=False):
+                n += 1
+                size += b or 0
+        return n, size
+
+    def recover(self, free: float, drop: float, protected: set[int]) -> list[str]:
+        """Free space without a restart after a sharp fall while no job runs (ADR-168): SIGTERM each orphaned
+        snowagent/SNOWPACK process group (never the runner's own, never a running job's) and remove stray ``sp_*``
+        folders from the real system temporary folder. Logs what was stopped and freed."""
+        notes = [f"recovering: free space fell {drop:.1f} GB to {free:.1f} GB with no job running"]
+        mine = os.getpgrp()
+        for pgid, members in sorted(orphan_groups(list_processes(), protected).items()):
+            if pgid <= 1 or pgid == mine or pgid in protected:
+                continue
+            try:
+                os.killpg(pgid, signal.SIGTERM)
+            except (ProcessLookupError, PermissionError) as exc:
+                notes.append(f"could not stop process group {pgid}: {exc.__class__.__name__}")
+                continue
+            what = "; ".join(f"{p.pid} since {p.started}: {p.command[:120]}" for p in members[:5])
+            notes.append(f"stopped orphaned process group {pgid} ({len(members)} processes: {what})")
+        n, size = self.sweep_work_folders(measure=True)
+        if n:
+            notes.append(f"removing {n} stray sp_* folders ({size / GB:.1f} GB) from {self.real_tmp()}")
+        if len(notes) == 1:
+            notes.append("nothing of ours to stop or remove; see the disk report")
+        for line in notes:
+            self.log(line)
+        return notes
+
+    def disk_report(self, free: float, why: str, protected: set[int] | None = None) -> Path:
         """A snapshot of where space is going, kept in ``outputs/mac_queue/disk/`` and published to ``disk/`` on
         ``mac-results`` so the cloud can read it (ADR-159): the biggest folders under the data root and the home
-        folder, the temporary folders, and files deleted while still open (which only a restart frees)."""
+        folder, the temporary folders, and files deleted while still open (which only a restart frees). ADR-168 adds
+        the real system temporary folders (``/private/var/folders/*/*/{T,C,0}``), ``~/Library``, the biggest open
+        files and snowagent/SNOWPACK processes outside the current job."""
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         out = self.root / "disk" / f"{stamp}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -334,14 +489,50 @@ class Queue:
         home = Path.home()
         sh("data root folders", ["sh", "-c", f'du -sk "{self.data_root}"/outputs/* 2>/dev/null | sort -rn | head -15'])
         sh("home folders", ["sh", "-c", f'du -sk "{home}"/* "{home}"/.[!.]* 2>/dev/null | sort -rn | head -15'], 150)
-        sh("temporary folders", ["sh", "-c", f'du -sk "{tempfile.gettempdir()}" /private/tmp /private/var/vm '
-                                              f'"{self.tmp}" 2>/dev/null'])
+        real = self.real_tmp()
+        sh("temporary folders (system, /private/tmp, swap files, the jobs' own)",
+           ["sh", "-c", f'du -sk "{real}" /private/tmp /private/var/vm "{self.tmp}" 2>/dev/null'])
+        user_base = real.parent if real.name == "T" else None
+        sh("system temporary and cache folders (/private/var/folders/*/*/T, C, 0)",
+           ["sh", "-c", "du -sk /private/var/folders/*/*/T /private/var/folders/*/*/C /private/var/folders/*/*/0 "
+                        "2>/dev/null | sort -rn | head -10"], 150)
+        if user_base is not None:
+            sh(f"biggest folders in {user_base}/T, C and 0",
+               ["sh", "-c", f'du -sk "{user_base}"/T/* "{user_base}"/C/* "{user_base}"/0/* 2>/dev/null '
+                            f'| sort -rn | head -10'], 150)
+        lib = home / "Library"
+        sh("Library folders (Application Support/Claude included)",
+           ["sh", "-c", f'du -sk "{lib}"/* "{lib}"/Application\\ Support/* 2>/dev/null | sort -rn | head -15; '
+                        f'echo; du -sk "{lib}/Application Support/Claude" 2>/dev/null'], 150)
         sh("deleted but still open (size bytes, command, pid)",
            ["sh", "-c", "lsof -nP +L1 2>/dev/null | awk 'NR>1 {print $7, $1, $2, $NF}' | sort -rn | head -20"])
+        sh("biggest open files (size bytes, command, pid, file)",
+           ["sh", "-c", "lsof -nP 2>/dev/null | awk '$5==\"REG\" {print $7, $1, $2, $NF}' | sort -rn -u "
+                        "| head -20"])
         sh("swap", ["sysctl", "vm.swapusage"], 10)
+        procs = list_processes()
+        strays = stray_processes(procs, protected or set())
+        orphans = {p.pid for ps in orphan_groups(procs, protected or set()).values() for p in ps}
+        parts.extend(["== snowagent/SNOWPACK/MeteoIO processes outside the current job (pid, group, started, command)",
+                      "\n".join(f"{p.pid} {p.pgid} {p.started} {p.command[:300]}"
+                                + (" [orphaned]" if p.pid in orphans else "") for p in strays) or "(none)", ""])
         out.write_text("\n".join(parts))
         self.log(f"disk report: {why} ({out.name})")
         self.push_files({f"disk/{out.name}": out}, f"Mac queue: disk report {stamp}")
+        return out
+
+    @staticmethod
+    def job_groups(jobs, paths) -> set[int]:
+        """The process groups of every running lab job (each runner leads its own group), never to be signalled
+        as orphans."""
+        out = set()
+        for j in jobs.list_jobs(paths):
+            info = jobs.job_info(paths, j)
+            if info["state"] in jobs.ACTIVE and info.get("pid"):
+                try:
+                    out.add(int(info["pid"]))
+                except (TypeError, ValueError):
+                    pass
         return out
 
     def disk_stop(self, info: dict) -> bool:
@@ -548,16 +739,18 @@ class Queue:
 
         paths = LabPaths(self.data_root)
         self.tmp.mkdir(parents=True, exist_ok=True)
+        self.real_tmp()  # the system's own temporary folder, captured before TMPDIR names the jobs' (ADR-168)
         os.environ["TMPDIR"] = str(self.tmp.resolve())  # jobs started below inherit it (ADR-158)
         free = free_gb(self.data_root)
         state = self.load_state()
-        last = state.get("free_gb")  # ADR-159: a sharp fall between ticks, or a low disk, gets a report (hourly at most)
+        last = state.get("free_gb")
+        drop = last - free if last is not None else 0.0  # ADR-159: a sharp fall between ticks, or a low disk, gets a report (hourly at most)
         reported = state.get("disk_report_at")
         recent = reported and datetime.fromisoformat(reported) > datetime.now(UTC) - timedelta(hours=1)
         if not recent and ((last is not None and last - free >= DROP_REPORT_GB) or free < min_free_gb()):
             why = f"fell {last - free:.1f} GB since the last check" if last is not None and last - free >= \
                 DROP_REPORT_GB else f"below {min_free_gb():.0f} GB"
-            self.disk_report(free, why)
+            self.disk_report(free, why, self.job_groups(jobs, paths))
             state["disk_report_at"] = datetime.now(UTC).isoformat(timespec="seconds")
         state["free_gb"] = round(free, 1)
         recs: dict = state.setdefault("entries", {})
@@ -627,7 +820,10 @@ class Queue:
                     and (self.outbox / eid).is_dir():
                 rec["published"] = self.publish(eid)
 
+        protected = self.job_groups(jobs, paths)
         busy = any(jobs.job_info(paths, j)["state"] in jobs.ACTIVE for j in jobs.list_jobs(paths))
+        if not busy and drop >= DROP_REPORT_GB:  # ADR-168: a sharp fall with nothing running: recover, no restart
+            self.recover(free, drop, protected)
         if not busy:  # nothing running: clear temporary files, and the cache when big or the disk is low
             notes += self.clean_up(low=free < min_free_gb())
             free = free_gb(self.data_root)
