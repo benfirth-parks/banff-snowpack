@@ -970,6 +970,36 @@ Reading:
 
 Research and decision support only, not an avalanche forecast.
 
+## Seed-1 winner on 3 winters drawn at random (draw 5813): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry
+`train-facet-hours-r10-p10-s1-2026-11-27-r10-k1-loso-draw5813-3w` (ADR-166): `snowagent lab check-loso --genome
+train-facet-hours-r10-p10-s1-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 5813 --rounds 5
+--population 6 --source .` (6 workers, code `9402aef2`, 45 min of computing). Draw 5813 held out 2005-2006, 2008-2009
+and 2014-2015 (3 of a pool of 25), none of them in any earlier check.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2005-2006 | 34 | `r04-x01-process` | 0.6665 | 0.6245 | +0.042 |
+| 2008-2009 | 40 | `r04-x01-process` | 0.6263 | 0.6006 | +0.026 |
+| 2014-2015 | 15 | `r04-x01-process` | 0.4373 | 0.3795 | +0.058 |
+| Pooled | 89 | | 0.5998 | 0.5660 | +0.034 |
+
+3 wins, 0 losses, 0 ties: **PASS**. Pooled components (evolved vs SNOWPACK): snow depth 0.560 vs 0.552, layer
+structure 0.557 vs 0.524, critical layers 0.649 vs 0.568, uncertainty 0.650 vs 0.637, robustness 0.567 vs 0.615;
+depth error 0.111 vs 0.114 m.
+
+Reading:
+- Seed 1 passes on three winters no check had used, but by less than half its margin on the usual 2020-23 winters
+  (+0.034 against +0.080 reduced). With seed 2's draw (+0.051 against +0.075), the usual winters look somewhat
+  flattering for this family; every fold is still a win.
+- Robustness is clearly below SNOWPACK here (0.567 vs 0.615); the gain is critical layers and layer structure.
+- 2014-2015 is a hard winter for both (15 cases, SNOWPACK 0.38).
+- Next: the seed-0 winner's random draw (2690), then the owner-approved seed-4 10x10 run.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
 ## Known-answer test (ADR-157)
 
 `snowagent lab known-answer --out data/lab_ka --truth config/site_main_model.json --workers 4` builds a copy of the
