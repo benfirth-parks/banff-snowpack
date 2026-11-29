@@ -4540,3 +4540,34 @@ the restarts carry the observers' own hard facets. Today's Goat's Eye bottom lay
 Site (owner's choice 2026-11-27 22:48 UTC, "Yes, put it on the site"): the main model Carver Daniels runs with
 `proc_sw_meltkeep` refreeze (`config/site_main_model.json`, genome process-2ac9d1ec3b, same name). Past seasons
 change when their main run is made again (`snowagent update main-model --season <year>`).
+
+## ADR-168 Mac queue: measure the real system temporary folder and recover without a restart (owner, 2026-11-28)
+
+**Context.** On 27–28 November free space on the owner's Mac fell from about 250 GB to 47 GB over Friday's jobs, then
+kept falling about 1.4 GB every 5 minutes from 00:32 to 02:53 UTC Saturday with nothing running, down to 0.3 GB. A
+reboot gave back about 310 GB. The disk reports (ADR-159) at 0.3 GB showed the home folder at about 53 GB, 1 GB swap,
+43 MB in `/private/tmp` and only small deleted-but-open files, so about 400 GB was somewhere they do not look. The cause
+of the blind spot: the tick sets `TMPDIR` to `outputs/mac_queue/tmp` (ADR-158) before `disk_report()` and
+`clean_up()` call `tempfile.gettempdir()`, so both measured the jobs' folder twice and never the system's own
+(`/private/var/folders/<x>/<y>/T`, with `C` and `0` beside it); the `sp_*` sweep looked in the wrong folder too.
+
+**Decision.** In `services/mac_queue.py`:
+1. The real system temporary folder is captured before `TMPDIR` is overridden: `TMPDIR` as the process started (or
+   as it is now) unless it points into the jobs' folder, else `getconf DARWIN_USER_TEMP_DIR`, else `/tmp`. The disk
+   report and the `sp_*` sweep use it.
+2. The disk report adds the sizes of `/private/var/folders/*/*/{T,C,0}` and the 10 biggest folders in the owner's
+   own `T`, `C` and `0`; the 15 biggest folders in `~/Library` (its `Application Support` included) and the size of
+   `Application Support/Claude`; the 20 biggest open files (`lsof` sizes, not only `+L1`); and every
+   snowagent/SNOWPACK/MeteoIO process of the owner's outside the current job (pid, group, start time, command),
+   marked when orphaned.
+3. When free space falls by `DROP_REPORT_GB` (5 GB) or more between two ticks while no lab job runs, the tick
+   recovers: each orphaned snowagent/SNOWPACK/MeteoIO process group (the owner's processes, recognised by the
+   program or module they run, whose group leader, the job runner, is gone) gets SIGTERM, and `sp_*` folders older
+   than two hours in the real system temporary folder are removed. It logs what it stopped and freed. It never
+   signals the runner's own group or a running job's group, and leaves groups whose leader still runs (a command the
+   owner started in a terminal), the lab app (streamlit), other users' processes and every other file in the system
+   temporary folder alone.
+
+**Consequences.** The next fall names its cause, and leftover workers or work folders no longer need a restart to
+free space. A process that ignores SIGTERM is left for the owner (no SIGKILL). If the space is held by another app,
+the report shows where and the runner leaves it to the owner. Advisory only.
