@@ -68,6 +68,8 @@ from snowagent.lab.schemas.profile import CriticalClass
 AGENT_VERSION = "snowpack-1"
 REPO = Path(__file__).resolve().parents[4]
 PLOT_FORCING = REPO / "config" / "plot_forcing.yaml"
+# ADR-170: plots outside Banff (Parker Ridge, Fidelity) keep their factors in config/new_sites.yaml (ADR-108)
+NEW_SITES = REPO / "config" / "new_sites.yaml"
 LAPSE_K_PER_M = -0.0065
 ERA5_SOURCE = re.compile(r"^era5_cell_(\d+(?:\.\d+)?)m$")
 STEP_MIN = 15.0
@@ -158,6 +160,15 @@ class UnavailableEngine:
 @lru_cache(maxsize=2)
 def _plots(path: str) -> dict:
     return yaml.safe_load(Path(path).read_text())["plots"]
+
+
+def plot_record(plot_id: str) -> dict:
+    """The plot's forcing record (precipitation factors): Banff's config/plot_forcing.yaml, else the new sites'
+    config/new_sites.yaml (ADR-170; before it, a plot outside Banff always took factor 1.0). Empty when neither has it."""
+    rec = _plots(str(PLOT_FORCING)).get(plot_id)
+    if rec is None and NEW_SITES.is_file():
+        rec = _plots(str(NEW_SITES)).get(plot_id)
+    return rec or {}
 
 
 def reference_time(as_of_day_of_year: float) -> datetime:
@@ -533,7 +544,7 @@ class VisiblePackageEngine:
             except PhysicsError as exc:
                 raise AgentUnavailable(str(exc)) from exc
         site = case.site
-        plot = _plots(str(PLOT_FORCING)).get(site.plot_id, {})
+        plot = plot_record(site.plot_id)
         gauge = float(plot.get("psum_factor", 1.0))
         era5 = float(plot.get("era5_psum_factor", gauge)) * phys.precip_mult if phys.era5_precip == "era5_factor" else None
         forcing, fnotes = engine_forcing(case, gauge * phys.precip_mult, wind_mult=phys.wind_mult,
