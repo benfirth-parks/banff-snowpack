@@ -1056,3 +1056,23 @@ true and found value and how much of the way the run went. First result (2026-11
 closes nearly all of the score gap, the locked winters come out about 1 point lower than the training winters from
 overfitting alone, and only about a third of the settings that matter are recovered; use a new seed for every run
 meant to confirm another (the random stream depends only on seed and round).
+
+## Random-winter check of the pit-hoar switch (ADR-171): PASS, fix on beats fix off
+
+Run in the cloud (4 workers, code `48f8d3d`), 2026-11-30, the owner's "Yes". Two checks on the same draw (1171:
+2017-2018, 2019-2020, 2020-2021, of 25 open winters; locked winters never drawn), each 5 rounds of 6 from the standard
+`process-facet-hours` genome as a file, so the bar is plain SNOWPACK: `snowagent lab check-loso --genome <file>
+--initial <file> --random-winters 3 --draw-seed 1171 --rounds 5 --population 6` with `proc_sw_pitsh: facets`
+(`pitsh6-draw1171`, 1 h 30 min) and without (`pfh-draw1171`, 1 h 19 min).
+
+| Held-out season | Cases | Fix on | Fix off | SNOWPACK | On minus off |
+|---|---|---|---|---|---|
+| 2017-2018 | 33 | 0.6325 | 0.6133 | 0.5849 | +0.0192 |
+| 2019-2020 | 45 | 0.6650 | 0.6464 | 0.5281 | +0.0186 |
+| 2020-2021 | 29 | 0.6434 | 0.6526 | 0.5615 | -0.0092 |
+| Pooled | 107 | 0.6434 | 0.6356 | 0.5509 | +0.0078 |
+
+Both PASS (3 wins of 3 against plain SNOWPACK). The switch adds +0.78 points per held-out case, as on the training
+winters (+0.81), better in 2 of 3 winters. Reduced procedure, three winters: a small sample. The site is unchanged.
+A genome file used to crash `check-loso` (no training plan, so no standard model); it is now measured against plain
+SNOWPACK.

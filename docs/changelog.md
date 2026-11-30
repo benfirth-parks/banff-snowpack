@@ -491,3 +491,5 @@
   which the next pit seldom showed.
 - Verification vs the site's Carver (per case): Banff training +0.81 (+0.43..+1.13), Parker +0.45, locked -0.04
   (tie); false weak-layer alarms at Banff 612 -> 532. No site change. 3 new unit tests.
+- Random-winter check (draw 1171, 3 winters, reduced): with the switch 0.6434 vs without 0.6356 vs plain SNOWPACK
+  0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).

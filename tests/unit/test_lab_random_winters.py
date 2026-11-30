@@ -83,3 +83,16 @@ def test_check_loso_holds_out_and_records_a_random_draw(lab):  # noqa: F811
     again = loso.check_loso(paths, cfg, "d/1/1", None, source=source, log=quiet, check_id="rd", random_winters=1,
                             draw_seed=5)
     assert again.result["held_out"] == one
+
+
+def test_check_loso_takes_a_genome_file_with_a_random_draw(lab, tmp_path):  # noqa: F811
+    """A genome file has no training plan, so no standard model: the bar is plain SNOWPACK (before, a crash)."""
+    from snowagent.lab.genome import default_genome
+    from snowagent.lab.schemas.genome import AgentFamily
+
+    cfg, paths, source = lab
+    f = tmp_path / "g.json"
+    f.write_text(default_genome(AgentFamily.process).model_dump_json())
+    est = loso.check_loso(paths, cfg, str(f), opts(cfg, rounds=1, population=4), source=source, log=quiet,
+                          estimate_only=True, random_winters=1, draw_seed=5)
+    assert sorted(est.result["estimate"]["folds"]) == loso.draw_winters(list(SEASONS), 1, 5)
