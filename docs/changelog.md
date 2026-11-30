@@ -495,3 +495,9 @@
   (tie); false weak-layer alarms at Banff 612 -> 532. No site change. 3 new unit tests.
 - Random-winter check (draw 1171, 3 winters, reduced): with the switch 0.6434 vs without 0.6356 vs plain SNOWPACK
   0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).
+
+## Parker Ridge's own snowfall gene — 2026-11-30 (ADR-172)
+- `snow_mult_park` (area gene: moves only on runs that train on Parker and name it in `--genes`). Parker no
+  longer borrows Bow Summit's snowfall gene. Saved genomes keep their ids.
+- Verification: Banff unchanged (945 cases); site Carver at Parker 61.38 -> 61.31 (Bow's 1.01 no longer applies).
+  4 new unit tests.

@@ -4650,3 +4650,21 @@ Results (per case, out of 100, vs site Carver; winter bootstrap 90% range):
 Consequences: no site or genome change; every saved genome predicts as before. A site change needs the owner's
 decision after a promotion check with random held-out winters (ADR-166). Scripts and tables: project folder
 lab/analysis/false-alarms-2026-11-30/. Advisory only.
+
+## ADR-172 Parker Ridge gets its own snowfall gene (owner, 2026-11-30)
+Context: the lab's snowfall genes cover Banff's three plots (`snow_mult_bow`, `_goat`, `_simp`); every other plot
+fell back to Bow Summit's (`column.PLOT_GENE`). Training on Parker pits (`--train-area jasper`, ADR-138) after the
+ERA5 factor 1.3 (ADR-170) therefore raised Bow Summit's snowfall to add snow at Parker (three seeds: 1.05, 1.11,
+1.36), which deepened Bow on the locked winters. The owner said "yes, start" (2026-11-30) to a separate setting
+and a retrain.
+
+Decision: a new `snow_mult_park` in the `plot_snowfall` block (0.6-1.6, default 1.0, multiplies Parker's adopted
+factor). It is an *area gene* (`area: jasper` on the gene spec): fixed in the configuration, so Banff-only runs
+never move it, and free only on a run whose `--genes` names it; naming it without `--train-area jasper` is refused.
+Like a fixed gene it is optional in genome files and left out of the hash at its default, so every saved genome
+keeps its id and cache entries. `column.plot_snow_mult` reads a plot's own gene where the genome has one, else
+Bow's (families without the gene, and Bald Hills, as before).
+
+Consequences: Banff predictions are unchanged (945 cases identical). At Parker, genomes now use 1.0 instead of
+Bow's value: site Carver (Bow 1.01) 61.38 -> 61.31 over 227 cases. Code changes re-run cached predictions once.
+Advisory only.
