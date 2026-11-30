@@ -1000,6 +1000,52 @@ Reading:
 
 Research and decision support only, not an avalanche forecast.
 
+## Seed-0 winner on 3 winters drawn at random (draw 2690): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-2026-11-25-b-r10-k1-loso-draw2690-3w-b` (ADR-166; re-queued after the first entry was cancelled to make room for seed 4): `snowagent lab check-loso --genome train-facet-hours-r10-p10-2026-11-25-b/10/1 --engine auto --random-winters 3 --draw-seed 2690 --rounds 5 --population 6 --source .`. Draw 2690 held out 2007-2008, 2010-2011 and 2012-2013 (3 of a pool of 25). 2007-2008 was also held out by the seed-2 draw.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2007-2008 | 40 | `r04-x01-process` | 0.6491 | 0.6436 | +0.0055 |
+| 2010-2011 | 38 | `r04-m02-process` | 0.6412 | 0.5958 | +0.0455 |
+| 2012-2013 | 38 | `r04-x01-process` | 0.5886 | 0.5759 | +0.0126 |
+| Pooled | 116 | | 0.6240 | 0.6062 | +0.018 |
+
+3 wins, 0 losses, 0 ties: **PASS**.
+
+Reading:
+- The pass holds, but this is the smallest random-draw margin so far (+0.018, against +0.034 for seed 1 and +0.051
+  for seed 2). The 2010-2011 win carries most of it; 2007-2008 is only +0.0055, where SNOWPACK already scores 0.644.
+- Against the fixed 2020-23 winters the seed-0 reduced check was +0.069. All three random draws (seeds 0, 1 and 2)
+  pass, with smaller margins each time, so the fixed winters have flattered this family consistently.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## 10x10 facet-hours run, seed 4: best training composite, lower locked score
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s4-2026-11-29` (Ben's approval on the dashboard, proposal 4): `snowagent lab train --initial process-facet-hours --rounds 10 --population 10 --seed 4`. The leaderboard was flat from round 3 (0.6395) to round 9 and rose to 0.6430 in round 10. The winner is `r10-m05-process` (process-cdd506b767).
+
+| Seed | Winner | Training composite | Locked winters |
+|---|---|---|---|
+| 0 | `r10-x01-process` | 0.6418 | 0.6278 |
+| 1 | `r10-x01-process` | 0.6415 | 0.6176 |
+| 2 | `r08-x01-process` | 0.6412 | 0.6144 |
+| 3 | `r08-x02-process` | 0.6338 | 0.6006 |
+| 4 | `r10-m05-process` | 0.6430 | 0.6050 |
+
+Reading:
+- Seed 4 has the highest training composite of the five, but its locked-winter score (0.6050) is level with seed 3 and
+  below seeds 0 to 2. Training composite alone does not pick the winner (ADR-161): the promotion checks decide.
+- Its winner turns the kinetics switch off and the duration switch on, where seed 3 kept kinetics on, and it
+  moves many other genes (listed in its `train.log`). The seeds still split on the depth-hoar and switch settings, so
+  nothing new is adopted.
+- Queued next, by the queue's rule: a reduced random-winter check of this winner (draw 7318), and the first random-draw
+  check of the seed-3 winner (draw 4480), which has had only the fixed-winter checks.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
 ## Known-answer test (ADR-157)
 
 `snowagent lab known-answer --out data/lab_ka --truth config/site_main_model.json --workers 4` builds a copy of the
