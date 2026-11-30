@@ -4572,6 +4572,35 @@ of the blind spot: the tick sets `TMPDIR` to `outputs/mac_queue/tmp` (ADR-158) b
 free space. A process that ignores SIGTERM is left for the owner (no SIGKILL). If the space is held by another app,
 the report shows where and the runner leaves it to the owner. Advisory only.
 
+## ADR-169 Process switches + settling: Carver's settling speed as genes (owner, 2026-11-29)
+
+Context: the depth study (`/mnt/project-files/lab/analysis/carver-depth-2026-11-29/report.md`) found Carver Daniels'
+snow too shallow in cases without a snow depth sensor because it packs snow down too fast (Banff no-sensor pits with
+full density: 245 against 221 kg/m3 at about the right mass). The process family keeps the column model's settling
+block (`col_settlement`: viscosity and new-snow breakdown multipliers, maximum density) fixed at its textbook
+defaults. A quick what-if with 1.5 times stiffer snow raised the depth score everywhere. The owner agreed ("yes") to
+let training tune the settling speed and to judge the result on the full score, not depth alone.
+
+Decision: a new opt-in family `process_settle` = the process family's blocks plus `col_settlement`, built by the
+same `ProcessAgent` (its genes override the fixed defaults, as `process_melt`'s do). It keeps `proc_weather`, so the
+site Carver (phase switch on) widens to it with every gene kept and at the settling defaults predicts exactly as
+before (64 genes, at the cap). `WIDER_FAMILIES` lists every wider family of `process`; seeds widen to the one a run
+starts with (`process_melt` first, as before). A preset "Process switches + settling, no SNOWPACK" is added. No
+existing genome, preset, score or site output changes.
+
+Training: from the site Carver as `process_settle`, only the settling genes free (`--genes`, ADR-161), three seeds,
+training winters only (locked 2023-26 and the 2026-27 blind test untouched), corrected pits, Parker Ridge checked
+each round, in the cloud.
+
+Result: three runs (seeds 41, 42, 43; 12 x 12, 3 survivors, `--genes` the three settling genes; 1 h 47 min, auto-stopped
+round 9; 2 h 16 min; 2 h 16 min). All three raised `col_viscosity_mult` (1.15, 1.24, 1.96); breakdown (0.68, 1.25,
+1.44) and maximum density (542, 550, 547) did not agree. "carver-settle-agreed" = Carver with viscosity x1.24. Per
+pit against the site Carver (full score, 90 % winter bootstrap): training +0.24 (+0.09..+0.41), locked -0.19
+(won 35, lost 33), Parker -0.03 (-0.42..+0.37). Depth error training -3.7 -> -2.6 cm, Parker -13.8 -> -12.6 cm
+(snowpack-era5-fix -1.1 / -9.9 cm). No single winner beat Carver on both the locked winters and Parker. Not adopted;
+Carver stays. Report: `/mnt/project-files/lab/analysis/carver-settling-2026-11-29/report.md`. Decision support only,
+not an avalanche forecast.
+
 ## ADR-170 Parker Ridge's ERA5 snowfall factor, and new-site factors reach the lab (owner, 2026-11-30)
 Context: the depth study (2026-11-29) found Carver's Parker Ridge snow about 9% short of the pits' weight, and the
 Jasper test set had shown snow too shallow on most Parker pits since ADR-117. The lab's agents read precipitation

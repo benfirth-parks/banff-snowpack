@@ -469,6 +469,13 @@
   never the runner or a running job) and removes `sp_*` folders older than two hours from the system temp folder.
 - 8 new unit tests. No model behaviour or verification number changes.
 
+## Process switches + settling — 2026-11-29 (ADR-169)
+- New opt-in agent family `process_settle`: process switches whose settling (compaction) settings evolve too
+  (`col_viscosity_mult`, `col_destructive_mult`, `col_max_density_kg_m3`). The site Carver widens to it unchanged.
+- `WIDER_FAMILIES` (process -> process_melt, process_settle); training preset "Process switches + settling".
+- 4 new unit tests (`tests/unit/test_lab_settle.py`). No site or verification number changes.
+- Result (3 seeds): snow 1.24x stiffer agreed; full score training +0.24, locked -0.19, Parker -0.03 vs Carver: not adopted.
+
 ## Parker Ridge ERA5 snowfall factor — 2026-11-30 (ADR-170)
 - Lab: plots outside Banff take their precipitation factors from `config/new_sites.yaml` (before, always 1.0);
   that file is now part of the engine settings hash.
