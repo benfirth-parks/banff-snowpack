@@ -56,7 +56,6 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-import yaml
 from scipy.linalg import solve_banded
 
 from snowagent.lab.agents.common import (
@@ -224,9 +223,9 @@ _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
 
 
 def _plot_factors(plot_id: str) -> tuple[float, float]:
-    from snowagent.lab.agents.snowpack import PLOT_FORCING
+    from snowagent.lab.agents.snowpack import plot_record
 
-    p = yaml.safe_load(PLOT_FORCING.read_text())["plots"].get(plot_id, {})
+    p = plot_record(plot_id)
     f = float(p.get("psum_factor", 1.0))
     return f, float(p.get("era5_psum_factor", f))
 

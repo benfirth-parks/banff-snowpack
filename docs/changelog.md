@@ -468,3 +468,10 @@
 - A fall of 5 GB or more between ticks with no job running stops orphaned snowagent/SNOWPACK process groups (SIGTERM;
   never the runner or a running job) and removes `sp_*` folders older than two hours from the system temp folder.
 - 8 new unit tests. No model behaviour or verification number changes.
+
+## Parker Ridge ERA5 snowfall factor — 2026-11-30 (ADR-170)
+- Lab: plots outside Banff take their precipitation factors from `config/new_sites.yaml` (before, always 1.0);
+  that file is now part of the engine settings hash.
+- Parker Ridge `era5_psum_factor` 1.0 -> 1.3, from the Big Bend gauge against ERA5 (2018-26), not from the pits.
+- Verification (227 Parker cases, full score): site Carver 60.2 -> 61.3; snowpack-era5-fix 58.3 -> 58.7. Banff
+  unchanged. 1 new unit test.

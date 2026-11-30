@@ -4571,3 +4571,25 @@ of the blind spot: the tick sets `TMPDIR` to `outputs/mac_queue/tmp` (ADR-158) b
 **Consequences.** The next fall names its cause, and leftover workers or work folders no longer need a restart to
 free space. A process that ignores SIGTERM is left for the owner (no SIGKILL). If the space is held by another app,
 the report shows where and the runner leaves it to the owner. Advisory only.
+
+## ADR-170 Parker Ridge's ERA5 snowfall factor, and new-site factors reach the lab (owner, 2026-11-30)
+Context: the depth study (2026-11-29) found Carver's Parker Ridge snow about 9% short of the pits' weight, and the
+Jasper test set had shown snow too shallow on most Parker pits since ADR-117. The lab's agents read precipitation
+factors only from `config/plot_forcing.yaml` (Banff), so a plot outside Banff always took 1.0 whatever
+`config/new_sites.yaml` said. Ben: "Yes" (2026-11-29) to testing a fix, then "ok, move ahead with that" (2026-11-30).
+
+Decision:
+- `lab.agents.snowpack.plot_record` reads a plot's factors from `plot_forcing.yaml`, else `new_sites.yaml`; the
+  column/process agents (`column._plot_factors`) and SNOWPACK agents use it. `new_sites.yaml` joins the engine
+  settings hash, so a factor change re-runs predictions.
+- Parker Ridge `era5_psum_factor` 1.3, taken from weather alone: the Big Bend gauge (uncorrected for undercatch)
+  caught 1.29 times ERA5's nearest cell (52.25 N, 117.0 W) over November-April of 2018-19 to 2025-26, 1.11 to 1.53 in
+  every winter (1.31 without the locked winters). Not fitted to the pits. Gauge hours keep 1.0.
+- Test (all 227 Parker cases, full score): site Carver 60.2 -> 61.3 (165 ERA5-only cases 58.8 -> 60.3, depth bias
+  -16.8 -> -12.2 cm; better in 8 of 13 ERA5-only winters, winter bootstrap +0.3 to +2.7; a leave-one-winter-out pick
+  among 1.0/1.1/1.2/1.3 chose 1.2 or 1.3 every time). snowpack-era5-fix 58.3 -> 58.7 (depth 49.3 -> 51.3, critical
+  layers 62.6 -> 61.7). Report: project folder lab/analysis/parker-snowfall-2026-11-29/.
+
+Consequences: Banff is unchanged (its plots are found in `plot_forcing.yaml` first). On the site, the main model's
+Parker runs take 1.3 on ERA5 hours (the 2001-14 winters and ERA5 gap fills); the site's standard SNOWPACK runs use
+`era5_transfer` and are unchanged. Any code change re-runs the lab's cached predictions once. Advisory only.
