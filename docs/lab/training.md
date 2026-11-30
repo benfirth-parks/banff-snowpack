@@ -922,6 +922,84 @@ Reading:
 
 Research and decision support only, not an avalanche forecast.
 
+## Reduced promotion check of the 10x10 seed-3 winner, and seed 2 on 3 winters drawn at random: both PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), 5 rounds of 6 per fold, `--engine auto`:
+
+- `train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-reduced-3s`: `snowagent lab check-loso --genome
+  train-facet-hours-r10-p10-s3-2026-11-27/10/1 --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5
+  --population 6 --source .` (code `d126ae6b`). It started on 2026-11-28 and was cut by the power outage; it resumed
+  and finished on 2026-11-29 (26 h on the clock, most of it the Mac being off; a normal round took 2 to 3 min).
+- `train-facet-hours-r10-p10-s2-2026-11-27-r10-k1-loso-draw4127-3w` (ADR-166): `snowagent lab check-loso --genome
+  train-facet-hours-r10-p10-s2-2026-11-27/10/1 --random-winters 3 --draw-seed 4127 --rounds 5 --population 6
+  --source .` (code `9402aef2`, 47 min). Draw 4127 held out 2007-2008, 2017-2018 and 2021-2022 (3 of a pool of 25).
+
+| Seed 3, fixed winters | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2020-2021 | 29 | `r03-m03-process` | 0.6494 | 0.5566 | +0.093 |
+| 2021-2022 | 37 | `start-m07-process` | 0.5850 | 0.5163 | +0.069 |
+| 2022-2023 | 25 | `r04-x01-process` | 0.5984 | 0.5946 | +0.004 |
+| Pooled | 91 | | 0.6085 | 0.5496 | +0.059 |
+
+| Seed 2, draw 4127 | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2007-2008 | 40 | `r05-x01-process` | 0.6560 | 0.6436 | +0.012 |
+| 2017-2018 | 33 | `r05-x01-process` | 0.6361 | 0.5861 | +0.050 |
+| 2021-2022 | 37 | `r05-x01-process` | 0.6067 | 0.5163 | +0.090 |
+| Pooled | 110 | | 0.6309 | 0.5803 | +0.051 |
+
+Both: 3 wins, 0 losses, 0 ties: **PASS**. Pooled components (evolved vs SNOWPACK), seed 3: snow depth 0.609 vs 0.597,
+layer structure 0.561 vs 0.510, critical layers 0.607 vs 0.489, uncertainty 0.661 vs 0.646, robustness 0.701 vs
+0.678; depth error 0.086 vs 0.097 m. Seed 2, draw 4127: 0.648 vs 0.636, 0.583 vs 0.518, 0.656 vs 0.577, 0.675 vs
+0.661, 0.641 vs 0.633; depth error 0.081 vs 0.093 m.
+
+Reading:
+- Seed 3, the weakest of the four training runs, still passes, by the smallest reduced margin so far (+0.059,
+  against +0.069 to +0.080 for seeds 0 to 2). 2022-2023 is again the close winter (+0.004, the thinnest fold yet).
+  All four seeds now pass the reduced check; 12 of 12 fixed-winter folds won.
+- Seed 2 also passes on randomly drawn winters, the first check off the 2020-23 winters. Only 2 of the 3 winters are
+  new (2021-2022 was in the fixed set and scores the same, +0.090 against +0.090 reduced). On the new ones the margin
+  is smaller: +0.050 on 2017-2018 and +0.012 on 2007-2008, where SNOWPACK itself scores well (0.644). The pooled
+  margin, +0.051, is below the fixed-winter +0.075, so the fixed winters were somewhat flattering, but the result holds.
+- The gain stays mostly in critical layers and layer structure; seed 3 is above SNOWPACK on robustness, seed 2 on the
+  drawn winters just above.
+- Next, by the queue's rule: random-draw reduced checks (ADR-166) of the seed-1 (draw 5813) and seed-0 (draw 2690)
+  winners.
+- The bar is still plain SNOWPACK, not Carver Daniels or `snowpack-era5-fix`. Nothing here changes the site, the
+  scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Seed-1 winner on 3 winters drawn at random (draw 5813): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry
+`train-facet-hours-r10-p10-s1-2026-11-27-r10-k1-loso-draw5813-3w` (ADR-166): `snowagent lab check-loso --genome
+train-facet-hours-r10-p10-s1-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 5813 --rounds 5
+--population 6 --source .` (6 workers, code `9402aef2`, 45 min of computing). Draw 5813 held out 2005-2006, 2008-2009
+and 2014-2015 (3 of a pool of 25), none of them in any earlier check.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2005-2006 | 34 | `r04-x01-process` | 0.6665 | 0.6245 | +0.042 |
+| 2008-2009 | 40 | `r04-x01-process` | 0.6263 | 0.6006 | +0.026 |
+| 2014-2015 | 15 | `r04-x01-process` | 0.4373 | 0.3795 | +0.058 |
+| Pooled | 89 | | 0.5998 | 0.5660 | +0.034 |
+
+3 wins, 0 losses, 0 ties: **PASS**. Pooled components (evolved vs SNOWPACK): snow depth 0.560 vs 0.552, layer
+structure 0.557 vs 0.524, critical layers 0.649 vs 0.568, uncertainty 0.650 vs 0.637, robustness 0.567 vs 0.615;
+depth error 0.111 vs 0.114 m.
+
+Reading:
+- Seed 1 passes on three winters no check had used, but by less than half its margin on the usual 2020-23 winters
+  (+0.034 against +0.080 reduced). With seed 2's draw (+0.051 against +0.075), the usual winters look somewhat
+  flattering for this family; every fold is still a win.
+- Robustness is clearly below SNOWPACK here (0.567 vs 0.615); the gain is critical layers and layer structure.
+- 2014-2015 is a hard winter for both (15 cases, SNOWPACK 0.38).
+- Next: the seed-0 winner's random draw (2690), then the owner-approved seed-4 10x10 run.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
 ## Known-answer test (ADR-157)
 
 `snowagent lab known-answer --out data/lab_ka --truth config/site_main_model.json --workers 4` builds a copy of the
