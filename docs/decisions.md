@@ -4622,3 +4622,31 @@ Decision:
 Consequences: Banff is unchanged (its plots are found in `plot_forcing.yaml` first). On the site, the main model's
 Parker runs take 1.3 on ERA5 hours (the 2001-14 winters and ERA5 gap fills); the site's standard SNOWPACK runs use
 `era5_transfer` and are unchanged. Any code change re-runs the lab's cached predictions once. Advisory only.
+
+## ADR-171 Small surface hoar from the last pit starts as facets (proposed, 2026-11-30)
+Context: Ben asked (2026-11-30) to cut Carver's false weak-layer alarms. On the open winters (Banff 877 cases, Parker
+227, corrected pits, site Carver `2ac9d1ec3b`) 14% of Carver's forecast weak layers (facets, depth hoar, surface hoar
+at p >= 0.5) have no pit layer of their kind nearby (the score's false alarms; 612 at Banff, 176 at Parker). The
+worst kind is surface hoar: 140 of 238 forecast hoar layers were false (59%). Every one of them was hoar the observer
+drew in the last visible pit, which Carver kept as hoar to the end (model-grown hoar in new snow stays below the 0.5
+line). In 132 of the 141 false cases the next pit had no hoar at all, and mostly facets at that depth (98). Grain
+size separates them: hoar under 6 mm in the last pit was found again 52 times and missed 130 times; 6 mm or more was
+found 47 times and missed 9 times. Other leads did not hold up: dropping facets in the top fifth of the snow helped
+Banff (+0.5) but hurt Parker (-0.2); dropping alarms in November and April lost points at both.
+
+Decision: `proc_sw_pitsh` (process family, `proc_weather` block, fixed, off) with value `facets` starts the start
+pit's surface hoar whose grain size (`grain_size_mm`, else `grain_size_max_mm`) is under `proc_pitsh_min_mm`
+(fixed, default 6 mm) as facets, keeping the observer's hardness. Hoar without a recorded size stays hoar.
+The 6 mm default was picked on Banff training winters from 3/4/5/6/8/15 mm; a leave-one-winter-out pick chose 6 mm
+in all 25 folds.
+
+Results (per case, out of 100, vs site Carver; winter bootstrap 90% range):
+- Banff training winters (877): +0.81 (+0.43 to +1.13), 21 of 23 changed winters better; false alarms 612 -> 532
+  (hoar 120 -> 26), weak layers found 894 -> 879 (hoar 50 -> 33).
+- Parker Ridge (227): +0.45 (-0.15 to +1.14), 4 of 5 changed winters better; false 176 -> 159.
+- Locked winters 2023-26 (68, looked at once after the pick): -0.04 (-0.87 to +0.84), a tie (2023-24 +1.3,
+  2024-25 0, 2025-26 -1.3; only 14 hoar forecasts there).
+
+Consequences: no site or genome change; every saved genome predicts as before. A site change needs the owner's
+decision after a promotion check with random held-out winters (ADR-166). Scripts and tables: project folder
+lab/analysis/false-alarms-2026-11-30/. Advisory only.

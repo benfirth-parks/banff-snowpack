@@ -482,3 +482,10 @@
 - Parker Ridge `era5_psum_factor` 1.0 -> 1.3, from the Big Bend gauge against ERA5 (2018-26), not from the pits.
 - Verification (227 Parker cases, full score): site Carver 60.2 -> 61.3; snowpack-era5-fix 58.3 -> 58.7. Banff
   unchanged. 1 new unit test.
+
+## Small pit surface hoar starts as facets — 2026-11-30 (ADR-171)
+- `proc_sw_pitsh: facets` (process family, fixed, off) with `proc_pitsh_min_mm` (6 mm): surface hoar the observer
+  drew in the start pit with grains under 6 mm starts as facets. Carver's surface hoar alarms were mostly this hoar,
+  which the next pit seldom showed.
+- Verification vs the site's Carver (per case): Banff training +0.81 (+0.43..+1.13), Parker +0.45, locked -0.04
+  (tie); false weak-layer alarms at Banff 612 -> 532. No site change. 3 new unit tests.
