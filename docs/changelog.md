@@ -471,4 +471,5 @@
 - New opt-in agent family `process_settle`: process switches whose settling (compaction) settings evolve too
   (`col_viscosity_mult`, `col_destructive_mult`, `col_max_density_kg_m3`). The site Carver widens to it unchanged.
 - `WIDER_FAMILIES` (process -> process_melt, process_settle); training preset "Process switches + settling".
-- 4 new unit tests (`tests/unit/test_lab_settle.py`). No model behaviour or verification number changes yet.
+- 4 new unit tests (`tests/unit/test_lab_settle.py`). No site or verification number changes.
+- Result (3 seeds): snow 1.24x stiffer agreed; full score training +0.24, locked -0.19, Parker -0.03 vs Carver: not adopted.

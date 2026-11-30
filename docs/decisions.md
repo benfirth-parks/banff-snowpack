@@ -4590,4 +4590,13 @@ existing genome, preset, score or site output changes.
 
 Training: from the site Carver as `process_settle`, only the settling genes free (`--genes`, ADR-161), three seeds,
 training winters only (locked 2023-26 and the 2026-27 blind test untouched), corrected pits, Parker Ridge checked
-each round, in the cloud. Results below when the runs finish. Decision support only, not an avalanche forecast.
+each round, in the cloud.
+
+Result: three runs (seeds 41, 42, 43; 12 x 12, 3 survivors, `--genes` the three settling genes; 1 h 47 min, auto-stopped
+round 9; 2 h 16 min; 2 h 16 min). All three raised `col_viscosity_mult` (1.15, 1.24, 1.96); breakdown (0.68, 1.25,
+1.44) and maximum density (542, 550, 547) did not agree. "carver-settle-agreed" = Carver with viscosity x1.24. Per
+pit against the site Carver (full score, 90 % winter bootstrap): training +0.24 (+0.09..+0.41), locked -0.19
+(won 35, lost 33), Parker -0.03 (-0.42..+0.37). Depth error training -3.7 -> -2.6 cm, Parker -13.8 -> -12.6 cm
+(snowpack-era5-fix -1.1 / -9.9 cm). No single winner beat Carver on both the locked winters and Parker. Not adopted;
+Carver stays. Report: `/mnt/project-files/lab/analysis/carver-settling-2026-11-29/report.md`. Decision support only,
+not an avalanche forecast.
