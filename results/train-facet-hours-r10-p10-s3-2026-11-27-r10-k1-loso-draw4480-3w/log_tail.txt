@@ -1,0 +1,67 @@
+
+=== 2026-11-30T11:17:19+00:00 step 1/1: check-loso
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab check-loso --genome train-facet-hours-r10-p10-s3-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 4480 --rounds 5 --population 6 --source . --check-id train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+held-out winters drawn at random (draw 4480, 3 of 25 that can be held out): 2008-2009, 2013-2014, 2022-2023; never drawn: 2023-2024, 2024-2025, 2025-2026 (locked test winters)
+note: this check trains with other options than the training run (rounds 5 instead of 10, population 6 instead of 10): it checks that cheaper procedure, a weaker test of the run
+check-loso estimate (measured timings, 6 workers): 3 folds, 0 case sets to build (0 s), total about 42 min
+fold 1/3: training without 2008-2009 (run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2008-2009)
+  [2008-2009] estimate (measured timings, 6 workers): round 1 4 min (9050 of 9050 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 2 min-2 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 13 min
+  [2008-2009] training run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2008-2009: 905 cases of case set loso_2008-2009 (seasons 1997-1998 to 2025-2026), 5 rounds, population 6, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2008-2009  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2008-2009] round 1/5: 10 agents (0 survivors), 9050 of 9050 pairs to run, estimate 4 min
+  [2008-2009] round 1: restart store emptied (1 MB)
+  [2008-2009] round 1 committed: best start-m07-process composite 0.6229; next survivors start-m07-process, process-facet-hours; gap +0.110 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2008-2009] round 2/5: 6 agents (2 survivors), 3620 of 5430 pairs to run, estimate 2 min
+  [2008-2009] round 2 committed: best start-m07-process composite 0.6229; next survivors start-m07-process, r02-m01-process; gap +0.104 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2008-2009] round 3/5: 6 agents (2 survivors), 3620 of 5430 pairs to run, estimate 2 min
+  [2008-2009] round 3 committed: best r03-m03-process composite 0.6244; next survivors r03-m03-process, r02-m01-process; gap +0.105 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2008-2009] round 4/5: 6 agents (2 survivors), 3620 of 5430 pairs to run, estimate 2 min
+  [2008-2009] round 4 committed: best r03-m03-process composite 0.6244; next survivors r03-m03-process, r04-x01-process; gap +0.126 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2008-2009] round 5/5: 6 agents (2 survivors), 3620 of 5430 pairs to run, estimate 2 min
+  [2008-2009] round 5 committed: best r03-m03-process composite 0.6244; next survivors r03-m03-process, r05-m01-process; gap +0.126 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2008-2009] finished: winner r03-m03-process (process) composite 0.6244; cache hit rate 24%
+fold 2008-2009: 40 held-out cases; winner r03-m03-process 0.6173 vs SNOWPACK 0.6006 -> win
+fold 2/3: training without 2013-2014 (run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2013-2014)
+  [2013-2014] estimate (measured timings, 6 workers): round 1 4 min (9090 of 9090 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 2 min-2 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 13 min
+  [2013-2014] training run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2013-2014: 909 cases of case set loso_2013-2014 (seasons 1997-1998 to 2025-2026), 5 rounds, population 6, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2013-2014  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2013-2014] round 1/5: 10 agents (0 survivors), 9090 of 9090 pairs to run, estimate 4 min
+  [2013-2014] round 1: restart store emptied (1 MB)
+  [2013-2014] round 1 committed: best start-m07-process composite 0.6218; next survivors start-m07-process, process-facet-hours; gap +0.108 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2013-2014] round 2/5: 6 agents (2 survivors), 3636 of 5454 pairs to run, estimate 2 min
+  [2013-2014] round 2 committed: best start-m07-process composite 0.6218; next survivors start-m07-process, r02-m01-process; gap +0.103 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2013-2014] round 3/5: 6 agents (2 survivors), 3636 of 5454 pairs to run, estimate 2 min
+  [2013-2014] round 3 committed: best r03-m03-process composite 0.6248; next survivors r03-m03-process, r03-x01-process; gap +0.105 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2013-2014] round 4/5: 6 agents (2 survivors), 3636 of 5454 pairs to run, estimate 2 min
+  [2013-2014] round 4 committed: best r03-m03-process composite 0.6248; next survivors r03-m03-process, r04-x01-process; gap +0.127 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2013-2014] round 5/5: 6 agents (2 survivors), 3636 of 5454 pairs to run, estimate 2 min
+  [2013-2014] round 5 committed: best r03-m03-process composite 0.6248; next survivors r03-m03-process, r05-m01-process; gap +0.127 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2013-2014] finished: winner r03-m03-process (process) composite 0.6248; cache hit rate 24%
+fold 2013-2014: 36 held-out cases; winner r03-m03-process 0.6096 vs SNOWPACK 0.5967 -> win
+fold 3/3: training without 2022-2023 (run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2022-2023)
+  [2022-2023] estimate (measured timings, 6 workers): round 1 4 min (9200 of 9200 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 2 min-2 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 13 min
+  [2022-2023] training run train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2022-2023: 920 cases of case set loso_2022-2023 (seasons 1997-1998 to 2025-2026), 5 rounds, population 6, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w-2022-2023  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2022-2023] round 1/5: 10 agents (0 survivors), 9200 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 1: restart store emptied (1 MB)
+  [2022-2023] round 1 committed: best start-m07-process composite 0.6224; next survivors start-m07-process, process-facet-hours; gap +0.109 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2022-2023] round 2/5: 6 agents (2 survivors), 3680 of 5520 pairs to run, estimate 2 min
+  [2022-2023] round 2 committed: best start-m07-process composite 0.6224; next survivors start-m07-process, r02-m01-process; gap +0.104 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2022-2023] round 3/5: 6 agents (2 survivors), 3680 of 5520 pairs to run, estimate 2 min
+  [2022-2023] round 3 committed: best r02-m01-process composite 0.6237; next survivors r02-m01-process, r03-m02-process; gap +0.085 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2022-2023] round 4/5: 6 agents (2 survivors), 3680 of 5520 pairs to run, estimate 2 min
+  [2022-2023] round 4 committed: best r04-x01-process composite 0.6253; next survivors r04-x01-process, r04-m03-process; gap +0.084 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2022-2023] round 5/5: 6 agents (2 survivors), 3680 of 5520 pairs to run, estimate 2 min
+  [2022-2023] round 5 committed: best r04-x01-process composite 0.6253; next survivors r04-x01-process, r05-x01-process; gap +0.088 on 2025-2026; cache hit rate 33%, 0 engine runs, 2 min
+  [2022-2023] finished: winner r04-x01-process (process) composite 0.6253; cache hit rate 24%
+fold 2022-2023: 25 held-out cases; winner r04-x01-process 0.5984 vs SNOWPACK 0.5946 -> win
+
+Leave-one-season-out check train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+season      cases  fold winner                 evolved  SNOWPACK    diff  outcome
+2008-2009      40  r03-m03-process              0.6173    0.6006  0.0167  win
+2013-2014      36  r03-m03-process              0.6096    0.5967  0.0129  win
+2022-2023      25  r04-x01-process              0.5984    0.5946  0.0038  win
+held-out winters drawn at random: draw 4480, 3 of 25 (repeat it with --random-winters 3 --draw-seed 4480)
+pooled over 101 held-out cases: evolved 0.6103 vs SNOWPACK 0.5983; wins 3, losses 0, ties 0
+rule: PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL
+note: reduced configuration (rounds 5 instead of 10, population 6 instead of 10): the check tests that cheaper procedure, a weaker test of the training run
+RESULT: PASS
+
+=== 2026-11-30T12:03:23+00:00 job finished
