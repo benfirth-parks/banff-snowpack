@@ -4659,3 +4659,37 @@ name). The site's main runs restart from each pit, so the switch acts at every p
 change when their main run is made again. Site season runs 2019-26 at Bow, Goat's Eye and Simpson (21 plot-seasons):
 layer-profiles showing surface hoar 2,025 -> 568 of 21,522; agreement with the 109 pits there unchanged (grain
 0.581 -> 0.581).
+
+## ADR-173 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
+Context: Ben, 2026-11-30: "yes, lets work on both of these" (a small correction net, and Claude rewriting Carver's
+rules instead of only turning its knobs, as in published LLM-driven code evolution). Knob tuning of Carver has
+plateaued (ADR-169, ADR-172 retrains tied). No Claude API key existed in the project; Ben chose to pilot the loop by
+hand in a Claude Code thread first and add a key later (decision card).
+
+Decision: `snowagent.lab.designer`, outside the agent code it edits.
+- A *version* is a copy of the package source in `<work>/versions/<id>/src` with edited copies of the only two
+  editable files, `lab/agents/process.py` and `lab/agents/column.py`; it is scored in a subprocess with that copy on
+  PYTHONPATH (the checkout is never changed) by `designer.score`: a competition of the site Carver genome on the
+  training winters only. The locked winters 2023-24, 2024-25, 2025-26 and 2026-27 onward are refused by name
+  (`allowed_season`), whatever the lab config says; a test pins this.
+- Selection against luck: the training winters are split into *fit* winters (shown to the designer) and every 4th
+  winter by name as *check* winters (read only by the accept rule). Kept when the fit gain is at least 0.15 points
+  per forecast, at least 55% of fit winters improve, and the check winters lose no more than 0.2 points. The paired
+  comparison also gives a winter-bootstrap 90% range.
+- Proposer: Claude (`claude-opus-5-5`, adaptive thinking, structured JSON output) sees the two files, the fit-winter
+  breakdown (score parts, layer counts, weak-layer counts, by plot), the ideas tried with their outcomes, and an
+  optional note of where points are lost. It never sees a case id, a pit, a check, locked or blind winter. It returns
+  an idea, a rationale and exact text edits; rules forbid keying on dates, winters, plots or observers. The key is
+  read only from `SNOWAGENT_CLAUDE_KEY` (its own name, so it never changes a Claude Code session's billing); without
+  it the proposer refuses to start. Spend is logged per version and the run stops at `--budget-usd`.
+- The hand pilot (`loop try`) puts a version written by a person or a Claude Code thread through the same scoring
+  and rule.
+- A kept version is a candidate, not a site change: it goes to the locked winters once, then a random-winter
+  promotion check (ADR-166), then the owner (Principle 1, ADR-058/137). The LLM writes model code; the model, not the
+  LLM, produces every layer and probability.
+
+Pilot (site Carver, 877 training forecasts: 660 fit, 217 check; about 2 minutes per version on 4 cloud cores):
+start 64.33 fit / 65.62 check. Three hand rewrites, none kept: thin model layers (< 2 cm, not crusts or hoar) merged
+into the neighbour closest in hardness +0.13 (-0.19 to +0.49; check -0.25); faceted snow on depth hoar turns to depth
+hoar 3x faster +0.02; rounded grains harden with age -0.01. Most of a forecast is the last pit carried 72 hours, so
+rules that act on new snow move the score little. Advisory only.

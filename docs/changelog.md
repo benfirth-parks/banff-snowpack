@@ -497,3 +497,8 @@
   0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).
 - Site (owner, 2026-11-30): Carver Daniels runs with it on (genome `1cde34ca4b`, same name). Past seasons change
   when their main run is made again.
+
+## Claude as designer (ADR-173) — 2026-11-30
+- `snowagent.lab.designer`: rule versions scored on the training winters only (locked and blind winters refused),
+  fit/check winter accept rule, Claude proposer behind `SNOWAGENT_CLAUDE_KEY`, hand-pilot command. Tests in
+  `tests/unit/test_lab_designer.py`. No model or site change; verification numbers unchanged.
