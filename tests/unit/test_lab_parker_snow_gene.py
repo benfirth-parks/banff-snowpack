@@ -66,3 +66,15 @@ def test_naming_it_needs_training_on_parker():
     assert area_genes_off_area(cfg, lists, "bald") == ["snow_mult_park"]
     assert area_genes_off_area(cfg, lists, "jasper") == []
     assert area_genes_off_area(cfg, None, None) == []
+
+
+def test_timings_save_through_a_file_of_its_own(tmp_path, monkeypatch):
+    """Two runs on one data root saved timings through the same temporary name; one run crashed (2026-11-30)."""
+    from snowagent.lab.training import estimate
+
+    f = tmp_path / "timings.json"
+    seen = []
+    real = Path.replace
+    monkeypatch.setattr(Path, "replace", lambda self, dst: (seen.append(self.name), real(self, dst))[1])
+    estimate.save_timings(estimate.Timings(), f)
+    assert f.is_file() and seen and str(__import__("os").getpid()) in seen[0]
