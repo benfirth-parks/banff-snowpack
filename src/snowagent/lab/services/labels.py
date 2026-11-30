@@ -23,6 +23,8 @@ EVOLUTIONS: dict[str, tuple[str, str]] = {
     "process": ("Process switches", "the column model with whole processes switched on or off"),
     # ADR-136: the same with the melt, refreeze and water settings free (the spring and crust weak spots)
     "process_melt": ("Process switches + melt", "process switches whose melt, refreeze and water settings evolve too"),
+    # ADR-169: the same with the settling (compaction) settings free (the depth study, 2026-11-29)
+    "process_settle": ("Process switches + settling", "process switches whose snow settling settings evolve too"),
     "story": ("Layer life stories", "each layer's form decided from its whole history"),
     "recipe": ("Weather recipes", "layers made from weather patterns, with no heat physics"),
     "column_site": ("Column + site traits", "the lab's own model steered by a scorecard of fixed site traits"),
@@ -35,7 +37,7 @@ COMPETITIONS: dict[str, tuple[str, str]] = {
 }
 COLUMN = "column"  # the agent family of the lab's own model (ADR-118)
 # opt-in families that are an evolution of their own: family -> evolution
-OWN_FAMILIES = {COLUMN: COLUMN, "process": "process", "process_melt": "process_melt", "story": "story", "recipe": "recipe",
+OWN_FAMILIES = {COLUMN: COLUMN, "process": "process", "process_melt": "process_melt", "process_settle": "process_settle", "story": "story", "recipe": "recipe",
                 "scorecard": "column_site"}  # the site scorecard (ADR-122)
 LOCAL_FILE = "names.json"  # in the lab's data folder (git ignores it): this computer's own names
 MAX_NAME = 40

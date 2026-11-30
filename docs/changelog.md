@@ -416,6 +416,10 @@
 - Lab results (2026-11-27, owner's Mac): 10x10 run from `process-facet-hours` with seed 3: winner `r08-x02-process`, training composite 0.6338 and locked winters 0.6006, below seeds 0-2 (0.6412-0.6418 / 0.6144-0.6278); it started 1 point lower and stalled from round 8. All four seeds turn the surface switch off and three of four put faceting hours at 24 h; seed 3 keeps wind and kinetics on and depth hoar hours still disagree (252-572 h), so nothing new is adopted (ADR-161). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 - Lab results (2026-11-27, owner's Mac): full-strength 3-winter promotion checks (the runs' own 10 rounds of 10) of the 10x10 facet-hours seed-1 and seed-2 winners: both PASS with 3 wins, pooled 0.6319 and 0.6474 vs plain SNOWPACK 0.5496 on 91 held-out cases (+0.082 and +0.098; reduced checks +0.080 and +0.075; seed 0 full +0.071). All three seeds now pass at full strength; seed 2 also edges SNOWPACK on robustness (0.688 vs 0.678). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 - Lab results (2026-11-28, owner's Mac): Carver Daniels retrained from the site genome on the corrected pits (ADR-162/163; seed 31, 15 x 20, stopped after round 11): winner `r11-x04-process` 0.6433 vs the start's 0.6403 on training, 0.6341 vs 0.6332 on the locked winters and 0.6045 vs 0.6036 at Parker Ridge: level with Carver. No promotion check (each fold would restart from Carver, who saw every held-out winter). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-29, owner's Mac): reduced 3-winter promotion check (5 rounds of 6) of the 10x10 facet-hours seed-3 winner: 3 wins, pooled 0.6085 vs plain SNOWPACK 0.5496 on 91 held-out cases (+0.059, smallest so far; 2022-2023 only +0.004): PASS, so all four seeds pass. First random-draw check (ADR-166, draw 4127: 2007-08, 2017-18, 2021-22) of the seed-2 winner: 3 wins, pooled 0.6309 vs 0.5803 on 110 cases (+0.051 vs +0.075 on the fixed winters; 2007-08 only +0.012): PASS. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-29, owner's Mac): random-draw reduced promotion check (ADR-166, draw 5813: 2005-06, 2008-09, 2014-15) of the 10x10 facet-hours seed-1 winner: 3 wins, pooled 0.5998 vs plain SNOWPACK 0.5660 on 89 cases (+0.034, against +0.080 on the fixed 2020-23 winters; robustness 0.567 vs 0.615): PASS. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-30, owner's Mac): random-draw reduced promotion check (ADR-166, draw 2690: 2007-08, 2010-11, 2012-13) of the 10x10 facet-hours seed-0 winner: 3 wins, pooled 0.6240 vs plain SNOWPACK 0.6062 on 116 held-out cases (+0.018, the smallest random-draw margin so far): PASS. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+- Lab results (2026-11-30, owner's Mac): 10x10 run from `process-facet-hours` with seed 4 (approved on the dashboard): winner `r10-m05-process`, training composite 0.6430 (seed 0 0.6418), locked winters 0.6050 (seeds 0 to 3: 0.6278, 0.6176, 0.6144, 0.6006). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 
 ## Pit conversion audit — 2026-11-26 (ADR-162)
 - SnowPro 2.1 hardness read as a 0-based index (0 = F); SnowPro Plus "TopDown" files reordered, their temperature and
@@ -466,3 +470,24 @@
 - A fall of 5 GB or more between ticks with no job running stops orphaned snowagent/SNOWPACK process groups (SIGTERM;
   never the runner or a running job) and removes `sp_*` folders older than two hours from the system temp folder.
 - 8 new unit tests. No model behaviour or verification number changes.
+
+## Process switches + settling — 2026-11-29 (ADR-169)
+- New opt-in agent family `process_settle`: process switches whose settling (compaction) settings evolve too
+  (`col_viscosity_mult`, `col_destructive_mult`, `col_max_density_kg_m3`). The site Carver widens to it unchanged.
+- `WIDER_FAMILIES` (process -> process_melt, process_settle); training preset "Process switches + settling".
+- 4 new unit tests (`tests/unit/test_lab_settle.py`). No site or verification number changes.
+- Result (3 seeds): snow 1.24x stiffer agreed; full score training +0.24, locked -0.19, Parker -0.03 vs Carver: not adopted.
+
+## Parker Ridge ERA5 snowfall factor — 2026-11-30 (ADR-170)
+- Lab: plots outside Banff take their precipitation factors from `config/new_sites.yaml` (before, always 1.0);
+  that file is now part of the engine settings hash.
+- Parker Ridge `era5_psum_factor` 1.0 -> 1.3, from the Big Bend gauge against ERA5 (2018-26), not from the pits.
+- Verification (227 Parker cases, full score): site Carver 60.2 -> 61.3; snowpack-era5-fix 58.3 -> 58.7. Banff
+  unchanged. 1 new unit test.
+
+## Small pit surface hoar starts as facets — 2026-11-30 (ADR-171)
+- `proc_sw_pitsh: facets` (process family, fixed, off) with `proc_pitsh_min_mm` (6 mm): surface hoar the observer
+  drew in the start pit with grains under 6 mm starts as facets. Carver's surface hoar alarms were mostly this hoar,
+  which the next pit seldom showed.
+- Verification vs the site's Carver (per case): Banff training +0.81 (+0.43..+1.13), Parker +0.45, locked -0.04
+  (tie); false weak-layer alarms at Banff 612 -> 532. No site change. 3 new unit tests.

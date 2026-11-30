@@ -4571,3 +4571,82 @@ of the blind spot: the tick sets `TMPDIR` to `outputs/mac_queue/tmp` (ADR-158) b
 **Consequences.** The next fall names its cause, and leftover workers or work folders no longer need a restart to
 free space. A process that ignores SIGTERM is left for the owner (no SIGKILL). If the space is held by another app,
 the report shows where and the runner leaves it to the owner. Advisory only.
+
+## ADR-169 Process switches + settling: Carver's settling speed as genes (owner, 2026-11-29)
+
+Context: the depth study (`/mnt/project-files/lab/analysis/carver-depth-2026-11-29/report.md`) found Carver Daniels'
+snow too shallow in cases without a snow depth sensor because it packs snow down too fast (Banff no-sensor pits with
+full density: 245 against 221 kg/m3 at about the right mass). The process family keeps the column model's settling
+block (`col_settlement`: viscosity and new-snow breakdown multipliers, maximum density) fixed at its textbook
+defaults. A quick what-if with 1.5 times stiffer snow raised the depth score everywhere. The owner agreed ("yes") to
+let training tune the settling speed and to judge the result on the full score, not depth alone.
+
+Decision: a new opt-in family `process_settle` = the process family's blocks plus `col_settlement`, built by the
+same `ProcessAgent` (its genes override the fixed defaults, as `process_melt`'s do). It keeps `proc_weather`, so the
+site Carver (phase switch on) widens to it with every gene kept and at the settling defaults predicts exactly as
+before (64 genes, at the cap). `WIDER_FAMILIES` lists every wider family of `process`; seeds widen to the one a run
+starts with (`process_melt` first, as before). A preset "Process switches + settling, no SNOWPACK" is added. No
+existing genome, preset, score or site output changes.
+
+Training: from the site Carver as `process_settle`, only the settling genes free (`--genes`, ADR-161), three seeds,
+training winters only (locked 2023-26 and the 2026-27 blind test untouched), corrected pits, Parker Ridge checked
+each round, in the cloud.
+
+Result: three runs (seeds 41, 42, 43; 12 x 12, 3 survivors, `--genes` the three settling genes; 1 h 47 min, auto-stopped
+round 9; 2 h 16 min; 2 h 16 min). All three raised `col_viscosity_mult` (1.15, 1.24, 1.96); breakdown (0.68, 1.25,
+1.44) and maximum density (542, 550, 547) did not agree. "carver-settle-agreed" = Carver with viscosity x1.24. Per
+pit against the site Carver (full score, 90 % winter bootstrap): training +0.24 (+0.09..+0.41), locked -0.19
+(won 35, lost 33), Parker -0.03 (-0.42..+0.37). Depth error training -3.7 -> -2.6 cm, Parker -13.8 -> -12.6 cm
+(snowpack-era5-fix -1.1 / -9.9 cm). No single winner beat Carver on both the locked winters and Parker. Not adopted;
+Carver stays. Report: `/mnt/project-files/lab/analysis/carver-settling-2026-11-29/report.md`. Decision support only,
+not an avalanche forecast.
+
+## ADR-170 Parker Ridge's ERA5 snowfall factor, and new-site factors reach the lab (owner, 2026-11-30)
+Context: the depth study (2026-11-29) found Carver's Parker Ridge snow about 9% short of the pits' weight, and the
+Jasper test set had shown snow too shallow on most Parker pits since ADR-117. The lab's agents read precipitation
+factors only from `config/plot_forcing.yaml` (Banff), so a plot outside Banff always took 1.0 whatever
+`config/new_sites.yaml` said. Ben: "Yes" (2026-11-29) to testing a fix, then "ok, move ahead with that" (2026-11-30).
+
+Decision:
+- `lab.agents.snowpack.plot_record` reads a plot's factors from `plot_forcing.yaml`, else `new_sites.yaml`; the
+  column/process agents (`column._plot_factors`) and SNOWPACK agents use it. `new_sites.yaml` joins the engine
+  settings hash, so a factor change re-runs predictions.
+- Parker Ridge `era5_psum_factor` 1.3, taken from weather alone: the Big Bend gauge (uncorrected for undercatch)
+  caught 1.29 times ERA5's nearest cell (52.25 N, 117.0 W) over November-April of 2018-19 to 2025-26, 1.11 to 1.53 in
+  every winter (1.31 without the locked winters). Not fitted to the pits. Gauge hours keep 1.0.
+- Test (all 227 Parker cases, full score): site Carver 60.2 -> 61.3 (165 ERA5-only cases 58.8 -> 60.3, depth bias
+  -16.8 -> -12.2 cm; better in 8 of 13 ERA5-only winters, winter bootstrap +0.3 to +2.7; a leave-one-winter-out pick
+  among 1.0/1.1/1.2/1.3 chose 1.2 or 1.3 every time). snowpack-era5-fix 58.3 -> 58.7 (depth 49.3 -> 51.3, critical
+  layers 62.6 -> 61.7). Report: project folder lab/analysis/parker-snowfall-2026-11-29/.
+
+Consequences: Banff is unchanged (its plots are found in `plot_forcing.yaml` first). On the site, the main model's
+Parker runs take 1.3 on ERA5 hours (the 2001-14 winters and ERA5 gap fills); the site's standard SNOWPACK runs use
+`era5_transfer` and are unchanged. Any code change re-runs the lab's cached predictions once. Advisory only.
+
+## ADR-171 Small surface hoar from the last pit starts as facets (proposed, 2026-11-30)
+Context: Ben asked (2026-11-30) to cut Carver's false weak-layer alarms. On the open winters (Banff 877 cases, Parker
+227, corrected pits, site Carver `2ac9d1ec3b`) 14% of Carver's forecast weak layers (facets, depth hoar, surface hoar
+at p >= 0.5) have no pit layer of their kind nearby (the score's false alarms; 612 at Banff, 176 at Parker). The
+worst kind is surface hoar: 140 of 238 forecast hoar layers were false (59%). Every one of them was hoar the observer
+drew in the last visible pit, which Carver kept as hoar to the end (model-grown hoar in new snow stays below the 0.5
+line). In 132 of the 141 false cases the next pit had no hoar at all, and mostly facets at that depth (98). Grain
+size separates them: hoar under 6 mm in the last pit was found again 52 times and missed 130 times; 6 mm or more was
+found 47 times and missed 9 times. Other leads did not hold up: dropping facets in the top fifth of the snow helped
+Banff (+0.5) but hurt Parker (-0.2); dropping alarms in November and April lost points at both.
+
+Decision: `proc_sw_pitsh` (process family, `proc_weather` block, fixed, off) with value `facets` starts the start
+pit's surface hoar whose grain size (`grain_size_mm`, else `grain_size_max_mm`) is under `proc_pitsh_min_mm`
+(fixed, default 6 mm) as facets, keeping the observer's hardness. Hoar without a recorded size stays hoar.
+The 6 mm default was picked on Banff training winters from 3/4/5/6/8/15 mm; a leave-one-winter-out pick chose 6 mm
+in all 25 folds.
+
+Results (per case, out of 100, vs site Carver; winter bootstrap 90% range):
+- Banff training winters (877): +0.81 (+0.43 to +1.13), 21 of 23 changed winters better; false alarms 612 -> 532
+  (hoar 120 -> 26), weak layers found 894 -> 879 (hoar 50 -> 33).
+- Parker Ridge (227): +0.45 (-0.15 to +1.14), 4 of 5 changed winters better; false 176 -> 159.
+- Locked winters 2023-26 (68, looked at once after the pick): -0.04 (-0.87 to +0.84), a tie (2023-24 +1.3,
+  2024-25 0, 2025-26 -1.3; only 14 hoar forecasts there).
+
+Consequences: no site or genome change; every saved genome predicts as before. A site change needs the owner's
+decision after a promotion check with random held-out winters (ADR-166). Scripts and tables: project folder
+lab/analysis/false-alarms-2026-11-30/. Advisory only.

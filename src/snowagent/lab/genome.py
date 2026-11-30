@@ -126,6 +126,9 @@ def upgrade_genome(genome: AgentGenome, spec: GenomeSpec | None = None) -> Agent
 # ADR-136: a family whose genes are a superset of another's; a genome of the smaller family joins a run of the larger
 # one with the extra genes at their defaults, so it predicts exactly as before
 WIDER_FAMILY: dict[AgentFamily, AgentFamily] = {AgentFamily.process: AgentFamily.process_melt}
+# ADR-169: every wider family of a family, in order of preference when a run starts with more than one
+WIDER_FAMILIES: dict[AgentFamily, tuple[AgentFamily, ...]] = {
+    AgentFamily.process: (AgentFamily.process_melt, AgentFamily.process_settle)}
 
 
 def as_family(genome: AgentGenome, family: AgentFamily | str, spec: GenomeSpec | None = None) -> AgentGenome:
@@ -147,13 +150,13 @@ def as_family(genome: AgentGenome, family: AgentFamily | str, spec: GenomeSpec |
 
 def widen_seeds(seeds: list[AgentGenome], initial: list[AgentGenome] | None,
                 spec: GenomeSpec | None = None) -> list[AgentGenome]:
-    """Seeds from an earlier run, each turned into the wider family (``WIDER_FAMILY``) when the new run starts with
+    """Seeds from an earlier run, each turned into a wider family (``WIDER_FAMILIES``) when the new run starts with
     that family and not with the seed's own; the others unchanged."""
     fams = {g.family for g in initial or []}
     out = []
     for g in seeds:
-        wide = WIDER_FAMILY.get(g.family)
-        out.append(as_family(g, wide, spec) if wide in fams and g.family not in fams else g)
+        wide = [w for w in WIDER_FAMILIES.get(g.family, ()) if w in fams]
+        out.append(as_family(g, wide[0], spec) if wide and g.family not in fams else g)
     return out
 
 

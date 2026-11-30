@@ -5,8 +5,8 @@
 #
 # Status: Parker Ridge has pits (the lab's Jasper test set, ADR-117) and is on the public site (ADR-139, Ben
 # 2026-11-22: "can you add parkers profiles and study plot to the banff-snowpack app"); Fidelity has none and is
-# not. Nothing here has been calibrated: all factors are 1.0 (no correction) on purpose, the sites stay an
-# out-of-sample test of the Banff-tuned model, which must not be tuned to them first.
+# not. Factors are 1.0 (no correction) on purpose, so the sites stay an out-of-sample test of the Banff-tuned
+# model, except Parker Ridge's ERA5 factor (ADR-170), taken from its own gauge, not from its pits.
 season_start: "09-15"
 season_end: "06-30"
 era5_dir: data/interim/era5_north_west   # `snowagent ingest era5 --region north_west`
@@ -32,7 +32,9 @@ plots:
     psum: [big_bend]                    # cumulative gauge ("Precip"), uncorrected for undercatch
     hs_check: [big_bend]                # ultrasonic snow depth ("SD", cm)
     psum_factor: 1.0
-    era5_psum_factor: 1.0
+    # ADR-170 (owner 2026-11-30): ERA5's nearest cell misses snowfall here; the Big Bend gauge caught 1.29 times
+    # ERA5's Nov-Apr precipitation over 2018-26 (1.11-1.53 each winter). Weather only, not fitted to the pits.
+    era5_psum_factor: 1.3
     # Site only (ADR-139): the GFS/HRDPS point extracted for the plot's forecasts and live-season fill (the
     # `site` block below), and the winters before Big Bend's record (2001-02 to 2013-14 pits) run on ERA5 alone
     # with no transfer correction (no offset, gauge ratio 1), as the lab's Jasper test set runs them.

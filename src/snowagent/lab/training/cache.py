@@ -95,9 +95,11 @@ def scoring_identity(weights: dict, version: str | None = None) -> str:
 
 @lru_cache(maxsize=1)
 def engine_files_hash() -> str:
-    """The engine's settings files: the plot precipitation factors and the SNOWPACK templates."""
+    """The engine's settings files: the plot precipitation factors (Banff's and the new sites', ADR-170) and the
+    SNOWPACK templates."""
     h = hashlib.sha256()
-    for f in [REPO / "config" / "plot_forcing.yaml", *sorted((REPO / "config" / "snowpack").glob("*.ini"))]:
+    for f in [REPO / "config" / "plot_forcing.yaml", REPO / "config" / "new_sites.yaml",
+              *sorted((REPO / "config" / "snowpack").glob("*.ini"))]:
         if f.is_file():
             h.update(f.name.encode() + b"\0" + f.read_bytes())
     return h.hexdigest()
