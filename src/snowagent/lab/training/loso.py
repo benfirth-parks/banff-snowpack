@@ -641,7 +641,10 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
     # the bar: a promotion check's is the default SNOWPACK genome (ADR-068), or the run's standard model when it has
     # one (ADR-134); a winter test's is the best standard SNOWPACK (ADR-118's ``LOCKED_REFERENCE``), which a training
     # without SNOWPACK agents is already measured against
-    bar = named_genome(LOCKED_REFERENCE, cfg.genome) if genome_ref is None else run_standard(plan, cfg.genome)
+    if genome_ref is None:
+        bar = named_genome(LOCKED_REFERENCE, cfg.genome)
+    else:  # a genome file has no training plan, so no standard model: plain SNOWPACK
+        bar = run_standard(plan, cfg.genome) if plan is not None else None
     keys = ["+".join(g) for g in groups]
     labels = fold_labels(groups)
     if plan is not None and (seen := seeded_saw(plan, seasons)):
