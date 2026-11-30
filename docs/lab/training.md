@@ -1048,7 +1048,7 @@ Research and decision support only, not an avalanche forecast.
 
 ## Seed-4 winner on 3 winters drawn at random (draw 7318): PASS
 
-Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-draw7318-3w` (ADR-166, the random-winter check of the seed-4 winner queued after its 10x10 run): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s4-2026-11-29/10/1 --engine auto --random-winters 3 --draw-seed 7318 --rounds 5 --population 6 --source .`. Draw 7318 held out 2005-2006, 2015-2016 and 2020-2021 (3 of a pool of 25). It took about 3 h on the clock, with the Mac's workers busy for about 1 h of computing.
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-draw7318-3w` (ADR-166, the random-winter check of the seed-4 winner queued after its 10x10 run): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s4-2026-11-29/10/1 --engine auto --random-winters 3 --draw-seed 7318 --rounds 5 --population 6 --source .`. Draw 7318 held out 2005-2006, 2015-2016 and 2020-2021 (3 of a pool of 25). It took about 2 h 50 min on the clock, finishing at 11:17 UTC.
 
 | Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
 |---|---|---|---|---|---|
@@ -1060,9 +1060,9 @@ Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours
 3 wins, 0 losses, 0 ties: **PASS**.
 
 Reading:
-- The largest random-draw margin so far (+0.079), and it matches the seed-4 margins on the fixed 2020-23 winters. Seed 4 is the
-  only family member whose draw gained rather than shrank. Its locked-winter score (0.6050) was the lowest of seeds 0 to 2,
-  so the training run's composite did not decide the result: the promotion check did.
+- The largest random-draw margin of the five seeds' random checks so far (+0.079), with all three winters won. Its locked-winter
+  score (0.6050) was below seeds 0 to 2, so the training composite (0.6430, the highest) did not pick the winner: the
+  promotion check decides. Seed 4 has no fixed-winter reduced check yet, so its margin is not yet compared with the 2020-23 winters.
 - Still to do for seed 4: its reduced fixed-winter check (queued) and the full-strength check.
 - The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
 
@@ -1070,7 +1070,7 @@ Research and decision support only, not an avalanche forecast.
 
 ## Seed-3 winner on 3 winters drawn at random (draw 4480): PASS, smallest margin yet
 
-Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w` (ADR-166): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s3-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 4480 --rounds 5 --population 6 --source .`. Draw 4480 held out 2008-2009, 2013-2014 and 2022-2023 (3 of a pool of 25). It took about 47 min of computing, finishing at 14:21 UTC.
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w` (ADR-166): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s3-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 4480 --rounds 5 --population 6 --source .`. Draw 4480 held out 2008-2009, 2013-2014 and 2022-2023 (3 of a pool of 25). It took about 46 min on the clock, finishing at 12:03 UTC.
 
 | Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
 |---|---|---|---|---|---|
@@ -1084,7 +1084,7 @@ Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours
 Reading:
 - The pass holds, but it is the smallest margin of any promotion check so far (+0.012). 2022-2023 is only +0.0038. Seed 3 had
   the lowest training composite (0.6338) and locked score (0.6006) of the five seeds, and it is the weakest on the
-  drawn winters too. It is the least robust of the passes, not a new best.
+  drawn winters too. Its margin on the fixed 2020-23 winters was +0.059 (reduced), so it shrank here as well.
 - Seed 3 has now had its reduced fixed-winter check, this random-draw check and, queued next, the full-strength check.
 - The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
 
