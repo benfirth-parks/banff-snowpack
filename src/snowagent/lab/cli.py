@@ -412,6 +412,8 @@ def lab_compete(
     learn_precip_cm: Annotated[float | None, typer.Option(help="ADR-124 test: learn the winter's snowfall error from "
                                                           "its pits; this many cm of snow at no error is the "
                                                           "starting belief (30 is a fair value)")] = None,
+    hide_pits: Annotated[bool, typer.Option("--hide-pits", help="ADR-173: every agent sees the cases without their "
+                                            "visible pits (a forecast for terrain with no pit)")] = False,
     data_root: DataRoot = Path("data/lab"), config: ConfigPath = Path("config/lab.yaml"),
 ) -> None:
     """Every agent predicts every scorable case (sealed-test truth is never read), each prediction is scored
@@ -438,7 +440,7 @@ def lab_compete(
             forecast_sources=forecast_source, case_ids=case_id, limit=limit, workers=workers, run_id=run_id,
             seed=seed, engine=EngineSpec(kind=engine, binary=snowpack_bin, pit_reset=pit_reset,
                                          sensor_trust=sensor_trust, learn_precip_cm=learn_precip_cm,
-                                         source_root=str(source.resolve()) if engine == "auto" else None),
+                                         hide_pits=hide_pits, source_root=str(source.resolve()) if engine == "auto" else None),
             heldout_season=heldout_season, weather_sources=weather_source, progress=feed.progress)
         feed.finish()
     except ValueError as exc:
@@ -521,7 +523,7 @@ def _train_options(cfg, rounds, population, survivors, mutation_strength, crosso
                    initial, monitor_season, gap_flag_rounds, engine, snowpack_bin, case_set="all", splits=None,
                    screen_cases=None, family_slots=False, segment_reuse=True, weather_sources=None,
                    locked_seasons=None, selection=None, drift_penalty=None, stop_when_flat=None, trim=False,
-                   standard=None, focus=None, period=None):
+                   standard=None, focus=None, period=None, hide_pits=False):
     from snowagent.lab.competition.runner import EngineSpec
     from snowagent.lab.training.loop import TrainOptions
 
@@ -532,7 +534,8 @@ def _train_options(cfg, rounds, population, survivors, mutation_strength, crosso
         cfg, rounds=rounds, population=population, survivors=survivors, mutation_strength=mutation_strength,
         crossover_share=crossover_share, seed=seed, plots=plots, case_types=case_types, initial=init,
         monitor_season=monitor_season, gap_flag_rounds=gap_flag_rounds, case_set=case_set, splits=splits,
-        engine=EngineSpec(kind=engine, binary=snowpack_bin, segments=segment_reuse), screen_cases=screen_cases,
+        engine=EngineSpec(kind=engine, binary=snowpack_bin, segments=segment_reuse, hide_pits=hide_pits),
+        screen_cases=screen_cases,
         family_slots=family_slots or None, weather_sources=weather_sources or None, locked_seasons=locked_seasons,
         selection=selection, drift_penalty=drift_penalty, stop_when_flat=stop_when_flat, trim=trim or None,
         focus=focus, period=period)
@@ -623,6 +626,9 @@ Standard = Annotated[str | None, typer.Option(
     help="the standard SNOWPACK a run with SNOWPACK agents starts from and is measured against: it joins round 1, "
          "the drift penalty counts from its settings, and reports and the promotion check compare with it "
          "(default snowpack-era5-fix, the best standard; none = plain SNOWPACK, as before; ADR-134)")]
+HidePits = Annotated[bool, typer.Option(
+    "--hide-pits", help="pits-hidden mode: every agent sees the cases without their visible pits, in training, the "
+                        "locked winters and the area check alike (a forecast for terrain with no pit; ADR-173)")]
 SegmentReuse = Annotated[bool, typer.Option("--segment-reuse/--no-segment-reuse",
                                             help="share SNOWPACK restart states between cases with identical "
                                                  "visible inputs (same results, faster; default on)")]
@@ -639,7 +645,7 @@ def lab_train(
     stop_when_flat: StopWhenFlat = None, seed_from: SeedFrom = None, seed_top: SeedTop = 2,
     area_check: AreaCheck = None, trim: Trim = False, standard: Standard = None, focus: Focus = None,
     train_area: TrainArea = None, genes: Genes = None,
-    period: Period = None,
+    period: Period = None, hide_pits: HidePits = False,
     run_id: Annotated[str | None, typer.Option(help="name the run (default training-<time>-<hash>)")] = None,
     resume: Annotated[bool, typer.Option("--resume", help="continue --run-id (default: the latest unfinished run) "
                                                           "with its stored options")] = False,
@@ -663,7 +669,7 @@ def lab_train(
                               screen_cases=screen_cases, family_slots=family_slots, segment_reuse=segment_reuse,
                               weather_sources=weather_sources, locked_seasons=locked_seasons,
                               selection=selection, drift_penalty=drift_penalty, stop_when_flat=stop_when_flat,
-                              trim=trim, standard=standard, focus=focus, period=period)
+                              trim=trim, standard=standard, focus=focus, period=period, hide_pits=hide_pits)
         if area_check and not resume:
             from dataclasses import replace
 
@@ -794,6 +800,7 @@ def lab_check_loso(
                                                             "(ADR-166; never the locked test winters)")] = None,
     draw_seed: Annotated[int | None, typer.Option(help="the draw number of --random-winters: the same number "
                                                        "repeats a draw (default: a new one, printed)")] = None,
+    hide_pits: HidePits = False,
     workers: Workers = 1,
     check_id: Annotated[str | None, typer.Option(help="resume this check, or name a new one")] = None,
     estimate_only: Annotated[bool, typer.Option("--estimate-only", help="print the estimate and stop")] = False,
@@ -811,7 +818,7 @@ def lab_check_loso(
     cfg = load_lab_config(config)
     try:
         opts = _train_options(cfg, None, None, None, None, None, seed or 0, plots, case_types, initial, None, None,
-                              engine, snowpack_bin, weather_sources=weather_sources)
+                              engine, snowpack_bin, weather_sources=weather_sources, hide_pits=hide_pits)
         over = {"rounds": rounds, "population": population, "survivors": survivors,
                 "mutation_strength": mutation_strength, "crossover_share": crossover_share, "seed": seed}
         res = check_loso(LabPaths(data_root), cfg, genome, opts, workers=workers, check_id=check_id,

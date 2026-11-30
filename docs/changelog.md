@@ -497,3 +497,9 @@
   0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).
 - Site (owner, 2026-11-30): Carver Daniels runs with it on (genome `1cde34ca4b`, same name). Past seasons change
   when their main run is made again.
+
+## Pits-hidden mode — 2026-11-30 (ADR-173)
+- `--hide-pits` on `lab compete`, `lab train` and `lab check-loso`: every agent sees the cases without their visible
+  pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
+- Verification (training winters, 877 Banff cases, site Carver): 64.6 with pits, 60.0 with pits hidden. 1 new unit
+  test.

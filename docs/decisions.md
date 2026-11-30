@@ -4659,3 +4659,22 @@ name). The site's main runs restart from each pit, so the switch acts at every p
 change when their main run is made again. Site season runs 2019-26 at Bow, Goat's Eye and Simpson (21 plot-seasons):
 layer-profiles showing surface hoar 2,025 -> 568 of 21,522; agreement with the 109 pits there unchanged (grain
 0.581 -> 0.581).
+
+## ADR-173 Pits-hidden mode for competitions, training and promotion checks (owner, 2026-11-30)
+Context: Ben asked (2026-11-30) to keep improving Carver. On the training winters (877 Banff cases) Carver scores 64.6
+with its usual start from the latest visible pit, and gene sweeps and melt-form changes all stay at 64.6; its score
+barely falls with the pit's age (65.5 under a week, 65.0 at two to three weeks), so most of it is the carried pit. A
+pit used as the forecast of another pit at the same plot a few days later scores about 61, so the realistic ceiling
+of the with-pits score is about 70-75. With every pit hidden Carver still scores 60.0 (plain SNOWPACK with pits
+about 55). Most terrain never gets a pit, so the owner chose (decision card, 2026-11-30) to train for forecasts
+without pits, adopting a change only if the with-pits score holds. `--pit-reset off` (ADR-124) reaches SNOWPACK only.
+
+Decision: `EngineSpec.hide_pits` (`--hide-pits` on `lab compete`, `lab train` and `lab check-loso`): every agent sees
+each case without its visible pits and pit observations (`runner.without_pits`); weather and forecasts are unchanged
+and truth is never shown. The plan records `hide_pits: true` (so a run cannot resume in the other mode), site-run
+reuse and SNOWPACK segment sharing are off, and the training cache keeps its engine profiles apart
+(`engine_id` + `+hide_pits`). Off by default: plans, keys and results are as before.
+
+Consequences: pits-hidden predictions of the column and process families run the whole winter from its start, about
+4 times slower (1.6 s against 0.4 s per case in the cloud). A model trained this way reaches the site only if its
+with-pits score holds and it passes a random-winter promotion check (ADR-166). Advisory only.

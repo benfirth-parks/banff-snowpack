@@ -192,6 +192,20 @@ def test_a_test_of_the_pit_reset_is_in_the_plan_and_never_reuses_a_site_run(lab)
     assert test.plan() == {"kind": "auto", "site_run_reuse": False, "sensor_trust": 1.0}
 
 
+def test_pits_hidden_mode_shows_agents_no_pit_and_names_itself_in_the_plan(lab):
+    """ADR-173: with hide_pits every agent sees the case without its pits; the plan says so, a site run (made with
+    the pits) is never reused and segment sharing is off; the default leaves the plan as it was."""
+    _cfg, paths, _ = lab
+    spec = EngineSpec(kind="fake", hide_pits=True)
+    assert spec.plan() == {"kind": "fake", "site_run_reuse": False, "hide_pits": True}
+    assert not spec.segments and not spec.adopted_reset and "hide_pits" not in EngineSpec().plan()
+    d = next(x for x in case_dirs(paths) if x.name == "BOW_20240125T1940Z_NP")
+    seen = runner.visible_case(d, {"hide_pits": True})
+    full = runner.visible_case(d, {})
+    assert full.permitted_pits and not seen.permitted_pits and not seen.permitted_observations
+    assert seen.weather_observed == full.weather_observed
+
+
 def test_cli_compete_prints_the_leaderboard(lab):
     from snowagent.cli import app
 
