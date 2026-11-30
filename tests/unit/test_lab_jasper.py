@@ -112,3 +112,20 @@ def test_parker_pits_enter_the_jasper_lab_only(banff, jasper):
     assert [p.site_code for p in profiles] == [SiteCode.PARK] and profiles[0].plot_id == "parker_ridge"
     profiles, _obs, prep = import_profiles([rec], banff, "test")
     assert profiles == [] and prep["skipped"] == {"not_a_lab_site:parker_ridge": 1}
+
+
+def test_plot_record_falls_back_to_new_sites():
+    """ADR-170: a plot outside Banff takes its precipitation factors from config/new_sites.yaml."""
+    import yaml
+
+    from snowagent.lab.agents import column as cm
+    from snowagent.lab.agents.snowpack import NEW_SITES, PLOT_FORCING, plot_record
+
+    banff = yaml.safe_load(PLOT_FORCING.read_text())["plots"]
+    parker = yaml.safe_load(NEW_SITES.read_text())["plots"]["parker_ridge"]
+    assert "parker_ridge" not in banff
+    assert plot_record("parker_ridge")["era5_psum_factor"] == parker["era5_psum_factor"]
+    goat = next(k for k, v in banff.items() if v.get("era5_psum_factor") == 1.3)
+    assert plot_record(goat) == banff[goat]
+    assert plot_record("nowhere") == {}
+    assert cm._plot_factors("parker_ridge") == (float(parker["psum_factor"]), float(parker["era5_psum_factor"]))
