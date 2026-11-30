@@ -4650,3 +4650,12 @@ Results (per case, out of 100, vs site Carver; winter bootstrap 90% range):
 Consequences: no site or genome change; every saved genome predicts as before. A site change needs the owner's
 decision after a promotion check with random held-out winters (ADR-166). Scripts and tables: project folder
 lab/analysis/false-alarms-2026-11-30/. Advisory only.
+
+Update (owner, 2026-11-30): a random-winter check (draw 1171: 2017-18, 2019-20, 2020-21; 5 rounds of 6 from
+`process-facet-hours`, with and without the switch) gave 0.6434 with it, 0.6356 without, 0.5509 for plain SNOWPACK
+(both PASS; +0.78 with the switch, 2 of 3 winters better). Ben: "yes, start" to putting it on the site. Carver
+Daniels now runs with `proc_sw_pitsh: facets`, 6 mm (`config/site_main_model.json`, genome `process-1cde34ca4b`, same
+name). The site's main runs restart from each pit, so the switch acts at every pit with small hoar. Past seasons
+change when their main run is made again. Site season runs 2019-26 at Bow, Goat's Eye and Simpson (21 plot-seasons):
+layer-profiles showing surface hoar 2,025 -> 568 of 21,522; agreement with the 109 pits there unchanged (grain
+0.581 -> 0.581).
