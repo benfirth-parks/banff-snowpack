@@ -1,12 +1,12 @@
 {
- "at": "2026-11-30T23:50:21+00:00",
+ "at": "2026-12-01T04:27:32+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "clearing the training cache (8.0 GB); 2 queued, not started: only 48.4 GB free (needs 50)",
- "idle": false,
- "idle_since": null,
+ "status": "queue empty",
+ "idle": true,
+ "idle_since": "2026-12-01T04:27:32+00:00",
  "workers": 6,
- "mains_power": false,
- "free_gb": 48.4,
+ "mains_power": true,
+ "free_gb": 317.9,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -356,6 +356,26 @@
    "kind": "check-loso",
    "started_at": "2026-11-30T18:10:42+00:00",
    "ended_at": "2026-11-30T19:01:31+00:00",
+   "published": true
+  },
+  "check-loso-train-carver-pitfix-s31-r11-reduced-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261130T235531Z-d5f6eb",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-11-30T23:55:31+00:00",
+   "ended_at": "2026-12-01T01:46:53+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-s5-2026-11-30": {
+   "state": "finished",
+   "job_id": "job-train-20261201T034119Z-17d7f2",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-01T03:41:19+00:00",
+   "ended_at": "2026-12-01T04:27:09+00:00",
    "published": true
   }
  }
