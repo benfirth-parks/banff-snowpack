@@ -4725,3 +4725,9 @@ failed the locked winters once: -1.80 (all three winters worse, critical layers 
 trap as the correction net's weak-layer filter. Carver unchanged. The history sent to Claude now carries each
 idea's first line only, and the prompt names a realistic ceiling (70-75, pit-to-pit) instead of 90 (owner dropped
 that target).
+
+Update (owner, 2026-12-01, "Yes" to tightening the loop): a version must also gain at Parker Ridge (open winters
+2001-2025, never shown to Claude; the parent is scored there too) to be kept, and Claude is told not to propose
+changes whose main effect is a weak layer's presence probability. Each version now carries its own copy of
+`config/` (copied from its parent) so code and settings stay in step after main moves on. About 3.5 minutes per
+version with Parker. A fresh work folder starts from current main (site Carver 64.33 fit / 65.62 check).

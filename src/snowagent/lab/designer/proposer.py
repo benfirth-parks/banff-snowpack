@@ -39,6 +39,10 @@ Hard rules:
 - Do not touch scoring, data loading, or anything outside these two files. No imports beyond the standard library
   and numpy. No file, network or clock access.
 - Each forecast must stay under about one second of compute.
+- Change how the snow evolves or how layers are drawn, not only how confident the model is. Do not propose a change
+  whose main effect is raising or lowering the presence probability of weak layers (facets, depth hoar, surface
+  hoar): such changes fitted the older winters and failed the newer ones every time they were tried.
+- A change is also judged at another site you never see; site-specific tuning will be rejected.
 - Learn from the history: do not repeat an idea that was rejected unless you change it materially.
 Return JSON: idea (one line, plain words), rationale (why it should help these scores, with the source), and edits:
 exact replacements, each with file, old (text copied exactly from the file, unique in it) and new."""

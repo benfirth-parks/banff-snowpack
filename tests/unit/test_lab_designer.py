@@ -66,7 +66,7 @@ def test_compare_and_accept_rule(tmp_path):
     )
     c = core.compare(_scores(0.0), _scores(0.01, check_shift=-0.01))
     assert c["check_gain"] == pytest.approx(-1.0)
-    ws = core.Workspace(tmp_path, tmp_path / "g.json")
+    ws = core.Workspace(tmp_path, tmp_path / "g.json", parker=False)
     for vid, comp in (
         ("good", core.compare(_scores(0.0), _scores(0.01))),
         ("overfit", core.compare(_scores(0.0), _scores(0.01, check_shift=-0.01))),
@@ -85,3 +85,16 @@ def test_proposer_refuses_without_a_key(monkeypatch):
     monkeypatch.delenv(proposer.KEY_ENV, raising=False)
     with pytest.raises(RuntimeError, match="no Claude API key"):
         proposer.client()
+
+
+def test_parker_must_gain_when_scored(tmp_path):
+    ws = core.Workspace(tmp_path, tmp_path / "g.json", parker=False)
+    ws.parker = True  # as when data/lab_jasper exists
+    good = core.compare(_scores(0.0), _scores(0.01))
+    for vid, pg in (("park_up", 0.2), ("park_down", -0.1), ("park_missing", None)):
+        c = dict(good) if pg is None else {**good, "parker_gain": pg}
+        ws.record(core.Version(vid=vid, parent="v000", idea="x", status="scored", vs_parent=c))
+        ws.decide(vid)
+    v = ws.versions()
+    assert v["park_up"].status == "kept"
+    assert v["park_down"].status == "rejected" and v["park_missing"].status == "rejected"

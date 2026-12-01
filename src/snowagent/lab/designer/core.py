@@ -29,6 +29,8 @@ REPO = Path(__file__).resolve().parents[4]
 SRC = REPO / "src"
 EDITABLE = ("snowagent/lab/agents/process.py", "snowagent/lab/agents/column.py")
 COMPONENTS = ("snow_depth", "layer_structure", "critical_layers", "uncertainty")
+PARKER_ROOT = REPO / "data/lab_jasper"  # Parker Ridge (ADR-117), open winters only
+PARKER_CONFIG = REPO / "config/lab_jasper.yaml"
 CHECK_EVERY = 4  # every 4th training winter (by name) is a check winter
 
 
@@ -61,12 +63,14 @@ class Workspace:
         workers: int = 4,
         data_root: Path | None = None,
         config: Path | None = None,
+        parker: bool = True,
     ) -> None:
         self.work = Path(work)
         self.genome = Path(genome)
         self.workers = workers
         self.data_root = Path(data_root or REPO / "data/lab").resolve()
         self.config = Path(config or REPO / "config/lab.yaml").resolve()
+        self.parker = parker and PARKER_ROOT.is_dir()
         (self.work / "versions").mkdir(parents=True, exist_ok=True)
 
     # -- archive -------------------------------------------------------------------------------------------------
@@ -114,15 +118,11 @@ class Workspace:
         shutil.copytree(
             base, d / "src", ignore=shutil.ignore_patterns("__pycache__", "*.egg-info")
         )
-        for (
-            item
-        ) in (
-            REPO.iterdir()
-        ):  # code that finds config/ or r/ beside src/ finds the checkout's (read only)
-            if (
-                item.name not in ("src", ".git", ".venv")
-                and not (d / item.name).exists()
-            ):
+        # config/ is copied (from the parent, else the checkout) so a version's code and settings stay in step;
+        # other folders beside src/ (data, r, ...) are linked read-only
+        shutil.copytree((self.vdir(parent) if parent else REPO) / "config", d / "config")
+        for item in REPO.iterdir():
+            if item.name not in ("src", ".git", ".venv", "config") and not (d / item.name).exists():
                 (d / item.name).symlink_to(item)
         for rel, text in (files or {}).items():
             if rel not in EDITABLE:
@@ -152,48 +152,44 @@ class Workspace:
         )
         return out.stdout
 
-    def score(
-        self, vid: str, timeout_s: int = 3600, limit: int | None = None
-    ) -> Version:
-        v = self.versions()[vid]
+    def _run(self, vid: str, area: str, timeout_s: int, limit: int | None) -> str | None:
+        """Score ``vid`` on one area's training winters in a subprocess; None when it worked, else the error."""
         d = self.vdir(vid)
-        env = dict(os.environ, PYTHONPATH=str(d / "src"))
-        cmd = [
-            sys.executable,
-            "-m",
-            "snowagent.lab.designer.score",
-            "--genome",
-            str(self.genome.resolve()),
-            "--out",
-            str(d / "scores.parquet"),
-            "--workers",
-            str(self.workers),
-            "--data-root",
-            str(self.data_root),
-            "--config",
-            str(self.config),
-            "--run-id",
-            f"design-{d.parent.parent.name}-{vid}",
-        ]
+        banff = area == "banff"
+        out = d / ("scores.parquet" if banff else f"scores_{area}.parquet")
+        cmd = [sys.executable, "-m", "snowagent.lab.designer.score", "--genome", str(self.genome.resolve()),
+               "--out", str(out), "--workers", str(self.workers),
+               "--data-root", str(self.data_root if banff else PARKER_ROOT),
+               "--config", str(d / "config" / ("lab.yaml" if banff else "lab_jasper.yaml")),
+               "--run-id", f"design-{d.parent.parent.name}-{vid}" + ("" if banff else f"-{area}")]
         if limit:
             cmd += ["--limit", str(limit)]
-        t0 = time.time()
+        env = dict(os.environ, PYTHONPATH=str(d / "src"))
         try:
-            p = subprocess.run(
-                cmd,
-                cwd=REPO,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-            )
-            ok = p.returncode == 0
-            err = None if ok else (p.stderr or p.stdout)[-3000:]
+            p = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True, timeout=timeout_s)
         except subprocess.TimeoutExpired:
-            ok, err = False, f"timed out after {timeout_s} s"
+            return f"{area}: timed out after {timeout_s} s"
+        return None if p.returncode == 0 else f"{area}: " + (p.stderr or p.stdout)[-3000:]
+
+    def parker_scores(self, vid: str) -> pd.DataFrame | None:
+        f = self.vdir(vid) / "scores_parker.parquet"
+        return pd.read_parquet(f) if f.is_file() else None
+
+    def score(self, vid: str, timeout_s: int = 3600, limit: int | None = None) -> Version:
+        """Banff training winters (shown to the designer), then Parker Ridge's open winters (ADR-174 update: read
+        only by the accept rule, never shown; a site the rules were not written for)."""
+        v = self.versions()[vid]
+        d = self.vdir(vid)
+        t0 = time.time()
+        err = self._run(vid, "banff", timeout_s, limit)
+        if err is None and self.parker and not limit:
+            if v.parent and self.parker_scores(v.parent) is None:
+                err = self._run(v.parent, "parker", timeout_s, None)
+            if err is None:
+                err = self._run(vid, "parker", timeout_s, None)
         v.seconds = round(time.time() - t0, 1)
         (d / "score.log").write_text(err or "ok")
-        if not ok:
+        if err:
             v.status, v.error = "failed", err
             self.record(v)
             return v
@@ -204,16 +200,17 @@ class Workspace:
         v.status = "scored"
         if v.parent:
             v.vs_parent = compare(self.scores(v.parent), df)
+            pp, pc = self.parker_scores(v.parent), self.parker_scores(vid)
+            if pp is not None and pc is not None:
+                m = pp[["case_id", "composite"]].merge(pc[["case_id", "composite"]], on="case_id")
+                v.vs_parent["parker_gain"] = round(float((m.composite_y - m.composite_x).mean() * 100), 3)
         self.record(v)
         return v
 
-    def decide(
-        self,
-        vid: str,
-        min_gain: float = 0.15,
-        min_share: float = 0.55,
-        check_tol: float = 0.2,
-    ) -> Version:
+    def decide(self, vid: str, min_gain: float = 0.15, min_share: float = 0.55, check_tol: float = 0.2,
+               parker_min: float = 0.0) -> Version:
+        """Kept: fit gain, most fit winters better, check winters not worse beyond ``check_tol``, and (when Parker
+        is scored) a gain above ``parker_min`` at Parker Ridge."""
         v = self.versions()[vid]
         c = v.vs_parent or {}
         keep = (
@@ -221,6 +218,7 @@ class Workspace:
             and c.get("fit_gain", -1) >= min_gain
             and c.get("fit_winter_share", 0) >= min_share
             and c.get("check_gain", -9) >= -check_tol
+            and ("parker_gain" not in c and not self.parker or c.get("parker_gain", -9) > parker_min)
         )
         v.status = "kept" if keep else "rejected"
         self.record(v)
