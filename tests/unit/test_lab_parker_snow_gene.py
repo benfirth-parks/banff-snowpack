@@ -19,12 +19,14 @@ def _carver():
 
 
 def test_genomes_without_the_gene_keep_their_ids_and_take_the_default():
-    g = _carver()
-    assert g.agent_id == "process-2ac9d1ec3b"  # the site's Carver Daniels, made before the gene
-    assert g.genes["snow_mult_park"] == 1.0
-    moved = g.model_copy(update={"genes": g.genes | {"snow_mult_park": 1.2}})
     from snowagent.lab.schemas.genome import AgentGenome
 
+    raw = json.loads((REPO / "config/site_main_model.json").read_text())["genome"]
+    raw["genes"].pop("snow_mult_park", None)  # the site's Carver Daniels, saved before the gene
+    g = AgentGenome.model_validate(raw)
+    with_gene = AgentGenome.model_validate(raw | {"genes": raw["genes"] | {"snow_mult_park": 1.0}})
+    assert g.agent_id == with_gene.agent_id and g.genes["snow_mult_park"] == 1.0
+    moved = g.model_copy(update={"genes": g.genes | {"snow_mult_park": 1.2}})
     assert AgentGenome.model_validate(moved.model_dump()).agent_id != g.agent_id
 
 
