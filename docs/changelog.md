@@ -503,3 +503,7 @@
   pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
 - Verification (training winters, 877 Banff cases, site Carver): 64.6 with pits, 60.0 with pits hidden. 1 new unit
   test.
+- Training (2026-12-01): best pits-hidden Carver (seed 72) +1.78 training, +1.07 locked, +1.22 Parker without pits;
+  ties with pits. Random-winter check in pits-hidden mode PASS (0.5782 vs SNOWPACK 0.4412; +2.32 vs the starting
+  Carver on held-out cases). Fixed: check-loso/resume keep the run's pits-hidden mode; pits-hidden predictions of
+  every family cached apart. 2 more unit tests. No site change.

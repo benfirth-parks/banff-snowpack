@@ -4678,3 +4678,13 @@ reuse and SNOWPACK segment sharing are off, and the training cache keeps its eng
 Consequences: pits-hidden predictions of the column and process families run the whole winter from its start, about
 4 times slower (1.6 s against 0.4 s per case in the cloud). A model trained this way reaches the site only if its
 with-pits score holds and it passes a random-winter promotion check (ADR-166). Advisory only.
+
+Update (2026-12-01): three pits-hidden training runs from the site's Carver (`process_settle` widening, 17 genes,
+3-day forecasts only, 12 rounds of 12, seeds 71-73; 5-6 h each in the cloud and on the owner's Mac). Best (seed 72),
+scored fresh with `lab compete`, against the starting Carver per case: pits hidden +1.78 training (877), +1.07
+locked (68; 90% winter-resample range +0.33 to +1.74), +1.22 Parker Ridge (227; +0.17 to +2.39); with pits +0.14,
+-0.21, -0.38 (ties). Random-winter promotion check in pits-hidden mode (draw 5521: 2007-08, 2008-09, 2016-17; 5
+rounds of 6, `--genome nopit-carver-s71/9/1`): evolved 0.5782 vs SNOWPACK 0.4412, 3 wins of 3, PASS; fold winners
+beat the starting Carver on the held-out cases by +2.32 per case (all three winters, 43 of 60 cases). Two bugs found
+by the first check attempts and fixed: `_opts_from_plan` let a command line's engine drop a run's pits-hidden mode,
+and the prediction cache key held `hide_pits` only for engine families. No site change.
