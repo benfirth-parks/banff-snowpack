@@ -497,3 +497,9 @@
   0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).
 - Site (owner, 2026-11-30): Carver Daniels runs with it on (genome `1cde34ca4b`, same name). Past seasons change
   when their main run is made again.
+
+## Parker Ridge's own snowfall gene — 2026-11-30 (ADR-172)
+- `snow_mult_park` (area gene: moves only on runs that train on Parker and name it in `--genes`). Parker no
+  longer borrows Bow Summit's snowfall gene. Saved genomes keep their ids.
+- Verification: Banff unchanged (945 cases); site Carver at Parker 61.38 -> 61.31 (Bow's 1.01 no longer applies).
+  4 new unit tests.

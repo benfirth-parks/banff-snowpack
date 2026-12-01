@@ -15,6 +15,7 @@ relies on one, ``calibrate`` times the family here; where that is not possible t
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -141,7 +142,8 @@ def load_timings(paths: LabPaths, cache_file: Path) -> Timings:
 
 def save_timings(t: Timings, cache_file: Path) -> None:
     cache_file.parent.mkdir(parents=True, exist_ok=True)
-    tmp = cache_file.with_suffix(".tmp")
+    # one temporary file per process: two runs sharing a data root saved through the same name and one crashed
+    tmp = cache_file.with_name(f".{cache_file.stem}.{os.getpid()}.tmp")
     tmp.write_text(json.dumps(t.to_dict(), indent=1))
     tmp.replace(cache_file)
 

@@ -4659,3 +4659,27 @@ name). The site's main runs restart from each pit, so the switch acts at every p
 change when their main run is made again. Site season runs 2019-26 at Bow, Goat's Eye and Simpson (21 plot-seasons):
 layer-profiles showing surface hoar 2,025 -> 568 of 21,522; agreement with the 109 pits there unchanged (grain
 0.581 -> 0.581).
+
+## ADR-172 Parker Ridge gets its own snowfall gene (owner, 2026-11-30)
+Context: the lab's snowfall genes cover Banff's three plots (`snow_mult_bow`, `_goat`, `_simp`); every other plot
+fell back to Bow Summit's (`column.PLOT_GENE`). Training on Parker pits (`--train-area jasper`, ADR-138) after the
+ERA5 factor 1.3 (ADR-170) therefore raised Bow Summit's snowfall to add snow at Parker (three seeds: 1.05, 1.11,
+1.36), which deepened Bow on the locked winters. The owner said "yes, start" (2026-11-30) to a separate setting
+and a retrain.
+
+Decision: a new `snow_mult_park` in the `plot_snowfall` block (0.6-1.6, default 1.0, multiplies Parker's adopted
+factor). It is an *area gene* (`area: jasper` on the gene spec): fixed in the configuration, so Banff-only runs
+never move it, and free only on a run whose `--genes` names it; naming it without `--train-area jasper` is refused.
+Like a fixed gene it is optional in genome files and left out of the hash at its default, so every saved genome
+keeps its id and cache entries. `column.plot_snow_mult` reads a plot's own gene where the genome has one, else
+Bow's (families without the gene, and Bald Hills, as before).
+
+Consequences: Banff predictions are unchanged (945 cases identical). At Parker, genomes now use 1.0 instead of
+Bow's value: site Carver (Bow 1.01) 61.38 -> 61.31 over 227 cases. Code changes re-run cached predictions once.
+
+Retrain (cloud, 2026-11-30/12-01; three seeds from site Carver `2ac9d1ec3b`, before ADR-171 went on the site; the 10 key genes plus `snow_mult_park`,
+`--train-area jasper`, locked 2023-26 out): Bow's snowfall now stays put (1.01, 1.01, 1.04, against 1.05-1.36
+before). Parker's own snowfall did not agree (1.15, 1.00, 1.43). The agreed candidate (facet hours 24 -> 27.6,
+crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the locked winters (92 pits -1.30;
+Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
+only.
