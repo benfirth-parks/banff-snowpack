@@ -206,6 +206,20 @@ def test_pits_hidden_mode_shows_agents_no_pit_and_names_itself_in_the_plan(lab):
     assert seen.weather_observed == full.weather_observed
 
 
+def test_a_pits_hidden_run_keeps_its_mode_when_a_caller_overrides_the_engine():
+    """ADR-173: check-loso and resume pass the command line's engine; a pits-hidden run's folds stay pits-hidden."""
+    from snowagent.lab.training.loop import _opts_from_plan
+
+    plan = {"rounds": 2, "population": 3, "survivors": 1, "mutation_strength": 0.2, "crossover_share": 0.3,
+            "seed": 0, "plots": None, "case_types": None, "case_set": "all", "splits": None, "initial": [],
+            "monitor_season": None, "gap_flag_rounds": 3, "gap_tolerance": 0.05, "max_redraws": 3,
+            "engine": EngineSpec(kind="none", hide_pits=True).__dict__}
+    assert _opts_from_plan(plan, EngineSpec(kind="auto")).engine.hide_pits
+    assert _opts_from_plan(plan).engine.hide_pits
+    plan["engine"] = EngineSpec(kind="none").__dict__
+    assert not _opts_from_plan(plan, EngineSpec(kind="auto")).engine.hide_pits
+
+
 def test_cli_compete_prints_the_leaderboard(lab):
     from snowagent.cli import app
 
