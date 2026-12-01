@@ -1120,3 +1120,23 @@ Both PASS (3 wins of 3 against plain SNOWPACK). The switch adds +0.78 points per
 winters (+0.81), better in 2 of 3 winters. Reduced procedure, three winters: a small sample. The site is unchanged.
 A genome file used to crash `check-loso` (no training plan, so no standard model); it is now measured against plain
 SNOWPACK.
+
+## Re-check of Adriana Kensington and Bobby Bada Bing against site Carver (2026-12-01)
+
+Comparison only (no training, no site change), on the owner's Mac, code `b3d45560` (PR #145): `lab compete` on the
+cases rebuilt 2026-11-27 with the pit-conversion fixes (ADR-162/163), Banff (945) and Parker Ridge (227, ERA5 factor
+1.3 and its own snowfall gene at its default, ADR-170/172), each on its own copy of the lab folder. Agents: site Carver
+Daniels (with ADR-171), Adriana Kensington (`training-20261119T191922Z-2a9be2/17/1`, `snowpack-754f68084b`), Bobby
+Bada Bing (`snowpack-777a7e7a28`) and `snowpack-era5-fix`. Locked = 2023-24 to 2025-26. Wall time 2 h 19 min (Banff,
+4 workers) and 1 h 20 min (Parker, 2 workers), alongside a 6-worker queue job.
+
+| Area, winters | Cases | Carver | Adriana | Bobby | era5-fix |
+|---|---|---|---|---|---|
+| Banff, training | 877 | 64.65 | 60.63 (-4.02) | 59.53 (-5.12) | 61.26 (-3.39) |
+| Banff, locked | 68 | 62.85 | 59.22 (-3.63) | 58.68 (-4.17) | 59.38 (-3.47) |
+| Parker, training | 203 | 61.99 | 58.86 (-3.13) | 59.49 (-2.50) | 58.07 (-3.92) |
+| Parker, locked | 24 | 59.84 | 64.07 (+4.23) | 66.07 (+6.23) | 61.82 (+1.98) |
+
+Winter-block 90% ranges of the gap exclude zero on the first three rows. Parker's locked gain comes from 2023-24
+(19 pits: critical layers and depth); 12 of 24 pits each way, two winters only. Facet false alarms at Banff: Carver
+481, Adriana 880, Bobby 1227, era5-fix 674. Carver stays. Research only, not an avalanche forecast.

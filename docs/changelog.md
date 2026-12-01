@@ -423,6 +423,9 @@
 - Lab results (2026-11-30, owner's Mac): random-draw reduced promotion check (ADR-166, draw 7318: 2005-06, 2015-16, 2020-21) of the 10x10 facet-hours seed-4 winner: 3 wins, pooled 0.6513 vs plain SNOWPACK 0.5719 on 106 held-out cases (+0.079): PASS. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 - Lab results (2026-11-30, owner's Mac): random-draw reduced promotion check (ADR-166, draw 4480: 2008-09, 2013-14, 2022-23) of the 10x10 facet-hours seed-3 winner: 3 wins, pooled 0.6103 vs plain SNOWPACK 0.5983 on 101 held-out cases (+0.012, the smallest margin so far): PASS. Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
 
+- Lab results (2026-12-01, owner's Mac): Adriana Kensington and Bobby Bada Bing re-scored against site Carver on the corrected pits with Parker's own snowfall: Carver ahead by 3-5 points at Banff (training and locked) and on Parker's older winters; the agents ahead on Parker's 24 locked pits (+4.2, +6.2; mostly 2023-24). Written up in `docs/lab/training.md`. No model behaviour, score, site or verification number change.
+
+
 ## Pit conversion audit — 2026-11-26 (ADR-162)
 - SnowPro 2.1 hardness read as a 0-based index (0 = F); SnowPro Plus "TopDown" files reordered, their temperature and
   test depths converted; a SnowPro 3 file's time kept when only the file name gives the date. Tests added.
