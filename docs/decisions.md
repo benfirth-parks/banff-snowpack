@@ -4660,7 +4660,31 @@ change when their main run is made again. Site season runs 2019-26 at Bow, Goat'
 layer-profiles showing surface hoar 2,025 -> 568 of 21,522; agreement with the 109 pits there unchanged (grain
 0.581 -> 0.581).
 
-## ADR-173 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
+## ADR-172 Parker Ridge gets its own snowfall gene (owner, 2026-11-30)
+Context: the lab's snowfall genes cover Banff's three plots (`snow_mult_bow`, `_goat`, `_simp`); every other plot
+fell back to Bow Summit's (`column.PLOT_GENE`). Training on Parker pits (`--train-area jasper`, ADR-138) after the
+ERA5 factor 1.3 (ADR-170) therefore raised Bow Summit's snowfall to add snow at Parker (three seeds: 1.05, 1.11,
+1.36), which deepened Bow on the locked winters. The owner said "yes, start" (2026-11-30) to a separate setting
+and a retrain.
+
+Decision: a new `snow_mult_park` in the `plot_snowfall` block (0.6-1.6, default 1.0, multiplies Parker's adopted
+factor). It is an *area gene* (`area: jasper` on the gene spec): fixed in the configuration, so Banff-only runs
+never move it, and free only on a run whose `--genes` names it; naming it without `--train-area jasper` is refused.
+Like a fixed gene it is optional in genome files and left out of the hash at its default, so every saved genome
+keeps its id and cache entries. `column.plot_snow_mult` reads a plot's own gene where the genome has one, else
+Bow's (families without the gene, and Bald Hills, as before).
+
+Consequences: Banff predictions are unchanged (945 cases identical). At Parker, genomes now use 1.0 instead of
+Bow's value: site Carver (Bow 1.01) 61.38 -> 61.31 over 227 cases. Code changes re-run cached predictions once.
+
+Retrain (cloud, 2026-11-30/12-01; three seeds from site Carver `2ac9d1ec3b`, before ADR-171 went on the site; the 10 key genes plus `snow_mult_park`,
+`--train-area jasper`, locked 2023-26 out): Bow's snowfall now stays put (1.01, 1.01, 1.04, against 1.05-1.36
+before). Parker's own snowfall did not agree (1.15, 1.00, 1.43). The agreed candidate (facet hours 24 -> 27.6,
+crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the locked winters (92 pits -1.30;
+Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
+only.
+
+## ADR-174 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
 Context: Ben, 2026-11-30: "yes, lets work on both of these" (a small correction net, and Claude rewriting Carver's
 rules instead of only turning its knobs, as in published LLM-driven code evolution). Knob tuning of Carver has
 plateaued (ADR-169, ADR-172 retrains tied). No Claude API key existed in the project; Ben chose to pilot the loop by
@@ -4693,3 +4717,11 @@ start 64.33 fit / 65.62 check. Three hand rewrites, none kept: thin model layers
 into the neighbour closest in hardness +0.13 (-0.19 to +0.49; check -0.25); faceted snow on depth hoar turns to depth
 hoar 3x faster +0.02; rounded grains harden with age -0.01. Most of a forecast is the last pit carried 72 hours, so
 rules that act on new snow move the score little. Advisory only.
+
+First unattended run (owner chose 100 tries, $25 cap; 2026-11-30/12-01): 39 Claude tries (v010-v048) for about
+$15, 12-64 cents each and about 2.5 minutes, before the API account's credit ran out. One kept: model-made facet
+layers get a presence probability that grows with faceting progress, +0.59 fit (-0.15 to +1.38), +0.29 check. It
+failed the locked winters once: -1.80 (all three winters worse, critical layers -5.4) and Parker -0.56, the same
+trap as the correction net's weak-layer filter. Carver unchanged. The history sent to Claude now carries each
+idea's first line only, and the prompt names a realistic ceiling (70-75, pit-to-pit) instead of 90 (owner dropped
+that target).

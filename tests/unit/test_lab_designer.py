@@ -1,4 +1,4 @@
-"""ADR-173: the designer loop's guards (no forbidden winter, exact edits, paired comparison, accept rule)."""
+"""ADR-174: the designer loop's guards (no forbidden winter, exact edits, paired comparison, accept rule)."""
 
 from __future__ import annotations
 

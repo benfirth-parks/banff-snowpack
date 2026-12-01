@@ -82,6 +82,10 @@ class GeneSpec(LabModel):
     # file without it takes the default, and at its default it is left out of the genome hash, so every genome
     # made before the gene existed keeps its id and its cached scores.
     fixed: bool = False
+    # ADR-172: a gene that serves only another area's plot (``jasper``: Parker Ridge's snowfall). It is set fixed in
+    # the configuration, so a run moves it only when its --genes list names it and it trains on that area
+    # (``--train-area``); like a fixed gene it is optional in a genome file and left out of the hash at its default.
+    area: str | None = None
 
     @model_validator(mode="after")
     def _check(self) -> GeneSpec:
@@ -168,7 +172,13 @@ class GenomeSpec(LabModel):
         are the only genes mutation changes. None or empty: this spec unchanged."""
         if not lists:
             return self
-        return self.model_validate(self.model_dump() | {"trimmed": dict(lists), "trim": True})
+        raw = self.model_dump() | {"trimmed": dict(lists), "trim": True}
+        named = {g for genes in lists.values() for g in genes}
+        for genes in raw["blocks"].values():  # ADR-172: an area gene the run names is free on its copy of the spec
+            for g, gs in genes.items():
+                if gs.get("area") and g in named:
+                    gs["fixed"] = False
+        return self.model_validate(raw)
 
     def spec_hash(self) -> str:
         return hashlib.sha256(json.dumps(self.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
@@ -226,7 +236,8 @@ class AgentGenome(LabModel):
         spec = ((info.context or {}).get("spec") or default_spec()).for_version(self.schema_version)
         allowed = spec.family_genes(self.family)
         unknown = sorted(set(self.genes) - set(allowed))
-        missing = sorted(g for g in set(allowed) - set(self.genes) if not allowed[g][1].fixed)
+        missing = sorted(g for g in set(allowed) - set(self.genes)
+                         if not (allowed[g][1].fixed or allowed[g][1].area))
         if unknown:
             raise ValueError(f"{self.family} genome: unknown genes {unknown} (not in the allow-list)")
         if missing:
@@ -239,7 +250,9 @@ class AgentGenome(LabModel):
                 raise ValueError(f"{self.family} genome: gene {g}: {exc}") from None
         object.__setattr__(self, "genes", clean)  # typed (int genes as int), in allow-list order
         # ADR-128: fixed genes at their default stay out of the hash (genomes made before them keep their ids)
-        self._hash_omit = frozenset(g for g, (_b, s) in allowed.items() if s.fixed and clean[g] == s.default)
+        # ADR-172: so are area genes at their default, also on a run's spec where they are free
+        self._hash_omit = frozenset(g for g, (_b, s) in allowed.items()
+                                    if (s.fixed or s.area) and clean[g] == s.default)
         if self.family == AgentFamily.hybrid and not any(
                 clean[w] > 0 for w in ("snowpack_weight", "persistence_weight", "rule_weight")):
             raise ValueError("hybrid genome: at least one blend weight must be above 0")

@@ -1,4 +1,4 @@
-"""Workspaces, scoring and the archive of rule versions for the designer loop (ADR-173).
+"""Workspaces, scoring and the archive of rule versions for the designer loop (ADR-174).
 
 A *version* is a full copy of the two editable files (the process agent and the column model it extends) plus a
 note of the idea behind it. Each version lives in ``<work>/versions/<id>/src`` (a copy of the package source with

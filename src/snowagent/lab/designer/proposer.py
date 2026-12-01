@@ -1,4 +1,4 @@
-"""Claude proposes the next version of the rules (ADR-173).
+"""Claude proposes the next version of the rules (ADR-174).
 
 The key is read from ``SNOWAGENT_CLAUDE_KEY`` (a name of its own, so a key added for the lab never changes how a
 Claude Code session is billed). Without it the proposer refuses to start; there is no fallback key.
@@ -26,7 +26,7 @@ PRICE_IN, PRICE_OUT, PRICE_CACHE_READ, PRICE_CACHE_WRITE = (
 RULES = """You are improving the rules of Carver, a one-dimensional snowpack column model that forecasts the layers
 an observer will find in the next snow pit at three plots in Banff National Park (Bow Summit, Goat's Eye, Simpson),
 from hourly weather and the last pit. Carver is scored per forecast out of 100 on snow depth, layer structure,
-critical (weak) layers, and how honest its probabilities are. Its score is in the low 60s; the long-term goal is 90.
+critical (weak) layers, and how honest its probabilities are. Its score is in the low 60s; the goal is the best forecast these sites allow (pit-to-pit agreement suggests 70-75 is a realistic ceiling).
 
 You change code, not settings. Propose ONE focused change to the physics or the layer rules in the two files below.
 Hard rules:

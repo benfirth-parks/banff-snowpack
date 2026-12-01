@@ -93,7 +93,15 @@ GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over abou
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
-PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP": "col_precip_mult_simp"}
+PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP": "col_precip_mult_simp",
+             "PARK": "col_precip_mult_park"}  # ADR-172
+
+
+def plot_snow_mult(g: dict, plot: str) -> float:
+    """The plot's snowfall multiplier: its own gene where the genome has one, else Bow Summit's (as every plot
+    outside Banff took before ADR-172, and still does in families without a Parker gene)."""
+    name = PLOT_GENE.get(plot)
+    return float(g[name] if name in g else g["col_precip_mult_bow"])
 
 # model grain state codes (internal) -> IACS code reported
 _BASE = {"PP": "PP", "DF": "DF", "RG": "RG", "FC": "FC", "DH": "DH", "SH": "SH", "MF": "MF", "MFcr": "MFcr",
@@ -662,7 +670,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0
-    plot_mult = g[PLOT_GENE.get(plot, "col_precip_mult_bow")]
+    plot_mult = plot_snow_mult(g, plot)
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
         hs_off = (wx.hs[i0] - col.hs) * g["col_sensor_offset_weight"]
