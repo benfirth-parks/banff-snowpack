@@ -1,0 +1,10 @@
+
+=== 2026-12-01T16:10:38+00:00 step 1/1: check-loso
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab check-loso --genome train-carver-pitfix-s31-2026-11-27/11/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --source . --check-id check-loso-train-carver-pitfix-s31-r11-full-3s --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+check-loso estimate (measured timings, 6 workers): 3 folds, 0 case sets to build (0 s), total about 7.3 h; expected about 5.4 h from the measured rounds of train-carver-pitfix-s31-2026-11-27
+{
+ "status": "error",
+ "message": "check check-loso-train-carver-pitfix-s31-r11-full-3s exists with another plan; start a new check"
+}
+
+=== 2026-12-01T16:23:48+00:00 job failed
