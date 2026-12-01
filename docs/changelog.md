@@ -498,6 +498,12 @@
 - Site (owner, 2026-11-30): Carver Daniels runs with it on (genome `1cde34ca4b`, same name). Past seasons change
   when their main run is made again.
 
+## Parker Ridge's own snowfall gene — 2026-11-30 (ADR-172)
+- `snow_mult_park` (area gene: moves only on runs that train on Parker and name it in `--genes`). Parker no
+  longer borrows Bow Summit's snowfall gene. Saved genomes keep their ids.
+- Verification: Banff unchanged (945 cases); site Carver at Parker 61.38 -> 61.31 (Bow's 1.01 no longer applies).
+  4 new unit tests.
+
 ## Lab results: Carver seed-31 promotion check, seed-5 training run — 2026-12-01 (ADR-161, ADR-148)
 - Carver-pitfix seed-31 winner (`r11-x04-process`), reduced promotion check on 2020-21, 2021-22, 2022-23: PASS, pooled
   0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
