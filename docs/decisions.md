@@ -4667,4 +4667,10 @@ Bow's (families without the gene, and Bald Hills, as before).
 
 Consequences: Banff predictions are unchanged (945 cases identical). At Parker, genomes now use 1.0 instead of
 Bow's value: site Carver (Bow 1.01) 61.38 -> 61.31 over 227 cases. Code changes re-run cached predictions once.
-Advisory only.
+
+Retrain (cloud, 2026-11-30/12-01; three seeds from site Carver, the 10 key genes plus `snow_mult_park`,
+`--train-area jasper`, locked 2023-26 out): Bow's snowfall now stays put (1.01, 1.01, 1.04, against 1.05-1.36
+before). Parker's own snowfall did not agree (1.15, 1.00, 1.43). The agreed candidate (facet hours 24 -> 27.6,
+crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the locked winters (92 pits -1.30;
+Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
+only.
