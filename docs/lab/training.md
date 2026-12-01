@@ -1120,3 +1120,31 @@ Both PASS (3 wins of 3 against plain SNOWPACK). The switch adds +0.78 points per
 winters (+0.81), better in 2 of 3 winters. Reduced procedure, three winters: a small sample. The site is unchanged.
 A genome file used to crash `check-loso` (no training plan, so no standard model); it is now measured against plain
 SNOWPACK.
+
+## Carver-pitfix seed-31 winner: promotion check, reduced on 3 fixed winters: PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-carver-pitfix-s31-r11-reduced-3s` (queued 2026-11-30 23:50 UTC): `snowagent lab check-loso --genome train-carver-pitfix-s31-2026-11-27/11/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5 --population 6 --source .`. The winner is `r11-x04-process` (training composite 0.6433). It took about 1 h 48 min on the clock, finishing at 01:43 UTC on 1 December.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome |
+|---|---|---|---|---|---|
+| 2020-2021 | 29 | 0.6685 | 0.5566 | +0.1119 | win |
+| 2021-2022 | 37 | 0.6333 | 0.5163 | +0.1170 | win |
+| 2022-2023 | 25 | 0.6190 | 0.5946 | +0.0243 | win |
+| Pooled | 91 | 0.6413 | 0.5496 | +0.0917 | 3 wins, 0 losses |
+
+PASS under the rule in ADR-161: the pooled composite beats plain SNOWPACK on the same cases, and the agent loses on no
+season. This is the largest reduced fixed-winter margin of any run so far (the seed-3 and seed-4 reduced checks were
++0.075 and +0.083). The check tests the cheaper procedure (5 rounds of 6), so it is a weaker test of the training run.
+Queued next, by the cloud as the step seeds 0 to 3 already took: the full-strength check on the same three winters.
+The site is unchanged. Random-winter checks for this run are not queued yet.
+
+## Fifth seed of the 10x10 facet-hours run (2026-11-30)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s5-2026-11-30`, queued by the cloud
+as a fifth seed within the documented family (ADR-161), with the settings of seed 4: `snowagent lab train --initial
+process-facet-hours --rounds 10 --population 10 --seed 5`. It ran from 03:41 to 04:26 UTC on 1 December (about 45 min).
+The leaderboard rose slowly: 0.6366 in round 1, 0.6364 at round 6, and 0.6377 in round 9, which stayed the best in round 10.
+The winner is `r09-x01-process` (training composite 0.6377), between seed 3 (0.6338) and seed 4 (0.6430) on training
+composite. Its locked-winter score is not yet measured. Its reduced fixed-winter promotion check is queued (5 rounds of
+6, the same 3 winters). The monitor season in the training log is training data, as in every run, so it is not evidence
+of generalisation. The site is unchanged.

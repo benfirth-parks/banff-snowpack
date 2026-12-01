@@ -497,3 +497,9 @@
   0.5509 (both PASS). `check-loso` accepts a genome file again (measured against plain SNOWPACK).
 - Site (owner, 2026-11-30): Carver Daniels runs with it on (genome `1cde34ca4b`, same name). Past seasons change
   when their main run is made again.
+
+## Lab results: Carver seed-31 promotion check, seed-5 training run — 2026-12-01 (ADR-161, ADR-148)
+- Carver-pitfix seed-31 winner (`r11-x04-process`), reduced promotion check on 2020-21, 2021-22, 2022-23: PASS, pooled
+  0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
+- No model behaviour, site or data change; docs only.
