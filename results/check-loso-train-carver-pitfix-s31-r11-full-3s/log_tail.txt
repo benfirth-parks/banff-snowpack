@@ -1,0 +1,83 @@
+
+=== 2026-12-01T08:07:46+00:00 step 1/1: check-loso
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab check-loso --genome train-carver-pitfix-s31-2026-11-27/11/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --source . --check-id check-loso-train-carver-pitfix-s31-r11-full-3s --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+check-loso estimate (measured timings, 6 workers): 3 folds, 0 case sets to build (0 s), total about 5.2 h; expected about 5.3 h from the measured rounds of train-carver-pitfix-s31-2026-11-27
+fold 1/3: training without 2020-2021 (run check-loso-train-carver-pitfix-s31-r11-full-3s-2020-2021)
+  [2020-2021] estimate (measured timings, 6 workers): round 1 8 min (18320 of 18320 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-15 about 7 min-7 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 1.7 h
+  [2020-2021] training run check-loso-train-carver-pitfix-s31-r11-full-3s-2020-2021: 916 cases of case set loso_2020-2021 (seasons 1997-1998 to 2025-2026), 15 rounds, population 20, survivors 3, seed 31 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-carver-pitfix-s31-r11-full-3s-2020-2021  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2020-2021] round 1/15: 20 agents (0 survivors), 18320 of 18320 pairs to run, estimate 8 min
+  [2020-2021] round 1 Parker Ridge (Jasper) check (227 cases): carver-facet-hours-dh-base-crusts 0.6182, start-m01-process 0.6135, start-m02-process 0.5386, start-m03-process 0.5810, start-m04-process 0.5958, start-m05-process 0.6106, start-m06-process 0.6130, start-m07-process 0.5964, start-m08-process 0.6097, start-m09-process 0.6180, start-m10-process 0.5785, start-m11-process 0.6111, start-m12-process 0.6041, start-m13-process 0.6049, start-m14-process 0.6118, start-m15-process 0.6131, start-m16-process 0.6077, start-m17-process 0.6118, start-m18-process 0.6063, start-m19-process 0.5983
+  [2020-2021] round 1 committed: best carver-facet-hours-dh-base-crusts composite 0.6407; next survivors carver-facet-hours-dh-base-crusts, start-m06-process, start-m01-process; gap +0.112 on 2025-2026; cache hit rate 0%, 0 engine runs, 30 min
+  [2020-2021] round 2/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 10 min
+  [2020-2021] round 2 Parker Ridge (Jasper) check (227 cases): r02-x01-process 0.6130, start-m06-process 0.6130, carver-facet-hours-dh-base-crusts 0.6182
+  [2020-2021] round 2 committed: best r02-x01-process composite 0.6416; next survivors r02-x01-process, start-m06-process, carver-facet-hours-dh-base-crusts; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 12 min
+  [2020-2021] round 3/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 10 min
+  [2020-2021] round 3 Parker Ridge (Jasper) check (227 cases): r02-x01-process 0.6130, r03-x01-process 0.6130, r03-m05-process 0.6068
+  [2020-2021] round 3 committed: best r02-x01-process composite 0.6416; next survivors r02-x01-process, r03-x01-process, r03-m05-process; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 14 min
+  [2020-2021] round 4/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 10 min
+  [2020-2021] round 4 Parker Ridge (Jasper) check (227 cases): r04-x02-process 0.6130, r02-x01-process 0.6130, r03-m05-process 0.6068
+  [2020-2021] round 4 committed: best r04-x02-process composite 0.6423; next survivors r04-x02-process, r02-x01-process, r03-m05-process; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 9 min
+  [2020-2021] round 5/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 10 min
+  [2020-2021] round 5 Parker Ridge (Jasper) check (227 cases): r02-x01-process 0.6130, r04-x02-process 0.6130, r03-m05-process 0.6068
+  [2020-2021] round 5 committed: best r02-x01-process composite 0.6416; next survivors r02-x01-process, r04-x02-process, r03-m05-process; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 6/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 10 min
+  [2020-2021] round 6 Parker Ridge (Jasper) check (227 cases): r04-x02-process 0.6130, r02-x01-process 0.6130, r06-m07-process 0.6212
+  [2020-2021] round 6 committed: best r04-x02-process composite 0.6423; next survivors r04-x02-process, r02-x01-process, r06-m07-process; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 7/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 7 Parker Ridge (Jasper) check (227 cases): r07-m08-process 0.6113, r04-x02-process 0.6130, r07-x04-process 0.6214
+  [2020-2021] round 7 committed: best r07-m08-process composite 0.6420; next survivors r07-m08-process, r04-x02-process, r07-x04-process; gap +0.111 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 8/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 8 Parker Ridge (Jasper) check (227 cases): r08-x02-process 0.6113, r08-x03-process 0.6227, r07-x04-process 0.6214
+  [2020-2021] round 8 committed: best r08-x02-process composite 0.6432; next survivors r08-x02-process, r08-x03-process, r07-x04-process; gap +0.111 on 2025-2026; cache hit rate 15%, 0 engine runs, 9 min
+  [2020-2021] round 9/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 9 Parker Ridge (Jasper) check (227 cases): r08-x03-process 0.6227, r08-x02-process 0.6113, r07-x04-process 0.6214
+  [2020-2021] round 9 committed: best r08-x03-process composite 0.6429; next survivors r08-x03-process, r08-x02-process, r07-x04-process; gap +0.111 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 10/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 10 Parker Ridge (Jasper) check (227 cases): r08-x02-process 0.6113, r08-x03-process 0.6227, r10-m12-process 0.6189
+  [2020-2021] round 10 committed: best r08-x02-process composite 0.6432; next survivors r08-x02-process, r08-x03-process, r10-m12-process; gap +0.111 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 11/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 11 Parker Ridge (Jasper) check (227 cases): r08-x02-process 0.6113, r08-x03-process 0.6227, r10-m12-process 0.6189
+  [2020-2021] round 11 committed: best r08-x02-process composite 0.6432; next survivors r08-x02-process, r08-x03-process, r10-m12-process; gap +0.111 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 12/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 12 Parker Ridge (Jasper) check (227 cases): r12-x04-process 0.6230, r08-x03-process 0.6227, r10-m12-process 0.6189
+  [2020-2021] round 12 committed: best r12-x04-process composite 0.6422; next survivors r12-x04-process, r08-x03-process, r10-m12-process; gap +0.115 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 13/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 13 Parker Ridge (Jasper) check (227 cases): r08-x03-process 0.6227, r13-x01-process 0.6230, r10-m12-process 0.6189
+  [2020-2021] round 13 committed: best r08-x03-process composite 0.6429; next survivors r08-x03-process, r13-x01-process, r10-m12-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 14/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 9 min
+  [2020-2021] round 14 Parker Ridge (Jasper) check (227 cases): r13-x01-process 0.6230, r08-x03-process 0.6227, r10-m12-process 0.6189
+  [2020-2021] round 14 committed: best r13-x01-process composite 0.6429; next survivors r13-x01-process, r08-x03-process, r10-m12-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] round 15/15: 20 agents (3 survivors), 15572 of 18320 pairs to run, estimate 8 min
+  [2020-2021] round 15 Parker Ridge (Jasper) check (227 cases): r08-x03-process 0.6227, r13-x01-process 0.6230, r10-m12-process 0.6189
+  [2020-2021] round 15 committed: best r08-x03-process composite 0.6429; next survivors r08-x03-process, r13-x01-process, r10-m12-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2020-2021] finished: winner r08-x03-process (process) composite 0.6429; cache hit rate 14%
+fold 2020-2021: 29 held-out cases; winner r08-x03-process 0.6816 vs SNOWPACK 0.5566 -> win
+fold 2/3: training without 2021-2022 (run check-loso-train-carver-pitfix-s31-r11-full-3s-2021-2022)
+  [2021-2022] estimate (measured timings, 6 workers): round 1 10 min (18160 of 18160 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-15 about 8 min-8 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 2.1 h
+  [2021-2022] training run check-loso-train-carver-pitfix-s31-r11-full-3s-2021-2022: 908 cases of case set loso_2021-2022 (seasons 1997-1998 to 2025-2026), 15 rounds, population 20, survivors 3, seed 31 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-carver-pitfix-s31-r11-full-3s-2021-2022  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2021-2022] round 1/15: 20 agents (0 survivors), 18160 of 18160 pairs to run, estimate 10 min
+  [2021-2022] round 1 Parker Ridge (Jasper) check (227 cases): carver-facet-hours-dh-base-crusts 0.6182, start-m01-process 0.6135, start-m02-process 0.5386, start-m03-process 0.5810, start-m04-process 0.5958, start-m05-process 0.6106, start-m06-process 0.6130, start-m07-process 0.5964, start-m08-process 0.6097, start-m09-process 0.6180, start-m10-process 0.5785, start-m11-process 0.6111, start-m12-process 0.6041, start-m13-process 0.6049, start-m14-process 0.6118, start-m15-process 0.6131, start-m16-process 0.6077, start-m17-process 0.6118, start-m18-process 0.6063, start-m19-process 0.5983
+  [2021-2022] round 1: restart store emptied (1 MB)
+  [2021-2022] round 1 committed: best carver-facet-hours-dh-base-crusts composite 0.6422; next survivors carver-facet-hours-dh-base-crusts, start-m06-process, start-m01-process; gap +0.114 on 2025-2026; cache hit rate 0%, 0 engine runs, 10 min
+  [2021-2022] round 2/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+  [2021-2022] round 2 Parker Ridge (Jasper) check (227 cases): r02-x01-process 0.6130, start-m06-process 0.6130, carver-facet-hours-dh-base-crusts 0.6182
+  [2021-2022] round 2 committed: best r02-x01-process composite 0.6432; next survivors r02-x01-process, start-m06-process, carver-facet-hours-dh-base-crusts; gap +0.114 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2021-2022] round 3/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+  [2021-2022] round 3 Parker Ridge (Jasper) check (227 cases): r02-x01-process 0.6130, r03-x01-process 0.6130, start-m06-process 0.6130
+  [2021-2022] round 3 committed: best r02-x01-process composite 0.6432; next survivors r02-x01-process, r03-x01-process, start-m06-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2021-2022] round 4/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+  [2021-2022] round 4 Parker Ridge (Jasper) check (227 cases): r04-x02-process 0.6130, r02-x01-process 0.6130, r04-m03-process 0.6079
+  [2021-2022] round 4 committed: best r04-x02-process composite 0.6440; next survivors r04-x02-process, r02-x01-process, r04-m03-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2021-2022] round 5/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+  [2021-2022] round 5 Parker Ridge (Jasper) check (227 cases): r05-x03-process 0.6166, r02-x01-process 0.6130, r05-m09-process 0.6078
+  [2021-2022] round 5 committed: best r05-x03-process composite 0.6442; next survivors r05-x03-process, r02-x01-process, r05-m09-process; gap +0.113 on 2025-2026; cache hit rate 15%, 0 engine runs, 8 min
+  [2021-2022] round 6/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+  [2021-2022] round 6 Parker Ridge (Jasper) check (227 cases): r06-x01-process 0.6166, r06-x03-process 0.6166, r05-m09-process 0.6078
+  [2021-2022] round 6 committed: best r06-x01-process composite 0.6442; next survivors r06-x01-process, r06-x03-process, r05-m09-process; gap +0.112 on 2025-2026; cache hit rate 15%, 0 engine runs, 9 min
+  [2021-2022] round 7/15: 20 agents (3 survivors), 15436 of 18160 pairs to run, estimate 8 min
+{
+ "status": "error",
+ "message": "1 validation error for AgentGenome\nblocks.plot_snowfall.snow_mult_park.area\n  Extra inputs are not permitted [type=extra_forbidden, input_value='jasper', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.13/v/extra_forbidden"
+}
+
+=== 2026-12-01T11:44:10+00:00 job failed
