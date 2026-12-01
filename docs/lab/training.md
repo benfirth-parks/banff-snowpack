@@ -1046,6 +1046,50 @@ Reading:
 
 Research and decision support only, not an avalanche forecast.
 
+## Seed-4 winner on 3 winters drawn at random (draw 7318): PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-draw7318-3w` (ADR-166, the random-winter check of the seed-4 winner queued after its 10x10 run): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s4-2026-11-29/10/1 --engine auto --random-winters 3 --draw-seed 7318 --rounds 5 --population 6 --source .`. Draw 7318 held out 2005-2006, 2015-2016 and 2020-2021 (3 of a pool of 25). It took about 2 h 50 min on the clock, finishing at 11:17 UTC.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2005-2006 | 34 | `r04-x01-process` | 0.6849 | 0.6245 | +0.0604 |
+| 2015-2016 | 43 | `r04-x01-process` | 0.6413 | 0.5522 | +0.0891 |
+| 2020-2021 | 29 | `r03-m01-process` | 0.6397 | 0.5566 | +0.0831 |
+| Pooled | 106 | | 0.6513 | 0.5719 | +0.079 |
+
+3 wins, 0 losses, 0 ties: **PASS**.
+
+Reading:
+- The largest random-draw margin of the five seeds' random checks so far (+0.079), with all three winters won. Its locked-winter
+  score (0.6050) was below seeds 0 to 2, so the training composite (0.6430, the highest) did not pick the winner: the
+  promotion check decides. Seed 4 has no fixed-winter reduced check yet, so its margin is not yet compared with the 2020-23 winters.
+- Still to do for seed 4: its reduced fixed-winter check (queued) and the full-strength check.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
+## Seed-3 winner on 3 winters drawn at random (draw 4480): PASS, smallest margin yet
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s3-2026-11-27-r10-k1-loso-draw4480-3w` (ADR-166): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s3-2026-11-27/10/1 --engine auto --random-winters 3 --draw-seed 4480 --rounds 5 --population 6 --source .`. Draw 4480 held out 2008-2009, 2013-2014 and 2022-2023 (3 of a pool of 25). It took about 46 min on the clock, finishing at 12:03 UTC.
+
+| Held-out winter | Cases | Fold winner | Evolved | SNOWPACK | Diff |
+|---|---|---|---|---|---|
+| 2008-2009 | 40 | `r03-m03-process` | 0.6173 | 0.6006 | +0.0167 |
+| 2013-2014 | 36 | `r03-m03-process` | 0.6096 | 0.5967 | +0.0129 |
+| 2022-2023 | 25 | `r04-x01-process` | 0.5984 | 0.5946 | +0.0038 |
+| Pooled | 101 | | 0.6103 | 0.5983 | +0.012 |
+
+3 wins, 0 losses, 0 ties: **PASS**.
+
+Reading:
+- The pass holds, but it is the smallest margin of any promotion check so far (+0.012). 2022-2023 is only +0.0038. Seed 3 had
+  the lowest training composite (0.6338) and locked score (0.6006) of the five seeds, and it is the weakest on the
+  drawn winters too. Its margin on the fixed 2020-23 winters was +0.059 (reduced), so it shrank here as well.
+- Seed 3 has now had its reduced fixed-winter check, this random-draw check and, queued next, the full-strength check.
+- The bar is still plain SNOWPACK. Nothing here changes the site, the scores or `config/site_main_model.json`.
+
+Research and decision support only, not an avalanche forecast.
+
 ## Known-answer test (ADR-157)
 
 `snowagent lab known-answer --out data/lab_ka --truth config/site_main_model.json --workers 4` builds a copy of the
@@ -1056,3 +1100,23 @@ true and found value and how much of the way the run went. First result (2026-11
 closes nearly all of the score gap, the locked winters come out about 1 point lower than the training winters from
 overfitting alone, and only about a third of the settings that matter are recovered; use a new seed for every run
 meant to confirm another (the random stream depends only on seed and round).
+
+## Random-winter check of the pit-hoar switch (ADR-171): PASS, fix on beats fix off
+
+Run in the cloud (4 workers, code `48f8d3d`), 2026-11-30, the owner's "Yes". Two checks on the same draw (1171:
+2017-2018, 2019-2020, 2020-2021, of 25 open winters; locked winters never drawn), each 5 rounds of 6 from the standard
+`process-facet-hours` genome as a file, so the bar is plain SNOWPACK: `snowagent lab check-loso --genome <file>
+--initial <file> --random-winters 3 --draw-seed 1171 --rounds 5 --population 6` with `proc_sw_pitsh: facets`
+(`pitsh6-draw1171`, 1 h 30 min) and without (`pfh-draw1171`, 1 h 19 min).
+
+| Held-out season | Cases | Fix on | Fix off | SNOWPACK | On minus off |
+|---|---|---|---|---|---|
+| 2017-2018 | 33 | 0.6325 | 0.6133 | 0.5849 | +0.0192 |
+| 2019-2020 | 45 | 0.6650 | 0.6464 | 0.5281 | +0.0186 |
+| 2020-2021 | 29 | 0.6434 | 0.6526 | 0.5615 | -0.0092 |
+| Pooled | 107 | 0.6434 | 0.6356 | 0.5509 | +0.0078 |
+
+Both PASS (3 wins of 3 against plain SNOWPACK). The switch adds +0.78 points per held-out case, as on the training
+winters (+0.81), better in 2 of 3 winters. Reduced procedure, three winters: a small sample. The site is unchanged.
+A genome file used to crash `check-loso` (no training plan, so no standard model); it is now measured against plain
+SNOWPACK.
