@@ -504,6 +504,12 @@
 - Verification: Banff unchanged (945 cases); site Carver at Parker 61.38 -> 61.31 (Bow's 1.01 no longer applies).
   4 new unit tests.
 
+## Lab results: Carver seed-31 promotion check, seed-5 training run — 2026-12-01 (ADR-161, ADR-148)
+- Carver-pitfix seed-31 winner (`r11-x04-process`), reduced promotion check on 2020-21, 2021-22, 2022-23: PASS, pooled
+  0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
+- No model behaviour, site or data change; docs only.
+
 ## Claude as designer (ADR-174) — 2026-11-30
 - `snowagent.lab.designer`: rule versions scored on the training winters only (locked and blind winters refused),
   fit/check winter accept rule, Claude proposer behind `SNOWAGENT_CLAUDE_KEY`, hand-pilot command. Tests in
