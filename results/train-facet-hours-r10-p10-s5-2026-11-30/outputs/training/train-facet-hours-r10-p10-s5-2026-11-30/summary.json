@@ -1,0 +1,356 @@
+{
+ "run_id": "train-facet-hours-r10-p10-s5-2026-11-30",
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "rounds": 10,
+ "rounds_planned": 10,
+ "stopped_early": null,
+ "cases": 877,
+ "case_set": "all",
+ "seed": 5,
+ "best_per_round": [
+  {
+   "round": 1,
+   "agent_id": "process-74532d3152",
+   "label": "start-m04-process",
+   "family": "process",
+   "composite": 0.6366
+  },
+  {
+   "round": 2,
+   "agent_id": "process-74532d3152",
+   "label": "start-m04-process",
+   "family": "process",
+   "composite": 0.6366
+  },
+  {
+   "round": 3,
+   "agent_id": "process-74532d3152",
+   "label": "start-m04-process",
+   "family": "process",
+   "composite": 0.6366
+  },
+  {
+   "round": 4,
+   "agent_id": "process-8d55e7e392",
+   "label": "r04-x01-process",
+   "family": "process",
+   "composite": 0.6368
+  },
+  {
+   "round": 5,
+   "agent_id": "process-f0474932b2",
+   "label": "r05-m01-process",
+   "family": "process",
+   "composite": 0.6358
+  },
+  {
+   "round": 6,
+   "agent_id": "process-85608be109",
+   "label": "r06-x02-process",
+   "family": "process",
+   "composite": 0.6364
+  },
+  {
+   "round": 7,
+   "agent_id": "process-85608be109",
+   "label": "r06-x02-process",
+   "family": "process",
+   "composite": 0.6364
+  },
+  {
+   "round": 8,
+   "agent_id": "process-85608be109",
+   "label": "r06-x02-process",
+   "family": "process",
+   "composite": 0.6364
+  },
+  {
+   "round": 9,
+   "agent_id": "process-861acf0ef6",
+   "label": "r09-x01-process",
+   "family": "process",
+   "composite": 0.6377
+  },
+  {
+   "round": 10,
+   "agent_id": "process-861acf0ef6",
+   "label": "r09-x01-process",
+   "family": "process",
+   "composite": 0.6377
+  }
+ ],
+ "winner": {
+  "agent_id": "process-861acf0ef6",
+  "label": "r09-x01-process",
+  "family": "process",
+  "genome_hash": "861acf0ef68add1d4d636f0a71387b9589355c4503943adf71de6700a036d828",
+  "composite": 0.6377,
+  "changed_vs_default": {
+   "snow_mult_bow": [
+    1.0,
+    1.0966507649149118
+   ],
+   "col_facet_hours": [
+    72.0,
+    30.04518998310149
+   ],
+   "col_dh_gradient_k_m": [
+    20.0,
+    23.867249379252854
+   ],
+   "col_dh_hours": [
+    400.0,
+    422.69244642744513
+   ],
+   "col_round_hours": [
+    720.0,
+    395.9295468703775
+   ],
+   "col_pp_hours": [
+    24.0,
+    36.40303236915477
+   ],
+   "col_df_hours": [
+    120.0,
+    74.80407468578302
+   ],
+   "col_sh_max_wind_ms": [
+    3.0,
+    3.04534691104892
+   ],
+   "col_new_weak_factor": [
+    1.0,
+    0.9493635860511305
+   ],
+   "depth_spread_floor_m": [
+    0.05,
+    0.09625661342855915
+   ],
+   "proc_sw_kinetics": [
+    "on",
+    "off"
+   ],
+   "proc_sw_surface": [
+    "on",
+    "off"
+   ],
+   "proc_sw_duration": [
+    "off",
+    "on"
+   ],
+   "proc_facet_peak_c": [
+    -5.0,
+    -3.9833718603873702
+   ],
+   "proc_crust_boost_above": [
+    1.5,
+    1.7357717980324299
+   ],
+   "proc_wet_facet_mult": [
+    1.0,
+    0.9748582366673355
+   ],
+   "proc_nsf_depth_m": [
+    0.15,
+    0.1536808881673926
+   ],
+   "proc_sh_best_wind_ms": [
+    1.5,
+    1.5186469175412525
+   ],
+   "proc_sh_calm_frac": [
+    0.5,
+    0.6072198849491973
+   ],
+   "proc_sh_vapour_ref_hpa": [
+    2.0,
+    2.1260806609554597
+   ],
+   "proc_drift_wind_ms": [
+    7.7,
+    9.525801025691203
+   ],
+   "proc_ground_cool_frac": [
+    0.2,
+    0.20013086301405103
+   ],
+   "proc_facet_excess_cap": [
+    1.0,
+    0.2
+   ],
+   "col_old_facets": [
+    "off",
+    "on"
+   ]
+  },
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0966507649149118,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0,
+    "col_facet_gradient_k_m": 10.0,
+    "col_facet_hours": 30.04518998310149,
+    "col_dh_gradient_k_m": 23.867249379252854,
+    "col_dh_hours": 422.69244642744513,
+    "col_round_hours": 395.9295468703775,
+    "col_pp_hours": 36.40303236915477,
+    "col_df_hours": 74.80407468578302,
+    "col_temp_coeff": 0.05,
+    "col_sh_max_wind_ms": 3.04534691104892,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.0002,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.9493635860511305,
+    "hardness_merge_tol": 0.5,
+    "depth_spread_frac": 0.12,
+    "depth_spread_floor_m": 0.09625661342855915,
+    "boundary_spread_m": 0.05,
+    "presence_confidence": 0.7,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "on",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -3.9833718603873702,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 2.5,
+    "proc_crust_boost_above": 1.7357717980324299,
+    "proc_wet_facet_mult": 0.9748582366673355,
+    "proc_nsf_depth_m": 0.1536808881673926,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 200.0,
+    "proc_sh_best_wind_ms": 1.5186469175412525,
+    "proc_sh_calm_frac": 0.6072198849491973,
+    "proc_sh_vapour_ref_hpa": 2.1260806609554597,
+    "proc_drift_wind_ms": 9.525801025691203,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.20013086301405103,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0
+   },
+   "label": "r09-x01-process",
+   "origin": "crossover",
+   "parents": [
+    "85608be109bf48ecac896ce4fe762b7adc28c59998378123ff9e6c96ead5cece",
+    "5365618b8bcd39d91a0c81a3bd626ce3f93f528200c6e54a5dba2ffe19aabe90"
+   ]
+  },
+  "reference": "train-facet-hours-r10-p10-s5-2026-11-30/10/1"
+ },
+ "gap_trace": [
+  {
+   "round": 1,
+   "gap": 0.0152,
+   "flag": false,
+   "streak": 0
+  },
+  {
+   "round": 2,
+   "gap": 0.0194,
+   "flag": false,
+   "streak": 1
+  },
+  {
+   "round": 3,
+   "gap": 0.0329,
+   "flag": false,
+   "streak": 2
+  },
+  {
+   "round": 4,
+   "gap": 0.0296,
+   "flag": false,
+   "streak": 0
+  },
+  {
+   "round": 5,
+   "gap": 0.0261,
+   "flag": false,
+   "streak": 0
+  },
+  {
+   "round": 6,
+   "gap": 0.0263,
+   "flag": false,
+   "streak": 1
+  },
+  {
+   "round": 7,
+   "gap": 0.0265,
+   "flag": false,
+   "streak": 2
+  },
+  {
+   "round": 8,
+   "gap": 0.0199,
+   "flag": false,
+   "streak": 0
+  },
+  {
+   "round": 9,
+   "gap": 0.0179,
+   "flag": false,
+   "streak": 0
+  },
+  {
+   "round": 10,
+   "gap": 0.0056,
+   "flag": false,
+   "streak": 0
+  }
+ ],
+ "monitor_season": "2022-2023",
+ "gap_note": "warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`",
+ "flags": [],
+ "cache": {
+  "pairs": 87700,
+  "hits": 15786,
+  "hit_rate": 0.18,
+  "engine_runs": 0,
+  "engine_cache_hits": 0,
+  "engine_s": 0.0,
+  "segments_run": 0,
+  "segments_reused": 0
+ },
+ "screen": null,
+ "wall_s_this_invocation": 2666.7,
+ "round_wall_s": [
+  411.6,
+  259.0,
+  240.9,
+  233.7,
+  242.9,
+  243.4,
+  240.9,
+  232.7,
+  243.7,
+  238.7
+ ],
+ "wall_s_rounds_total": 2587.5,
+ "resumed_rounds": 0,
+ "area_check": null,
+ "finished_at": "2026-12-01T04:25:54.824482+00:00"
+}
