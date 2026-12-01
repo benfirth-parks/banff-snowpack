@@ -117,6 +117,8 @@ class EvalContext:
             self.engine_id += "+hide_pits"
         # the prediction context: no scoring version, scoring code or weights (those are the scoring identity)
         base = {"code": code_hash(), "config": self.config_hash, "runner": RUNNER_VERSION, "seed": self.seed}
+        if self.engine.hide_pits:  # ADR-173: every family's predictions differ without pits (keys unchanged otherwise)
+            base["hide_pits"] = True
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION
 
         self.scoring_version = self.scoring_version or SCORING_VERSION

@@ -220,6 +220,17 @@ def test_a_pits_hidden_run_keeps_its_mode_when_a_caller_overrides_the_engine():
     assert not _opts_from_plan(plan, EngineSpec(kind="auto")).engine.hide_pits
 
 
+def test_pits_hidden_predictions_are_cached_apart_for_every_family(lab):
+    """ADR-173: a pits-hidden prediction never answers for a with-pits one (non-engine families too)."""
+    from snowagent.lab.training.evaluate import EvalContext
+
+    cfg, paths, _ = lab
+    kw = dict(paths=paths, case_set="all", seed=0, weights=cfg.scoring_weights, config_hash=cfg.config_hash())
+    a = EvalContext(engine=EngineSpec(kind="none"), **kw)
+    b = EvalContext(engine=EngineSpec(kind="none", hide_pits=True), **kw)
+    assert all(a.contexts[f] != b.contexts[f] for f in a.contexts) and a.engine_id != b.engine_id
+
+
 def test_cli_compete_prints_the_leaderboard(lab):
     from snowagent.cli import app
 
