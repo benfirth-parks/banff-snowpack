@@ -672,6 +672,9 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
         raise ValueError("two initial genomes are identical (same genome hash)")
     if opts.trim or opts.trimmed_genes:
         opts = replace(opts, trim=True, trimmed_genes=opts.trimmed_genes or trimmed_lists(cfg.genome, initial))
+    wrong = area_genes_off_area(cfg, opts.trimmed_genes, opts.train_area)
+    if wrong:  # ADR-172: an area gene moves only where its area's pits judge it
+        raise ValueError(f"--genes: {', '.join(wrong)} serve another area's plot: start with --train-area for it")
     held = held_out_plot_genes(cfg, opts.plots, initial)
     if held:  # ADR-138: a plot left out of training keeps its own genes at their starting values
         free = {f: [n for n in (opts.trimmed_genes or {}).get(f) or all_free_genes(cfg.genome, f)
@@ -1414,6 +1417,14 @@ def held_out_plot_genes(cfg: LabConfig, plots: list[str] | None, initial: list[A
             if not gs.fixed and out & set(n.split("_")):
                 names.add(n)
     return sorted(names)
+
+
+def area_genes_off_area(cfg: LabConfig, lists: dict | None, train_area: str | None) -> list[str]:
+    """ADR-172: the area genes (e.g. ``snow_mult_park``, area ``jasper``) a run's free-gene lists name while it does
+    not train on their area: selection would never see them, so they would only drift."""
+    named = {g for genes in (lists or {}).values() for g in genes}
+    return sorted(n for blk in cfg.genome.blocks.values() for n, gs in blk.items()
+                  if gs.area and n in named and gs.area != train_area)
 
 
 def all_free_genes(spec: GenomeSpec, family: str) -> list[str]:

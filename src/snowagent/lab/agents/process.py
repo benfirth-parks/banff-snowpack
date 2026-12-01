@@ -101,7 +101,7 @@ def genes_of(genome: AgentGenome) -> dict:
     ``process_settle`` genome (ADR-169) the ``col_settlement`` genes, so they override the fixed defaults; at those
     defaults it is exactly the process agent."""
     g = block_defaults(*FIXED_BLOCKS, "proc_switches", "proc_strengths", "proc_weather") | dict(genome.genes)
-    for plot in ("bow", "goat", "simp"):
+    for plot in ("bow", "goat", "simp", "park"):  # park: ADR-172
         if f"snow_mult_{plot}" in g:
             g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
     return g

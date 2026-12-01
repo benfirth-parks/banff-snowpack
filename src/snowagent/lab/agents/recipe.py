@@ -57,8 +57,9 @@ AIR_AVG_H = 240.0
 
 def genes_of(genome: AgentGenome) -> dict:
     g = block_defaults(*FIXED_BLOCKS) | dict(genome.genes)
-    for plot in ("bow", "goat", "simp"):
-        g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
+    for plot in ("bow", "goat", "simp", "park"):  # park: ADR-172
+        if f"snow_mult_{plot}" in g:
+            g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
     return g
 
 
@@ -87,7 +88,7 @@ def simulate(case: VisibleBenchmarkCase, g: dict) -> tuple[Column, dict]:
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         cm._start_from_pit(col, pit, t_air, 0.0)
-    plot_mult = g[cm.PLOT_GENE.get(str(getattr(case.site_code, "value", case.site_code)), "col_precip_mult_bow")]
+    plot_mult = cm.plot_snow_mult(g, str(getattr(case.site_code, "value", case.site_code)))
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
         hs_off = (wx.hs[i0] - col.hs) * g["col_sensor_offset_weight"]
