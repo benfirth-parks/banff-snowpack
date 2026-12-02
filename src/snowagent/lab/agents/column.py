@@ -58,6 +58,7 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import solve_banded
 
+from snowagent.lab.agents import era5_bias
 from snowagent.lab.agents.common import (
     DH_BASE_FRAC,
     DH_BASE_M,
@@ -225,6 +226,9 @@ class Forcing:
     dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
     gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
     gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    ta_era5: np.ndarray | None = None  # True: the hour's air temperature is ERA5's (ADR-175)
+    psum_era5: np.ndarray | None = None  # True: the hour's precipitation is ERA5's (ADR-175)
+    month: np.ndarray | None = None  # calendar month of the hour (UTC), 1-12 (ADR-175)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -271,7 +275,8 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge)
+                  gauge_factor=gauge, ta_era5=~gfs & h["ta_src"].astype(str).str.startswith("era5").to_numpy(),
+                  psum_era5=~gfs & era5_h, month=f.index.month.to_numpy())
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -645,6 +650,8 @@ def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) 
     """Run the column to the valid time; returns the column and notes."""
     pit = latest_season_pit(case)
     wx = column_forcing(case, pit.t_rel_h if pit is not None else -math.inf)
+    if era5_bias.active(g):  # ADR-175 test switches: ERA5 hours on the stations' level
+        wx = era5_bias.apply(wx, case.site.plot_id, g, _plot_factors(case.site.plot_id)[1])
     plot = str(getattr(case.site_code, "value", case.site_code))
     *_, (col, notes, _i) = run_hours(wx, pit, g, ext, plot, case.horizon_hours)  # the last: the final state
     return col, notes

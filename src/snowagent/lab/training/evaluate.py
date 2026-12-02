@@ -114,6 +114,10 @@ class EvalContext:
         self.engine_id = engine_identity(self.engine.kind, self.engine.binary)
         # the prediction context: no scoring version, scoring code or weights (those are the scoring identity)
         base = {"code": code_hash(), "config": self.config_hash, "runner": RUNNER_VERSION, "seed": self.seed}
+        from snowagent.lab.agents.era5_bias import override_hash
+
+        if (e5 := override_hash()) is not None:  # ADR-175: a held-out fold's own ERA5 fit predicts afresh
+            base["era5_bias"] = e5
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION
 
         self.scoring_version = self.scoring_version or SCORING_VERSION
