@@ -80,6 +80,7 @@ OTHER_KINDS = {"hybrid": "blends SNOWPACK with the latest pit", "analogue": "cop
                "process": "the lab's own snowpack model with switchable processes (no SNOWPACK)",
                "process_melt": "process switches with melt and refreeze settings free to evolve (no SNOWPACK)",
                "process_settle": "process switches with snow settling settings free to evolve (no SNOWPACK)",
+               "process_heat": "process switches with settling and surface heat settings free to evolve (no SNOWPACK)",
                "story": "the lab's own snowpack model, grain forms from each layer's history (no SNOWPACK)",
                "recipe": "weather recipes on the latest pit (no SNOWPACK, no heat physics)",
                "scorecard": "the lab's own snowpack model steered by fixed site traits (no SNOWPACK)"}

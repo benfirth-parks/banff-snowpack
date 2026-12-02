@@ -46,7 +46,7 @@ SKIER_LOAD_N_M = 85.0 * G / 1.7  # 85 kg on 1.7 m skis
 PK_DEPTH_M = 0.3  # the penetration depth uses the mean density of the top 30 cm
 MIN_CRUST_M = 0.03  # Stability::min_thick_crust
 CRUST_RHO = 500.0
-COLUMN_FAMILIES = {"column", "process", "process_melt", "process_settle"}  # families whose forecast is a ``column.Column``
+COLUMN_FAMILIES = {"column", "process", "process_melt", "process_settle", "process_heat"}  # families whose forecast is a ``column.Column``
 IACS_CLASS = {"PP": 1, "DF": 2, "RG": 3, "FC": 4, "DH": 5, "SH": 6, "MF": 7, "MFcr": 7}
 
 
@@ -164,7 +164,7 @@ def column_of(case, genome):
     if fam == "column":
         col, _ = cm.simulate(case, dict(genome.genes))
         return col
-    if fam in ("process", "process_melt", "process_settle"):
+    if fam in ("process", "process_melt", "process_settle", "process_heat"):
         g = pr.genes_of(genome)
         col, _ = cm.simulate(case, g, pr.ProcessExt(g))
         return col

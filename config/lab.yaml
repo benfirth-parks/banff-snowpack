@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 72                 # size guard: a genome holds a few dozen numbers (72 since ADR-154)
+  max_genes: 84                 # size guard: a genome holds a few dozen numbers (72 since ADR-154, 84 since ADR-176)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -308,8 +308,8 @@ genome:
       proc_drift_wind_ms: {min: 4.0, max: 12.0, default: 7.7, unit: m s-1, doc: "wind: speed above which dry surface snow drifts and packs (Li and Pomeroy 1997)"}
       proc_slab_density_kg_m3: {min: 200.0, max: 400.0, default: 280.0, unit: kg m-3, doc: "wind: density wind-packed snow approaches"}
       proc_ground_cool_frac: {min: 0.0, max: 0.6, default: 0.2, unit: "1", doc: "ground: share of the ten-day air temperature (below 0 degC) the ground takes under no snow, fading with depth"}
-      proc_cg_rain_mm: {min: 0.5, max: 30.0, default: 5.0, fixed: true, unit: mm, doc: "crust gate: rain in a warm spell that makes a crust (learned on training winters)"}
-      proc_cg_warm_h: {min: 2.0, max: 96.0, default: 24.0, fixed: true, unit: h, doc: "crust gate: hours above 0 degC in a warm spell that make a crust (learned on training winters)"}
+      proc_cg_rain_mm: {min: 0.5, max: 30.0, default: 5.0, fixed: true, freeable: true, unit: mm, doc: "crust gate: rain in a warm spell that makes a crust (learned on training winters)"}
+      proc_cg_warm_h: {min: 2.0, max: 96.0, default: 24.0, fixed: true, freeable: true, unit: h, doc: "crust gate: hours above 0 degC in a warm spell that make a crust (learned on training winters)"}
       proc_cg_sun_wm2: {min: 100.0, max: 400.0, default: 200.0, fixed: true, unit: W m-2, doc: "crust gate: day-mean sunlight of a strong-sun day"}
       proc_cg_sun_days: {min: 1.0, max: 10.0, default: 3.0, fixed: true, unit: d, doc: "crust gate: strong-sun days in a row that make a crust"}
       proc_facet_excess_cap: {min: 0.1, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "duration: the faceting gradient's excess over its threshold (as a share of the threshold) counts at most this much per hour (ADR-143)"}
@@ -322,8 +322,8 @@ genome:
       proc_sw_meltkeep: {kind: choice, choices: ["off", "brake", "crust", "both", "refreeze"], default: "off", fixed: true, unit: "-", doc: "melt forms resist faceting (ADR-156): brake keeps the density brake of the faceting kinetics (proc_facet_density_max) on melt forms only; crust starts a pit melt form of pencil hardness or harder as a melt-freeze crust; both does both; refreeze (ADR-167) is crust plus any refrozen melt form dense enough for pencil hardness becomes a melt-freeze crust"}
       proc_sw_pitsh: {kind: choice, choices: ["off", "facets"], default: "off", fixed: true, unit: "-", doc: "surface hoar the observer drew in the start pit with grains smaller than proc_pitsh_min_mm starts as facets (ADR-171): small buried hoar is seldom found again in the next pit"}
       proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
-      proc_sw_e5ta: {kind: choice, choices: ["off", "month", "wetdry"], default: "off", fixed: true, unit: "-", doc: "ERA5 air temperature raised to the plot stations' level (config/era5_bias.yaml): by the month's mean station-minus-ERA5 difference, or by month separately for wet and dry hours (ADR-175)"}
-      proc_e5ta_frac: {min: 0.0, max: 1.5, default: 1.0, fixed: true, unit: "1", doc: "ERA5 temperature: share of the station-minus-ERA5 difference applied (ADR-175)"}
+      proc_sw_e5ta: {kind: choice, choices: ["off", "month", "wetdry", "night"], default: "off", fixed: true, unit: "-", doc: "ERA5 air temperature raised to the plot stations' level (config/era5_bias.yaml): by the month's mean station-minus-ERA5 difference, or by month separately for wet and dry hours (ADR-175), or by the month's night-time difference at every hour (ADR-176: the plot stations read warm in sun)"}
+      proc_e5ta_frac: {min: 0.0, max: 1.5, default: 1.0, fixed: true, freeable: true, unit: "1", doc: "ERA5 temperature: share of the station-minus-ERA5 difference applied (ADR-175)"}
       proc_sw_wlevel: {kind: choice, choices: ["off", "down", "up", "plot"], default: "off", fixed: true, unit: "-", doc: "wind on one level in every winter (config/era5_bias.yaml wind_ratio): down scales the station hours to ERA5's mean, up scales ERA5's hours to the station's, plot takes up where the station stands at the plot (Bow Summit) and down elsewhere (ADR-175)"}
       proc_sw_e5ps: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "ERA5 precipitation hours take the plot's gauge-to-ERA5 ratio of the station winters (config/era5_bias.yaml) in place of era5_psum_factor (ADR-175)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
@@ -426,6 +426,7 @@ genome:
     column: [col_forcing, new_snow, col_energy, col_settlement, col_water, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, col_switches]   # ADR-118: no SNOWPACK; ADR-128: col_switches
     process: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather]   # ADR-120: the column model with switchable processes; ADR-142: col_switches; ADR-152: proc_weather
     process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement]   # ADR-169: process switches with the settling (compaction) settings free to evolve
+    process_heat: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement, col_energy]   # ADR-176: process_settle with the surface heat (energy balance) settings free to evolve
     process_melt: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_energy, col_water, col_switches]   # ADR-136: process switches with melt, refreeze and water free to evolve; ADR-142: col_switches
     story: [plot_snowfall, story_facets, story_depth_hoar, story_surface, col_output, engine_output, uncertainty]   # ADR-120: grain forms from each layer's history
     recipe: [plot_snowfall, col_settlement, rcp_surface, rcp_crust, rcp_pack, col_output, engine_output, uncertainty]   # ADR-120: weather recipes on the latest pit, no heat physics

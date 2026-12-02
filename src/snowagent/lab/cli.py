@@ -556,7 +556,8 @@ def _gene_lists(cfg, opts, genes: list[str]) -> dict[str, list[str]]:
     for f in fams:
         allowed = cfg.genome.family_genes(f)
         # ADR-172: an area gene (fixed in the configuration) may be named; the loop checks the run trains on its area
-        bad = [n for n in names if n not in allowed or (allowed[n][1].fixed and not allowed[n][1].area)]
+        bad = [n for n in names if n not in allowed
+               or (allowed[n][1].fixed and not allowed[n][1].area and not allowed[n][1].freeable)]  # ADR-176
         if bad:
             raise ValueError(f"--genes: {', '.join(bad)} not an evolvable gene of the {f.value} family")
         out[f.value] = names

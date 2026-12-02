@@ -128,7 +128,8 @@ def upgrade_genome(genome: AgentGenome, spec: GenomeSpec | None = None) -> Agent
 WIDER_FAMILY: dict[AgentFamily, AgentFamily] = {AgentFamily.process: AgentFamily.process_melt}
 # ADR-169: every wider family of a family, in order of preference when a run starts with more than one
 WIDER_FAMILIES: dict[AgentFamily, tuple[AgentFamily, ...]] = {
-    AgentFamily.process: (AgentFamily.process_melt, AgentFamily.process_settle)}
+    AgentFamily.process: (AgentFamily.process_melt, AgentFamily.process_settle, AgentFamily.process_heat),
+    AgentFamily.process_settle: (AgentFamily.process_heat,)}  # ADR-176
 
 
 def as_family(genome: AgentGenome, family: AgentFamily | str, spec: GenomeSpec | None = None) -> AgentGenome:

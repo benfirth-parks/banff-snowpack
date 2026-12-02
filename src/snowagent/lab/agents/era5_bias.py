@@ -72,6 +72,8 @@ def apply(wx, plot_id: str, g: dict, era5_factor: float):
             off_w = np.array([rec["ta_wet"].get(k, 0.0) for k in range(13)], dtype=float)
             off_d = np.array([rec["ta_dry"].get(k, 0.0) for k in range(13)], dtype=float)
             off = np.where(wet, off_w[m], off_d[m])
+        elif mode == "night":  # ADR-176: the night offset (the stations read warm in sun) applied at every hour
+            off = np.array([rec.get("ta_night", rec["ta_month"]).get(k, 0.0) for k in range(13)], dtype=float)[m]
         else:
             off = np.array([rec["ta_month"].get(k, 0.0) for k in range(13)], dtype=float)[m]
         ta = np.where(wx.ta_era5, wx.ta + frac * off, wx.ta)

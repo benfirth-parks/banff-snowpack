@@ -98,7 +98,7 @@ def gauge_catch(vw: float, ta_c: float) -> float:
 def genes_of(genome: AgentGenome) -> dict:
     """The genome's genes over the fixed column settings (plot snowfall genes map onto the column's). A
     ``process_melt`` genome (ADR-136) carries the ``col_energy`` and ``col_water`` genes itself, and a
-    ``process_settle`` genome (ADR-169) the ``col_settlement`` genes, so they override the fixed defaults; at those
+    ``process_settle`` genome (ADR-169) the ``col_settlement`` genes (``process_heat``, ADR-176: and ``col_energy``), so they override the fixed defaults; at those
     defaults it is exactly the process agent."""
     g = block_defaults(*FIXED_BLOCKS, "proc_switches", "proc_strengths", "proc_weather") | dict(genome.genes)
     for plot in ("bow", "goat", "simp", "park"):  # park: ADR-172
@@ -364,7 +364,8 @@ class ProcessExt(ColumnExt):
 
 class ProcessAgent:
     def __init__(self, genome: AgentGenome) -> None:
-        if genome.family not in (AgentFamily.process, AgentFamily.process_melt, AgentFamily.process_settle):
+        if genome.family not in (AgentFamily.process, AgentFamily.process_melt, AgentFamily.process_settle,
+                                 AgentFamily.process_heat):
             raise ValueError(f"ProcessAgent needs a process genome, got {genome.family}")
         self.genome = genome
         self.agent_id = genome.agent_id

@@ -56,6 +56,7 @@ class AgentFamily(StrEnum):
     process = "process"  # the column model with eight switchable named processes (ADR-120)
     process_melt = "process_melt"  # process switches with the melt, refreeze and water settings free (ADR-136)
     process_settle = "process_settle"  # process switches with the settling (compaction) settings free (ADR-169)
+    process_heat = "process_heat"  # process_settle plus the surface heat (energy balance) settings free (ADR-176)
     recipe = "recipe"  # weather recipes on the latest pit, no heat physics (ADR-120)
     story = "story"  # the column model with grain forms from each layer's weighted history (ADR-120)
     scorecard = "scorecard"  # the column model steered by weighted fixed site traits, no per-plot gene (ADR-122)
@@ -86,6 +87,8 @@ class GeneSpec(LabModel):
     # the configuration, so a run moves it only when its --genes list names it and it trains on that area
     # (``--train-area``); like a fixed gene it is optional in a genome file and left out of the hash at its default.
     area: str | None = None
+    # ADR-176: a fixed (learned once) setting that a run may free by naming it in its --genes list; elsewhere fixed
+    freeable: bool = False
 
     @model_validator(mode="after")
     def _check(self) -> GeneSpec:
@@ -176,7 +179,7 @@ class GenomeSpec(LabModel):
         named = {g for genes in lists.values() for g in genes}
         for genes in raw["blocks"].values():  # ADR-172: an area gene the run names is free on its copy of the spec
             for g, gs in genes.items():
-                if gs.get("area") and g in named:
+                if (gs.get("area") or gs.get("freeable")) and g in named:  # ADR-176: a freeable gene likewise
                     gs["fixed"] = False
         return self.model_validate(raw)
 

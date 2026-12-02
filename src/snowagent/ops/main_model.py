@@ -38,7 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from snowagent.ops.site_agents import NAME, PLOT_CODES
 
 CONFIG = Path("config/site_main_model.json")
-FAMILIES = ("process", "process_melt", "process_settle", "column")  # the lab column model's families (ADR-118/120/136)
+FAMILIES = ("process", "process_melt", "process_settle", "process_heat", "column")  # the lab column model's families (ADR-118/120/136)
 OUTPUT_EVERY_H = 6
 LABEL = ("Main simulated snowpack: an evolved lab column model (no SNOWPACK), chosen by the owner on 2026-11-22 "
          "after it scored level with the best standard SNOWPACK on winters it never saw (better on facets and depth "
@@ -96,7 +96,7 @@ def model_parts(genome):
     from snowagent.lab.agents import column as cm
     from snowagent.lab.agents import process as pr
 
-    if genome.family.value in ("process", "process_melt", "process_settle"):  # all built by ProcessAgent
+    if genome.family.value in ("process", "process_melt", "process_settle", "process_heat"):  # all built by ProcessAgent
         g = pr.genes_of(genome)
         return g, (lambda: pr.ProcessExt(g)), pr.AGENT_VERSION
     return dict(genome.genes), (lambda: None), cm.AGENT_VERSION

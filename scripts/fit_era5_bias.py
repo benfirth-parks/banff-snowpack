@@ -20,6 +20,7 @@ from snowagent.lab.ingest.era5 import era5_site_series
 
 LAPSE = -0.0065
 WET = 0.2
+NIGHT_UTC = list(range(5, 14))  # 22:00-06:59 Mountain Standard Time (ADR-176)
 LAST_SEASON_START = 2022  # 2022-23 is the last training winter; 2023-24 on are locked (and 2026-27 blind)
 AREAS = [  # (weather table, plot config, ERA5 folder, site code -> plot id)
     ("data/lab/processed/weather/weather_hourly.parquet", "config/plot_forcing.yaml", "data/interim/era5",
@@ -43,12 +44,14 @@ def fit_plot(g: pd.DataFrame, p: dict, st_elev: dict, era5_dir: Path, exclude: s
     st_ok = ~src.str.startswith("era5") & g["air_temperature_k_qc"].eq("ok")
     st_h = src.map(lambda s: st_elev.get(s, p["elevation_m"])).astype(float)
     st_ta = g["air_temperature_k"] + LAPSE * (p["elevation_m"] - st_h)
-    d = pd.DataFrame({"diff": st_ta - e5ta, "m": g.index.month, "wet": e5["precipitation_mm"] >= WET})[st_ok].dropna()
+    d = pd.DataFrame({"diff": st_ta - e5ta, "m": g.index.month, "wet": e5["precipitation_mm"] >= WET,
+                      "night": g.index.hour.isin(NIGHT_UTC)})[st_ok].dropna()
     out = {"era5_cell_m": round(float(cell), 1), "hours": int(len(d)),
            "seasons": sorted({f"{y}-{y + 1}" for y in season_start(d.index)}),
            "ta_month": {int(k): round(float(v), 2) for k, v in d.groupby("m")["diff"].mean().items()},
            "ta_wet": {int(k): round(float(v), 2) for k, v in d[d.wet].groupby("m")["diff"].mean().items()},
-           "ta_dry": {int(k): round(float(v), 2) for k, v in d[~d.wet].groupby("m")["diff"].mean().items()}}
+           "ta_dry": {int(k): round(float(v), 2) for k, v in d[~d.wet].groupby("m")["diff"].mean().items()},
+           "ta_night": {int(k): round(float(v), 2) for k, v in d[d.night].groupby("m")["diff"].mean().items()}}
     psrc = g["precipitation_mm_source"].astype(str)
     p_ok = ~psrc.str.startswith("era5") & g["precipitation_mm_qc"].eq("ok")
     q = pd.DataFrame({"st": g["precipitation_mm"], "e5": e5["precipitation_mm"]})[p_ok].dropna()
