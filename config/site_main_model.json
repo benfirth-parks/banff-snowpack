@@ -69,16 +69,17 @@
    "proc_pitsh_min_mm": 6.0,
    "col_viscosity_mult": 0.9184305840618208,
    "col_destructive_mult": 0.8511133018541928,
-   "col_max_density_kg_m3": 550.0
+   "col_max_density_kg_m3": 550.0,
+   "proc_sw_hardfix": "on"
   },
   "label": "carver-pits-hidden-s72"
  },
  "source": {
   "run_id": "nopit-carver-s72",
-  "label": "nopit-carver-s72 winner (pits-hidden, ADR-173)",
+  "label": "nopit-carver-s72 winner + hardness fix (ADR-173, 177)",
   "genome_name": "Carver Daniels",
-  "evidence": "Carver trained to forecast from weather alone (pits hidden, ADR-173). Pits hidden vs the previous Carver: locked +1.07, Parker +1.33 (12 of 17 winters), two random-winter checks +2.32 and +0.14 (5 of 6 winters). With pits it ties (+0.14 training, -0.21 locked). Beats SNOWPACK in every test."
+  "evidence": "Carver trained to forecast from weather alone (ADR-173), plus a learned hardness fix fitted on training-winter pits (ADR-177). Fix vs without, locked winters: +0.31 Banff, +0.35 Parker with pits; +0.58 / +0.48 pits hidden. Beats SNOWPACK in every test."
  },
- "chosen_utc": "2026-12-02T04:21:37+00:00",
- "decision": "ADR-137, 173, 174"
+ "chosen_utc": "2026-12-02T18:40:21+00:00",
+ "decision": "ADR-137, 173, 174, 177"
 }
