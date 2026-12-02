@@ -1,0 +1,91 @@
+
+=== 2026-12-02T15:53:12+00:00 step 1/1: check-loso
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab check-loso --genome train-facet-hours-r10-p10-s4-2026-11-29/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --source . --check-id check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+check-loso estimate (measured timings, 6 workers): 3 folds, 0 case sets to build (0 s), total about 2.2 h; expected about 2.0 h from the measured rounds of train-facet-hours-r10-p10-s4-2026-11-29
+fold 1/3: training without 2020-2021 (run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2020-2021)
+  [2020-2021] estimate (measured timings, 6 workers): round 1 5 min (9160 of 9160 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-10 about 4 min-4 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 45 min
+  [2020-2021] training run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2020-2021: 916 cases of case set loso_2020-2021 (seasons 1997-1998 to 2025-2026), 10 rounds, population 10, survivors 2, seed 4 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2020-2021  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2020-2021] round 1/10: 10 agents (0 survivors), 9160 of 9160 pairs to run, estimate 5 min
+  [2020-2021] round 1: restart store emptied (1 MB)
+  [2020-2021] round 1 committed: best start-m01-process composite 0.6079; next survivors start-m01-process, process-facet-hours; gap +0.091 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2020-2021] round 2/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 2 committed: best r02-x01-process composite 0.6067; next survivors r02-x01-process, start-m01-process; gap +0.090 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 3/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 3 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r03-x01-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 4/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 4 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.111 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 5/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 5 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.108 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 6/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 6 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 7/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 7 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.107 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 8/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 8 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.104 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 9/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 9 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] round 10/10: 10 agents (2 survivors), 7328 of 9160 pairs to run, estimate 4 min
+  [2020-2021] round 10 committed: best r10-m03-process composite 0.6355; next survivors r10-m03-process, r10-m05-process; gap +0.112 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2020-2021] finished: winner r10-m03-process (process) composite 0.6355; cache hit rate 18%
+fold 2020-2021: 29 held-out cases; winner r10-m03-process 0.6228 vs SNOWPACK 0.5566 -> win
+fold 2/3: training without 2021-2022 (run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2021-2022)
+  [2021-2022] estimate (measured timings, 6 workers): round 1 5 min (9080 of 9080 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-10 about 4 min-4 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 44 min
+  [2021-2022] training run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2021-2022: 908 cases of case set loso_2021-2022 (seasons 1997-1998 to 2025-2026), 10 rounds, population 10, survivors 2, seed 4 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2021-2022  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2021-2022] round 1/10: 10 agents (0 survivors), 9080 of 9080 pairs to run, estimate 5 min
+  [2021-2022] round 1 committed: best start-m01-process composite 0.6091; next survivors start-m01-process, process-facet-hours; gap +0.093 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2021-2022] round 2/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 2 committed: best r02-x01-process composite 0.6079; next survivors r02-x01-process, start-m01-process; gap +0.091 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 3/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 3 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r03-x01-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 4/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 4 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r04-m06-process; gap +0.111 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 5/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 5 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r04-m06-process; gap +0.107 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 6/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 6 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 7/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 7 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 8/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 8 committed: best r03-m01-process composite 0.6364; next survivors r03-m01-process, r04-m06-process; gap +0.103 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 9/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 9 committed: best r09-x01-process composite 0.6375; next survivors r09-x01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] round 10/10: 10 agents (2 survivors), 7264 of 9080 pairs to run, estimate 4 min
+  [2021-2022] round 10 committed: best r10-m05-process composite 0.6398; next survivors r10-m05-process, r10-m03-process; gap +0.112 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2021-2022] finished: winner r10-m05-process (process) composite 0.6398; cache hit rate 18%
+fold 2021-2022: 37 held-out cases; winner r10-m05-process 0.6377 vs SNOWPACK 0.5163 -> win
+fold 3/3: training without 2022-2023 (run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2022-2023)
+  [2022-2023] estimate (measured timings, 6 workers): round 1 5 min (9200 of 9200 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-10 about 4 min-4 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 44 min
+  [2022-2023] training run check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2022-2023: 920 cases of case set loso_2022-2023 (seasons 1997-1998 to 2025-2026), 10 rounds, population 10, survivors 2, seed 4 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s-2022-2023  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2022-2023] round 1/10: 10 agents (0 survivors), 9200 of 9200 pairs to run, estimate 5 min
+  [2022-2023] round 1 committed: best start-m01-process composite 0.6088; next survivors start-m01-process, process-facet-hours; gap +0.092 on 2025-2026; cache hit rate 0%, 0 engine runs, 5 min
+  [2022-2023] round 2/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 2 committed: best r02-x01-process composite 0.6076; next survivors r02-x01-process, start-m01-process; gap +0.090 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 3/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 3 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r03-x01-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 4/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 4 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.111 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 5/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 5 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.107 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 6/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 6 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.109 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 7/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 7 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.110 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 8/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 8 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.103 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 9/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 9 committed: best r03-m01-process composite 0.6366; next survivors r03-m01-process, r04-m06-process; gap +0.110 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] round 10/10: 10 agents (2 survivors), 7360 of 9200 pairs to run, estimate 4 min
+  [2022-2023] round 10 committed: best r10-m05-process composite 0.6393; next survivors r10-m05-process, r10-m03-process; gap +0.112 on 2025-2026; cache hit rate 20%, 0 engine runs, 4 min
+  [2022-2023] finished: winner r10-m05-process (process) composite 0.6393; cache hit rate 18%
+fold 2022-2023: 25 held-out cases; winner r10-m05-process 0.6223 vs SNOWPACK 0.5946 -> win
+
+Leave-one-season-out check check-loso-train-facet-hours-r10-p10-s4-2026-11-29-r10-k1-loso-full-3s  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+season      cases  fold winner                 evolved  SNOWPACK    diff  outcome
+2020-2021      29  r10-m03-process              0.6228    0.5566  0.0662  win
+2021-2022      37  r10-m05-process              0.6377    0.5163  0.1214  win
+2022-2023      25  r10-m05-process              0.6223    0.5946  0.0277  win
+pooled over 91 held-out cases: evolved 0.6266 vs SNOWPACK 0.5496; wins 3, losses 0, ties 0
+rule: PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL
+RESULT: PASS
+
+=== 2026-12-02T18:04:04+00:00 job finished
