@@ -509,3 +509,8 @@
   0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
 - No model behaviour, site or data change; docs only.
+
+## Lab results: 10x10 seed 6 and the seed-31 full-check re-queue — 2026-12-01 (ADR-161, ADR-148)
+- Sixth seed of the 10x10 facet-hours run: winner `r09-x02-process`, training composite 0.6386 (fifth of seven seeds). Recorded in `docs/lab/training.md`.
+- Carver-pitfix seed-31 full check failed at fold 2 when the Mac's checkout changed under the running job. Its winner genome validates on `main`, so no schema change; re-queued with the same settings.
+- No model behaviour, site or data change; docs only.
