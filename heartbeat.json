@@ -1,12 +1,12 @@
 {
- "at": "2026-12-01T21:45:35+00:00",
+ "at": "2026-12-02T13:25:15+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "train-facet-hours-r10-p10-s6-2026-12-01: started",
- "idle": false,
- "idle_since": null,
+ "status": "queue empty",
+ "idle": true,
+ "idle_since": "2026-12-02T13:25:15+00:00",
  "workers": 6,
  "mains_power": true,
- "free_gb": 277.0,
+ "free_gb": 142.7,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -409,12 +409,44 @@
    "published": true
   },
   "train-facet-hours-r10-p10-s6-2026-12-01": {
-   "state": "running",
+   "state": "finished",
    "job_id": "job-train-20261201T214535Z-7ab585",
    "attempts": 1,
    "workers": 6,
    "kind": "train",
-   "started_at": "2026-12-01T21:45:35+00:00"
+   "started_at": "2026-12-01T21:45:35+00:00",
+   "ended_at": "2026-12-01T23:48:36+00:00",
+   "published": true
+  },
+  "check-loso-train-facet-hours-r10-p10-s5-2026-11-30-r10-k1-loso-full-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261201T234852Z-950205",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-12-01T23:48:52+00:00",
+   "ended_at": "2026-12-02T02:01:53+00:00",
+   "published": true
+  },
+  "check-loso-train-carver-pitfix-s31-r11-full-3s-v3": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261202T020220Z-1f3486",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-12-02T02:02:20+00:00",
+   "ended_at": "2026-12-02T10:41:45+00:00",
+   "published": true
+  },
+  "check-loso-train-facet-hours-r10-p10-s6-2026-12-01-reduced-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261202T111807Z-41e92a",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-12-02T11:18:07+00:00",
+   "ended_at": "2026-12-02T13:25:10+00:00",
+   "published": true
   }
  }
 }
