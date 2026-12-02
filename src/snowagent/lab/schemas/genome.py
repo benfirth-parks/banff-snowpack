@@ -240,7 +240,7 @@ class AgentGenome(LabModel):
         allowed = spec.family_genes(self.family)
         unknown = sorted(set(self.genes) - set(allowed))
         missing = sorted(g for g in set(allowed) - set(self.genes)
-                         if not (allowed[g][1].fixed or allowed[g][1].area))
+                         if not (allowed[g][1].fixed or allowed[g][1].area or allowed[g][1].freeable))
         if unknown:
             raise ValueError(f"{self.family} genome: unknown genes {unknown} (not in the allow-list)")
         if missing:
@@ -253,9 +253,10 @@ class AgentGenome(LabModel):
                 raise ValueError(f"{self.family} genome: gene {g}: {exc}") from None
         object.__setattr__(self, "genes", clean)  # typed (int genes as int), in allow-list order
         # ADR-128: fixed genes at their default stay out of the hash (genomes made before them keep their ids)
-        # ADR-172: so are area genes at their default, also on a run's spec where they are free
+        # ADR-172: so are area genes at their default, also on a run's spec where they are free (ADR-176: and
+        # freeable genes, which a run's spec frees, so a genome keeps one id on every spec)
         self._hash_omit = frozenset(g for g, (_b, s) in allowed.items()
-                                    if (s.fixed or s.area) and clean[g] == s.default)
+                                    if (s.fixed or s.area or s.freeable) and clean[g] == s.default)
         if self.family == AgentFamily.hybrid and not any(
                 clean[w] > 0 for w in ("snowpack_weight", "persistence_weight", "rule_weight")):
             raise ValueError("hybrid genome: at least one blend weight must be above 0")

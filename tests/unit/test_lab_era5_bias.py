@@ -49,3 +49,28 @@ def test_snowfall_and_wind_levels(table):
     u = era5_bias.apply(wx, "p", {"proc_sw_wlevel": "up"}, 1.3)
     assert u.vw.tolist() == [6.0, 24.0, 24.0, 6.0]  # GFS hour (not measured) untouched
     assert era5_bias.override_hash() is not None
+
+
+def test_night_mode_uses_the_night_offset(table):
+    table.write_text(table.read_text().replace("    psum_ratio", "    ta_night: {12: 1.0, 1: 3.0}\n    psum_ratio"))
+    era5_bias._load.cache_clear()
+    n = era5_bias.apply(_wx(), "p", {"proc_sw_e5ta": "night"}, 1.3)
+    assert n.ta.tolist() == [-10.0, -9.0, -7.0, -10.0]
+
+
+def test_process_heat_family_and_freeable_genes_keep_one_id():
+    from snowagent.lab.agents import make_agent
+    from snowagent.lab.agents.process import ProcessAgent
+    from snowagent.lab.genome import default_genome
+    from snowagent.lab.schemas.genome import AgentFamily, AgentGenome, default_spec
+
+    heat, settle = default_genome(AgentFamily.process_heat), default_genome(AgentFamily.process_settle)
+    assert {"col_turb_base", "col_lw_offset_wm2"} <= set(heat.genes) - set(settle.genes)
+    assert isinstance(make_agent(heat), ProcessAgent)
+    spec = default_spec()
+    run = spec.trimmed_spec({"process_heat": ["proc_cg_warm_h", "proc_e5ta_frac"]})
+    assert not run.family_genes(AgentFamily.process_heat)["proc_cg_warm_h"][1].fixed
+    d = heat.model_dump(mode="json")
+    a = AgentGenome.model_validate(d, context={"spec": spec})
+    b = AgentGenome.model_validate(d, context={"spec": run})
+    assert a.genome_hash == b.genome_hash

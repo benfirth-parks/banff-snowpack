@@ -537,3 +537,7 @@
   all off. ERA5 runs 2-5 K colder than the stations at every plot; correcting it, with or without a retrain, does not
   beat Carver (training +0.13 tie at best, Parker -0.70); wind on one level ties. Not adopted; no site change.
   4 new unit tests.
+- ADR-176 (2026-12-02): `proc_sw_e5ta: night`, family `process_heat` (settling + surface heat genes free), `freeable`
+  genes (crust gate thresholds, correction share) that a run's --genes may free, hash-stable across specs. Retrain
+  with the night correction (8 rounds, 4 h 31 min): below the main model (pits hidden -0.72 Banff, -2.54 Parker; with
+  pits -0.05 / -0.51). Not adopted; no site change. 2 new unit tests.

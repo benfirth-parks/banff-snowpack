@@ -4752,3 +4752,18 @@ Not adopted: no switch wins beyond noise, so no random-winter promotion check wa
 weather makes Carver find more real crusts but many more false ones; its crust and facet rules evolved on cold
 ERA5 weather. A likely contributor: the unaspirated plot stations read warm in sun (Bow Summit's ERA5 gap is 5 K at
 midday, 1.5-2 K at night), so matching the station by day overshoots. Nothing changes on the site.
+
+## ADR-176 Night-only ERA5 temperature and a retrain of surface heat and crust settings: not adopted (2026-12-02)
+Owner 2026-12-02 ("Yes" to the ADR-175 follow-up). The plot stations may read warm in sunshine, so `proc_sw_e5ta:
+night` raises ERA5 hours by the month's night-time (22:00-06:59 MST) station-minus-ERA5 difference
+(`config/era5_bias.yaml` `ta_night`). The night gap is smaller than the all-hours gap at Bow Summit (March 0.7 vs
+2.1 K) and Parker Ridge, but not at Goat's Eye or Simpson. New family `process_heat` (process_settle plus the
+`col_energy` block; max_genes 84) and a `freeable` gene flag: a fixed gene a run may free by naming it in --genes
+(`proc_cg_rain_mm`, `proc_cg_warm_h`, `proc_e5ta_frac`); freeable genes at their default stay out of the genome hash
+on every spec, as area genes do (a first run, wxn-s91, crashed after two rounds on that mismatch).
+Retrain wxn-s92 (cloud, pits hidden, Banff forecast_h72, 18 genes: snowfall, facets, crust strengths and gate,
+viscosity, albedo, turbulent exchange, sky longwave, conductivity, share of the correction; 8 rounds x 12, 4 h 31 min):
+it kept 80% of the correction, cut calm-air heat exchange (2.0 -> 0.9) and added +3 W m-2 sky heat.
+Against the site's main model (the pits-hidden Carver, ADR-174), per case: pits hidden Banff training -0.72 (-1.40 to
+-0.05), Parker -2.54 (-4.24 to -0.82); with pits -0.05 (-0.21 to +0.12) and -0.51 (-1.23 to +0.20). The night switch
+alone: pits hidden -2.72 / -2.63, with pits -0.16 / -0.83. Not adopted; no promotion check; no site change.
