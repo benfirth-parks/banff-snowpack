@@ -192,6 +192,45 @@ def test_a_test_of_the_pit_reset_is_in_the_plan_and_never_reuses_a_site_run(lab)
     assert test.plan() == {"kind": "auto", "site_run_reuse": False, "sensor_trust": 1.0}
 
 
+def test_pits_hidden_mode_shows_agents_no_pit_and_names_itself_in_the_plan(lab):
+    """ADR-173: with hide_pits every agent sees the case without its pits; the plan says so, a site run (made with
+    the pits) is never reused and segment sharing is off; the default leaves the plan as it was."""
+    _cfg, paths, _ = lab
+    spec = EngineSpec(kind="fake", hide_pits=True)
+    assert spec.plan() == {"kind": "fake", "site_run_reuse": False, "hide_pits": True}
+    assert not spec.segments and not spec.adopted_reset and "hide_pits" not in EngineSpec().plan()
+    d = next(x for x in case_dirs(paths) if x.name == "BOW_20240125T1940Z_NP")
+    seen = runner.visible_case(d, {"hide_pits": True})
+    full = runner.visible_case(d, {})
+    assert full.permitted_pits and not seen.permitted_pits and not seen.permitted_observations
+    assert seen.weather_observed == full.weather_observed
+
+
+def test_a_pits_hidden_run_keeps_its_mode_when_a_caller_overrides_the_engine():
+    """ADR-173: check-loso and resume pass the command line's engine; a pits-hidden run's folds stay pits-hidden."""
+    from snowagent.lab.training.loop import _opts_from_plan
+
+    plan = {"rounds": 2, "population": 3, "survivors": 1, "mutation_strength": 0.2, "crossover_share": 0.3,
+            "seed": 0, "plots": None, "case_types": None, "case_set": "all", "splits": None, "initial": [],
+            "monitor_season": None, "gap_flag_rounds": 3, "gap_tolerance": 0.05, "max_redraws": 3,
+            "engine": EngineSpec(kind="none", hide_pits=True).__dict__}
+    assert _opts_from_plan(plan, EngineSpec(kind="auto")).engine.hide_pits
+    assert _opts_from_plan(plan).engine.hide_pits
+    plan["engine"] = EngineSpec(kind="none").__dict__
+    assert not _opts_from_plan(plan, EngineSpec(kind="auto")).engine.hide_pits
+
+
+def test_pits_hidden_predictions_are_cached_apart_for_every_family(lab):
+    """ADR-173: a pits-hidden prediction never answers for a with-pits one (non-engine families too)."""
+    from snowagent.lab.training.evaluate import EvalContext
+
+    cfg, paths, _ = lab
+    kw = dict(paths=paths, case_set="all", seed=0, weights=cfg.scoring_weights, config_hash=cfg.config_hash())
+    a = EvalContext(engine=EngineSpec(kind="none"), **kw)
+    b = EvalContext(engine=EngineSpec(kind="none", hide_pits=True), **kw)
+    assert all(a.contexts[f] != b.contexts[f] for f in a.contexts) and a.engine_id != b.engine_id
+
+
 def test_cli_compete_prints_the_leaderboard(lab):
     from snowagent.cli import app
 

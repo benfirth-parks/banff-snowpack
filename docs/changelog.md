@@ -514,3 +514,15 @@
 - Sixth seed of the 10x10 facet-hours run: winner `r09-x02-process`, training composite 0.6386 (fifth of seven seeds). Recorded in `docs/lab/training.md`.
 - Carver-pitfix seed-31 full check failed at fold 2 when the Mac's checkout changed under the running job. Its winner genome validates on `main`, so no schema change; re-queued with the same settings.
 - No model behaviour, site or data change; docs only.
+
+## Pits-hidden mode — 2026-11-30 (ADR-173)
+- `--hide-pits` on `lab compete`, `lab train` and `lab check-loso`: every agent sees the cases without their visible
+  pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
+- Verification (training winters, 877 Banff cases, site Carver): 64.6 with pits, 60.0 with pits hidden. 1 new unit
+  test.
+- Training (2026-12-01): best pits-hidden Carver (seed 72) +1.78 training, +1.07 locked, +1.22 Parker without pits;
+  ties with pits. Random-winter check in pits-hidden mode PASS (0.5782 vs SNOWPACK 0.4412; +2.32 vs the starting
+  Carver on held-out cases). Fixed: check-loso/resume keep the run's pits-hidden mode; pits-hidden predictions of
+  every family cached apart. 2 more unit tests. No site change.
+- Extra tests 2026-12-01: second random-winter check (draw 3030: 2009-10, 2018-19, 2021-22) PASS (0.6014 vs
+  SNOWPACK 0.419; +0.14 vs the starting Carver). Parker Ridge pits hidden: s72 +1.33 vs Carver over 17 non-locked winters.

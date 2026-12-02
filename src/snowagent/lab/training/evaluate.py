@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from snowagent.lab.agents.segments import SegmentStore
-from snowagent.lab.benchmark.loader import case_dirs, load_visible_case, read_manifest
+from snowagent.lab.benchmark.loader import case_dirs, read_manifest
 from snowagent.lab.competition import scoring
 from snowagent.lab.competition.library import SeasonEntry, library_entry, library_for
 from snowagent.lab.competition.runner import (
@@ -30,6 +30,7 @@ from snowagent.lab.competition.runner import (
     make_backend,
     predict_and_score,
     score_rows,
+    visible_case,
 )
 from snowagent.lab.schemas.benchmark import CaseManifest
 from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
@@ -112,8 +113,12 @@ class EvalContext:
     def __post_init__(self) -> None:
         self.cache = TrainingCache(self.paths.outputs / "cache")
         self.engine_id = engine_identity(self.engine.kind, self.engine.binary)
+        if self.engine.hide_pits:  # ADR-173: engine profiles run without pits are cached apart
+            self.engine_id += "+hide_pits"
         # the prediction context: no scoring version, scoring code or weights (those are the scoring identity)
         base = {"code": code_hash(), "config": self.config_hash, "runner": RUNNER_VERSION, "seed": self.seed}
+        if self.engine.hide_pits:  # ADR-173: every family's predictions differ without pits (keys unchanged otherwise)
+            base["hide_pits"] = True
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION
 
         self.scoring_version = self.scoring_version or SCORING_VERSION
@@ -185,7 +190,7 @@ def _evaluate_case(task: dict, t0: float, case_dir: Path, cache: TrainingCache, 
                 "engine_cache_hits": 0, "engine_s": None, "engine_runs_s": [], "segments_run": 0,
                 "segments_reused": 0, "load_s": round(time.perf_counter() - t0, 3), "agent_s": {},
                 "wall_s": round(time.perf_counter() - t0, 3), "pid": os.getpid()}
-    case = load_visible_case(case_dir)
+    case = visible_case(case_dir, task["engine"])
     genomes = [AgentGenome.model_validate(g) for g in task["genomes"]]
     if task.get("events_dir"):  # the Arena's feed (ADR-078); not part of any key
         from snowagent.lab import events
