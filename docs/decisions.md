@@ -4726,3 +4726,33 @@ the main file reverts the site. Standard SNOWPACK stays one choice away on the p
 day-to-day profiles change little. The gain is in the stretch before a season's first pit, which runs from bare
 ground on weather alone, and in forecasts for terrain with no pit. Past seasons' `<season>_main.json` files are
 rebuilt with `snowagent update main-model --season Y` (the daily update rebuilds the live season).
+
+## ADR-177 A learned hardness fix on the main model's layers (owner, 2026-12-02)
+(ADR-175 and ADR-176 are taken by the unmerged local-weather work.)
+**Context.** A study on 2026-11-30 found a small learned model that says how hard a pit will call each of Carver's
+layers adds about +0.3 points per forecast on the locked winters, and that dropping doubtful weak layers or changing
+grain forms does not hold up. On 2026-12-02 the same study on the pits-hidden Carver (ADR-174), with the model type
+written down before looking: +0.36 locked with pits, +0.55 pits hidden, and two random-winter draws (4572: 2007-08,
+2009-10, 2022-23; 6868: 1997-98, 2009-10, 2011-12) +0.22/+0.12 with pits and +0.74/+0.81 pits hidden. Owner
+2026-12-02: "Yes" to putting it on the site.
+**Decision.** `snowagent.lab.agents.hardness_fix`: boosted regression trees (sklearn HistGradientBoostingRegressor,
+depth 3, 200 trees, learning rate 0.05, at least 40 layers a leaf) on 85 inputs per layer: the layer's hardness,
+grain form, presence, place and thickness, its neighbours' grain and hardness, the snow depth, the start pit's age and
+depth, the day of the year, the plot, and weather summaries over the last 1 to 60 days at the valid hour. It replaces
+the layer's hardness (clipped F..I) and nothing else, so it never adds, removes or relabels a layer (principle 1). Two
+fits: `pits` (column started from a pit) and `hidden` (no pit). Fitted by `scripts/fit_hardness_fix.py` on the
+training winters of Banff and Parker Ridge only (the locked 2023-26 winters and later are never read), stored as
+plain numbers in `config/hardness_fix.json` and evaluated with numpy, so no fitted-model file of a library version is
+needed. The process families' fixed switch `proc_sw_hardfix` (default off, out of the hash at its default, so every
+existing genome keeps its id) turns it on in the lab agent and on the site (`ops.main_model.site_rows`). The fit
+file's hash joins the training cache key and the main model's code version; `SNOWAGENT_HARDFIX` names another fit (a
+check's refit without its held-out winters). The site's Carver Daniels has it on (genome dec4af5e83; 8cd5c6f3b1
+without it, so removing the one gene reverts it).
+**Verification (in the lab, fix on vs off, the shipped fit).** Locked winters with pits: Banff +0.31 (62.64 to 62.95,
+3 of 3 winters), Parker +0.35 (2 of 2). Pits hidden: Banff +0.58 (59.12 to 59.70, 3 of 3), Parker +0.48 (2 of 2).
+Random-winter draw 4572 (refit without those winters): with pits Banff +0.21 (1 of 3 winters better, the others tie),
+Parker +0.46; pits hidden Banff +0.83 (3 of 3), Parker +0.31. Training winters are in sample (+0.5 to +1.0).
+**Consequences.** The site's main profiles get pit-like hardness (firmer facets, softer crusts and ice layers, as the
+2026-11-30 study found); grain forms, layers and depths are unchanged. A future retrain of Carver should refit the fix
+on the new genome's layers (`table` then `fit`), since it learns the column's habits. The 2026-11-30 suggestion to
+write these lessons into Carver's own rules instead stays open.

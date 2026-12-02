@@ -538,3 +538,11 @@
   still named Carver Daniels; the previous genome is kept in `config/site_main_model_previous.json` for a one-file
   revert. Verification (pits hidden, vs the previous Carver): locked +1.07, Parker +1.33, random-winter checks +2.32
   and +0.14; with pits a tie. Tests follow the new genome.
+
+## Learned hardness fix on the main model — 2026-12-02 (ADR-177)
+- `snowagent.lab.agents.hardness_fix` and the switch `proc_sw_hardfix` (process families, fixed, off by default;
+  genome ids unchanged): boosted trees fitted on training-winter pits replace each layer's hardness (nothing else).
+  Fit with `scripts/fit_hardness_fix.py` into `config/hardness_fix.json` (locked winters never read).
+- Site: Carver Daniels now has the fix on (genome dec4af5e83). Verification, fix on vs off, locked winters: with pits
+  Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
+  +0.83/+0.31 pits hidden. 7 new unit tests.
