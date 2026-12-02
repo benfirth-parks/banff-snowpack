@@ -9,7 +9,9 @@ site's own ERA5-only SNOWPACK runs correct this (``config/era5_transfer.yaml``, 
 nor blind) holds per plot the mean station-minus-ERA5 temperature by month, separately for wet hours (ERA5
 precipitation >= 0.2 mm) and dry hours, and the gauge/ERA5 precipitation ratio of the overlap (the gauge with the
 plot's adopted factor). The process genes ``proc_sw_e5ta`` (off / month / wetdry) and ``proc_e5ta_frac`` (share of
-the offset applied) warm the ERA5 hours; ``proc_sw_e5ps`` (off / on) puts ERA5 snowfall on the gauge's level.
+the offset applied) warm the ERA5 hours; ``proc_sw_e5ps`` (off / on) puts ERA5 snowfall on the gauge's level. ``proc_sw_wlevel`` (off / down / up) puts the
+station wind hours (ridge-top stations at Goat's Eye and Simpson) on ERA5's level, or ERA5's hours on the
+station's, by the ratio of their mean winds.
 Station and GFS hours are untouched. ``SNOWAGENT_ERA5_BIAS`` names another table (a held-out fold's own fit); its
 hash then joins the prediction cache key.
 """
@@ -29,6 +31,7 @@ REPO = Path(__file__).resolve().parents[4]
 TABLE = REPO / "config" / "era5_bias.yaml"
 ENV = "SNOWAGENT_ERA5_BIAS"
 WET_MM_H = 0.2
+STATION_AT_PLOT = {"bow_summit"}  # wind measured at the plot (the others: ridge or valley stations away from it)
 
 
 def table_path() -> Path:
@@ -49,7 +52,8 @@ def override_hash() -> str | None:
 
 
 def active(g: dict) -> bool:
-    return str(g.get("proc_sw_e5ta", "off")) != "off" or str(g.get("proc_sw_e5ps", "off")) == "on"
+    return (str(g.get("proc_sw_e5ta", "off")) != "off" or str(g.get("proc_sw_e5ps", "off")) == "on"
+            or str(g.get("proc_sw_wlevel", "off")) != "off")
 
 
 def apply(wx, plot_id: str, g: dict, era5_factor: float):
@@ -73,4 +77,14 @@ def apply(wx, plot_id: str, g: dict, era5_factor: float):
         ta = np.where(wx.ta_era5, wx.ta + frac * off, wx.ta)
     if str(g.get("proc_sw_e5ps", "off")) == "on" and wx.psum_era5 is not None and rec.get("psum_ratio"):
         psum = np.where(wx.psum_era5, wx.psum * float(rec["psum_ratio"]) / max(era5_factor, 1e-6), wx.psum)
-    return dataclasses.replace(wx, ta=ta, psum=psum)
+    vw = wx.vw
+    wmode = str(g.get("proc_sw_wlevel", "off"))
+    if wmode != "off" and wx.vw_station is not None and rec.get("wind_ratio"):
+        r = float(rec["wind_ratio"])  # ERA5 mean wind / station mean wind, Nov-Apr of the station winters
+        if wmode == "plot":  # the level of the plot itself: Bow Summit's station stands at its plot
+            wmode = "up" if plot_id in STATION_AT_PLOT else "down"
+        if wmode == "down":  # station hours to ERA5's level (the plots are sheltered clearings)
+            vw = np.where(wx.vw_station, wx.vw * r, wx.vw)
+        else:  # "up": ERA5 hours to the station's level
+            vw = np.where(wx.vw_station | ~wx.measured, wx.vw, wx.vw / max(r, 1e-6))
+    return dataclasses.replace(wx, ta=ta, psum=psum, vw=vw)

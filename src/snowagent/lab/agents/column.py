@@ -229,6 +229,7 @@ class Forcing:
     ta_era5: np.ndarray | None = None  # True: the hour's air temperature is ERA5's (ADR-175)
     psum_era5: np.ndarray | None = None  # True: the hour's precipitation is ERA5's (ADR-175)
     month: np.ndarray | None = None  # calendar month of the hour (UTC), 1-12 (ADR-175)
+    vw_station: np.ndarray | None = None  # True: the hour's wind is a station's (not ERA5 or GFS; ADR-175)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -276,7 +277,9 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
                   gauge_factor=gauge, ta_era5=~gfs & h["ta_src"].astype(str).str.startswith("era5").to_numpy(),
-                  psum_era5=~gfs & era5_h, month=f.index.month.to_numpy())
+                  psum_era5=~gfs & era5_h, month=f.index.month.to_numpy(),
+                  vw_station=~gfs & h["vw_src"].notna().to_numpy()
+                  & ~h["vw_src"].astype(str).str.startswith("era5").to_numpy())
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)

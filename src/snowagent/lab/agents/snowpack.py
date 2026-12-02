@@ -189,6 +189,7 @@ def _hours_frame(case: VisibleBenchmarkCase) -> pd.DataFrame:
                      "vw": h.wind_speed_ms, "dw": h.wind_direction_deg, "iswr": h.shortwave_radiation_wm2,
                      "ilwr": h.longwave_radiation_wm2, "psum": h.precipitation_mm,
                      "ta_src": h.sources.get("air_temperature_k"), "psum_src": h.sources.get("precipitation_mm"),
+                     "vw_src": h.sources.get("wind_speed_ms"),
                      "gfs": h.kind == "forecast",
                      "gfs_elev": gfs_elev if h.kind == "forecast" else None})
     return pd.DataFrame(rows).drop_duplicates("t").set_index("t").sort_index() if rows else pd.DataFrame()

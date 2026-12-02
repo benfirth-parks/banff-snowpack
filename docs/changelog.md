@@ -509,3 +509,8 @@
   0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
 - No model behaviour, site or data change; docs only.
+- ADR-175 (2026-12-02): ERA5 weather on the plot stations' level as process-family test switches (`proc_sw_e5ta`,
+  `proc_e5ta_frac`, `proc_sw_e5ps`, `proc_sw_wlevel`; table `config/era5_bias.yaml` from `scripts/fit_era5_bias.py`),
+  all off. ERA5 runs 2-5 K colder than the stations at every plot; correcting it, with or without a retrain, does not
+  beat Carver (training +0.13 tie at best, Parker -0.70); wind on one level ties. Not adopted; no site change.
+  4 new unit tests.

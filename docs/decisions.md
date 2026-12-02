@@ -4683,3 +4683,30 @@ before). Parker's own snowfall did not agree (1.15, 1.00, 1.43). The agreed cand
 crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the locked winters (92 pits -1.30;
 Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
 only.
+
+## ADR-175 ERA5 weather on the plot stations' level: test switches, not adopted (2026-12-02)
+Owner 2026-12-02 ("Let's go ahead with that": test sharper local weather at each plot on Carver). The lab's cases
+take ERA5 wherever no station reported (597 of 945 Banff cases and 165 of 227 Parker cases are ERA5-only) and move
+it to the plot only by the lapse rate; the site's ERA5-only SNOWPACK runs use `config/era5_transfer.yaml`
+(ADR-025), the lab never did. On the station winters up to 2022-23 (weather only), station minus ERA5 air
+temperature is +2 to +3 K at Bow Summit and +4 to +5 K at Goat's Eye, Simpson and Parker Ridge in Nov-Jan, about
++1 K in Mar-Apr. Carver's snow at the withheld pits' thermometer depths is 6.1 K too cold at 5 cm in ERA5-only
+cases (3.7 K with stations); the correction brings it to 4.5 K. Wind is not on one level either: Goat's Eye and
+Simpson take ridge stations (Lookout mean 5.3 m/s, Simpson Upper 3.3 m/s, Nov-Apr) in station winters and the ERA5
+cell (1.2-1.3 m/s) before them; Bow Summit's sheltered plot station 0.44 vs ERA5 1.7 m/s.
+Process-family switches, off by default (`src/snowagent/lab/agents/era5_bias.py`, table `config/era5_bias.yaml` from
+`scripts/fit_era5_bias.py`, which can leave winters out; `SNOWAGENT_ERA5_BIAS` names another table and joins the
+prediction cache key): `proc_sw_e5ta` (off / month / wetdry) with `proc_e5ta_frac`, `proc_sw_e5ps` (ERA5 hours take the
+gauge/ERA5 ratio), `proc_sw_wlevel` (off / down / up / plot: wind on ERA5's or the station's level).
+Results vs the site's Carver (per case, training winters 877 / Parker 203 scored to 2022-23, 90% winter bootstrap):
+- With pits: temperature month -0.24 / -1.65, wet-dry -0.27 / -1.09, half -0.18 / -0.58; snowfall ratio +0.07 / -0.13;
+  wind down +0.08 / -0.09; up -0.66 / -0.03. False crusts 392 -> 435-459 with warmer ERA5.
+- Retrained with wet-dry on (wxe5-s81, 17 genes, 12x12, stopped after 9 rounds, 1 h 25 min): +0.13 (-0.27..+0.54)
+  / -0.70 (-1.95..+0.52); false facets 446 -> 329 but false crusts 392 -> 437.
+- Pits hidden (ADR-173, vs pits-hidden s72): wet-dry -1.95 / -1.49 (real crusts found 52% -> 72%, false crusts
+  1263 -> 1642); re-tuning the crust gate (rain 1-6 mm x warm 24-72 h) recovers only to -1.4 / -1.2; wind down
+  +0.27 (-0.08..+0.62) / +0.02; snowfall ratio -0.87 / +0.27.
+Not adopted: no switch wins beyond noise, so no random-winter promotion check was run. Warmer, physically closer
+weather makes Carver find more real crusts but many more false ones; its crust and facet rules evolved on cold
+ERA5 weather. A likely contributor: the unaspirated plot stations read warm in sun (Bow Summit's ERA5 gap is 5 K at
+midday, 1.5-2 K at night), so matching the station by day overshoots. Nothing changes on the site.

@@ -324,6 +324,7 @@ genome:
       proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
       proc_sw_e5ta: {kind: choice, choices: ["off", "month", "wetdry"], default: "off", fixed: true, unit: "-", doc: "ERA5 air temperature raised to the plot stations' level (config/era5_bias.yaml): by the month's mean station-minus-ERA5 difference, or by month separately for wet and dry hours (ADR-175)"}
       proc_e5ta_frac: {min: 0.0, max: 1.5, default: 1.0, fixed: true, unit: "1", doc: "ERA5 temperature: share of the station-minus-ERA5 difference applied (ADR-175)"}
+      proc_sw_wlevel: {kind: choice, choices: ["off", "down", "up", "plot"], default: "off", fixed: true, unit: "-", doc: "wind on one level in every winter (config/era5_bias.yaml wind_ratio): down scales the station hours to ERA5's mean, up scales ERA5's hours to the station's, plot takes up where the station stands at the plot (Bow Summit) and down elsewhere (ADR-175)"}
       proc_sw_e5ps: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "ERA5 precipitation hours take the plot's gauge-to-ERA5 ratio of the station winters (config/era5_bias.yaml) in place of era5_psum_factor (ADR-175)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
