@@ -4683,3 +4683,46 @@ before). Parker's own snowfall did not agree (1.15, 1.00, 1.43). The agreed cand
 crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the locked winters (92 pits -1.30;
 Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
 only.
+
+## ADR-173 Pits-hidden mode for competitions, training and promotion checks (owner, 2026-11-30)
+Context: Ben asked (2026-11-30) to keep improving Carver. On the training winters (877 Banff cases) Carver scores 64.6
+with its usual start from the latest visible pit, and gene sweeps and melt-form changes all stay at 64.6; its score
+barely falls with the pit's age (65.5 under a week, 65.0 at two to three weeks), so most of it is the carried pit. A
+pit used as the forecast of another pit at the same plot a few days later scores about 61, so the realistic ceiling
+of the with-pits score is about 70-75. With every pit hidden Carver still scores 60.0 (plain SNOWPACK with pits
+about 55). Most terrain never gets a pit, so the owner chose (decision card, 2026-11-30) to train for forecasts
+without pits, adopting a change only if the with-pits score holds. `--pit-reset off` (ADR-124) reaches SNOWPACK only.
+
+Decision: `EngineSpec.hide_pits` (`--hide-pits` on `lab compete`, `lab train` and `lab check-loso`): every agent sees
+each case without its visible pits and pit observations (`runner.without_pits`); weather and forecasts are unchanged
+and truth is never shown. The plan records `hide_pits: true` (so a run cannot resume in the other mode), site-run
+reuse and SNOWPACK segment sharing are off, and the training cache keeps its engine profiles apart
+(`engine_id` + `+hide_pits`). Off by default: plans, keys and results are as before.
+
+Consequences: pits-hidden predictions of the column and process families run the whole winter from its start, about
+4 times slower (1.6 s against 0.4 s per case in the cloud). A model trained this way reaches the site only if its
+with-pits score holds and it passes a random-winter promotion check (ADR-166). Advisory only.
+
+Update (2026-12-01): three pits-hidden training runs from the site's Carver (`process_settle` widening, 17 genes,
+3-day forecasts only, 12 rounds of 12, seeds 71-73; 5-6 h each in the cloud and on the owner's Mac). Best (seed 72),
+scored fresh with `lab compete`, against the starting Carver per case: pits hidden +1.78 training (877), +1.07
+locked (68; 90% winter-resample range +0.33 to +1.74), +1.22 Parker Ridge (227; +0.17 to +2.39); with pits +0.14,
+-0.21, -0.38 (ties). Random-winter promotion check in pits-hidden mode (draw 5521: 2007-08, 2008-09, 2016-17; 5
+rounds of 6, `--genome nopit-carver-s71/9/1`): evolved 0.5782 vs SNOWPACK 0.4412, 3 wins of 3, PASS; fold winners
+beat the starting Carver on the held-out cases by +2.32 per case (all three winters, 43 of 60 cases). Two bugs found
+by the first check attempts and fixed: `_opts_from_plan` let a command line's engine drop a run's pits-hidden mode,
+and the prediction cache key held `hide_pits` only for engine families. No site change.
+
+## ADR-174 The site's main model becomes the pits-hidden Carver (owner, 2026-12-02)
+**Context.** ADR-173 trained Carver Daniels to forecast with the pits hidden. The winner of run nopit-carver-s72
+(process_settle, 8cd5c6f3b1) against the previous Carver (1cde34ca4b), pits hidden: locked winters +1.07, Parker
+Ridge +1.33 over 17 non-locked winters (better in 12), random-winter checks +2.32 (draw 5521) and +0.14 (draw 3030;
+5 of 6 winters better), and it beats standard SNOWPACK in every test. With pits visible it ties (+0.14 training,
+-0.21 locked, -0.38 Parker). Owner 2026-12-02, after the extra tests: "Yes, switch the site to it".
+**Decision.** `config/site_main_model.json` holds the s72 genome under the same display name, Carver Daniels. The
+previous genome is kept in `config/site_main_model_previous.json` (read by nothing but a test); copying it back over
+the main file reverts the site. Standard SNOWPACK stays one choice away on the page.
+**Consequences.** The site restarts its main run from each pit, which is the with-pits case where the two tie, so
+day-to-day profiles change little. The gain is in the stretch before a season's first pit, which runs from bare
+ground on weather alone, and in forecasts for terrain with no pit. Past seasons' `<season>_main.json` files are
+rebuilt with `snowagent update main-model --season Y` (the daily update rebuilds the live season).

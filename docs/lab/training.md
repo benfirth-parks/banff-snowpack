@@ -1120,3 +1120,56 @@ Both PASS (3 wins of 3 against plain SNOWPACK). The switch adds +0.78 points per
 winters (+0.81), better in 2 of 3 winters. Reduced procedure, three winters: a small sample. The site is unchanged.
 A genome file used to crash `check-loso` (no training plan, so no standard model); it is now measured against plain
 SNOWPACK.
+
+## Carver-pitfix seed-31 winner: promotion check, reduced on 3 fixed winters: PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-carver-pitfix-s31-r11-reduced-3s` (queued 2026-11-30 23:50 UTC): `snowagent lab check-loso --genome train-carver-pitfix-s31-2026-11-27/11/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5 --population 6 --source .`. The winner is `r11-x04-process` (training composite 0.6433). It took about 1 h 48 min on the clock, finishing at 01:43 UTC on 1 December.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome |
+|---|---|---|---|---|---|
+| 2020-2021 | 29 | 0.6685 | 0.5566 | +0.1119 | win |
+| 2021-2022 | 37 | 0.6333 | 0.5163 | +0.1170 | win |
+| 2022-2023 | 25 | 0.6190 | 0.5946 | +0.0243 | win |
+| Pooled | 91 | 0.6413 | 0.5496 | +0.0917 | 3 wins, 0 losses |
+
+PASS under the rule in ADR-161: the pooled composite beats plain SNOWPACK on the same cases, and the agent loses on no
+season. This is the largest reduced fixed-winter margin of any run so far (the seed-3 and seed-4 reduced checks were
++0.075 and +0.083). The check tests the cheaper procedure (5 rounds of 6), so it is a weaker test of the training run.
+Queued next, by the cloud as the step seeds 0 to 3 already took: the full-strength check on the same three winters.
+The site is unchanged. Random-winter checks for this run are not queued yet.
+
+## Fifth seed of the 10x10 facet-hours run (2026-11-30)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s5-2026-11-30`, queued by the cloud
+as a fifth seed within the documented family (ADR-161), with the settings of seed 4: `snowagent lab train --initial
+process-facet-hours --rounds 10 --population 10 --seed 5`. It ran from 03:41 to 04:26 UTC on 1 December (about 45 min).
+The leaderboard rose slowly: 0.6366 in round 1, 0.6364 at round 6, and 0.6377 in round 9, which stayed the best in round 10.
+The winner is `r09-x01-process` (training composite 0.6377), between seed 3 (0.6338) and seed 4 (0.6430) on training
+composite. Its locked-winter score is not yet measured. Its reduced fixed-winter promotion check is queued (5 rounds of
+6, the same 3 winters). The monitor season in the training log is training data, as in every run, so it is not evidence
+of generalisation. The site is unchanged.
+
+## Sixth seed of the 10x10 facet-hours run (2026-12-01)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s6-2026-12-01`, queued by the cloud as a sixth seed within the documented family (ADR-161), with the settings of seeds 4 and 5: `snowagent lab train --initial process-facet-hours --rounds 10 --population 10 --seed 6`. It ran from 21:45 to 22:31 UTC on 1 December (about 46 min).
+
+The leaderboard was flat for most of the run: 0.6313 in round 1, 0.6383 from round 3 to round 8, and 0.6386 in round 9, which stayed the best in round 10. The winner is `r09-x02-process` (process-fac69245c3, training composite 0.6386). On training composite it ranks fifth of the seven 10x10 seeds (0 to 6): below seeds 4, 0, 1 and 2 (0.6430 to 0.6412), above seeds 5 and 3 (0.6377 and 0.6338). Its winner turns the kinetics, surface and wind switches off and the duration switch on, sets `col_old_facets` on, and moves the depth-hoar genes (`col_facet_hours`, `col_dh_hours`). The seeds still split on those depth-hoar and switch settings. Its locked-winter score is not yet measured, and its reduced fixed-winter check is queued when a slot is free. The monitor season in the training log is training data, as in every run, so it is not evidence of generalisation. The site is unchanged.
+
+## Seed-5 winner: full-strength promotion check, 10 rounds of 10 on 3 fixed winters: PASS
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s5-2026-11-30-r10-k1-loso-full-3s` (approved on the dashboard as snowpack-104-p5): `snowagent lab check-loso --genome train-facet-hours-r10-p10-s5-2026-11-30/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --source .`. The check used the run's own 10 rounds of 10 in every fold. It started at 23:48 UTC on 1 December and finished at 01:57 UTC on 2 December (about 2 h 9 min).
+
+The genome is round 10, rank 1 on the leaderboard (`r10-x01-process`). The training summary names `r09-x01-process` (0.6377) as the run's winner, so the two labels differ for this run. The reduced check used the same genome, so the comparison is like for like.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome |
+|---|---|---|---|---|---|
+| 2020-2021 | 29 | 0.6153 | 0.5566 | +0.0587 | win |
+| 2021-2022 | 37 | 0.6258 | 0.5163 | +0.1096 | win |
+| 2022-2023 | 25 | 0.6055 | 0.5946 | +0.0109 | win |
+| Pooled | 91 | 0.6163 | 0.5496 | +0.0667 | 3 wins, 0 losses |
+
+PASS under the rule in ADR-161. The full-strength margin (+0.067) is close to the reduced check's (+0.071), so the seed-5 result holds at the stronger procedure. The site is unchanged. Random-winter checks for this winner are not queued.
+
+## Carver-pitfix seed-31 full check: failed at fold 2, re-queued (2026-12-01)
+
+The full-strength check of the seed-31 winner (`check-loso-train-carver-pitfix-s31-r11-full-3s`, 08:07 to 11:49 UTC on 1 December) stopped at fold 2 with a genome validation error about `snow_mult_park.area`. The Mac's checkout was updated while that job was running, so the running code and the config disagreed. The winner's genome (`e9b4a6b4…`) validates against current `main` (`config/lab.yaml`, ADR-172), so no code or schema change was needed. The check is re-queued under a new check id, with the same three fixed winters and the same settings as the first attempt. Results will be recorded here when it finishes.
