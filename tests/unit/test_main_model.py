@@ -26,15 +26,20 @@ def _model(family: str = "process", name: str = "Carver Daniels") -> mm.MainMode
 def test_the_configured_main_model_is_a_valid_process_genome():
     m = mm.load_main(REPO / "config" / "site_main_model.json")
     g = m.checked_genome()
-    assert m.name == "Carver Daniels" and g.family.value == "process"
-    # Carver Daniels (w129-process-seeded r14-x04-process, 2975778ee39e) with old facets kept (ADR-142) and facets
-    # by hours (ADR-143), depth hoar only at the base (ADR-154), hard melt crusts and hard refreezes (ADR-156, ADR-167), small pit hoar as facets (ADR-171), the crust gate (ADR-141)
-    # and lean-to-snow (ADR-152)
+    assert m.name == "Carver Daniels" and g.family.value == "process_settle"
+    # Carver Daniels trained for forecasts with the pits hidden (ADR-173, run nopit-carver-s72; owner 2026-12-02,
+    # ADR-174). It keeps every switch of the previous Carver (ADR-141..171).
     assert g.genes["col_old_facets"] == "on" and g.genes["proc_sw_duration"] == "on" and g.genes["col_dh_base"] == "on"
     assert g.genes["proc_sw_meltkeep"] == "refreeze" and g.genes["proc_sw_crustgate"] == "on" and g.genes["proc_sw_phase"] == "on"
     assert g.genes["proc_sw_pitsh"] == "facets" and g.genes["proc_pitsh_min_mm"] == 6.0
-    assert g.genome_hash.startswith("1cde34ca4b")
+    assert g.genome_hash.startswith("8cd5c6f3b1")
     assert m.source.genome_name == "Carver Daniels"
+
+
+def test_the_previous_main_model_is_kept_one_file_away():
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")
+    g = prev.checked_genome()
+    assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
 
 
 def test_only_column_model_families_can_be_the_main_model():

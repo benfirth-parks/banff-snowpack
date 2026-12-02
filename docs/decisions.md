@@ -4712,3 +4712,17 @@ rounds of 6, `--genome nopit-carver-s71/9/1`): evolved 0.5782 vs SNOWPACK 0.4412
 beat the starting Carver on the held-out cases by +2.32 per case (all three winters, 43 of 60 cases). Two bugs found
 by the first check attempts and fixed: `_opts_from_plan` let a command line's engine drop a run's pits-hidden mode,
 and the prediction cache key held `hide_pits` only for engine families. No site change.
+
+## ADR-174 The site's main model becomes the pits-hidden Carver (owner, 2026-12-02)
+**Context.** ADR-173 trained Carver Daniels to forecast with the pits hidden. The winner of run nopit-carver-s72
+(process_settle, 8cd5c6f3b1) against the previous Carver (1cde34ca4b), pits hidden: locked winters +1.07, Parker
+Ridge +1.33 over 17 non-locked winters (better in 12), random-winter checks +2.32 (draw 5521) and +0.14 (draw 3030;
+5 of 6 winters better), and it beats standard SNOWPACK in every test. With pits visible it ties (+0.14 training,
+-0.21 locked, -0.38 Parker). Owner 2026-12-02, after the extra tests: "Yes, switch the site to it".
+**Decision.** `config/site_main_model.json` holds the s72 genome under the same display name, Carver Daniels. The
+previous genome is kept in `config/site_main_model_previous.json` (read by nothing but a test); copying it back over
+the main file reverts the site. Standard SNOWPACK stays one choice away on the page.
+**Consequences.** The site restarts its main run from each pit, which is the with-pits case where the two tie, so
+day-to-day profiles change little. The gain is in the stretch before a season's first pit, which runs from bare
+ground on weather alone, and in forecasts for terrain with no pit. Past seasons' `<season>_main.json` files are
+rebuilt with `snowagent update main-model --season Y` (the daily update rebuilds the live season).
