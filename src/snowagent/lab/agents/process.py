@@ -62,8 +62,9 @@ import math
 import numpy as np
 
 from snowagent.lab.agents import column as cm
+from snowagent.lab.agents import hardness_fix as hf
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
-from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient
+from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient, latest_season_pit
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
 from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
 from snowagent.lab.schemas.prediction import SnowpackPrediction
@@ -381,6 +382,13 @@ class ProcessAgent:
             return insufficient(case, self.genome, f"no forcing: {exc}"[:300], meta)
         layers = cm.column_layers(col, g, case)
         limits = ["the lab's own column model with switchable processes (no SNOWPACK); flat-plot column"]
+        if hf.is_on(g):  # ADR-177: the learned hardness fix (hardness only; no layer added, removed or relabelled)
+            pit = latest_season_pit(case)
+            wx = cm.column_forcing(case, pit.t_rel_h if pit is not None else -math.inf)
+            plot = str(getattr(case.site_code, "value", case.site_code))
+            hf.apply(layers, col.hs, wx, float(case.horizon_hours), pit, plot,
+                     float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0)
+            limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
         if case.forecast_source == ForecastSource.archived_gfs:
             limits.append("forecast hours are raw GFS at the plot (no correction)")
         notes["processes_on"] = ",".join(k for k, v in sorted(ext.on.items()) if v)

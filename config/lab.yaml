@@ -322,6 +322,7 @@ genome:
       proc_sw_meltkeep: {kind: choice, choices: ["off", "brake", "crust", "both", "refreeze"], default: "off", fixed: true, unit: "-", doc: "melt forms resist faceting (ADR-156): brake keeps the density brake of the faceting kinetics (proc_facet_density_max) on melt forms only; crust starts a pit melt form of pencil hardness or harder as a melt-freeze crust; both does both; refreeze (ADR-167) is crust plus any refrozen melt form dense enough for pencil hardness becomes a melt-freeze crust"}
       proc_sw_pitsh: {kind: choice, choices: ["off", "facets"], default: "off", fixed: true, unit: "-", doc: "surface hoar the observer drew in the start pit with grains smaller than proc_pitsh_min_mm starts as facets (ADR-171): small buried hoar is seldom found again in the next pit"}
       proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
+      proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}

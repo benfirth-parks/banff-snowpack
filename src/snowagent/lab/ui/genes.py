@@ -78,7 +78,7 @@ PLAIN = {
     "boundary_spread_m": "layer boundary range", "presence_confidence": "how sure a layer is there",
     # process switches (ADR-120)
     "proc_sw_kinetics": "switch: faceting depends on temperature and density",
-    "proc_sw_crust": "switch: faster faceting next to crusts", "proc_sw_wet": "switch: facets on wet snow",
+    "proc_sw_crust": "switch: faster faceting next to crusts", "proc_sw_hardfix": "switch: learned hardness fix (ADR-177)", "proc_sw_wet": "switch: facets on wet snow",
     "proc_sw_surface": "switch: near-surface facets in clear cold spells",
     "proc_sw_hoar": "switch: surface hoar likes a light breeze", "proc_sw_wind": "switch: wind packs surface snow",
     "proc_sw_ground": "switch: colder ground under thin snow", "proc_sw_round": "switch: faster rounding when calm",
