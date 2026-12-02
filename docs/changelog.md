@@ -526,3 +526,9 @@
   every family cached apart. 2 more unit tests. No site change.
 - Extra tests 2026-12-01: second random-winter check (draw 3030: 2009-10, 2018-19, 2021-22) PASS (0.6014 vs
   SNOWPACK 0.419; +0.14 vs the starting Carver). Parker Ridge pits hidden: s72 +1.33 vs Carver over 17 non-locked winters.
+
+## Site main model: pits-hidden Carver — 2026-12-02 (ADR-174)
+- `config/site_main_model.json` now holds the pits-hidden Carver (nopit-carver-s72, process_settle 8cd5c6f3b1),
+  still named Carver Daniels; the previous genome is kept in `config/site_main_model_previous.json` for a one-file
+  revert. Verification (pits hidden, vs the previous Carver): locked +1.07, Parker +1.33, random-winter checks +2.32
+  and +0.14; with pits a tie. Tests follow the new genome.
