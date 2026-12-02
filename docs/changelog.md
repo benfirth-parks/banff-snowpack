@@ -515,6 +515,12 @@
 - Carver-pitfix seed-31 full check failed at fold 2 when the Mac's checkout changed under the running job. Its winner genome validates on `main`, so no schema change; re-queued with the same settings.
 - No model behaviour, site or data change; docs only.
 
+## Lab results: seed-5 full promotion check PASS; seed-6 reduced check queued — 2026-12-02 (ADR-161, ADR-148)
+- Seed-5 10x10 winner, full-strength check (10 rounds of 10, 3 fixed winters): PASS, pooled 0.6163 vs plain SNOWPACK
+  0.5496 (+0.067, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-6 winner (`r09-x02-process`) reduced check queued on the Mac (the same settings as seeds 0 to 5).
+- No model behaviour, site or data change; docs only.
+
 ## Pits-hidden mode — 2026-11-30 (ADR-173)
 - `--hide-pits` on `lab compete`, `lab train` and `lab check-loso`: every agent sees the cases without their visible
   pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
