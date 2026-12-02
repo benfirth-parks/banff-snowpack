@@ -1,0 +1,132 @@
+{
+ "seasons": 3,
+ "wins": 3,
+ "losses": 0,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6163,
+ "pooled_incumbent_composite": 0.5496,
+ "pooled_difference": 0.0667,
+ "pooled_cases": 91,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.6134,
+   "layer_structure": 0.5721,
+   "critical_layers": 0.6284,
+   "uncertainty": 0.6563,
+   "robustness": 0.6782,
+   "depth_mae_m": 0.0853
+  },
+  "incumbent": {
+   "snow_depth": 0.5971,
+   "layer_structure": 0.5101,
+   "critical_layers": 0.4892,
+   "uncertainty": 0.6459,
+   "robustness": 0.6775,
+   "depth_mae_m": 0.0973
+  }
+ },
+ "work_s": 7668.3,
+ "round_s_median": 256.0,
+ "per_winter": [
+  {
+   "season": "2020-2021",
+   "cases": 29,
+   "fold": "2020-2021",
+   "evolved": 0.6153,
+   "snowpack": 0.5566,
+   "start": null,
+   "difference": 0.0587,
+   "outcome": "win",
+   "training_gain": null
+  },
+  {
+   "season": "2021-2022",
+   "cases": 37,
+   "fold": "2021-2022",
+   "evolved": 0.6258,
+   "snowpack": 0.5163,
+   "start": null,
+   "difference": 0.1095,
+   "outcome": "win",
+   "training_gain": null
+  },
+  {
+   "season": "2022-2023",
+   "cases": 25,
+   "fold": "2022-2023",
+   "evolved": 0.6055,
+   "snowpack": 0.5946,
+   "start": null,
+   "difference": 0.0109,
+   "outcome": "win",
+   "training_gain": null
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 3,
+  "mean": 0.0597,
+  "sd": 0.0493,
+  "lowest": 0.0109,
+  "highest": 0.1095,
+  "better": 3,
+  "worse": 0,
+  "range90": [
+   0.0268,
+   0.0926
+  ]
+ },
+ "check_id": "check-loso-train-facet-hours-r10-p10-s5-2026-11-30-r10-k1-loso-full-3s",
+ "genome_ref": "train-facet-hours-r10-p10-s5-2026-11-30/10/1",
+ "checked_agent_id": "process-861acf0ef6",
+ "kind": "promotion",
+ "folds": 3,
+ "excluded_seasons": [],
+ "differs_from_training_run": {},
+ "rounds": 10,
+ "population": 10,
+ "held_out": [
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "draw": null,
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "wall_s": 7710.7,
+ "build_s": null,
+ "per_season": [
+  {
+   "season": "2020-2021",
+   "holdout_cases": 29,
+   "outcome": "win",
+   "winner_composite": 0.6153,
+   "incumbent_composite": 0.5566,
+   "difference": 0.0587,
+   "winner": "r09-x01-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "2021-2022",
+   "holdout_cases": 37,
+   "outcome": "win",
+   "winner_composite": 0.6258,
+   "incumbent_composite": 0.5163,
+   "difference": 0.1096,
+   "winner": "r08-x01-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "2022-2023",
+   "holdout_cases": 25,
+   "outcome": "win",
+   "winner_composite": 0.6055,
+   "incumbent_composite": 0.5946,
+   "difference": 0.0109,
+   "winner": "r07-x01-process",
+   "winner_family": "process"
+  }
+ ]
+}
