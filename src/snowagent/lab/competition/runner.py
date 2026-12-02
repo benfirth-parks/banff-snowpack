@@ -76,10 +76,18 @@ class EngineSpec:
     pit_reset: str = "layers"  # how visible pits reset the run (snowpack.PIT_RESETS)
     sensor_trust: float | None = None  # reset depth between the snow depth sensor (0) and the pit (1)
     learn_precip_cm: float | None = None  # learn the winter's snowfall error from its pits (prior, cm of snow)
+    # ADR-173: pits-hidden mode, every agent sees the case without its visible pits and pit observations (a forecast
+    # for terrain nobody dug a pit on); False leaves plans and keys as they were
+    hide_pits: bool = False
+
+    def __post_init__(self) -> None:
+        if self.hide_pits:
+            self.segments = False  # shared restart states assume the pits a case shows
 
     @property
     def adopted_reset(self) -> bool:
-        return self.pit_reset == "layers" and self.sensor_trust is None and self.learn_precip_cm is None
+        return (self.pit_reset == "layers" and self.sensor_trust is None and self.learn_precip_cm is None
+                and not self.hide_pits)
 
     def plan(self) -> dict:
         plan = {"kind": self.kind,
@@ -89,7 +97,20 @@ class EngineSpec:
         for k in ("sensor_trust", "learn_precip_cm"):
             if getattr(self, k) is not None:
                 plan[k] = getattr(self, k)
+        if self.hide_pits:
+            plan["hide_pits"] = True
         return plan
+
+
+def without_pits(case: VisibleBenchmarkCase) -> VisibleBenchmarkCase:
+    """The case as an agent sees it in pits-hidden mode (ADR-173): no visible pit and no pit observation."""
+    return case.model_copy(update={"permitted_pits": [], "permitted_observations": []})
+
+
+def visible_case(case_dir: Path, engine: dict) -> VisibleBenchmarkCase:
+    """``load_visible_case``, with the pits taken out when the run's engine spec says so (ADR-173)."""
+    case = load_visible_case(case_dir)
+    return without_pits(case) if engine.get("hide_pits") else case
 
 
 class CachingBackend:
@@ -240,7 +261,7 @@ def run_case(task: dict) -> list[dict]:
     """Every agent on one case, then scoring; writes ``cases/<case_id>.json`` and returns the score rows."""
     case_dir = Path(task["case_dir"])
     m = read_manifest(case_dir)
-    case = load_visible_case(case_dir)
+    case = visible_case(case_dir, task["engine"])
     genomes = [AgentGenome.model_validate(g) for g in task["genomes"]]
     entries = [SeasonEntry.model_validate(e) for e in task.get("library") or []]
     library = library_for(entries, m.season) if entries else None

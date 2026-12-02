@@ -599,6 +599,11 @@ def split_locked(cases: list, n: int, seasons: list[str] | None = None) -> tuple
 
 
 def _opts_from_plan(plan: dict, engine_override: EngineSpec | None = None) -> TrainOptions:
+    engine = engine_override or EngineSpec(**plan["engine"])
+    if plan["engine"].get("hide_pits") and not engine.hide_pits:  # ADR-173: the mode belongs to the run, not the caller
+        from dataclasses import replace
+
+        engine = replace(engine, hide_pits=True)
     return TrainOptions(rounds=plan["rounds"], population=plan["population"], survivors=plan["survivors"],
                         mutation_strength=plan["mutation_strength"], crossover_share=plan["crossover_share"],
                         seed=plan["seed"], plots=plan["plots"], case_types=plan["case_types"],
@@ -606,7 +611,7 @@ def _opts_from_plan(plan: dict, engine_override: EngineSpec | None = None) -> Tr
                         initial=[AgentGenome.model_validate(g) for g in plan["initial"]],
                         monitor_season=plan["monitor_season"], gap_flag_rounds=plan["gap_flag_rounds"],
                         gap_tolerance=plan["gap_tolerance"], max_redraws=plan["max_redraws"],
-                        engine=engine_override or EngineSpec(**plan["engine"]),
+                        engine=engine,
                         screen_cases=plan.get("screen_cases"), family_slots=bool(plan.get("family_slots")),
                         weather_sources=plan.get("weather_sources"),
                         locked_seasons=len(plan.get("locked_seasons") or []),

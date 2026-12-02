@@ -218,7 +218,7 @@ def test_a_model_without_snowpack_is_checked_on_its_own_forecast(lab):
     res = run_stability_check(paths, cfg, ["main"], check_id="sc-main", log=lambda s: None,
                               profiler=lambda d, g: pytest.fail("no SNOWPACK run for a model without SNOWPACK"))
     summ = res["summary"]["main"]
-    assert res["agents"][0]["family"] == "process" and res["agents"][0]["name"] == "Carver Daniels"
+    assert res["agents"][0]["family"] == "process_settle" and res["agents"][0]["name"] == "Carver Daniels"
     assert summ["pits"] + res["failed_runs"] == len(cases) and res["failed_runs"] < len(cases)
     # no SNOWPACK numbers and no grain size; SK38 and depth alone from its own elements (ADR-147)
     assert set(summ["subsets"]["all"]) == {"lemons4", "sk38", "depth_only"}

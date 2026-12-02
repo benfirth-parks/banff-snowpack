@@ -1148,3 +1148,13 @@ The winner is `r09-x01-process` (training composite 0.6377), between seed 3 (0.6
 composite. Its locked-winter score is not yet measured. Its reduced fixed-winter promotion check is queued (5 rounds of
 6, the same 3 winters). The monitor season in the training log is training data, as in every run, so it is not evidence
 of generalisation. The site is unchanged.
+
+## Sixth seed of the 10x10 facet-hours run (2026-12-01)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s6-2026-12-01`, queued by the cloud as a sixth seed within the documented family (ADR-161), with the settings of seeds 4 and 5: `snowagent lab train --initial process-facet-hours --rounds 10 --population 10 --seed 6`. It ran from 21:45 to 22:31 UTC on 1 December (about 46 min).
+
+The leaderboard was flat for most of the run: 0.6313 in round 1, 0.6383 from round 3 to round 8, and 0.6386 in round 9, which stayed the best in round 10. The winner is `r09-x02-process` (process-fac69245c3, training composite 0.6386). On training composite it ranks fifth of the seven 10x10 seeds (0 to 6): below seeds 4, 0, 1 and 2 (0.6430 to 0.6412), above seeds 5 and 3 (0.6377 and 0.6338). Its winner turns the kinetics, surface and wind switches off and the duration switch on, sets `col_old_facets` on, and moves the depth-hoar genes (`col_facet_hours`, `col_dh_hours`). The seeds still split on those depth-hoar and switch settings. Its locked-winter score is not yet measured, and its reduced fixed-winter check is queued when a slot is free. The monitor season in the training log is training data, as in every run, so it is not evidence of generalisation. The site is unchanged.
+
+## Carver-pitfix seed-31 full check: failed at fold 2, re-queued (2026-12-01)
+
+The full-strength check of the seed-31 winner (`check-loso-train-carver-pitfix-s31-r11-full-3s`, 08:07 to 11:49 UTC on 1 December) stopped at fold 2 with a genome validation error about `snow_mult_park.area`. The Mac's checkout was updated while that job was running, so the running code and the config disagreed. The winner's genome (`e9b4a6b4…`) validates against current `main` (`config/lab.yaml`, ADR-172), so no code or schema change was needed. The check is re-queued under a new check id, with the same three fixed winters and the same settings as the first attempt. Results will be recorded here when it finishes.

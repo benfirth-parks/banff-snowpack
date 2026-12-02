@@ -509,6 +509,29 @@
   0.6413 vs plain SNOWPACK 0.5496 (+0.092, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
 - No model behaviour, site or data change; docs only.
+
+## Lab results: 10x10 seed 6 and the seed-31 full-check re-queue — 2026-12-01 (ADR-161, ADR-148)
+- Sixth seed of the 10x10 facet-hours run: winner `r09-x02-process`, training composite 0.6386 (fifth of seven seeds). Recorded in `docs/lab/training.md`.
+- Carver-pitfix seed-31 full check failed at fold 2 when the Mac's checkout changed under the running job. Its winner genome validates on `main`, so no schema change; re-queued with the same settings.
+- No model behaviour, site or data change; docs only.
+
+## Pits-hidden mode — 2026-11-30 (ADR-173)
+- `--hide-pits` on `lab compete`, `lab train` and `lab check-loso`: every agent sees the cases without their visible
+  pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
+- Verification (training winters, 877 Banff cases, site Carver): 64.6 with pits, 60.0 with pits hidden. 1 new unit
+  test.
+- Training (2026-12-01): best pits-hidden Carver (seed 72) +1.78 training, +1.07 locked, +1.22 Parker without pits;
+  ties with pits. Random-winter check in pits-hidden mode PASS (0.5782 vs SNOWPACK 0.4412; +2.32 vs the starting
+  Carver on held-out cases). Fixed: check-loso/resume keep the run's pits-hidden mode; pits-hidden predictions of
+  every family cached apart. 2 more unit tests. No site change.
+- Extra tests 2026-12-01: second random-winter check (draw 3030: 2009-10, 2018-19, 2021-22) PASS (0.6014 vs
+  SNOWPACK 0.419; +0.14 vs the starting Carver). Parker Ridge pits hidden: s72 +1.33 vs Carver over 17 non-locked winters.
+
+## Site main model: pits-hidden Carver — 2026-12-02 (ADR-174)
+- `config/site_main_model.json` now holds the pits-hidden Carver (nopit-carver-s72, process_settle 8cd5c6f3b1),
+  still named Carver Daniels; the previous genome is kept in `config/site_main_model_previous.json` for a one-file
+  revert. Verification (pits hidden, vs the previous Carver): locked +1.07, Parker +1.33, random-winter checks +2.32
+  and +0.14; with pits a tie. Tests follow the new genome.
 - ADR-175 (2026-12-02): ERA5 weather on the plot stations' level as process-family test switches (`proc_sw_e5ta`,
   `proc_e5ta_frac`, `proc_sw_e5ps`, `proc_sw_wlevel`; table `config/era5_bias.yaml` from `scripts/fit_era5_bias.py`),
   all off. ERA5 runs 2-5 K colder than the stations at every plot; correcting it, with or without a retrain, does not
