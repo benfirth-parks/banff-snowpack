@@ -128,6 +128,13 @@ SWE_DENSITY_KGM3 = (50.0, 650.0)  # plausible bulk density SWE/HS where HS > 0.3
 # station's snow depth gains at least STUCK_GAUGE_HS_RISE_M (last vs first 24 h median) -> those increments suspect
 STUCK_GAUGE_MIN_H = 48
 STUCK_GAUGE_HS_RISE_M = 0.10
+# ADR-182 runaway gauge: over RUNAWAY_WINDOW_H hours the gauge adds more than RUNAWAY_GAUGE_MM while the station's
+# own snow depth (24 h median, QC ok) rises less than RUNAWAY_HS_RISE_M and the mean air temperature is below
+# RUNAWAY_MAX_TA_C (so the catch would have been snow) -> every hour of that window that adds catch bad
+RUNAWAY_WINDOW_H = 72
+RUNAWAY_GAUGE_MM = 75.0
+RUNAWAY_HS_RISE_M = 0.05
+RUNAWAY_MAX_TA_C = -1.0
 
 
 def parse_station(files: list[Path]) -> pd.DataFrame:
@@ -222,6 +229,33 @@ def stuck_gauge_hours(out: pd.DataFrame) -> pd.Series:
     return flag
 
 
+def runaway_gauge_hours(d: pd.DataFrame) -> pd.Series:
+    """Hours of a weighing gauge that keeps adding catch while the snow does not deepen (ADR-182): every hour of a
+    ``RUNAWAY_WINDOW_H``-hour window in which the gauge's QC-ok increments add more than ``RUNAWAY_GAUGE_MM`` while
+    the station's own snow depth (24 h median, QC ok) rises less than ``RUNAWAY_HS_RISE_M`` from the window's start
+    to its end and the mean air temperature is below ``RUNAWAY_MAX_TA_C``; only hours that add catch are marked. Big Bend, 16-31 October 2024: about
+    630 mm while its depth sensor went from 1 to 35 cm, until a reset; Sunshine, late March to early April 2024.
+    Needs ``psum_1h_mm``, ``hs_m`` and ``ta_k`` on an hourly ``time_utc`` column; otherwise nothing is marked."""
+    flag = pd.Series(False, index=d.index)
+    if not {"psum_1h_mm", "hs_m", "ta_k", "time_utc"} <= set(d.columns):
+        return flag
+    t = pd.DatetimeIndex(d["time_utc"])
+    win = f"{RUNAWAY_WINDOW_H}h"
+    p = pd.Series(d["psum_1h_mm"].where(d["psum_1h_mm_qc"] == "ok").clip(lower=0).fillna(0).to_numpy(), index=t)
+    hs = pd.Series(d["hs_m"].where(d["hs_m_qc"] == "ok").to_numpy(), index=t)
+    ta = pd.Series(d["ta_k"].where(d["ta_k_qc"].isin(["ok", "suspect"])).to_numpy() - 273.15, index=t)
+    med = hs.rolling("24h", min_periods=6).median()
+    rise = med - med.reindex(t - pd.Timedelta(hours=RUNAWAY_WINDOW_H)).to_numpy()
+    end = (p.rolling(win).sum() > RUNAWAY_GAUGE_MM) & (rise < RUNAWAY_HS_RISE_M) & (ta.rolling(win).mean() < RUNAWAY_MAX_TA_C)
+    if not end.any():
+        return flag
+    # an hour is in a flagged window when a flagged window end lies in [hour, hour + window)
+    rev = pd.Series(end.to_numpy()[::-1].astype(float), index=pd.DatetimeIndex(t.max() - t[::-1] + t.min()))
+    inside = rev.rolling(win).max().to_numpy()[::-1] > 0
+    flag[:] = inside & (p.to_numpy() > 0)  # the catch inside the window, not its dry hours
+    return flag
+
+
 def load_station(key: str, fts_raw: Path = Path("data/raw/fts360"),
                  byk_interim: Path = Path("data/interim/byk_export"),
                  dashboard_interim: Path = Path("data/interim/fts_dashboard")) -> pd.DataFrame:
@@ -237,4 +271,7 @@ def load_station(key: str, fts_raw: Path = Path("data/raw/fts360"),
     if not parts:
         return pd.DataFrame()
     d = pd.concat(parts, ignore_index=True).drop_duplicates("time_utc", keep="first")
-    return d.sort_values("time_utc").reset_index(drop=True)
+    d = d.sort_values("time_utc").reset_index(drop=True)
+    if "psum_1h_mm_qc" in d:  # ADR-182: over the merged record, so a gauge and depth from different sources count
+        d.loc[runaway_gauge_hours(d) & d["psum_1h_mm_qc"].isin(["ok", "suspect"]), "psum_1h_mm_qc"] = "bad"
+    return d

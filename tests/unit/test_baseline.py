@@ -206,3 +206,31 @@ def test_loso_choice_picks_on_other_seasons_only():
     out = loso_choice(df).set_index("season")
     assert out.loc["c", "chosen"] == "X" and out.loc["c", "held_out_chosen"] > out.loc["c", "held_out_incumbent"]
     assert out.loc["a", "chosen"] == "X" and out.loc["a", "held_out_chosen"] == 0.5
+
+
+def test_runaway_gauge_hours_are_bad(tmp_path):
+    import numpy as np
+    import pandas as pd
+
+    from snowagent.ingest.fts360 import load_station
+
+    # 6 days: 2 quiet, then the gauge climbs 2 mm/h for 2 days (96 mm) while the depth stays at 50 cm, then quiet
+    t = pd.date_range("2000-01-01", periods=144, freq="h", tz="UTC")
+    pc = np.concatenate([np.full(48, 100.0), 100.0 + 2.0 * np.arange(1, 49), np.full(48, 196.0)])
+    st = tmp_path / "st"
+    st.mkdir()
+    lines = ["Station name,Station ID,Date,PC,SD,TA"]
+    lines += [f"X,1,{x:%Y-%m-%dT%H:%M:%SZ},{c:.1f},50.0,-8.0" for x, c in zip(t, pc, strict=True)]
+    (st / "st_2000-01.csv").write_text("\n".join(lines) + "\n")
+    d = load_station("st", tmp_path, tmp_path / "none", tmp_path / "none").set_index("time_utc")
+    bad = d["psum_1h_mm_qc"] == "bad"
+    assert bad["2000-01-03 01:00":"2000-01-04 23:00"].all()  # every climbing hour
+    assert not bad[:"2000-01-01 23:00"].any() and not bad["2000-01-06 01:00":].any()
+
+    # the same catch with the depth rising 40 cm (real snowfall) is kept
+    sd = np.concatenate([np.full(48, 50.0), np.linspace(50, 90, 48), np.full(48, 90.0)])
+    lines = ["Station name,Station ID,Date,PC,SD,TA"]
+    lines += [f"X,1,{x:%Y-%m-%dT%H:%M:%SZ},{c:.1f},{s:.1f},-8.0" for x, c, s in zip(t, pc, sd, strict=True)]
+    (st / "st_2000-01.csv").write_text("\n".join(lines) + "\n")
+    d = load_station("st", tmp_path, tmp_path / "none", tmp_path / "none")
+    assert not (d["psum_1h_mm_qc"] == "bad").iloc[1:].any()
