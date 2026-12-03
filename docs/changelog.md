@@ -547,6 +547,11 @@
   Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
   +0.83/+0.31 pits hidden. 7 new unit tests.
 
+## Lab results: seed-6 random-winter check PASS; eighth seed run — 2026-12-03 (ADR-161, ADR-166, ADR-148)
+- Seed-6 10x10 winner (`r09-x02-process`), random-winter check on three drawn winters (draw 9021, 1998-99, 2001-02, 2012-13): PASS, pooled 0.6343 vs SNOWPACK 0.5946 (+0.040, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Eighth seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6382, inside the 0.637 to 0.643 band of seeds 4 to 8. Its reduced random-winter check (draw 3519) is queued on the Mac.
+- No model behaviour, site or data change; docs only.
+
 ## Lab results: seed-6 full promotion check PASS; seed-7 reduced check PASS; seed 8 and seed-6 random-winter check queued — 2026-12-03 (ADR-161, ADR-166, ADR-148)
 - Seed-6 10x10 winner (`r09-x02-process`), full-strength check on the three fixed winters: PASS, pooled 0.6354 vs SNOWPACK 0.5496 (+0.086, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seed-7 10x10 winner (`r10-x01-process`), reduced check on the same winters: PASS, pooled 0.6242 vs SNOWPACK 0.5496 (+0.075, 3 wins of 3).
