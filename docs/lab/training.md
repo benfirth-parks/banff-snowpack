@@ -1140,3 +1140,18 @@ Bada Bing (`snowpack-777a7e7a28`) and `snowpack-era5-fix`. Locked = 2023-24 to 2
 Winter-block 90% ranges of the gap exclude zero on the first three rows. Parker's locked gain comes from 2023-24
 (19 pits: critical layers and depth); 12 of 24 pits each way, two winters only. Facet false alarms at Banff: Carver
 481, Adriana 880, Bobby 1227, era5-fix 674. Carver stays. Research only, not an avalanche forecast.
+
+## Seed-8 reduced check, seed-7 random-winter and full checks: all PASS (2026-12-03)
+
+Run directly on the owner's Mac (the queue was idle and a queue push was not available), code `90d6d87d`, 6 workers,
+on a separate lab folder (`data/lab_runs`: the corrected-pit cases of 2026-11-27 and the two training runs), one after
+another, with the check ids the queue would use. Not on `mac-results`.
+
+| Check | Held-out winters | Cases | Evolved | SNOWPACK | Wins | Time | Result |
+|---|---|---|---|---|---|---|---|
+| seed-8 winner, reduced (5 of 6), `s8-2026-12-03-reduced-3s` | 2020-21, 2021-22, 2022-23 | 91 | 0.6348 | 0.5496 | 3 of 3 | 48 min | PASS |
+| seed-7 winner, random winters (draw 3364), `s7-2026-12-02-draw3364-3w` | 2000-01, 2012-13, 2019-20 | 120 | 0.6396 | 0.5669 | 3 of 3 | 60 min | PASS |
+| seed-7 winner, full strength (10 of 10), `s7-2026-12-02-full-3s` | 2020-21, 2021-22, 2022-23 | 91 | 0.6325 | 0.5496 | 3 of 3 | 130 min | PASS |
+
+Smallest fold margin: 2022-2023 (+0.03 in both fixed-winter checks), as for earlier seeds. Seed 7 now has every step
+the earlier seeds had. Research only, not an avalanche forecast.
