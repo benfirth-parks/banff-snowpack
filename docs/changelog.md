@@ -551,3 +551,8 @@
 - Seed-4 10x10 winner (`r10-m05-process`), full-strength check on the three fixed winters: PASS, pooled 0.6266 vs SNOWPACK 0.5496 (+0.077, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seventh seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6373 (seventh of eight seeds). Its reduced check and an eighth seed are queued on the Mac.
 - No model behaviour, site or data change; docs only.
+
+## Site main model: Parker Ridge snowfall 1.3 — 2026-12-03 (ADR-178)
+- `snow_mult_park` 1.0 -> 1.3 in `config/site_main_model.json` (Banff unchanged); hardness fix refitted on the new
+  genome. Verification at Parker: random-winter draws +2.1 to +2.8 with pits and +4.8 to +7.8 pits hidden; locked
+  +0.81 / +1.91. Three tests follow the new genome.

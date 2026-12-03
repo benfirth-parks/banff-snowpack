@@ -32,8 +32,10 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["col_old_facets"] == "on" and g.genes["proc_sw_duration"] == "on" and g.genes["col_dh_base"] == "on"
     assert g.genes["proc_sw_meltkeep"] == "refreeze" and g.genes["proc_sw_crustgate"] == "on" and g.genes["proc_sw_phase"] == "on"
     assert g.genes["proc_sw_pitsh"] == "facets" and g.genes["proc_pitsh_min_mm"] == 6.0
-    # with the learned hardness fix switched on (ADR-177, owner 2026-12-02); 8cd5c6f3b1 without it
-    assert g.genes["proc_sw_hardfix"] == "on" and g.genome_hash.startswith("dec4af5e83")
+    # with the learned hardness fix switched on (ADR-177, owner 2026-12-02) and Parker Ridge's snowfall at 1.3
+    # (ADR-178, owner 2026-12-03); 8cd5c6f3b1 without either, dec4af5e83 with the fix only
+    assert g.genes["proc_sw_hardfix"] == "on" and g.genes["snow_mult_park"] == 1.3
+    assert g.genome_hash.startswith("991196ba50")
     assert m.source.genome_name == "Carver Daniels"
 
 
