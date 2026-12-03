@@ -1211,6 +1211,27 @@ Queued on the Mac, by the cloud: the eighth seed of the 10x10 facet-hours run (`
 
 The site is unchanged.
 
+## Eighth seed of the 10x10 facet-hours run, and a random-winter check of the seed-6 winner (2026-12-03)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s8-2026-12-03`, with the settings of seeds 4 to 7 (ADR-161): `snowagent lab train --initial process-facet-hours --rounds 10 --population 10 --seed 8`. The run's log says its rounds took 2405 s (about 40 min), and it finished at 12:16 UTC on 3 December. The Mac runner's record shows the job ending at 13:16 UTC, an hour later; the cause of that gap is not known, and the run's log and status both say 12:16.
+
+The summary winner is `r10-x01-process` (process-881a4531a4, training composite 0.6382). That is the same label as seed 7's winner (process-55794a8309, 0.6373), but a different genome. Seeds 4 to 8 now sit in a band of 0.6373 to 0.6430 (seed 4 highest). The seed series is there to show whether the splits settle, and this run's winner sits in that band without settling the genes. The monitor season in the training log is training data, as in every run, so it is not evidence of generalisation.
+
+Random-winter promotion check of the seed-6 winner (`check-loso-train-facet-hours-r10-p10-s6-2026-12-01-draw9021-3w`, ADR-166): reduced configuration (5 rounds of 6), the three winters drawn at random by draw 9021 (1998-99, 2001-02 and 2012-13, 3 of a pool of 25). It ran from 08:36 to 09:23 UTC on 3 December, about 47 min of job time.
+
+| Held-out winter | Cases | Evolved | SNOWPACK | Diff | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 1998-1999 | 28 | 0.6430 | 0.6068 | +0.0362 | win |
+| 2001-2002 | 34 | 0.6475 | 0.6058 | +0.0418 | win |
+| 2012-2013 | 38 | 0.6174 | 0.5759 | +0.0415 | win |
+| Pooled | 100 | 0.6343 | 0.5946 | +0.0397 | 3 wins, 0 losses |
+
+**PASS** under ADR-161 and ADR-166. The margin (+0.040) is smaller than the fixed-winter reduced check's (+0.077), but these are different winters, so the two are not directly comparable. The draw did not include any locked winter (2023-25 are never in the pool). The fold winners were `r05-x01-process` for each winter.
+
+Queued next, by the cloud: a reduced random-winter check of the seed-8 winner with draw seed 3519 (`check-loso-train-facet-hours-r10-p10-s8-2026-12-03-draw3519-3w`, about 1 h). A full-strength check of the seed-7 or seed-8 winner, and a ninth seed, would need the owner's approval.
+
+The site is unchanged.
+
 ## Random-winter check of the seed-8 winner (draw 3519, 2026-12-03)
 
 Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s8-2026-12-03-draw3519-3w` (ADR-166): reduced configuration (`--random-winters 3 --draw-seed 3519 --rounds 5 --population 6`, `--genome train-facet-hours-r10-p10-s8-2026-12-03/10/1`). Draw 3519 held out 2001-02, 2012-13 and 2015-16 (3 of a pool of 25). It ran from 15:54 to 17:18 UTC, about 1 h 24 min.

@@ -19,7 +19,10 @@ from snowagent.lab.storage.paths import LabPaths  # noqa: E402
 from tests.unit.lab_fixtures import write_synthetic_lab  # noqa: E402
 from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
-SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3")
+SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
+                "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult",
+                "col_facet_visc_scope")
+EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
 @pytest.fixture(scope="module")
@@ -92,9 +95,95 @@ def test_mutation_moves_the_settling_genes_and_seeds_widen_for_a_settle_run():
     for s in range(40):
         child = mutate(base, 0.5, s)
         moved |= {k for k in SETTLE_GENES if child.genes[k] != base.genes[k]}
-    assert moved == set(SETTLE_GENES)
+    assert moved == set(EVOLVING)
     carver = _carver_like()
     assert widen_seeds([carver], [base])[0].family == AgentFamily.process_settle
     plain = default_genome(AgentFamily.process)  # weather switches off: it can join a process_melt run as before
     assert widen_seeds([plain], [default_genome(AgentFamily.process_melt)])[0].family == AgentFamily.process_melt
     assert widen_seeds([carver], [default_genome(AgentFamily.process)])[0] is carver
+
+
+def test_facet_settling_genes_at_their_defaults_keep_genome_ids():
+    base = default_genome(AgentFamily.process_settle)
+    without = {k: v for k, v in base.genes.items() if k not in SETTLE_GENES[3:]}
+    same = make_genome(AgentFamily.process_settle, without)
+    assert same.genome_hash == base.genome_hash
+    stiff = make_genome(AgentFamily.process_settle, base.genes | {"col_facet_visc_mult": 3.0})
+    assert stiff.genome_hash != base.genome_hash
+
+
+def test_stiffer_facets_settle_less_and_leave_other_snow_alone():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        for cls_ in ("RG", "FC", "DH", "RG"):
+            col.append(0.2, 0.2 * 200.0, -8.0, cls_, cls_, new=False)
+        for _ in range(240):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    plain, stiff, cold = run({}), run({"col_facet_visc_mult": 3.0}), run({"col_facet_visc_mult": 3.0,
+                                                                            "col_facet_visc_cold": 0.1})
+    assert np.allclose(run({"col_facet_visc_mult": 1.0, "col_facet_visc_cold": 0.0}), plain)
+    assert stiff[1] > plain[1] and stiff[2] > plain[2]  # facets and depth hoar settle less
+    assert cold[1] > stiff[1] and cold[2] > stiff[2]  # and less still when cold
+    assert stiff[0] == pytest.approx(plain[0]) and stiff[3] == pytest.approx(plain[3])
+
+
+def test_pit_snow_can_settle_more_slowly_and_new_snow_is_untouched():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        col.append(0.3, 0.3 * 200.0, -5.0, "RG", "RG", new=False)
+        col.append(0.1, 0.1 * 150.0, -5.0, "DF", "DF", new=False)
+        col.append(0.1, 0.1 * 100.0, -5.0, "PP", "PP", new=True)
+        for _ in range(72):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    plain = run({})
+    stiff = run({"col_pit_visc_mult": 2.0, "col_pit_destructive_mult": 0.3})
+    assert np.allclose(run({"col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0}), plain)
+    assert stiff[0] > plain[0] and stiff[1] > plain[1]  # pit snow settles less
+    assert stiff[2] == pytest.approx(plain[2])  # snow that fell in the run settles as before
+
+
+def test_facet_scope_pit_leaves_new_facets_alone():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0,
+         "col_facet_visc_mult": 3.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        col.append(0.3, 0.3 * 250.0, -8.0, "FC", "FC", new=False)
+        col.append(0.2, 0.2 * 200.0, -8.0, "FC", "FC", new=True)
+        for _ in range(72):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    allf, pitf, none = run({}), run({"col_facet_visc_scope": "pit"}), run({"col_facet_visc_mult": 1.0})
+    assert pitf[0] == pytest.approx(allf[0])  # the pit's facets stiffen either way
+    assert pitf[1] == pytest.approx(none[1]) and allf[1] > none[1]  # new facets only with scope all
+
+
+def test_parker_sensor_scale_only_touches_parker_and_keeps_genome_ids():
+    from snowagent.lab.agents import column
+
+    assert column.plot_sensor_scale({"sensor_scale_park": 1.3}, "PARK") == 1.3
+    assert column.plot_sensor_scale({"sensor_scale_park": 1.3}, "BOW") == 1.0
+    assert column.plot_sensor_scale({}, "PARK") == 1.0
+    base = default_genome(AgentFamily.process_settle)
+    assert make_genome(AgentFamily.process_settle, base.genes | {"sensor_scale_park": 1.0}).genome_hash == base.genome_hash

@@ -4771,3 +4771,63 @@ genome's layers (`scripts/fit_hardness_fix.py table` then `fit`). Genome 991196b
 **Consequences.** Only the site's Parker Ridge profiles change. The total factor is above the Big Bend gauge ratio
 (1.29), so part of it likely makes up for the column settling too fast (2026-11-29 depth study); a settling fix would
 call for refitting this gene. Report: project folder `lab/analysis/parker-hide-retrain-2026-12-02/`.
+
+## ADR-179 Faceted grains settle more slowly, more so when cold (owner, 2026-12-03)
+**Context.** The column model's settling (Anderson/Crocus viscosity, ADR-169) has one stiffness number for all old
+snow. A grid over it on the main model (2026-12-03) found today's value best on the weather-only score, while runs
+started from a pit still come out about 4.5 cm shallow at Banff and Parker Ridge 5-7 cm short in both modes: one
+number fixes the average and harms some pits. Faceted snow and depth hoar are known to densify slowly under load
+(Sturm and Benson 1997 for Alaskan depth hoar; SNOWPACK's viscosity depends on grain shape and temperature). Owner
+2026-12-03: "Yes, move ahead with this".
+**Decision.** Two fixed genes in `col_settlement`: `col_facet_visc_mult` (1-6, default 1) multiplies the viscosity of
+FC and DH elements, and `col_facet_visc_cold` (0-0.15 per K, default 0) stiffens them further by
+exp(k x degrees below 0 degC). At the defaults nothing changes and genome ids stay the same (ADR-128). Values are
+chosen by a grid on the main genome, picked on the weather-only score with random-winter draws fixed beforehand
+(ADR-166, ADR-173); the locked winters only confirm a winner.
+**Consequences.** No site change by this ADR. A winner would need the hardness fix (ADR-177) and Parker's snowfall
+gene (ADR-178) refitted, since both interact with depth. Grid result 2026-12-03 (24 versions): stiffer facets lose on
+the weather-only score (Banff too deep, Parker weak layers worse) and gain about +0.5 to +0.7 with a pit shown; the
+random-winter picks were near-neutral and mixed on held-out winters, so the genes stay at their defaults. Report:
+project folder `lab/analysis/facet-settling-2026-12-03/`.
+
+## ADR-180 Snow from the start pit can settle more slowly (2026-12-03)
+**Context.** Pit-started forecasts without a depth sensor end about 7 cm too shallow at Banff (open winters, 317
+forecasts), and the gap is about the same whatever the snowfall since the pit, so it is not missing snow. An
+instrumented run puts much of the settling in the pit's own layers: decomposing snow (DF) built at about 140 kg m-3
+from hand hardness gets the full new-snow breakdown, and the thick faceted layers settle too. Weather-only runs have no
+pit snow. Owner 2026-12-03: try the pit-start follow-ups while away.
+**Decision.** Two fixed genes in `col_settlement`: `col_pit_visc_mult` (0.5-6, default 1) multiplies the viscosity of
+elements from the start pit (`Column.new` false), and `col_pit_destructive_mult` (0-1, default 1) scales their new-snow
+breakdown. A third, `col_facet_visc_scope` (all/pit, default all), can limit ADR-179's facet stiffening to the
+pit's facets. At the defaults nothing changes and genome ids stay the same; a weather-only run is unchanged by
+construction. The genome size guard `max_genes` rises from 72 to 80. Values are chosen by a grid on the main genome in pit-shown mode with random-winter draws fixed
+beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model restarts from each pit with layers, so a winner
+would change the site between pits; that needs the owner's yes.
+
+## ADR-181 Parker Ridge's snow depth sensor scaled to the plot (2026-12-03)
+**Context.** Weather-only runs at Parker Ridge end on target in the ERA5-only winters (-2.2 cm, 165 forecasts) but
+21-31 cm short in the Big Bend station winters (2019-23, 38 forecasts). The column follows the snow depth sensor's own
+reading when no pit gives an offset, and Big Bend (2.9 km away, 115 m higher, windier) held 0.76 times the plot pit's
+depth at the same hour (17 open-winter pairs, median; -30 cm mean). A wind-based gauge catch correction (ADR-152,
+`proc_sw_catch on`) left Parker unchanged and overshot Banff by 7-28 cm.
+**Decision.** An area gene `sensor_scale_park` (0.7-1.8, default 1, fixed, `area: jasper`) multiplies Parker's sensor
+reading before the column uses it (also for the pit offset). Every other plot keeps 1. The value is chosen by a grid
+with random-winter draws fixed beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model runs from snow-free to each season's first pit on
+the same sensor, so a winner would change its early-season Parker profiles.
+
+## ADR-182 Runaway weighing-gauge hours are bad (owner, 2026-12-03)
+**Context.** The existing gauge check catches a gauge that stops (ADR-113), not one that keeps adding catch. Big Bend
+added about 630 mm from 16 to 31 October 2024 while its depth sensor went from 1 to 35 cm (then a reset), which put
+3 m of modelled snow at Parker Ridge by November in weather-only runs. Sunshine added about 337 mm from 26 March to
+8 April 2024 (207 mm on 3-5 April) while its depth rose about 10 cm. Owner 2026-12-03: "Yes".
+**Decision.** In `ingest.fts360.load_station`, over the merged record: in a 72 h window where the gauge's QC-ok
+increments add more than 75 mm, the station's own snow depth (24 h median, QC ok) rises less than 5 cm from start to
+end, and the mean air temperature is below -1 degC, every hour of that window that adds catch is flagged bad. The
+forcing then takes ERA5 for those hours, as for any bad gauge hour. Raw data are unchanged (flag, don't delete).
+**Consequences.** On the stations used it flags only those two spells (Bow Summit's gauge none). In the lab only
+locked-winter cases change: Banff 2 Goat's Eye forecasts (April 2024; depth error +55/+63 cm -> -10/-2 cm, locked
++0.28 with pits, +0.25 weather only); Parker 2024-25 (depth error +123/+133 cm -> +7/+1 cm, locked weather only
++1.34; with pits -0.48, one pit whose 3 m column happened to score full marks on weak layers). No open-winter score
+changes. The site's past-season Goat's Eye and Parker profiles for those weeks change on the next rebuild.

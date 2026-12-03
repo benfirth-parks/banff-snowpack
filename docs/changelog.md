@@ -547,6 +547,11 @@
   Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
   +0.83/+0.31 pits hidden. 7 new unit tests.
 
+## Lab results: seed-6 random-winter check PASS; eighth seed run — 2026-12-03 (ADR-161, ADR-166, ADR-148)
+- Seed-6 10x10 winner (`r09-x02-process`), random-winter check on three drawn winters (draw 9021, 1998-99, 2001-02, 2012-13): PASS, pooled 0.6343 vs SNOWPACK 0.5946 (+0.040, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Eighth seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6382, inside the 0.637 to 0.643 band of seeds 4 to 8. Its reduced random-winter check (draw 3519) is queued on the Mac.
+- No model behaviour, site or data change; docs only.
+
 ## Lab results: seed-6 full promotion check PASS; seed-7 reduced check PASS; seed 8 and seed-6 random-winter check queued — 2026-12-03 (ADR-161, ADR-166, ADR-148)
 - Seed-6 10x10 winner (`r09-x02-process`), full-strength check on the three fixed winters: PASS, pooled 0.6354 vs SNOWPACK 0.5496 (+0.086, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seed-7 10x10 winner (`r10-x01-process`), reduced check on the same winters: PASS, pooled 0.6242 vs SNOWPACK 0.5496 (+0.075, 3 wins of 3).
@@ -562,3 +567,24 @@
 - `snow_mult_park` 1.0 -> 1.3 in `config/site_main_model.json` (Banff unchanged); hardness fix refitted on the new
   genome. Verification at Parker: random-winter draws +2.1 to +2.8 with pits and +4.8 to +7.8 pits hidden; locked
   +0.81 / +1.91. Three tests follow the new genome.
+
+## Column model: facet settling rule, off by default — 2026-12-03 (ADR-179)
+- Two fixed `col_settlement` genes (`col_facet_visc_mult`, `col_facet_visc_cold`) stiffen FC/DH elements; at their
+  defaults nothing changes and genome ids stay the same.
+- Grid of 24 on the main genome (hardness fix off), open winters: weather-only every stronger version loses (facets x2.5
+  Banff -0.73, Parker -2.01); with pits it gains (x2.5 +0.55 Banff, +0.68 Parker). Random-winter draws 7311/2468/5903
+  picked a near-neutral version, held-out mixed; no locked check. No site change.
+
+## Column model: pit-snow settling and Parker sensor scale, off by default — 2026-12-03 (ADR-180, ADR-181)
+- ADR-180: `col_pit_visc_mult`, `col_pit_destructive_mult`, `col_facet_visc_scope` (pit) act only on start-pit snow;
+  weather-only runs unchanged (checked). Best (2.5 / 1.5 / 0.2, scope pit) vs main model with pits: open Banff +0.55,
+  Parker +1.05; locked +0.27 / +1.29; Banff depth error -4.5 -> 0.0 cm. `max_genes` 72 -> 80.
+- ADR-181: `sensor_scale_park` scales Big Bend's snow depth reading (0.76 of the plot's depth). 1.3: weather-only
+  Parker Big Bend winters +7.2; locked +4.4 (2023-24 +6.5, 2024-25 -3.6, a winter with suspect gauge data).
+- No site change.
+
+## Data QC: runaway weighing gauge — 2026-12-03 (ADR-182)
+- `load_station` flags gauge catch bad in 72 h windows of > 75 mm while the station's snow depth rises < 5 cm in
+  sub-zero air. Flags Sunshine 26 Mar-8 Apr 2024 (337 mm) and Big Bend 16 Oct-2 Nov 2024 (~678 mm) only.
+- Verification (main model, cases rebuilt): open winters unchanged; locked Banff +0.28 with pits / +0.25 weather only
+  (2 forecasts); locked Parker -0.48 with pits / +1.34 weather only (2024-25 depth error +133 -> +1 cm).
