@@ -97,6 +97,16 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
              "PARK": "col_precip_mult_park"}  # ADR-172
 
 
+PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
+
+
+def plot_sensor_scale(g: dict, plot: str) -> float:
+    """The factor from the snow depth sensor's reading to the plot's depth (ADR-181): Parker Ridge's sensor is at Big
+    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; 1 elsewhere."""
+    name = PLOT_SENSOR_GENE.get(plot)
+    return float(g.get(name, 1.0)) if name else 1.0
+
+
 def plot_snow_mult(g: dict, plot: str) -> float:
     """The plot's snowfall multiplier: its own gene where the genome has one, else Bow Summit's (as every plot
     outside Banff took before ADR-172, and still does in families without a Parker gene)."""
@@ -685,9 +695,10 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     ext.prepare(g, wx)
     ts = 0.0
     plot_mult = plot_snow_mult(g, plot)
+    hs_scale = plot_sensor_scale(g, plot)
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
-        hs_off = (wx.hs[i0] - col.hs) * g["col_sensor_offset_weight"]
+        hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
     since_snow = 240.0
@@ -703,7 +714,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         sf = ext.snow_share(g, ta, rh)
         rain = p * (1.0 - sf)
         rho_new = float(new_snow_density(ta, vw, g))
-        sensor = wx.hs[i] if wx.hs is not None else math.nan
+        sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
         dz_new = 0.0
         if np.isfinite(sensor):
             gap = (sensor - hs_off) - col.hs

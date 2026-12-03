@@ -177,3 +177,13 @@ def test_facet_scope_pit_leaves_new_facets_alone():
     allf, pitf, none = run({}), run({"col_facet_visc_scope": "pit"}), run({"col_facet_visc_mult": 1.0})
     assert pitf[0] == pytest.approx(allf[0])  # the pit's facets stiffen either way
     assert pitf[1] == pytest.approx(none[1]) and allf[1] > none[1]  # new facets only with scope all
+
+
+def test_parker_sensor_scale_only_touches_parker_and_keeps_genome_ids():
+    from snowagent.lab.agents import column
+
+    assert column.plot_sensor_scale({"sensor_scale_park": 1.3}, "PARK") == 1.3
+    assert column.plot_sensor_scale({"sensor_scale_park": 1.3}, "BOW") == 1.0
+    assert column.plot_sensor_scale({}, "PARK") == 1.0
+    base = default_genome(AgentFamily.process_settle)
+    assert make_genome(AgentFamily.process_settle, base.genes | {"sensor_scale_park": 1.0}).genome_hash == base.genome_hash

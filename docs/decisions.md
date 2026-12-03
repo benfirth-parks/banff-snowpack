@@ -4804,3 +4804,15 @@ construction. The genome size guard `max_genes` rises from 72 to 80. Values are 
 beforehand; the locked winters only confirm.
 **Consequences.** No site change by this ADR. The site's main model restarts from each pit with layers, so a winner
 would change the site between pits; that needs the owner's yes.
+
+## ADR-181 Parker Ridge's snow depth sensor scaled to the plot (2026-12-03)
+**Context.** Weather-only runs at Parker Ridge end on target in the ERA5-only winters (-2.2 cm, 165 forecasts) but
+21-31 cm short in the Big Bend station winters (2019-23, 38 forecasts). The column follows the snow depth sensor's own
+reading when no pit gives an offset, and Big Bend (2.9 km away, 115 m higher, windier) held 0.76 times the plot pit's
+depth at the same hour (17 open-winter pairs, median; -30 cm mean). A wind-based gauge catch correction (ADR-152,
+`proc_sw_catch on`) left Parker unchanged and overshot Banff by 7-28 cm.
+**Decision.** An area gene `sensor_scale_park` (0.7-1.8, default 1, fixed, `area: jasper`) multiplies Parker's sensor
+reading before the column uses it (also for the pit offset). Every other plot keeps 1. The value is chosen by a grid
+with random-winter draws fixed beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model runs from snow-free to each season's first pit on
+the same sensor, so a winner would change its early-season Parker profiles.

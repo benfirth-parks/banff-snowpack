@@ -284,6 +284,7 @@ genome:
       # ADR-172: Parker Ridge's own snowfall (before it, Parker took Bow Summit's). Fixed unless a run trains on
       # Parker (--train-area jasper) and names it in --genes, so Banff-only runs never move it at random.
       snow_mult_park: {min: 0.6, max: 1.6, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the plot's adopted precipitation factor (ERA5 1.3, ADR-170)"}
+      sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:
       proc_sw_kinetics: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faceting depends on snow temperature and density (Marbouty 1980)"}

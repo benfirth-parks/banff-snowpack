@@ -51,6 +51,7 @@ PLAIN = {
     # the lab's own models (ADR-118, ADR-120, ADR-122): the settings every family shares
     "snow_mult_bow": "Bow Summit snowfall", "snow_mult_goat": "Goat's Eye snowfall", "snow_mult_simp": "Simpson snowfall",
     "snow_mult_park": "Parker Ridge snowfall",
+    "sensor_scale_park": "Parker Ridge snow sensor to plot",
     "col_precip_mult_bow": "Bow Summit snowfall", "col_precip_mult_goat": "Goat's Eye snowfall",
     "col_precip_mult_simp": "Simpson snowfall", "col_rain_snow_mid_c": "rain/snow temperature",
     "col_rain_snow_width_k": "rain/snow transition width", "col_sensor_add_m": "snow depth sensor: when to add snow",
