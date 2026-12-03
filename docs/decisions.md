@@ -4798,8 +4798,9 @@ from hand hardness gets the full new-snow breakdown, and the thick faceted layer
 pit snow. Owner 2026-12-03: try the pit-start follow-ups while away.
 **Decision.** Two fixed genes in `col_settlement`: `col_pit_visc_mult` (0.5-6, default 1) multiplies the viscosity of
 elements from the start pit (`Column.new` false), and `col_pit_destructive_mult` (0-1, default 1) scales their new-snow
-breakdown. At the defaults nothing changes and genome ids stay the same; a weather-only run is unchanged by
-construction. Values are chosen by a grid on the main genome in pit-shown mode with random-winter draws fixed
+breakdown. A third, `col_facet_visc_scope` (all/pit, default all), can limit ADR-179's facet stiffening to the
+pit's facets. At the defaults nothing changes and genome ids stay the same; a weather-only run is unchanged by
+construction. The genome size guard `max_genes` rises from 72 to 80. Values are chosen by a grid on the main genome in pit-shown mode with random-winter draws fixed
 beforehand; the locked winters only confirm.
 **Consequences.** No site change by this ADR. The site's main model restarts from each pit with layers, so a winner
 would change the site between pits; that needs the owner's yes.

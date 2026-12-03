@@ -64,7 +64,7 @@ PLAIN = {
     "col_viscosity_mult": "how stiff snow is (settling)", "col_destructive_mult": "early settling of new snow",
     "col_max_density_kg_m3": "densest snow gets", "col_facet_visc_mult": "how stiff facets are (settling)",
     "col_facet_visc_cold": "cold facets stiffer still",
-    "col_pit_visc_mult": "how stiff start-pit snow is", "col_pit_destructive_mult": "early settling of start-pit snow", "col_water_hold_frac": "melt water a layer holds",
+    "col_pit_visc_mult": "how stiff start-pit snow is", "col_facet_visc_scope": "which facets settle slower", "col_pit_destructive_mult": "early settling of start-pit snow", "col_water_hold_frac": "melt water a layer holds",
     "col_crust_water_frac": "refrozen water that makes a crust",
     "col_facet_gradient_k_m": "faceting: gradient it needs", "col_facet_hours": "faceting: hours it takes",
     "col_dh_gradient_k_m": "depth hoar: gradient it needs", "col_dh_hours": "depth hoar: hours it takes",

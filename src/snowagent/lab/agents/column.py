@@ -472,6 +472,8 @@ def _settle(g: dict, col: Column) -> None:
            * np.exp(0.1 * cold + 0.023 * r_))
     # ADR-179: faceted grains (FC, DH) resist settling, more so when cold; at the defaults (1, 0) nothing changes
     facet = np.isin(col.cls, ["FC", "DH"])
+    if g.get("col_facet_visc_scope", "all") == "pit":  # ADR-180: only the start pit's facets (none in a weather-only run)
+        facet = facet & ~col.new.astype(bool)
     if facet.any():
         fm = g.get("col_facet_visc_mult", 1.0) * np.exp(g.get("col_facet_visc_cold", 0.0) * cold)
         eta = eta * np.where(facet, fm, 1.0)

@@ -20,7 +20,8 @@ from tests.unit.lab_fixtures import write_synthetic_lab  # noqa: E402
 from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
 SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
-                "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult")
+                "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult",
+                "col_facet_visc_scope")
 EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
@@ -155,3 +156,24 @@ def test_pit_snow_can_settle_more_slowly_and_new_snow_is_untouched():
     assert np.allclose(run({"col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0}), plain)
     assert stiff[0] > plain[0] and stiff[1] > plain[1]  # pit snow settles less
     assert stiff[2] == pytest.approx(plain[2])  # snow that fell in the run settles as before
+
+
+def test_facet_scope_pit_leaves_new_facets_alone():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0,
+         "col_facet_visc_mult": 3.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        col.append(0.3, 0.3 * 250.0, -8.0, "FC", "FC", new=False)
+        col.append(0.2, 0.2 * 200.0, -8.0, "FC", "FC", new=True)
+        for _ in range(72):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    allf, pitf, none = run({}), run({"col_facet_visc_scope": "pit"}), run({"col_facet_visc_mult": 1.0})
+    assert pitf[0] == pytest.approx(allf[0])  # the pit's facets stiffen either way
+    assert pitf[1] == pytest.approx(none[1]) and allf[1] > none[1]  # new facets only with scope all
