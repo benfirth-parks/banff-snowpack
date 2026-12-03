@@ -1,0 +1,2162 @@
+[
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.052559788575487,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.06388574309043568,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r07-x02-process",
+   "origin": "crossover",
+   "parents": [
+    "278925912aec4859f25641b1c117c43d2ff0227e5a32ab60ae17195c27e67ae7",
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b",
+   "agent_id": "process-97fcd30edc",
+   "family": "process",
+   "label": "r07-x02-process",
+   "round": 7,
+   "operator": "crossover",
+   "parents": [
+    "278925912aec4859f25641b1c117c43d2ff0227e5a32ab60ae17195c27e67ae7",
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ],
+   "parent_agent_ids": [
+    "process-278925912a",
+    "process-9bf08728d1"
+   ],
+   "changed_genes": {
+    "col_df_hours": [
+     115.30691495155283,
+     120.0
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "proc_sw_wet": [
+     "off",
+     "on"
+    ],
+    "proc_sh_calm_frac": [
+     0.3970214897982773,
+     0.5
+    ],
+    "proc_sh_vapour_ref_hpa": [
+     2.0974368342940863,
+     2.0
+    ],
+    "proc_slab_density_kg_m3": [
+     301.26233963069353,
+     280.0
+    ]
+   },
+   "from_second_parent": [
+    "col_df_hours",
+    "hardness_merge_tol",
+    "proc_sh_calm_frac",
+    "proc_sh_vapour_ref_hpa",
+    "proc_slab_density_kg_m3",
+    "proc_sw_wet"
+   ],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "snow_mult_goat": [
+     1.0,
+     1.052559788575487
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "depth_spread_floor_m": [
+     0.05,
+     0.06388574309043568
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   }
+  },
+  "role": "survivor"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.0002,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 1.0,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.05,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r03-x01-process",
+   "origin": "crossover",
+   "parents": [
+    "d8a5a40b6387c26877b9075ab481bef6971cbf1f3b77191bafee8245bdf0f079",
+    "06570a718ce32def3ba1ab0f07da1606255e20b3d0fec90ff017c8c38a0840f6"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f",
+   "agent_id": "process-9bf08728d1",
+   "family": "process",
+   "label": "r03-x01-process",
+   "round": 3,
+   "operator": "crossover",
+   "parents": [
+    "d8a5a40b6387c26877b9075ab481bef6971cbf1f3b77191bafee8245bdf0f079",
+    "06570a718ce32def3ba1ab0f07da1606255e20b3d0fec90ff017c8c38a0840f6"
+   ],
+   "parent_agent_ids": [
+    "process-d8a5a40b63",
+    "process-06570a718c"
+   ],
+   "changed_genes": {
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ]
+   },
+   "from_second_parent": [
+    "hardness_merge_tol"
+   ],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   }
+  },
+  "role": "survivor"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.062784925626018,
+    "snow_mult_goat": 1.0147682391277002,
+    "snow_mult_simp": 1.1426294426866628,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.615108089606089,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.06388574309043568,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "off",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -4.829170043128171,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.6296027858149702,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.673846332952361,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m01-process",
+   "origin": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "829c2e8a2fa01b6eac1d7872b087e783076d7f75722e40471eef8eab626e56bb",
+   "agent_id": "process-829c2e8a2f",
+   "family": "process",
+   "label": "r08-m01-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ],
+   "parent_agent_ids": [
+    "process-97fcd30edc"
+   ],
+   "changed_genes": {
+    "snow_mult_bow": [
+     1.0795703178541065,
+     1.062784925626018
+    ],
+    "snow_mult_goat": [
+     1.052559788575487,
+     1.0147682391277002
+    ],
+    "snow_mult_simp": [
+     1.0,
+     1.1426294426866628
+    ],
+    "col_facet_gradient_k_m": [
+     11.699867550025827,
+     11.615108089606089
+    ],
+    "proc_sw_round": [
+     "on",
+     "off"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -4.829170043128171
+    ],
+    "proc_crust_boost_below": [
+     1.7877520127083462,
+     1.6296027858149702
+    ],
+    "proc_sh_best_wind_ms": [
+     1.5,
+     1.673846332952361
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.062784925626018
+    ],
+    "snow_mult_goat": [
+     1.0,
+     1.0147682391277002
+    ],
+    "snow_mult_simp": [
+     1.0,
+     1.1426294426866628
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.615108089606089
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "depth_spread_floor_m": [
+     0.05,
+     0.06388574309043568
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_round": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -4.829170043128171
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.6296027858149702
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_sh_best_wind_ms": [
+     1.5,
+     1.673846332952361
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 85.48400332368277,
+    "col_temp_coeff": 0.04910985570347345,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.0002,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 1.0,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.05,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "off",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "on",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 2.2453006542591436,
+    "proc_crust_boost_above": 1.0330635362469973,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 145.03930531002445,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m02-process",
+   "origin": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "c854882b33d4f0f83d5471dca9f0b66dfd8fdc9a0a1df9640d109ab9fdde6dd0",
+   "agent_id": "process-c854882b33",
+   "family": "process",
+   "label": "r08-m02-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ],
+   "parent_agent_ids": [
+    "process-9bf08728d1"
+   ],
+   "changed_genes": {
+    "col_df_hours": [
+     120.0,
+     85.48400332368277
+    ],
+    "col_temp_coeff": [
+     0.0713597881129878,
+     0.04910985570347345
+    ],
+    "proc_sw_crust": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     1.7877520127083462,
+     2.2453006542591436
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     1.0330635362469973
+    ],
+    "proc_nsf_gradient_k_m": [
+     100.0,
+     145.03930531002445
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_df_hours": [
+     120.0,
+     85.48400332368277
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.04910985570347345
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_crust": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     2.2453006542591436
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     1.0330635362469973
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_gradient_k_m": [
+     100.0,
+     145.03930531002445
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.052559788575487,
+    "snow_mult_simp": 0.961108253896666,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.07008464749416023,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.06388574309043568,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7930593061079348,
+    "proc_sw_kinetics": "on",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "off",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "on",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "off",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.3562306458713875,
+    "proc_facet_peak_width_k": 7.165237001931687,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m03-process",
+   "origin": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "142bddabb9a8446ac8b43b099a7b386cb5ecc9527ac38c6cf187a91a99f9bfc8",
+   "agent_id": "process-142bddabb9",
+   "family": "process",
+   "label": "r08-m03-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ],
+   "parent_agent_ids": [
+    "process-97fcd30edc"
+   ],
+   "changed_genes": {
+    "snow_mult_simp": [
+     1.0,
+     0.961108253896666
+    ],
+    "col_temp_coeff": [
+     0.0713597881129878,
+     0.07008464749416023
+    ],
+    "presence_confidence": [
+     0.7225175526952977,
+     0.7930593061079348
+    ],
+    "proc_sw_kinetics": [
+     "off",
+     "on"
+    ],
+    "proc_sw_wet": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "off",
+     "on"
+    ],
+    "proc_sw_round": [
+     "on",
+     "off"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -5.3562306458713875
+    ],
+    "proc_facet_peak_width_k": [
+     8.0,
+     7.165237001931687
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "snow_mult_goat": [
+     1.0,
+     1.052559788575487
+    ],
+    "snow_mult_simp": [
+     1.0,
+     0.961108253896666
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.07008464749416023
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "depth_spread_floor_m": [
+     0.05,
+     0.06388574309043568
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7930593061079348
+    ],
+    "proc_sw_wet": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_round": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -5.3562306458713875
+    ],
+    "proc_facet_peak_width_k": [
+     8.0,
+     7.165237001931687
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.1344086799203843,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0371959406374731,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.77138561144114,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 19.498446848545385,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 627.1755720117859,
+    "col_pp_hours": 14.6000203612072,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 5.109632153784192,
+    "col_sh_growth_m_h": 0.0005654185479242276,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 1.0,
+    "hardness_merge_tol": 0.5436567793045717,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.05,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "on",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "on",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0729357172071885,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m04-process",
+   "origin": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "311164347152cab936e27aa4307eb4e52ce956e5b9151a72d8d671d9384e6ba2",
+   "agent_id": "process-3111643471",
+   "family": "process",
+   "label": "r08-m04-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ],
+   "parent_agent_ids": [
+    "process-9bf08728d1"
+   ],
+   "changed_genes": {
+    "snow_mult_bow": [
+     1.0795703178541065,
+     1.1344086799203843
+    ],
+    "snow_mult_simp": [
+     1.0,
+     1.0371959406374731
+    ],
+    "col_facet_gradient_k_m": [
+     11.699867550025827,
+     11.77138561144114
+    ],
+    "col_dh_gradient_k_m": [
+     15.873446686428714,
+     19.498446848545385
+    ],
+    "col_round_hours": [
+     720.0,
+     627.1755720117859
+    ],
+    "col_pp_hours": [
+     24.0,
+     14.6000203612072
+    ],
+    "col_sh_destroy_wind_ms": [
+     6.0,
+     5.109632153784192
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.0005654185479242276
+    ],
+    "hardness_merge_tol": [
+     0.4624513622350892,
+     0.5436567793045717
+    ],
+    "proc_sw_kinetics": [
+     "off",
+     "on"
+    ],
+    "proc_sw_surface": [
+     "off",
+     "on"
+    ],
+    "proc_sh_vapour_ref_hpa": [
+     2.0,
+     2.0729357172071885
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.1344086799203843
+    ],
+    "snow_mult_simp": [
+     1.0,
+     1.0371959406374731
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.77138561144114
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     19.498446848545385
+    ],
+    "col_round_hours": [
+     720.0,
+     627.1755720117859
+    ],
+    "col_pp_hours": [
+     24.0,
+     14.6000203612072
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_destroy_wind_ms": [
+     6.0,
+     5.109632153784192
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.0005654185479242276
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.5436567793045717
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_sh_vapour_ref_hpa": [
+     2.0,
+     2.0729357172071885
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.052559788575487,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.681616470294149,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 2.1393807595123966,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.8247804633670545,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.057925491690292055,
+    "boundary_spread_m": 0.024550564390189624,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "off",
+    "proc_sw_surface": "on",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 359.60938586290115,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 2.038982383134806,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m05-process",
+   "origin": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "2673926c22d848989ea757659559f1d41620c7def5b9ae31393e504a0ede094d",
+   "agent_id": "process-2673926c22",
+   "family": "process",
+   "label": "r08-m05-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ],
+   "parent_agent_ids": [
+    "process-97fcd30edc"
+   ],
+   "changed_genes": {
+    "col_facet_gradient_k_m": [
+     11.699867550025827,
+     11.681616470294149
+    ],
+    "col_sh_max_wind_ms": [
+     3.0,
+     2.1393807595123966
+    ],
+    "col_hard_facet_offset": [
+     -0.5,
+     -0.8247804633670545
+    ],
+    "depth_spread_floor_m": [
+     0.06388574309043568,
+     0.057925491690292055
+    ],
+    "boundary_spread_m": [
+     0.047908750600817784,
+     0.024550564390189624
+    ],
+    "proc_sw_wet": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "off",
+     "on"
+    ],
+    "proc_facet_density_max": [
+     350.0,
+     359.60938586290115
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     2.038982383134806
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "snow_mult_goat": [
+     1.0,
+     1.052559788575487
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.681616470294149
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_max_wind_ms": [
+     3.0,
+     2.1393807595123966
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_hard_facet_offset": [
+     -0.5,
+     -0.8247804633670545
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "depth_spread_floor_m": [
+     0.05,
+     0.057925491690292055
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.024550564390189624
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wet": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_facet_density_max": [
+     350.0,
+     359.60938586290115
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     2.038982383134806
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 0.8530188258615446,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 109.46019618655046,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.0002,
+    "col_hard_facet_offset": -0.33382381047570275,
+    "col_new_weak_factor": 1.0,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.05,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "off",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -4.428377221233861,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 2.9925934805926198,
+    "proc_crust_boost_above": 1.2738047827529715,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-m06-process",
+   "origin": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "6909234cf9013fbb9d86b9ceba72dec15df598ebef935876a9bb13c05a652343",
+   "agent_id": "process-6909234cf9",
+   "family": "process",
+   "label": "r08-m06-process",
+   "round": 8,
+   "operator": "mutation",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ],
+   "parent_agent_ids": [
+    "process-9bf08728d1"
+   ],
+   "changed_genes": {
+    "snow_mult_goat": [
+     1.0,
+     0.8530188258615446
+    ],
+    "col_df_hours": [
+     120.0,
+     109.46019618655046
+    ],
+    "col_hard_facet_offset": [
+     -0.5,
+     -0.33382381047570275
+    ],
+    "proc_sw_hoar": [
+     "on",
+     "off"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -4.428377221233861
+    ],
+    "proc_crust_boost_below": [
+     1.7877520127083462,
+     2.9925934805926198
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     1.2738047827529715
+    ]
+   },
+   "from_second_parent": [],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "snow_mult_goat": [
+     1.0,
+     0.8530188258615446
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_df_hours": [
+     120.0,
+     109.46019618655046
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_hard_facet_offset": [
+     -0.5,
+     -0.33382381047570275
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_hoar": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_facet_peak_c": [
+     -5.0,
+     -4.428377221233861
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     2.9925934805926198
+    ],
+    "proc_crust_boost_above": [
+     1.5,
+     1.2738047827529715
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   },
+   "mutation_strength": 0.2
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.06388574309043568,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-x01-process",
+   "origin": "crossover",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b",
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "c45cd958629ccd6f1e32b5368fcc9e495d0544a8bb6190008ba92dcbd11ec20e",
+   "agent_id": "process-c45cd95862",
+   "family": "process",
+   "label": "r08-x01-process",
+   "round": 8,
+   "operator": "crossover",
+   "parents": [
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b",
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f"
+   ],
+   "parent_agent_ids": [
+    "process-97fcd30edc",
+    "process-9bf08728d1"
+   ],
+   "changed_genes": {
+    "snow_mult_goat": [
+     1.052559788575487,
+     1.0
+    ]
+   },
+   "from_second_parent": [
+    "snow_mult_goat"
+   ],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "depth_spread_floor_m": [
+     0.05,
+     0.06388574309043568
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   }
+  },
+  "role": "child"
+ },
+ {
+  "genome": {
+   "schema_version": "lab-genome-8",
+   "family": "process",
+   "genes": {
+    "snow_mult_bow": 1.0795703178541065,
+    "snow_mult_goat": 1.0,
+    "snow_mult_simp": 1.0,
+    "snow_mult_park": 1.0,
+    "col_facet_gradient_k_m": 11.699867550025827,
+    "col_facet_hours": 24.0,
+    "col_dh_gradient_k_m": 15.873446686428714,
+    "col_dh_hours": 400.0,
+    "col_round_hours": 720.0,
+    "col_pp_hours": 24.0,
+    "col_df_hours": 120.0,
+    "col_temp_coeff": 0.0713597881129878,
+    "col_sh_max_wind_ms": 3.0,
+    "col_sh_destroy_wind_ms": 6.0,
+    "col_sh_growth_m_h": 0.00011788573014558963,
+    "col_hard_facet_offset": -0.5,
+    "col_new_weak_factor": 0.8075451678606145,
+    "hardness_merge_tol": 0.4624513622350892,
+    "depth_spread_frac": 0.11908154967711443,
+    "depth_spread_floor_m": 0.05,
+    "boundary_spread_m": 0.047908750600817784,
+    "presence_confidence": 0.7225175526952977,
+    "proc_sw_kinetics": "off",
+    "proc_sw_crust": "on",
+    "proc_sw_wet": "on",
+    "proc_sw_surface": "off",
+    "proc_sw_hoar": "on",
+    "proc_sw_wind": "off",
+    "proc_sw_ground": "on",
+    "proc_sw_round": "on",
+    "proc_sw_crustgate": "off",
+    "proc_sw_duration": "on",
+    "proc_facet_density_max": 350.0,
+    "proc_facet_peak_c": -5.0,
+    "proc_facet_peak_width_k": 8.0,
+    "proc_crust_boost_below": 1.7877520127083462,
+    "proc_crust_boost_above": 1.5,
+    "proc_wet_facet_mult": 1.0,
+    "proc_nsf_depth_m": 0.14839583406739087,
+    "proc_nsf_gradient_k_m": 100.0,
+    "proc_nsf_hours": 36.0,
+    "proc_nsf_max_density": 167.51273271589793,
+    "proc_sh_best_wind_ms": 1.5,
+    "proc_sh_calm_frac": 0.5,
+    "proc_sh_vapour_ref_hpa": 2.0,
+    "proc_drift_wind_ms": 7.7,
+    "proc_slab_density_kg_m3": 280.0,
+    "proc_ground_cool_frac": 0.2,
+    "proc_cg_rain_mm": 5.0,
+    "proc_cg_warm_h": 24.0,
+    "proc_cg_sun_wm2": 200.0,
+    "proc_cg_sun_days": 3.0,
+    "proc_facet_excess_cap": 0.2,
+    "col_old_facets": "on",
+    "col_dh_base": "off",
+    "col_dh_base_m": 0.5,
+    "col_dh_base_frac": 0.5,
+    "proc_sw_phase": "off",
+    "proc_sw_catch": "off",
+    "proc_sw_newsnow": "off",
+    "proc_phase_shift_k": 0.0,
+    "proc_sw_meltkeep": "off",
+    "proc_sw_pitsh": "off",
+    "proc_pitsh_min_mm": 6.0,
+    "proc_sw_hardfix": "off"
+   },
+   "label": "r08-x02-process",
+   "origin": "crossover",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f",
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ]
+  },
+  "lineage": {
+   "genome_hash": "4e1ff36c4d847ff3b3b719b2b159339438d5abc74521e96cfb1449cc6558ddd4",
+   "agent_id": "process-4e1ff36c4d",
+   "family": "process",
+   "label": "r08-x02-process",
+   "round": 8,
+   "operator": "crossover",
+   "parents": [
+    "9bf08728d1d5b8cd4aa6a97757f92354cafc0bd264e18806390e0f2c1a6e475f",
+    "97fcd30edcab714b6b150d9dc4f1672e131c6277f1a56c6021c9264bcdc7fd1b"
+   ],
+   "parent_agent_ids": [
+    "process-9bf08728d1",
+    "process-97fcd30edc"
+   ],
+   "changed_genes": {
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ]
+   },
+   "from_second_parent": [
+    "col_new_weak_factor",
+    "col_sh_growth_m_h"
+   ],
+   "changed_vs_default": {
+    "snow_mult_bow": [
+     1.0,
+     1.0795703178541065
+    ],
+    "col_facet_gradient_k_m": [
+     10.0,
+     11.699867550025827
+    ],
+    "col_facet_hours": [
+     72.0,
+     24.0
+    ],
+    "col_dh_gradient_k_m": [
+     20.0,
+     15.873446686428714
+    ],
+    "col_temp_coeff": [
+     0.05,
+     0.0713597881129878
+    ],
+    "col_sh_growth_m_h": [
+     0.0002,
+     0.00011788573014558963
+    ],
+    "col_new_weak_factor": [
+     1.0,
+     0.8075451678606145
+    ],
+    "hardness_merge_tol": [
+     0.5,
+     0.4624513622350892
+    ],
+    "depth_spread_frac": [
+     0.12,
+     0.11908154967711443
+    ],
+    "boundary_spread_m": [
+     0.05,
+     0.047908750600817784
+    ],
+    "presence_confidence": [
+     0.7,
+     0.7225175526952977
+    ],
+    "proc_sw_kinetics": [
+     "on",
+     "off"
+    ],
+    "proc_sw_surface": [
+     "on",
+     "off"
+    ],
+    "proc_sw_wind": [
+     "on",
+     "off"
+    ],
+    "proc_sw_duration": [
+     "off",
+     "on"
+    ],
+    "proc_crust_boost_below": [
+     2.5,
+     1.7877520127083462
+    ],
+    "proc_nsf_depth_m": [
+     0.15,
+     0.14839583406739087
+    ],
+    "proc_nsf_max_density": [
+     200.0,
+     167.51273271589793
+    ],
+    "proc_facet_excess_cap": [
+     1.0,
+     0.2
+    ],
+    "col_old_facets": [
+     "off",
+     "on"
+    ]
+   }
+  },
+  "role": "child"
+ }
+]
