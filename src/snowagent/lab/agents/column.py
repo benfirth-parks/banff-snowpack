@@ -470,6 +470,11 @@ def _settle(g: dict, col: Column) -> None:
     f2 = np.where(np.isin(col.cls, ["PP", "DF"]), 1.0, OLD_SNOW_F2)
     eta = (g["col_viscosity_mult"] * 7.62237e6 * f2 / (1.0 + 60.0 * theta) * (r_ / 250.0)
            * np.exp(0.1 * cold + 0.023 * r_))
+    # ADR-179: faceted grains (FC, DH) resist settling, more so when cold; at the defaults (1, 0) nothing changes
+    facet = np.isin(col.cls, ["FC", "DH"])
+    if facet.any():
+        fm = g.get("col_facet_visc_mult", 1.0) * np.exp(g.get("col_facet_visc_cold", 0.0) * cold)
+        eta = eta * np.where(facet, fm, 1.0)
     cr = sigma / eta
     c3 = np.where(rho > 150.0, np.exp(-0.046 * (rho - 150.0)), 1.0)
     c4 = np.where(col.water > 1e-6, 2.0, 1.0)

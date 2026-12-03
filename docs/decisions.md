@@ -4771,3 +4771,18 @@ genome's layers (`scripts/fit_hardness_fix.py table` then `fit`). Genome 991196b
 **Consequences.** Only the site's Parker Ridge profiles change. The total factor is above the Big Bend gauge ratio
 (1.29), so part of it likely makes up for the column settling too fast (2026-11-29 depth study); a settling fix would
 call for refitting this gene. Report: project folder `lab/analysis/parker-hide-retrain-2026-12-02/`.
+
+## ADR-179 Faceted grains settle more slowly, more so when cold (owner, 2026-12-03)
+**Context.** The column model's settling (Anderson/Crocus viscosity, ADR-169) has one stiffness number for all old
+snow. A grid over it on the main model (2026-12-03) found today's value best on the weather-only score, while runs
+started from a pit still come out about 4.5 cm shallow at Banff and Parker Ridge 5-7 cm short in both modes: one
+number fixes the average and harms some pits. Faceted snow and depth hoar are known to densify slowly under load
+(Sturm and Benson 1997 for Alaskan depth hoar; SNOWPACK's viscosity depends on grain shape and temperature). Owner
+2026-12-03: "Yes, move ahead with this".
+**Decision.** Two fixed genes in `col_settlement`: `col_facet_visc_mult` (1-6, default 1) multiplies the viscosity of
+FC and DH elements, and `col_facet_visc_cold` (0-0.15 per K, default 0) stiffens them further by
+exp(k x degrees below 0 degC). At the defaults nothing changes and genome ids stay the same (ADR-128). Values are
+chosen by a grid on the main genome, picked on the weather-only score with random-winter draws fixed beforehand
+(ADR-166, ADR-173); the locked winters only confirm a winner.
+**Consequences.** No site change by this ADR. A winner would need the hardness fix (ADR-177) and Parker's snowfall
+gene (ADR-178) refitted, since both interact with depth.

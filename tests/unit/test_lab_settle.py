@@ -19,7 +19,9 @@ from snowagent.lab.storage.paths import LabPaths  # noqa: E402
 from tests.unit.lab_fixtures import write_synthetic_lab  # noqa: E402
 from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
-SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3")
+SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
+                "col_facet_visc_cold")
+EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
 @pytest.fixture(scope="module")
@@ -92,9 +94,41 @@ def test_mutation_moves_the_settling_genes_and_seeds_widen_for_a_settle_run():
     for s in range(40):
         child = mutate(base, 0.5, s)
         moved |= {k for k in SETTLE_GENES if child.genes[k] != base.genes[k]}
-    assert moved == set(SETTLE_GENES)
+    assert moved == set(EVOLVING)
     carver = _carver_like()
     assert widen_seeds([carver], [base])[0].family == AgentFamily.process_settle
     plain = default_genome(AgentFamily.process)  # weather switches off: it can join a process_melt run as before
     assert widen_seeds([plain], [default_genome(AgentFamily.process_melt)])[0].family == AgentFamily.process_melt
     assert widen_seeds([carver], [default_genome(AgentFamily.process)])[0] is carver
+
+
+def test_facet_settling_genes_at_their_defaults_keep_genome_ids():
+    base = default_genome(AgentFamily.process_settle)
+    without = {k: v for k, v in base.genes.items() if k not in ("col_facet_visc_mult", "col_facet_visc_cold")}
+    same = make_genome(AgentFamily.process_settle, without)
+    assert same.genome_hash == base.genome_hash
+    stiff = make_genome(AgentFamily.process_settle, base.genes | {"col_facet_visc_mult": 3.0})
+    assert stiff.genome_hash != base.genome_hash
+
+
+def test_stiffer_facets_settle_less_and_leave_other_snow_alone():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        for cls_ in ("RG", "FC", "DH", "RG"):
+            col.append(0.2, 0.2 * 200.0, -8.0, cls_, cls_, new=False)
+        for _ in range(240):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    plain, stiff, cold = run({}), run({"col_facet_visc_mult": 3.0}), run({"col_facet_visc_mult": 3.0,
+                                                                            "col_facet_visc_cold": 0.1})
+    assert np.allclose(run({"col_facet_visc_mult": 1.0, "col_facet_visc_cold": 0.0}), plain)
+    assert stiff[1] > plain[1] and stiff[2] > plain[2]  # facets and depth hoar settle less
+    assert cold[1] > stiff[1] and cold[2] > stiff[2]  # and less still when cold
+    assert stiff[0] == pytest.approx(plain[0]) and stiff[3] == pytest.approx(plain[3])
