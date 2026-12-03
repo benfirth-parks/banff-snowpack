@@ -117,6 +117,9 @@ class EvalContext:
             self.engine_id += "+hide_pits"
         # the prediction context: no scoring version, scoring code or weights (those are the scoring identity)
         base = {"code": code_hash(), "config": self.config_hash, "runner": RUNNER_VERSION, "seed": self.seed}
+        from snowagent.lab.agents.hardness_fix import fix_hash
+
+        base["hardfix"] = fix_hash()  # ADR-177: the fit file (or SNOWAGENT_HARDFIX's) is data the code reads
         if self.engine.hide_pits:  # ADR-173: every family's predictions differ without pits (keys unchanged otherwise)
             base["hide_pits"] = True
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION

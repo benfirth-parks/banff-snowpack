@@ -15,7 +15,9 @@ REPO = Path(__file__).resolve().parents[2]
 def _carver():
     from snowagent.lab.schemas.genome import AgentGenome
 
-    return AgentGenome.model_validate(json.loads((REPO / "config/site_main_model.json").read_text())["genome"])
+    raw = json.loads((REPO / "config/site_main_model.json").read_text())["genome"]
+    raw["genes"].pop("snow_mult_park", None)  # the gene at its default (the site's Carver has 1.3 since ADR-178)
+    return AgentGenome.model_validate(raw)
 
 
 def test_genomes_without_the_gene_keep_their_ids_and_take_the_default():

@@ -538,3 +538,27 @@
   still named Carver Daniels; the previous genome is kept in `config/site_main_model_previous.json` for a one-file
   revert. Verification (pits hidden, vs the previous Carver): locked +1.07, Parker +1.33, random-winter checks +2.32
   and +0.14; with pits a tie. Tests follow the new genome.
+
+## Learned hardness fix on the main model — 2026-12-02 (ADR-177)
+- `snowagent.lab.agents.hardness_fix` and the switch `proc_sw_hardfix` (process families, fixed, off by default;
+  genome ids unchanged): boosted trees fitted on training-winter pits replace each layer's hardness (nothing else).
+  Fit with `scripts/fit_hardness_fix.py` into `config/hardness_fix.json` (locked winters never read).
+- Site: Carver Daniels now has the fix on (genome dec4af5e83). Verification, fix on vs off, locked winters: with pits
+  Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
+  +0.83/+0.31 pits hidden. 7 new unit tests.
+
+## Lab results: seed-6 full promotion check PASS; seed-7 reduced check PASS; seed 8 and seed-6 random-winter check queued — 2026-12-03 (ADR-161, ADR-166, ADR-148)
+- Seed-6 10x10 winner (`r09-x02-process`), full-strength check on the three fixed winters: PASS, pooled 0.6354 vs SNOWPACK 0.5496 (+0.086, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-7 10x10 winner (`r10-x01-process`), reduced check on the same winters: PASS, pooled 0.6242 vs SNOWPACK 0.5496 (+0.075, 3 wins of 3).
+- Queued on the Mac: the eighth seed of the 10x10 facet-hours run, and a reduced random-winter check of the seed-6 winner (draw seed 9021).
+- No model behaviour, site or data change; docs only.
+
+## Lab results: seed-4 full promotion check PASS; 10x10 seed 7; seed 7 check and seed 8 queued — 2026-12-02 (ADR-161, ADR-148)
+- Seed-4 10x10 winner (`r10-m05-process`), full-strength check on the three fixed winters: PASS, pooled 0.6266 vs SNOWPACK 0.5496 (+0.077, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seventh seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6373 (seventh of eight seeds). Its reduced check and an eighth seed are queued on the Mac.
+- No model behaviour, site or data change; docs only.
+
+## Site main model: Parker Ridge snowfall 1.3 — 2026-12-03 (ADR-178)
+- `snow_mult_park` 1.0 -> 1.3 in `config/site_main_model.json` (Banff unchanged); hardness fix refitted on the new
+  genome. Verification at Parker: random-winter draws +2.1 to +2.8 with pits and +4.8 to +7.8 pits hidden; locked
+  +0.81 / +1.91. Three tests follow the new genome.
