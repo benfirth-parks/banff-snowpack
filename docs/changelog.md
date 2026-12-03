@@ -569,3 +569,11 @@
 - Grid of 24 on the main genome (hardness fix off), open winters: weather-only every stronger version loses (facets x2.5
   Banff -0.73, Parker -2.01); with pits it gains (x2.5 +0.55 Banff, +0.68 Parker). Random-winter draws 7311/2468/5903
   picked a near-neutral version, held-out mixed; no locked check. No site change.
+
+## Column model: pit-snow settling and Parker sensor scale, off by default — 2026-12-03 (ADR-180, ADR-181)
+- ADR-180: `col_pit_visc_mult`, `col_pit_destructive_mult`, `col_facet_visc_scope` (pit) act only on start-pit snow;
+  weather-only runs unchanged (checked). Best (2.5 / 1.5 / 0.2, scope pit) vs main model with pits: open Banff +0.55,
+  Parker +1.05; locked +0.27 / +1.29; Banff depth error -4.5 -> 0.0 cm. `max_genes` 72 -> 80.
+- ADR-181: `sensor_scale_park` scales Big Bend's snow depth reading (0.76 of the plot's depth). 1.3: weather-only
+  Parker Big Bend winters +7.2; locked +4.4 (2023-24 +6.5, 2024-25 -3.6, a winter with suspect gauge data).
+- No site change.
