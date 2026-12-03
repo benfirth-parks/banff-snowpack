@@ -4785,4 +4785,7 @@ exp(k x degrees below 0 degC). At the defaults nothing changes and genome ids st
 chosen by a grid on the main genome, picked on the weather-only score with random-winter draws fixed beforehand
 (ADR-166, ADR-173); the locked winters only confirm a winner.
 **Consequences.** No site change by this ADR. A winner would need the hardness fix (ADR-177) and Parker's snowfall
-gene (ADR-178) refitted, since both interact with depth.
+gene (ADR-178) refitted, since both interact with depth. Grid result 2026-12-03 (24 versions): stiffer facets lose on
+the weather-only score (Banff too deep, Parker weak layers worse) and gain about +0.5 to +0.7 with a pit shown; the
+random-winter picks were near-neutral and mixed on held-out winters, so the genes stay at their defaults. Report:
+project folder `lab/analysis/facet-settling-2026-12-03/`.

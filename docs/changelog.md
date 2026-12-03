@@ -562,3 +562,10 @@
 - `snow_mult_park` 1.0 -> 1.3 in `config/site_main_model.json` (Banff unchanged); hardness fix refitted on the new
   genome. Verification at Parker: random-winter draws +2.1 to +2.8 with pits and +4.8 to +7.8 pits hidden; locked
   +0.81 / +1.91. Three tests follow the new genome.
+
+## Column model: facet settling rule, off by default — 2026-12-03 (ADR-179)
+- Two fixed `col_settlement` genes (`col_facet_visc_mult`, `col_facet_visc_cold`) stiffen FC/DH elements; at their
+  defaults nothing changes and genome ids stay the same.
+- Grid of 24 on the main genome (hardness fix off), open winters: weather-only every stronger version loses (facets x2.5
+  Banff -0.73, Parker -2.01); with pits it gains (x2.5 +0.55 Banff, +0.68 Parker). Random-winter draws 7311/2468/5903
+  picked a near-neutral version, held-out mixed; no locked check. No site change.
