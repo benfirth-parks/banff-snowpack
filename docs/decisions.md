@@ -4756,3 +4756,18 @@ Parker +0.46; pits hidden Banff +0.83 (3 of 3), Parker +0.31. Training winters a
 2026-11-30 study found); grain forms, layers and depths are unchanged. A future retrain of Carver should refit the fix
 on the new genome's layers (`table` then `fit`), since it learns the column's habits. The 2026-11-30 suggestion to
 write these lessons into Carver's own rules instead stays open.
+
+## ADR-178 Parker Ridge's snowfall gene at 1.3 in the site's main model (owner, 2026-12-03)
+**Context.** Three pits-hidden retrains of the main model with Parker Ridge's pits in training (ADR-138, ADR-173;
+runs parkhide-carver-s101/102, 12x12, start = the site's Carver) tied or lost at Banff, and gained at Parker mostly by
+raising Parker's own snowfall gene `snow_mult_park` (ADR-172) to 1.29 and 1.16. Changing only that gene on the main
+genome (Banff identical by construction): training winters best at 1.3 (+1.92 with pits, +5.76 pits hidden over 203
+forecasts); three random-winter draws (4572, 6868, 2813), each choosing the value on the other open winters, all chose
+1.3 and gained on the held-out Parker winters +2.12/+2.06/+2.84 with pits and +6.37/+7.84/+4.84 pits hidden; locked
+2023-25 (24 forecasts) +0.81 with pits, +1.91 pits hidden. Owner 2026-12-03: "Yes, open a pull request".
+**Decision.** `config/site_main_model.json` sets `snow_mult_park: 1.3` (on top of the plot's ERA5 factor 1.3 of
+ADR-170, so about 1.69 times ERA5's snowfall on reanalysis hours). The hardness fix (ADR-177) is refitted on the new
+genome's layers (`scripts/fit_hardness_fix.py table` then `fit`). Genome 991196ba50.
+**Consequences.** Only the site's Parker Ridge profiles change. The total factor is above the Big Bend gauge ratio
+(1.29), so part of it likely makes up for the column settling too fast (2026-11-29 depth study); a settling fix would
+call for refitting this gene. Report: project folder `lab/analysis/parker-hide-retrain-2026-12-02/`.
