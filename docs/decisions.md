@@ -4816,3 +4816,18 @@ reading before the column uses it (also for the pit offset). Every other plot ke
 with random-winter draws fixed beforehand; the locked winters only confirm.
 **Consequences.** No site change by this ADR. The site's main model runs from snow-free to each season's first pit on
 the same sensor, so a winner would change its early-season Parker profiles.
+
+## ADR-182 Runaway weighing-gauge hours are bad (owner, 2026-12-03)
+**Context.** The existing gauge check catches a gauge that stops (ADR-113), not one that keeps adding catch. Big Bend
+added about 630 mm from 16 to 31 October 2024 while its depth sensor went from 1 to 35 cm (then a reset), which put
+3 m of modelled snow at Parker Ridge by November in weather-only runs. Sunshine added about 337 mm from 26 March to
+8 April 2024 (207 mm on 3-5 April) while its depth rose about 10 cm. Owner 2026-12-03: "Yes".
+**Decision.** In `ingest.fts360.load_station`, over the merged record: in a 72 h window where the gauge's QC-ok
+increments add more than 75 mm, the station's own snow depth (24 h median, QC ok) rises less than 5 cm from start to
+end, and the mean air temperature is below -1 degC, every hour of that window that adds catch is flagged bad. The
+forcing then takes ERA5 for those hours, as for any bad gauge hour. Raw data are unchanged (flag, don't delete).
+**Consequences.** On the stations used it flags only those two spells (Bow Summit's gauge none). In the lab only
+locked-winter cases change: Banff 2 Goat's Eye forecasts (April 2024; depth error +55/+63 cm -> -10/-2 cm, locked
++0.28 with pits, +0.25 weather only); Parker 2024-25 (depth error +123/+133 cm -> +7/+1 cm, locked weather only
++1.34; with pits -0.48, one pit whose 3 m column happened to score full marks on weak layers). No open-winter score
+changes. The site's past-season Goat's Eye and Parker profiles for those weeks change on the next rebuild.

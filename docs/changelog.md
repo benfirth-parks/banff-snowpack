@@ -577,3 +577,9 @@
 - ADR-181: `sensor_scale_park` scales Big Bend's snow depth reading (0.76 of the plot's depth). 1.3: weather-only
   Parker Big Bend winters +7.2; locked +4.4 (2023-24 +6.5, 2024-25 -3.6, a winter with suspect gauge data).
 - No site change.
+
+## Data QC: runaway weighing gauge — 2026-12-03 (ADR-182)
+- `load_station` flags gauge catch bad in 72 h windows of > 75 mm while the station's snow depth rises < 5 cm in
+  sub-zero air. Flags Sunshine 26 Mar-8 Apr 2024 (337 mm) and Big Bend 16 Oct-2 Nov 2024 (~678 mm) only.
+- Verification (main model, cases rebuilt): open winters unchanged; locked Banff +0.28 with pits / +0.25 weather only
+  (2 forecasts); locked Parker -0.48 with pits / +1.34 weather only (2024-25 depth error +133 -> +1 cm).
