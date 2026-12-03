@@ -475,11 +475,18 @@ def _settle(g: dict, col: Column) -> None:
     if facet.any():
         fm = g.get("col_facet_visc_mult", 1.0) * np.exp(g.get("col_facet_visc_cold", 0.0) * cold)
         eta = eta * np.where(facet, fm, 1.0)
+    # ADR-180: snow from the start pit (never new in this run) can settle more slowly; a weather-only run has none
+    pit = ~col.new.astype(bool)
+    pv, pd_ = g.get("col_pit_visc_mult", 1.0), g.get("col_pit_destructive_mult", 1.0)
+    if pv != 1.0:
+        eta = eta * np.where(pit, pv, 1.0)
     cr = sigma / eta
     c3 = np.where(rho > 150.0, np.exp(-0.046 * (rho - 150.0)), 1.0)
     c4 = np.where(col.water > 1e-6, 2.0, 1.0)
     dm = 2.778e-6 * c3 * c4 * np.exp(-0.04 * cold) * g["col_destructive_mult"]
     dm = np.where(np.isin(col.cls, ["PP", "DF"]), dm, 0.0)
+    if pd_ != 1.0:
+        dm = dm * np.where(pit, pd_, 1.0)
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)

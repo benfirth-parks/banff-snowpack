@@ -20,7 +20,7 @@ from tests.unit.lab_fixtures import write_synthetic_lab  # noqa: E402
 from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
 SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
-                "col_facet_visc_cold")
+                "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult")
 EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
@@ -104,7 +104,7 @@ def test_mutation_moves_the_settling_genes_and_seeds_widen_for_a_settle_run():
 
 def test_facet_settling_genes_at_their_defaults_keep_genome_ids():
     base = default_genome(AgentFamily.process_settle)
-    without = {k: v for k, v in base.genes.items() if k not in ("col_facet_visc_mult", "col_facet_visc_cold")}
+    without = {k: v for k, v in base.genes.items() if k not in SETTLE_GENES[3:]}
     same = make_genome(AgentFamily.process_settle, without)
     assert same.genome_hash == base.genome_hash
     stiff = make_genome(AgentFamily.process_settle, base.genes | {"col_facet_visc_mult": 3.0})
@@ -132,3 +132,26 @@ def test_stiffer_facets_settle_less_and_leave_other_snow_alone():
     assert stiff[1] > plain[1] and stiff[2] > plain[2]  # facets and depth hoar settle less
     assert cold[1] > stiff[1] and cold[2] > stiff[2]  # and less still when cold
     assert stiff[0] == pytest.approx(plain[0]) and stiff[3] == pytest.approx(plain[3])
+
+
+def test_pit_snow_can_settle_more_slowly_and_new_snow_is_untouched():
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0}
+
+    def run(extra):
+        col = column.Column.empty()
+        col.append(0.3, 0.3 * 200.0, -5.0, "RG", "RG", new=False)
+        col.append(0.1, 0.1 * 150.0, -5.0, "DF", "DF", new=False)
+        col.append(0.1, 0.1 * 100.0, -5.0, "PP", "PP", new=True)
+        for _ in range(72):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    plain = run({})
+    stiff = run({"col_pit_visc_mult": 2.0, "col_pit_destructive_mult": 0.3})
+    assert np.allclose(run({"col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0}), plain)
+    assert stiff[0] > plain[0] and stiff[1] > plain[1]  # pit snow settles less
+    assert stiff[2] == pytest.approx(plain[2])  # snow that fell in the run settles as before

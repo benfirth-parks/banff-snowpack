@@ -4789,3 +4789,17 @@ gene (ADR-178) refitted, since both interact with depth. Grid result 2026-12-03 
 the weather-only score (Banff too deep, Parker weak layers worse) and gain about +0.5 to +0.7 with a pit shown; the
 random-winter picks were near-neutral and mixed on held-out winters, so the genes stay at their defaults. Report:
 project folder `lab/analysis/facet-settling-2026-12-03/`.
+
+## ADR-180 Snow from the start pit can settle more slowly (2026-12-03)
+**Context.** Pit-started forecasts without a depth sensor end about 7 cm too shallow at Banff (open winters, 317
+forecasts), and the gap is about the same whatever the snowfall since the pit, so it is not missing snow. An
+instrumented run puts much of the settling in the pit's own layers: decomposing snow (DF) built at about 140 kg m-3
+from hand hardness gets the full new-snow breakdown, and the thick faceted layers settle too. Weather-only runs have no
+pit snow. Owner 2026-12-03: try the pit-start follow-ups while away.
+**Decision.** Two fixed genes in `col_settlement`: `col_pit_visc_mult` (0.5-6, default 1) multiplies the viscosity of
+elements from the start pit (`Column.new` false), and `col_pit_destructive_mult` (0-1, default 1) scales their new-snow
+breakdown. At the defaults nothing changes and genome ids stay the same; a weather-only run is unchanged by
+construction. Values are chosen by a grid on the main genome in pit-shown mode with random-winter draws fixed
+beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model restarts from each pit with layers, so a winner
+would change the site between pits; that needs the owner's yes.

@@ -248,6 +248,8 @@ genome:
       col_max_density_kg_m3: {min: 400.0, max: 650.0, default: 550.0, unit: kg m-3, doc: "density at which settlement stops"}
       col_facet_visc_mult: {min: 1.0, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of faceted grains (FC, DH): facets settle more slowly under load than other old snow (ADR-179)"}
       col_facet_visc_cold: {min: 0.0, max: 0.15, default: 0.0, fixed: true, unit: K-1, doc: "faceted grains get stiffer still by exp(this x degrees below 0 degC), so cold facets settle slowest (ADR-179)"}
+      col_pit_visc_mult: {min: 0.5, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of snow taken from the start pit (not new in this run): pit layers are older and better bonded than their hand hardness suggests (ADR-180); a weather-only run has no pit snow"}
+      col_pit_destructive_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the early settling of new and decomposing snow (PP, DF) taken from the start pit, which is at least hours old (ADR-180)"}
     col_water:
       col_water_hold_frac: {min: 0.02, max: 0.2, default: 0.08, unit: "1", doc: "liquid water an element holds before passing it down, as a share of its ice mass"}
       col_crust_water_frac: {min: 0.02, max: 0.4, default: 0.1, unit: "1", doc: "refrozen water, as a share of the element's ice mass, that makes a melt-freeze crust"}
