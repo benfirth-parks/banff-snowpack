@@ -546,3 +546,8 @@
 - Site: Carver Daniels now has the fix on (genome dec4af5e83). Verification, fix on vs off, locked winters: with pits
   Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
   +0.83/+0.31 pits hidden. 7 new unit tests.
+
+## Lab results: seed-4 full promotion check PASS; 10x10 seed 7; seed 7 check and seed 8 queued — 2026-12-02 (ADR-161, ADR-148)
+- Seed-4 10x10 winner (`r10-m05-process`), full-strength check on the three fixed winters: PASS, pooled 0.6266 vs SNOWPACK 0.5496 (+0.077, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seventh seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6373 (seventh of eight seeds). Its reduced check and an eighth seed are queued on the Mac.
+- No model behaviour, site or data change; docs only.
