@@ -1203,7 +1203,7 @@ The site is unchanged. Random-winter checks for this run are not queued.
 
 ### Results since (2026-12-03)
 
-- Reduced fixed-winter promotion check of the seed-7 winner (`check-loso-train-facet-hours-r10-p10-s7-2026-12-02-reduced-3s`, 5 rounds of 6, same three winters, 43 min on the clock, finished 05:13 UTC on 3 December). Pooled 0.6242 vs SNOWPACK 0.5496 on 91 held-out cases, **+0.075**, 3 wins and 0 losses (2020-21 +0.072, 2021-22 +0.111, 2022-23 +0.027). **PASS** under ADR-161.
+- Reduced fixed-winter promotion check of the seed-7 winner (`check-loso-train-facet-hours-r10-p10-s7-2026-12-02-reduced-3s`, 5 rounds of 6, same three winters, about 44 min of job time, finished 05:13 UTC on 3 December). Pooled 0.6242 vs SNOWPACK 0.5496 on 91 held-out cases, **+0.075**, 3 wins and 0 losses (2020-21 +0.072, 2021-22 +0.111, 2022-23 +0.027). **PASS** under ADR-161.
 - Full-strength check of the seed-6 winner (`r09-x02-process`, `check-loso-train-facet-hours-r10-p10-s6-2026-12-01-full-3s`, 10 rounds of 10, same three winters, about 2 h 12 min, finished 04:28 UTC on 3 December). This is the check approved as snowpack-104-p8. Pooled 0.6354 vs SNOWPACK 0.5496 on 91 held-out cases, **+0.086**, 3 wins and 0 losses (2020-21 +0.083, 2021-22 +0.129, 2022-23 +0.028). **PASS** under ADR-161. Its reduced check (+0.077) passed earlier.
 - The seed-7 winner's full-strength check has not been queued; it would need the owner's approval.
 
