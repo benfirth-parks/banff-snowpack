@@ -1210,3 +1210,16 @@ The site is unchanged. Random-winter checks for this run are not queued.
 Queued on the Mac, by the cloud: the eighth seed of the 10x10 facet-hours run (`train-facet-hours-r10-p10-s8-2026-12-03`, same settings, about 45 min), and a reduced random-winter check of the seed-6 winner with draw seed 9021 (`check-loso-train-facet-hours-r10-p10-s6-2026-12-01-draw9021-3w`, ADR-166, about 1 h). The seed-8 entry from 2 December was cancelled to keep two heavy jobs and is re-queued under the new id.
 
 The site is unchanged.
+
+## Random-winter check of the seed-8 winner (draw 3519, 2026-12-03)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s8-2026-12-03-draw3519-3w` (ADR-166): reduced configuration (`--random-winters 3 --draw-seed 3519 --rounds 5 --population 6`, `--genome train-facet-hours-r10-p10-s8-2026-12-03/10/1`). Draw 3519 held out 2001-02, 2012-13 and 2015-16 (3 of a pool of 25). It ran from 15:54 to 17:18 UTC, about 1 h 24 min.
+
+| Held-out winter | Cases | Evolved | SNOWPACK | Diff | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 2001-2002 | 34 | 0.6454 | 0.6058 | +0.0396 | win |
+| 2012-2013 | 38 | 0.6126 | 0.5759 | +0.0367 | win |
+| 2015-2016 | 43 | 0.6448 | 0.5522 | +0.0926 | win |
+| Pooled | 115 | 0.6343 | 0.5756 | +0.0587 | 3 wins, 0 losses |
+
+**PASS** under ADR-161 and ADR-166. The locked test winters (2023-24, 2024-25, 2025-26) were never in the pool. The margin is the largest of the three random draws for seed 6 and seed 8 so far, but the winters differ between draws, so the figures are not directly comparable.
