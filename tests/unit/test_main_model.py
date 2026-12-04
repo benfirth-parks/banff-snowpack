@@ -38,7 +38,9 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     # and snow from the start pit settling more slowly (ADR-180 settings, put on the site by ADR-183, owner 2026-12-03)
     assert g.genes["col_facet_visc_scope"] == "pit" and g.genes["col_facet_visc_mult"] == 2.5
     assert g.genes["col_pit_visc_mult"] == 1.5 and g.genes["col_pit_destructive_mult"] == 0.2
-    assert g.genome_hash.startswith("de4f448f89")
+    # and Big Bend's snow depth scaled by 1.3 in runs with no start pit (ADR-184 settings, on the site by ADR-185)
+    assert g.genes["sensor_scale_park"] == 1.3 and g.genes["sensor_scale_scope"] == "nopit"
+    assert g.genome_hash.startswith("0a7d51d8d3")  # de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 

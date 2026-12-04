@@ -598,3 +598,9 @@
 - Fixed Parker genes `sensor_scale_scope` (all | nopit) and `sensor_use_park` (on | off), neutral by default.
 - Verification (Parker, vs main model): scale 1.3 with scope nopit gives weather-only open +1.35 (Big Bend winters
   +7.2, depth error -26 -> 0 cm), locked +4.41; pits shown unchanged except 4 first-of-season cases. No site change.
+
+## Site: Parker Big Bend sensor scale on the main model — 2026-12-04 (ADR-185)
+- config/site_main_model.json sets `sensor_scale_park` 1.3 with `sensor_scale_scope` nopit; genome 0a7d51d8d3.
+  Hardness fix refitted on it.
+- Verification: Parker weather-only open +1.37, locked +4.34 (depth error -13.0 -> +2.4 cm locked); Parker pits
+  shown +0.12 / -0.04; Banff within ±0.03.

@@ -4868,3 +4868,16 @@ locked unchanged), and weather-only scores equal scale 1.3's case by case. The n
 look showed scaling hurts pit-started runs; it adds no tuned number.
 **Consequences.** If adopted on the site (scale 1.3, scope nopit), Parker's main-model profiles change only from the
 season start to the first pit of each Big Bend winter (Banff never: the genes are Parker-only).
+
+## ADR-185 Parker's Big Bend sensor scale on the site's main model (owner, 2026-12-04)
+**Context.** ADR-184: weather-only Parker runs in the Big Bend winters end about 26 cm short because the column copies
+Big Bend's depth; scaling it by 1.3 only in runs with no start pit fixes it without touching pit-started runs.
+**Decision.** Owner chose "Yes, open the PR" (2026-12-04 03:50 UTC): the main model (still Carver Daniels) sets
+`sensor_scale_park` 1.3 and `sensor_scale_scope` nopit. Genome de4f448f89 -> 0a7d51d8d3. The hardness fix (ADR-177)
+was refitted on the new genome (training winters only).
+**Evidence** (new genome + refit vs today's genome + today's fix, points out of 100): Parker weather-only open +1.37,
+locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker pits shown open +0.12, locked
+-0.04; Banff open and locked within ±0.03 in both modes (the refit only).
+**Consequences.** On the site, Parker's main-model profiles change from the season start to the first pit of each
+Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
+is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
