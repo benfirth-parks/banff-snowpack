@@ -106,7 +106,9 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
 
     raw = json.loads((REPO / "config/site_main_model.json").read_text())["genome"]
     off = AgentGenome.model_validate(raw | {"genes": {k: v for k, v in raw["genes"].items()
-                                                                if k not in ("proc_sw_hardfix", "snow_mult_park")}})
+                                                                if k not in ("proc_sw_hardfix", "snow_mult_park", "col_facet_visc_scope",
+                                                                             "col_facet_visc_mult", "col_pit_visc_mult",
+                                                                             "col_pit_destructive_mult")}})
     assert off.genome_hash.startswith("8cd5c6f3b1")  # the pits-hidden Carver of ADR-174, unchanged
     assert genes_of(off)["proc_sw_hardfix"] == "off" and not hf.is_on(genes_of(off))
     on = AgentGenome.model_validate(raw | {"genes": raw["genes"] | {"proc_sw_hardfix": "on"}})

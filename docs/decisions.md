@@ -4831,3 +4831,17 @@ locked-winter cases change: Banff 2 Goat's Eye forecasts (April 2024; depth erro
 +0.28 with pits, +0.25 weather only); Parker 2024-25 (depth error +123/+133 cm -> +7/+1 cm, locked weather only
 +1.34; with pits -0.48, one pit whose 3 m column happened to score full marks on weak layers). No open-winter score
 changes. The site's past-season Goat's Eye and Parker profiles for those weeks change on the next rebuild.
+
+## ADR-183 Pit-snow settling on the site's main model (owner, 2026-12-03)
+**Context.** The site's main model restarts from each pit (ops/main_model.py). Pit-started forecasts with no depth
+sensor ended about 7 cm too shallow at Banff because the pit's own layers settled too fast. ADR-180 added fixed
+genes that act only on start-pit snow.
+**Decision.** Owner chose "Yes, open the PR" (2026-12-03 23:13 UTC): the main model (still Carver Daniels) sets
+`col_facet_visc_scope` pit, `col_facet_visc_mult` 2.5, `col_pit_visc_mult` 1.5, `col_pit_destructive_mult` 0.2.
+Genome 991196ba50 -> de4f448f89. The hardness fix (ADR-177) was refitted on the new genome (training winters only);
+rescoring with the refit changed scores by under 0.1, so the refit is kept for consistency.
+**Evidence** (vs today's main model, pits shown, QC-cleaned data of ADR-182): open winters Banff +0.55, Parker
++1.05 (depth error Banff -4.5 -> 0.0 cm, Parker -6.8 -> -1.8 cm); 2 of 3 pre-drawn random-winter checks picked it;
+locked 2023-26 Banff +0.33, Parker +1.28. Weather-only forecasts identical pit by pit (945 Banff, 227 Parker).
+**Consequences.** Site profiles change after the next `update build` + `main-model --season 2025`. Switching back is
+removing the four genes from config/site_main_model.json.

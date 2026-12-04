@@ -588,3 +588,8 @@
   sub-zero air. Flags Sunshine 26 Mar-8 Apr 2024 (337 mm) and Big Bend 16 Oct-2 Nov 2024 (~678 mm) only.
 - Verification (main model, cases rebuilt): open winters unchanged; locked Banff +0.28 with pits / +0.25 weather only
   (2 forecasts); locked Parker -0.48 with pits / +1.34 weather only (2024-25 depth error +133 -> +1 cm).
+
+## Site: pit-snow settling on the main model — 2026-12-03 (ADR-183)
+- config/site_main_model.json switches on the ADR-180 pit-snow settings (facets 2.5 pit only, pit snow 1.5 stiffer,
+  pit new-snow breakdown 0.2); genome de4f448f89. Hardness fix refitted on it.
+- Verification (pits shown): open Banff +0.55, Parker +1.05; locked +0.33 / +1.28; weather-only unchanged.
