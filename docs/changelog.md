@@ -604,3 +604,7 @@
   Hardness fix refitted on it.
 - Verification: Parker weather-only open +1.37, locked +4.34 (depth error -13.0 -> +2.4 cm locked); Parker pits
   shown +0.12 / -0.04; Banff within ±0.03.
+
+## Lab results: seed-8 reduced promotion check PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.

@@ -1244,3 +1244,18 @@ Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-
 | Pooled | 115 | 0.6343 | 0.5756 | +0.0587 | 3 wins, 0 losses |
 
 **PASS** under ADR-161 and ADR-166. The locked test winters (2023-24, 2024-25, 2025-26) were never in the pool. The margin is the largest of the three random draws for seed 6 and seed 8 so far, but the winters differ between draws, so the figures are not directly comparable.
+
+## Reduced promotion check of the seed-8 winner, 3 fixed winters: PASS (2026-12-04)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s8-2026-12-03-reduced-3s`, queued by the cloud after the seed-8 training run, as for seeds 4 to 7: `snowagent lab check-loso --genome train-facet-hours-r10-p10-s8-2026-12-03/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5 --population 6 --source .`. It ran from 23:52 UTC on 3 December to 01:10 UTC on 4 December (about 1 h 18 min).
+
+The genome is the seed-8 summary winner (`r10-x01-process`, training composite 0.6382).
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 2020-2021 | 29 | 0.6325 | 0.5566 | +0.0759 | win |
+| 2021-2022 | 37 | 0.6443 | 0.5163 | +0.1280 | win |
+| 2022-2023 | 25 | 0.6279 | 0.5946 | +0.0333 | win |
+| Pooled | 91 | 0.6348 | 0.5496 | +0.0852 | 3 wins, 0 losses |
+
+**PASS** under the rule in ADR-161. This is the reduced configuration (5 rounds of 6), so it tests the cheaper procedure, not the 10x10 training run itself. The margin (+0.085) is the largest reduced margin of seeds 4 to 8 so far (seed 4 +0.083, seed 6 +0.077, seed 7 +0.075, seed 5 +0.071). The site is unchanged.
