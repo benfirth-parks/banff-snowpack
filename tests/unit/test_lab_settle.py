@@ -187,3 +187,15 @@ def test_parker_sensor_scale_only_touches_parker_and_keeps_genome_ids():
     assert column.plot_sensor_scale({}, "PARK") == 1.0
     base = default_genome(AgentFamily.process_settle)
     assert make_genome(AgentFamily.process_settle, base.genes | {"sensor_scale_park": 1.0}).genome_hash == base.genome_hash
+
+
+def test_parker_sensor_switches_are_neutral_by_default_and_parker_only():
+    """ADR-184: sensor_use_park turns Big Bend off; sensor_scale_scope nopit scales it only without a start pit."""
+    from snowagent.lab.agents import column
+
+    assert column.plot_sensor_used({}, "PARK") and column.plot_sensor_used({"sensor_use_park": "on"}, "PARK")
+    assert not column.plot_sensor_used({"sensor_use_park": "off"}, "PARK")
+    assert column.plot_sensor_used({"sensor_use_park": "off"}, "BOW")
+    base = default_genome(AgentFamily.process_settle)
+    same = base.genes | {"sensor_use_park": "on", "sensor_scale_scope": "all"}
+    assert make_genome(AgentFamily.process_settle, same).genome_hash == base.genome_hash

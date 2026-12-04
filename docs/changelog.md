@@ -593,3 +593,8 @@
 - config/site_main_model.json switches on the ADR-180 pit-snow settings (facets 2.5 pit only, pit snow 1.5 stiffer,
   pit new-snow breakdown 0.2); genome de4f448f89. Hardness fix refitted on it.
 - Verification (pits shown): open Banff +0.55, Parker +1.05; locked +0.33 / +1.28; weather-only unchanged.
+
+## Lab: Parker sensor scale scope and sensor switch — 2026-12-04 (ADR-184)
+- Fixed Parker genes `sensor_scale_scope` (all | nopit) and `sensor_use_park` (on | off), neutral by default.
+- Verification (Parker, vs main model): scale 1.3 with scope nopit gives weather-only open +1.35 (Big Bend winters
+  +7.2, depth error -26 -> 0 cm), locked +4.41; pits shown unchanged except 4 first-of-season cases. No site change.
