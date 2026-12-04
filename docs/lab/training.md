@@ -1274,3 +1274,18 @@ The genome is the seed-5 summary winner (`r05-m01-process` in the held-out folds
 | Pooled | 110 | 0.6383 | 0.5847 | +0.0536 | 3 wins, 0 losses |
 
 **PASS** under the rule in ADR-161. This is the reduced configuration (5 rounds of 6), so it tests the cheaper procedure, not the 10x10 training run itself. Seed 5 now has its fixed-winter reduced and full checks and this random-winter check.
+
+## Reduced random-winter check of the seed-7 winner, draw 6063: PASS (2026-12-04)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s7-2026-12-02-draw6063-3w`, under ADR-166: `snowagent lab check-loso --genome train-facet-hours-r10-p10-s7-2026-12-02/10/1 --random-winters 3 --draw-seed 6063 --rounds 5 --population 6 --source .`. It ran from 14:55 UTC to 16:24 UTC on 4 December (about 1 h 29 min).
+
+The genome is the seed-7 summary winner (`r10-x01-process`, training composite 0.6373). The draw picked 3 of 25 winters: 2012-2013, 2016-2017 and 2020-2021. Draw seed 6063 was not used before. The locked test winters (2023-24, 2024-25, 2025-26) were not in the pool.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome |
+| --- | --- | --- | --- | --- | --- |
+| 2012-2013 | 38 | 0.6072 | 0.5759 | +0.0313 | win |
+| 2016-2017 | 33 | 0.6429 | 0.5383 | +0.1046 | win |
+| 2020-2021 | 29 | 0.6283 | 0.5566 | +0.0717 | win |
+| Pooled | 100 | 0.6307 | 0.5587 | +0.0720 | 3 wins, 0 losses |
+
+**PASS** under the rule in ADR-161. This is the reduced configuration (5 rounds of 6), so it tests the cheaper procedure, not the 10x10 training run itself. Seed 7 now has its fixed-winter reduced check (+0.075, PASS) and this random-winter check. Its full-strength check is still waiting on the owner's answer (`snowpack-104-p6`). The site is unchanged.
