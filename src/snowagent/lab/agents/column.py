@@ -52,7 +52,7 @@ Pencil. Presence ``presence_confidence``; facets, depth hoar and surface hoar in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -98,6 +98,14 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
 
 
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
+PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
+
+
+def plot_sensor_used(g: dict, plot: str) -> bool:
+    """False when the genome turns the plot's snow depth sensor off (ADR-184): the column then takes its new snow from
+    precipitation (gauge, ERA5 or GFS with the plot's factors) as in a winter without a sensor; True elsewhere."""
+    name = PLOT_SENSOR_USE_GENE.get(plot)
+    return str(g.get(name, "on")) != "off" if name else True
 
 
 def plot_sensor_scale(g: dict, plot: str) -> float:
@@ -696,6 +704,10 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     ts = 0.0
     plot_mult = plot_snow_mult(g, plot)
     hs_scale = plot_sensor_scale(g, plot)
+    if pit is not None and str(g.get("sensor_scale_scope", "all")) == "nopit":
+        hs_scale = 1.0  # ADR-184: a start pit already sets the plot's depth; the sensor's rises count as they are
+    if wx.hs is not None and not plot_sensor_used(g, plot):
+        wx = replace(wx, hs=None)
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]

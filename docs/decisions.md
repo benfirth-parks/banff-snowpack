@@ -4845,3 +4845,39 @@ rescoring with the refit changed scores by under 0.1, so the refit is kept for c
 locked 2023-26 Banff +0.33, Parker +1.28. Weather-only forecasts identical pit by pit (945 Banff, 227 Parker).
 **Consequences.** Site profiles change after the next `update build` + `main-model --season 2025`. Switching back is
 removing the four genes from config/site_main_model.json.
+
+## ADR-184 Parker Ridge's sensor scale only in runs without a start pit (2026-12-04)
+**Context.** With the pit-snow settling of ADR-183 the main model's Parker depth is about right when a pit is shown
+(open -1.8 cm), but weather-only runs in the Big Bend winters (2019-25) end 26 cm short (open) and 18 cm short
+(locked). On the 11 such pits with full density, the model holds 23% less snow by weight (263 against 341 kg/m2) at
+the right density (259 against 265 kg/m3): missing snow, not settling. The column copies Big Bend's depth, which
+reads about 0.76 times the plot's (ADR-181). The ERA5-only winters are -2 cm.
+**Decision.** Two fixed area genes, neutral by default (genome ids unchanged): `sensor_scale_scope` (all | nopit):
+with nopit, `sensor_scale_park` applies only to runs with no start pit, because a start pit already sets the plot's
+depth and offsets the sensor (ADR-100); `sensor_use_park` (on | off): off ignores Big Bend, so new snow comes from
+the gauge/ERA5 with the plot's factors. The site's main model is not changed here (owner's call).
+**Evidence** (Parker, 227 cases, vs today's main model de4f448f89; points out of 100). Open winters weather-only:
+scale 1.15 +0.65, 1.3 +1.35, 1.45 +0.63, sensor off +1.54 (Big Bend winters +3.5, +7.2, +3.4, +8.2); pits shown:
++0.02, +0.09, +0.01, -0.21. Picking on pits + weather-only average, three pre-drawn random-winter draws (seeds 6107,
+2754, 8830: one Big Bend winter and two ERA5 winters held out) picked 1.3, 1.3, off (held out weather-only +1.8,
++5.0, -1.5); leave-one-Big-Bend-winter-out picked 1.3 three times of four (held out +5.8, +1.0, +14.9) and off once
+(2019-20, -7.1). Locked 2023-25 (24 cases): scale 1.3 weather-only +4.41 (2023-24 +6.6, 2024-25 -3.8), pits shown
+-1.56 (grains and weak layers worse; depth error -1.2 -> +0.2 cm); sensor off +8.47 / -2.04. With scope nopit, the
+pit-shown scores equal today's except the four open first-of-season cases that have no start pit (+0.14 open mean,
+locked unchanged), and weather-only scores equal scale 1.3's case by case. The nopit scope was chosen after the locked
+look showed scaling hurts pit-started runs; it adds no tuned number.
+**Consequences.** If adopted on the site (scale 1.3, scope nopit), Parker's main-model profiles change only from the
+season start to the first pit of each Big Bend winter (Banff never: the genes are Parker-only).
+
+## ADR-185 Parker's Big Bend sensor scale on the site's main model (owner, 2026-12-04)
+**Context.** ADR-184: weather-only Parker runs in the Big Bend winters end about 26 cm short because the column copies
+Big Bend's depth; scaling it by 1.3 only in runs with no start pit fixes it without touching pit-started runs.
+**Decision.** Owner chose "Yes, open the PR" (2026-12-04 03:50 UTC): the main model (still Carver Daniels) sets
+`sensor_scale_park` 1.3 and `sensor_scale_scope` nopit. Genome de4f448f89 -> 0a7d51d8d3. The hardness fix (ADR-177)
+was refitted on the new genome (training winters only).
+**Evidence** (new genome + refit vs today's genome + today's fix, points out of 100): Parker weather-only open +1.37,
+locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker pits shown open +0.12, locked
+-0.04; Banff open and locked within ±0.03 in both modes (the refit only).
+**Consequences.** On the site, Parker's main-model profiles change from the season start to the first pit of each
+Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
+is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
