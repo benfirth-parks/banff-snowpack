@@ -11,3 +11,7 @@ Research scripts behind the research page's instability section, run from the re
 - `train.py`: Rockies layer models, one winter held out, scored with the stability check's scorer.
 - `daily_eval.py`: those models on the daily columns against the bulletins, plus a day model.
 - `combined.py`: one layer model trained on pits and bulletin days together.
+- `named_layers.py`: the weak layers each bulletin names by burial date (with grain words and depths) (ADR-193).
+- `named_eval.py`: does each number flag the named layer in Carver's daily column; Rockies retrained on pits and named layers.
+
+Note: the archive's 2022-23 winter repeats one November bulletin all season; it is left out of every bulletin check.

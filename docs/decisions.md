@@ -4958,3 +4958,23 @@ weather-only +0.40, with pits +0.04; Parker +0.06 / +0.01.
 pit and low in the pack between pits, after the next `update build` + `main-model` backfill. Switching back is removing
 the four genes (and restoring the previous hardness_fix.json). The April-melt site change (ADR-192) also edits this
 genome: whichever merges second rebases, refits the fix on the combined genome and re-checks.
+
+## ADR-193 Instability against the bulletins' named weak layers; the 2022-23 archive dropped (owner, 2026-12-05)
+**Context.** ADR-192's bulletin checks used whole-region avalanche days, a coarse label. Bulletins often name the
+layer of concern by its burial date ("the Dec 10 surface hoar"). The owner chose this next step (2026-12-05 20:27
+UTC). While reading the archive, we found that its 2022-23 winter is the same November bulletin repeated all season
+(3 distinct bulletins in 181 days).
+**Decision.** `scripts/instability/named_layers.py` reads each bulletin's named layers (date, grain words, depth
+range). In Carver's daily 18 UTC column, a named layer lies at the depth of the snow born since that date. A number
+hits when its weakest layer below ski depth is within 10 cm of a named layer. The 2022-23 archive winter is left
+out of every bulletin check, and the research page numbers were corrected to match.
+**Evidence** (open winters 2012-13 to 2021-22, Banff plots and Parker; blind by winter). 1,704 mentions on 1,057
+days. 2,232 plot-days have a named layer inside the column. Carver's depth for a named layer has median 50 cm
+against the bulletins' 42 cm, and lies within the bulletin's range ±10 cm 43% of the time. Hits: chance 21%, Swiss
+on Carver 34%, depth alone 48%, SK38 49%, Rockies (pits) 45%, Rockies (pits + named layers) 50% (+0.7 vs SK38,
+range -3.9 to +5.2, 7 of 10 winters). Corrected bulletin-day results, without 2022-23 (6,157 plot-days): size 2+
+slab days: weather only 0.59, SK38 0.57, Swiss 0.62, Rockies (pits + bulletins) 0.63, all 0.64. Considerable or
+higher: 0.70, 0.57, 0.73, 0.73, 0.75.
+**Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
+point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
+remain the next real test.

@@ -648,3 +648,8 @@
 
 ## Site: facet rules on the main model — 2026-12-05 (ADR-191)
 - The site's main model (Carver Daniels) switches on the ADR-188 rules (facets persist; slow faceting in the lower half) with the hardness fix refitted. Weather-only open winters: Banff +0.43, Parker +0.42 per forecast; with pits within ±0.1.
+
+## Research page: bulletins' named weak layers; 2022-23 archive dropped — 2026-12-05 (ADR-193)
+- `scripts/instability/named_layers.py`, `named_eval.py`: named layers from the bulletins, checked in Carver's daily columns.
+- Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
+- Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.

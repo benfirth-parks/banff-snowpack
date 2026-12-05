@@ -304,21 +304,41 @@
       winters, so the gain is not proven. The Swiss model does no better than chance on our layers. It was built for
       SNOWPACK's layers, which carry grain size and shape. Our model has to estimate those.</p>
     <h3>Telling touchy days from quiet ones</h3>
-    <p>Our model ran every day of 11 winters (2012-13 to 2022-23) at the four plots, as the site runs it: 6,700
-      plot-days. Each day was matched to the bulletin for Banff, Yoho and Kootenay. The score below runs from 0.5 (a
-      coin toss) to 1.0 (perfect).</p>
+    <p>Our model ran every day of 10 winters (2012-13 to 2021-22) at the four plots, as the site runs it: 6,157
+      plot-days. Each day was matched to the bulletin for Banff, Yoho and Kootenay. The archive's 2022-23 winter is left
+      out because it repeats one November bulletin all season. The score below runs from 0.5 (a coin toss) to 1.0
+      (perfect).</p>
     <div class="table-wrap"><table>
       <tr><th>Number</th><th>Size 2+ slab avalanche that day or the next</th><th>Danger Considerable or higher (treeline)</th></tr>
-      <tr><td>Snow depth and new snow only (no layers)</td><td>0.58</td><td>0.70</td></tr>
-      <tr><td>Skier index, weakest layer</td><td>0.56</td><td>0.57</td></tr>
-      <tr><td>Swiss model, most unstable layer below ski depth</td><td>0.60</td><td>0.72</td></tr>
-      <tr><td>Rockies version, trained on pits and bulletins</td><td>0.62</td><td>0.72</td></tr>
-      <tr><td>All of the above together</td><td>0.62</td><td>0.74</td></tr>
+      <tr><td>Snow depth and new snow only (no layers)</td><td>0.59</td><td>0.70</td></tr>
+      <tr><td>Skier index, weakest layer</td><td>0.57</td><td>0.57</td></tr>
+      <tr><td>Swiss model, most unstable layer below ski depth</td><td>0.62</td><td>0.73</td></tr>
+      <tr><td>Rockies version, trained on pits and bulletins</td><td>0.63</td><td>0.73</td></tr>
+      <tr><td>All of the above together</td><td>0.64</td><td>0.75</td></tr>
+    </table></div>
+    <h3>Finding the weak layer the bulletin names</h3>
+    <p>Bulletins often name the layer they are worried about by the date it was buried, such as "the December 10
+      surface hoar". We read 1,704 such mentions on 1,057 bulletin days. In our model's snowpack, that layer lies under
+      all the snow that has fallen since that date. That gives 2,232 plot-days with a named layer inside the column.
+      Where a bulletin also gives a depth, our model puts the layer near it: middle depth 50 cm against the bulletins'
+      42 cm, and inside the bulletin's range (give or take 10 cm) 43% of the time. Bulletin depths are for the whole
+      region, so an exact match is not expected.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Weakest layer within 10 cm of the named layer</th></tr>
+      <tr><td>Random pick</td><td>21%</td></tr>
+      <tr><td>Swiss model, as published</td><td>34%</td></tr>
+      <tr><td>Depth alone</td><td>48%</td></tr>
+      <tr><td>Skier index</td><td>49%</td></tr>
+      <tr><td>Rockies version, trained on pits</td><td>45%</td></tr>
+      <tr><td>Rockies version, trained on pits and named layers</td><td>50% (better than the skier index in 7 of 10 winters; not proven)</td></tr>
     </table></div>
     <h3>What we learned</h3>
     <ul>
       <li>Most of what says "touchy day" is simply new snow and snow depth. Adding the layers improves the score by only
-        0.01 to 0.04.</li>
+        0.03 to 0.05.</li>
+      <li>About half the time, the skier index and the Rockies version both point at the layer the bulletin is worried
+        about, more than twice as often as chance. The skier index mostly follows depth, though: depth alone does almost
+        as well.</li>
       <li>No single version wins at both jobs. Trained on pits, the Rockies version is a little better at finding where
         the weak layer is. Trained on bulletins, it is a little better at spotting touchy days, but then it finds the
         broken layer only 50% of the time.</li>
@@ -328,8 +348,7 @@
         runs only on its own computer and reports only summary numbers. Nothing goes on the weather pages.</li>
     </ul>
     <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
-      forecasting or local observations. Details: project report
-      decision ADR-192 in <code>docs/decisions.md</code>.</p>
+      forecasting or local observations. Details: decisions ADR-192 and ADR-193 in <code>docs/decisions.md</code>.</p>
   </div>
 </section>
 
