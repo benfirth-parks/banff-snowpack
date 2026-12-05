@@ -5014,3 +5014,41 @@ higher: 0.70, 0.57, 0.73, 0.73, 0.75.
 **Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
 point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
 remain the next real test.
+
+## ADR-194 Weak layer tracker: a forecaster form of the instability work, on the research page (owner, 2026-12-05)
+**Context.** Ben (2026-12-05) asked to turn the instability graphs into something forecasters can use. ADR-192/193
+showed that no instability number clearly beats depth alone (pit failure layer: SK38 55%, depth 54%, Rockies 56-57%,
+chance 33%), while the model's depths for the bulletins' named layers are close (middle 50 vs 42 cm). Instability
+stays off the weather pages (ADR-189).
+**Decision.** `snowagent.web.weak_layers` follows the main model's weak layers (FC, DH, SH; runs joined across a
+crust or a row of 3 cm or less) through a season's daily 18 UTC site profiles. A layer is placed by the water
+equivalent below it ("mass height"), which settlement does not change, and is the same layer next day when the mass
+intervals overlap (gone after 5 days unseen). Its name is its burial date: the last day the surface stood at its
+top. Per day: depth, 3-day depth change, 3-day new load (mm w.e.), slab thickness and mean hardness, the layer's
+hardness, the four-sign count (ADR-144) and SK38 (column_stability.sk38 from the site rows), and a status (at
+surface, loading >= 10 mm in 3 days, recently buried <= 7 days, deep >= 100 cm, dormant). Hints for problem types
+use field-guide thresholds, shown with each hint: storm slab >= 25 mm w.e. in 3 days; persistent slab: a tracked
+layer 20-150 cm down under a slab of mean hardness 4F- or harder; deep persistent: >= 150 cm, or basal under
+>= 100 cm; wet: >= 0.5% water in the top 20 cm. The summary paragraph is written by code, not an AI. Page
+`web/weak-layers.html` (linked from the research page) reads `web/research-data/weak_layers/`, built by
+`scripts/build_weak_layers.py` from the site's `*_main.json` files; this change commits a snapshot (2025-26 and
+2026-27 to 4 Dec). Every file carries the run's run_id, forcing hash and engine version.
+**Not decided.** Daily refresh of the tracker files in the site build (touches the daily routine: Ben's call), and
+the hint thresholds, which are untested: next, check named layers and hints against the 2012-13..2021-22 bulletins.
+**Consequences.** No model, scoring or data-contract change. Pit restarts in station seasons can make depths jump
+and rename a layer; the page says so.
+**Check (2026-12-05, open winters 2012-13..2021-22, 36 plot-winters; Parker 2014-17 has no cloud weather).** As the
+site runs (pit restarts) and weather-only gave the same picture. Hints against Avalanche Canada's daily problems
+(6,200 plot-days, Nov-Apr): storm slab shown 36% of listed days vs 7% of others (driver AUC 0.75); wet 59% vs 8%
+(0.77); persistent slab 83% vs 73% (no skill); deep persistent 8% vs 6% (no skill). Named layers (4,974 plot-layer
+days, Banff plots): a tracked layer buried within 3 days of the named date 8% (7 days: 13%), chance by shifted dates
+7%; model crust rows buried within 3 days of named crusts 22% vs 9%. Pit-test breaks (287 in 158 pits): inside a
+tracked layer +-10 cm 64% vs 71% for a random depth (tracked complexes cover most of the column). The page states
+these numbers. Not adopted on these winters: any retuning (it would be in-sample).
+**Crusts and hint rules, held-out test (2026-12-05, Ben chose "Yes, try crusts").** Picked on 2012-13..2016-17,
+tested on 2017-18..2021-22 (site-run main model). Named layer matched within 3 days, test winters: persistent units
+only 10.6% (chance 8.0%); crusts joined into units 12.2% (8.0%); each crust its own layer 18.2% (12.9%), crusts
+25%. Adopted: crusts followed on their own (`TRACK_CRUSTS = "separate"`). Persistent slab rules (age x depth range
+x slab hardness, 48 tried): dev pick skill +0.13, test -0.04 (current rule +0.07/+0.09); deep persistent (12 tried):
+dev +0.25, test +0.06. None held up, so both hints are removed; storm slab and wet hints stay.
+
