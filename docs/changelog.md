@@ -665,3 +665,8 @@
 - No model behaviour change; verification numbers unchanged.
 - Check on 2012-13 to 2021-22 bulletins and pits (ADR-194): storm slab and wet hints useful; persistent hints and layer names not yet; the page says so.
 - Held-out test (2012-17 pick, 2017-22 test): crusts now followed and named on their own; persistent and deep persistent hints removed (no rule held up).
+
+## Lab results: seed-9 full-strength PASS and draw-1357 random-winter PASS — 2026-12-05 (ADR-161, ADR-166, ADR-148)
+- Seed-9 10x10 winner (`r07-x01-process`, training composite 0.6313), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6385 vs SNOWPACK 0.5496 (+0.089, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-9 winner, reduced random-winter check on draw 1357 (2004-05, 2011-12, 2022-23): PASS, pooled 0.6576 vs SNOWPACK 0.6026 (+0.055, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Queued on the Mac: seed 10 of the 10x10 facet-hours run, and a random-winter check of the seed-9 winner with draw seed 2468. No site or model behaviour change; verification numbers unchanged.
