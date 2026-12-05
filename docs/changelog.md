@@ -625,6 +625,11 @@
 - New fixed genes, off by default: `col_facet_persist` (facets the model made do not round back in dry snow), `col_slow_facet_frac` / `_mult` / `_where` (slow faceting under a moderate gradient). `max_genes` 80 -> 96.
 - Verification: with both on (lower half), weather-only per case vs the main model: Banff +0.43 open, +0.40 locked; Parker +0.42 open, +0.06 locked; with pits within ±0.11. No site change.
 
+## Lab results: seed-7 full-strength PASS, seed-9 training and reduced check — 2026-12-05 (ADR-161, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6325 vs SNOWPACK 0.5496 (+0.083, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed 9 of the 10x10 facet-hours run: training composite 0.6313 (`r07-x01-process`), below seed 3 and the seed 4 to 8 band. Reduced promotion check of its winner: PASS, pooled 0.6291 vs SNOWPACK 0.5496 (+0.080, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
 ## Site: research notes page — 2026-12-05 (ADR-189)
 - New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
   known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
