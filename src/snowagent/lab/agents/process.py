@@ -282,6 +282,16 @@ class ProcessExt(ColumnExt):
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
             excess = np.minimum(excess, g["proc_facet_excess_cap"])
         col.fac = np.where(strong, col.fac + excess * tf * room * rate / g["col_facet_hours"], col.fac)
+        slow_f = float(g.get("col_slow_facet_frac", 1.0))
+        if slow_f < 1.0:  # ADR-188: slow faceting under a moderate gradient, between slow_f x g0 and g0
+            mid = dry & (grad >= slow_f * g0) & ~strong
+            where = str(g.get("col_slow_facet_where", "all"))
+            if where == "rounded":  # only rounded old snow (not storm snow still decomposing)
+                mid &= np.array([c == "RG" for c in col.cls], dtype=bool)
+            elif where == "lower":  # only the lower half of the snowpack
+                mid &= z <= 0.5 * col.hs
+            col.fac = np.where(mid, col.fac + tf * room * rate / (g["col_facet_hours"] * g.get("col_slow_facet_mult", 10.0)),
+                               col.fac)
         if self.on["surface"]:
             depth = col.hs - z  # mid depth below the surface
             loose = np.array([c in ("PP", "DF", "RG") for c in col.cls], dtype=bool)

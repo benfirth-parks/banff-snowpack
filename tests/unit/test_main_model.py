@@ -42,7 +42,9 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["sensor_scale_park"] == 1.3 and g.genes["sensor_scale_scope"] == "nopit"
     # and the April rules (ADR-190, owner 2026-12-05): warm-pack facet boosts off, thin melt layers as one zone
     assert g.genes["proc_boost_pack_tmax_c"] == -5.0 and g.genes["col_melt_merge_m"] == 0.04
-    assert g.genome_hash.startswith("b1a3e3d9b9")  # 0a7d51d8d3 before ADR-190, de4f448f89 before ADR-185
+    assert g.genes["col_facet_persist"] == "on" and g.genes["col_slow_facet_frac"] == 0.5
+    assert g.genes["col_slow_facet_mult"] == 10.0 and g.genes["col_slow_facet_where"] == "lower"
+    assert g.genome_hash.startswith("b9317fd1f7")  # 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 

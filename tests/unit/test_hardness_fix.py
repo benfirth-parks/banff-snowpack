@@ -109,7 +109,9 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
                                                                 if k not in ("proc_sw_hardfix", "snow_mult_park", "col_facet_visc_scope",
                                                                              "col_facet_visc_mult", "col_pit_visc_mult",
                                                                              "col_pit_destructive_mult", "sensor_scale_park",
-                                                                             "sensor_scale_scope", "proc_boost_pack_tmax_c",
+                                                                             "sensor_scale_scope", "col_facet_persist",
+                                                                             "col_slow_facet_frac", "col_slow_facet_mult",
+                                                                             "col_slow_facet_where", "proc_boost_pack_tmax_c",
                                                                              "col_melt_merge_m")}})
     assert off.genome_hash.startswith("8cd5c6f3b1")  # the pits-hidden Carver of ADR-174, unchanged
     assert genes_of(off)["proc_sw_hardfix"] == "off" and not hf.is_on(genes_of(off))
