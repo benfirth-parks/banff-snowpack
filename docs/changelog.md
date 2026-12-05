@@ -620,3 +620,11 @@
 ## Lab results: seed-8 full-strength promotion check PASS — 2026-12-04 (ADR-161, ADR-148)
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
+
+## Site: research notes page — 2026-12-05 (ADR-189)
+- New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
+  known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
+  the main model's genome (generated from `config/site_main_model.json`), changes tried, an instability placeholder,
+  the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
+- `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
+- No model, scoring or data-file change.
