@@ -89,13 +89,17 @@ def _ask(gov, files, bd, hist, focus, effort, note, model):
     return prop
 
 
-def run(ws: core.Workspace, tries: int, gov, focus: str, effort: str, model: str = "opus") -> None:
+def run(ws: core.Workspace, tries: int, gov, focus: str, effort: str, model: str = "opus",
+        until: float | None = None) -> None:
     from snowagent.lab.designer import claude_cli, proposer
 
     claude_cli.require_subscription(claude_cli.auth_status())
     n = len(ws.versions())
     print(f"start: {gov.summary()}", flush=True)
     for _ in range(tries):
+        if until and time.time() >= until:
+            print("reached --until; stopping", flush=True)
+            break
         parent = ws.best()
         files = ws.files(parent.vid)
         bd = core.breakdown(ws.scores(parent.vid))
@@ -149,6 +153,7 @@ def main(argv: list[str] | None = None) -> None:
                     help="pause when the plan's 5-hour window is this full (0-1)")
     ap.add_argument("--max-wait-h", type=float, default=12.0,
                     help="end the run rather than wait longer than this for the governor")
+    ap.add_argument("--until", default=None, help="stop starting new tries after this UTC time (ISO 8601)")
     ap.add_argument("--data-root", default=None, help="Banff lab data root (default data/lab)")
     ap.add_argument("--parker-root", default=None, help="Parker Ridge data root (default data/lab_jasper)")
     ap.add_argument("--focus", default="", help="text file: where the points are lost")
@@ -183,7 +188,12 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(v.vs_parent, indent=1))
     elif a.cmd == "run":
         focus = Path(a.focus).read_text() if a.focus else ""
-        run(ws, a.tries, gov, focus, a.effort, a.model)
+        until = None
+        if a.until:
+            from datetime import datetime, timezone
+
+            until = datetime.fromisoformat(a.until).replace(tzinfo=timezone.utc).timestamp()
+        run(ws, a.tries, gov, focus, a.effort, a.model, until)
     elif a.cmd == "usage":
         print(gov.summary())
         print(gov.check())
