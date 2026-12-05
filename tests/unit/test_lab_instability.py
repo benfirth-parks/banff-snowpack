@@ -51,3 +51,43 @@ def test_snowpack_profile_gets_punstable():
     got = [v for v in vals if v is not None]
     assert len(got) > 0.9 * len(vals) and all(0.0 <= v <= 1.0 for v in got)
     assert all(ly.get("age_h") is not None for ly in prof["layers"])
+
+
+def _toy_column():
+    from snowagent.lab.agents.column import Column
+
+    col = Column.empty()
+    for dz, rho, T, c, age, new in [(0.30, 260.0, -3.0, "RG", 900.0, False), (0.10, 220.0, -6.0, "FC", 400.0, False),
+                                    (0.20, 160.0, -8.0, "DF", 60.0, True), (0.08, 90.0, -10.0, "PP", 5.0, True)]:
+        col.append(dz, dz * rho, T, c, c, age=age, new=new)
+    return col
+
+
+def _process_genes():
+    from snowagent.lab.agents.process import genes_of
+    from snowagent.lab.genome import default_genome
+
+    return genes_of(default_genome("process_settle"))
+
+
+def test_column_strain_rate_matches_settle():
+    import copy
+
+    from snowagent.lab.agents.column import DT, _settle
+
+    col, g = _toy_column(), _process_genes()
+    rate = ins.column_strain_rate(col, g)
+    after = copy.deepcopy(col)
+    _settle(g, after)
+    implied = -np.log(after.dz / col.dz) / DT
+    assert np.allclose(rate, implied, rtol=1e-9, atol=1e-15)
+    v = ins.column_viscdefrate(col, g)
+    assert (v <= 0).all() and v[-1] < v[0]  # new snow on top settles fastest
+
+
+def test_column_punstable_runs_with_a_grain_table():
+    rows = [(k, a, gs, sph) for k, gs, sph in [("PP", 0.4, 0.5), ("DF", 0.5, 0.5), ("RG", 0.6, 0.9), ("FC", 1.5, 0.2)]
+            for a in np.linspace(1, 2000, 40)]
+    table = ins.fit_grain_table(rows, min_n=5)
+    p = ins.column_punstable(_toy_column(), _process_genes(), table)
+    assert np.isnan(p[0]) and np.isfinite(p[1:]).all() and ((0 <= p[1:]) & (p[1:] <= 1)).all()

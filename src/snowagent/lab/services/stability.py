@@ -81,7 +81,7 @@ INDICATORS: dict[str, tuple[str, str, float]] = {
     "depth_only": ("SK38 of a column without layers (depth alone)", "low", 1.0),
     "punstable": ("Punstable (Swiss instability model)", "high", 0.77),  # ADR-186; Mayer et al. 2022 threshold
 }
-ELEMENT_INDICATORS = ("sk38", "depth_only")  # scored on a column model's elements (ADR-147), not its site layers
+ELEMENT_INDICATORS = ("sk38", "depth_only", "punstable")  # scored on a column model's elements (ADR-147), not its site layers
 COMMON_INDICATOR = "lemons4"  # the number every model has (ADR-144): the like-for-like comparison
 ENGINE_FAMILIES = {"snowpack", "hybrid"}  # families that run SNOWPACK and have its stability numbers
 IACS_CLASS = {"PP": 1, "DF": 2, "RG": 3, "FC": 4, "DH": 5, "SH": 6, "MF": 7, "IF": 8}  # first digit of the Swiss code
@@ -346,10 +346,15 @@ def forecast_profile(case_dir: Path, genome_json: dict, seed: int = 0) -> dict:
     case = load_visible_case(case_dir)
     pred = make_agent(g).predict(case, case_seed(seed, case.case_key, g.genome_hash))
     prof = prediction_profile(pred)
-    from snowagent.lab.services.column_stability import COLUMN_FAMILIES, column_elements, column_of
+    from snowagent.lab.services.column_stability import (
+        COLUMN_FAMILIES,
+        column_elements,
+        column_genes,
+        column_of,
+    )
 
     if g.family.value in COLUMN_FAMILIES:
-        prof["elements"] = column_elements(column_of(case, g))
+        prof["elements"] = column_elements(column_of(case, g), column_genes(g))
     return prof
 
 
