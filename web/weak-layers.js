@@ -11,6 +11,10 @@
     "dormant": "buried, no new load in 3 days",
     "deep": "100 cm or more down: hard for a skier to reach, large if it goes",
   };
+  const HINT_SKILL = { // ADR-194 check, 2012-13 to 2021-22 bulletins
+    "storm slab": "useful in past winters", "wet": "useful in past winters",
+    "persistent slab": "no skill found in past winters", "deep persistent slab": "no skill found in past winters",
+  };
   const HINT_NOTE = {
     "storm slab": "25 mm or more water equivalent of new snow in 3 days (about 25-30 cm)",
     "persistent slab": "a tracked weak layer 20 to 150 cm down under a 4F- or harder slab",
@@ -56,7 +60,7 @@
     $("wl-date").textContent = fmtDate(day.t);
     $("wl-summary").innerHTML = summary(tr, d);
     const hints = day.hints.length ? day.hints.map((h) =>
-      `<li><span class="wl-chip">${esc(h.type)}</span> ${esc(h.why)} <span class="small">(rule: ${esc(HINT_NOTE[h.type])})</span></li>`).join("")
+      `<li><span class="wl-chip">${esc(h.type)}</span> ${esc(h.why)} <span class="small">(rule: ${esc(HINT_NOTE[h.type])}; ${esc(HINT_SKILL[h.type])})</span></li>`).join("")
       : `<li class="muted">No conditions for the four problem types on this day.</li>`;
     $("wl-hints").innerHTML = hints;
     const names = Object.fromEntries(tr.tracks.map((t) => [t.id, t]));

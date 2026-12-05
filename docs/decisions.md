@@ -5001,3 +5001,12 @@ layer 20-150 cm down under a slab of mean hardness 4F- or harder; deep persisten
 the hint thresholds, which are untested: next, check named layers and hints against the 2012-13..2021-22 bulletins.
 **Consequences.** No model, scoring or data-contract change. Pit restarts in station seasons can make depths jump
 and rename a layer; the page says so.
+**Check (2026-12-05, open winters 2012-13..2021-22, 36 plot-winters; Parker 2014-17 has no cloud weather).** As the
+site runs (pit restarts) and weather-only gave the same picture. Hints against Avalanche Canada's daily problems
+(6,200 plot-days, Nov-Apr): storm slab shown 36% of listed days vs 7% of others (driver AUC 0.75); wet 59% vs 8%
+(0.77); persistent slab 83% vs 73% (no skill); deep persistent 8% vs 6% (no skill). Named layers (4,974 plot-layer
+days, Banff plots): a tracked layer buried within 3 days of the named date 8% (7 days: 13%), chance by shifted dates
+7%; model crust rows buried within 3 days of named crusts 22% vs 9%. Pit-test breaks (287 in 158 pits): inside a
+tracked layer +-10 cm 64% vs 71% for a random depth (tracked complexes cover most of the column). The page states
+these numbers. Not adopted on these winters: any retuning (it would be in-sample).
+
