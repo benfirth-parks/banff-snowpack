@@ -76,6 +76,8 @@ PLAIN = {
     "col_sh_max_wind_ms": "surface hoar: strongest wind it grows in",
     "col_sh_destroy_wind_ms": "surface hoar: wind that blows it away", "col_sh_growth_m_h": "surface hoar: growth speed",
     "col_old_facets": "old facets from the pit kept soft",
+    "col_facet_persist": "model facets stay facets", "col_slow_facet_frac": "slow faceting threshold",
+    "col_slow_facet_mult": "how slow slow faceting is", "col_slow_facet_where": "where slow faceting acts",
     "col_dh_base": "depth hoar only at the base", "col_dh_base_m": "depth hoar base: height above ground",
     "col_dh_base_frac": "depth hoar base: share of the snow depth", "col_hard_facet_offset": "hardness of facets it makes",
     "col_new_weak_factor": "trust in weak layers in new snow",

@@ -4881,3 +4881,18 @@ locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker
 **Consequences.** On the site, Parker's main-model profiles change from the season start to the first pit of each
 Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
 is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
+
+## ADR-188 Weak-layer rules for the process column: facets persist, slow faceting under moderate gradients (2026-12-05)
+**Context.** Owner said yes (2026-12-05) to writing new rules, not only retuning settings, for how Carver forms weak
+layers. A diagnosis of today's main model on the open winters (lab/analysis/weak-layer-rules-2026-12-05 in the project
+files) found that in weather-only runs snow older than about two months is faceted in the pits 76-91% of the time even
+where the model reports rounded grains or decomposing fragments: the model lets its own facets round back, and snow
+under a gradient just below the faceting threshold never facets. The continental-snowpack literature calls such
+grains persistent: facets round only slowly and are still drawn as facets (FCxr) while they do.
+**Decision.** Four fixed genes in `col_switches`, off by default (genome ids unchanged): `col_facet_persist` (on: facets
+the model made do not round back in dry snow, as the start pit's do under ADR-128); `col_slow_facet_frac` (below 1:
+dry snow under a gradient between this share of `col_facet_gradient_k_m` and the threshold facets
+`col_slow_facet_mult` times slower than `col_facet_hours`) and `col_slow_facet_where` (all, rounded, lower: only the
+lower half of the snowpack). Slow faceting is in the process agent's metamorphism (the column family is unchanged).
+`max_genes` 80 -> 96.
+**Evidence.** To be filled by the random-winter picking and the one locked look.
