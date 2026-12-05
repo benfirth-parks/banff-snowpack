@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import UTC
 from pathlib import Path
 
 from snowagent.lab.designer import budget, core
@@ -190,9 +191,9 @@ def main(argv: list[str] | None = None) -> None:
         focus = Path(a.focus).read_text() if a.focus else ""
         until = None
         if a.until:
-            from datetime import datetime, timezone
+            from datetime import datetime
 
-            until = datetime.fromisoformat(a.until).replace(tzinfo=timezone.utc).timestamp()
+            until = datetime.fromisoformat(a.until).replace(tzinfo=UTC).timestamp()
         run(ws, a.tries, gov, focus, a.effort, a.model, until)
     elif a.cmd == "usage":
         print(gov.summary())
