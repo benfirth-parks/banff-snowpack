@@ -4882,6 +4882,27 @@ locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker
 Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
 is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
 
+## ADR-188 Weak-layer rules for the process column: facets persist, slow faceting under moderate gradients (2026-12-05)
+**Context.** Owner said yes (2026-12-05) to writing new rules, not only retuning settings, for how Carver forms weak
+layers. A diagnosis of today's main model on the open winters (lab/analysis/weak-layer-rules-2026-12-05 in the project
+files) found that in weather-only runs snow older than about two months is faceted in the pits 76-91% of the time even
+where the model reports rounded grains or decomposing fragments: the model lets its own facets round back, and snow
+under a gradient just below the faceting threshold never facets. The continental-snowpack literature calls such
+grains persistent: facets round only slowly and are still drawn as facets (FCxr) while they do.
+**Decision.** Four fixed genes in `col_switches`, off by default (genome ids unchanged): `col_facet_persist` (on: facets
+the model made do not round back in dry snow, as the start pit's do under ADR-128); `col_slow_facet_frac` (below 1:
+dry snow under a gradient between this share of `col_facet_gradient_k_m` and the threshold facets
+`col_slow_facet_mult` times slower than `col_facet_hours`) and `col_slow_facet_where` (all, rounded, lower: only the
+lower half of the snowpack). Slow faceting is in the process agent's metamorphism (the column family is unchanged).
+`max_genes` 80 -> 96.
+**Evidence** (per-case composite points vs today's main model, open winters; Banff 877 / Parker 203 cases):
+persist + slow faceting 0.5 x g0, x10, lower half (`p_lo50`): weather-only Banff +0.43 [+0.31, +0.52] (19/25 winters),
+Parker +0.42 [+0.12, +0.72] (14/17); with pits Banff +0.11, Parker -0.09. Persist alone: weather-only Banff +0.26, pits
+0.00. Slow faceting everywhere or in rounded snow only added false weak layers at Banff. Three random-winter draws
+(seeds 3141, 5926, 5358, fixed first) all picked `p_lo50`. Locked winters, looked at once: Banff weather-only +0.40
+(3/3 winters), with pits +0.04; Parker +0.06 / +0.01. Gains are in grain agreement; the weak-layer score is unchanged.
+**Consequences.** Off by default; the site changes only on the owner's word (config/site_main_model.json).
+
 ## ADR-189 Research notes page on the public site (owner, 2026-12-05)
 **Context.** The owner asked for the snowpack site (not the weather explorer) to carry the findings so far, the
 improvements, the testing method, progress graphs and the main model's genome and score weights, written for a
@@ -4895,3 +4916,18 @@ added to `STATIC_FILES`, so the deploy check refuses a site without them.
 **Consequences.** When the main model's genome changes, rerun the generator (the test fails until it is rerun).
 Progress numbers after 1 December are estimates (score before plus the change's own measured locked-winter gain) and
 are marked so on the page. No team surnames appear on the page.
+
+## ADR-191 The ADR-188 facet rules on the site's main model (owner, 2026-12-05)
+**Context.** ADR-188 added two rules (model facets persist; slow faceting under a moderate gradient in the lower half
+of the snowpack) that passed random-winter picking and one locked look. Owner chose "Both" (2026-12-05 14:04 UTC): a
+site pull request now, and a weather-only Mac retrain with the rules on.
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `col_facet_persist` on, `col_slow_facet_frac`
+0.5, `col_slow_facet_mult` 10, `col_slow_facet_where` lower. The hardness fix (ADR-177) is refitted on the new genome
+(training winters only); against the old fix with the rules on, open winters move by at most ±0.01.
+**Evidence.** As ADR-188 (vs today's main model, open winters, with the refitted fix): weather-only Banff +0.43 (21/25
+winters), Parker +0.42 (14/17); with pits Banff +0.10, Parker -0.08. Locked (one look, before the refit): Banff
+weather-only +0.40, with pits +0.04; Parker +0.06 / +0.01.
+**Consequences.** The site restarts its main model from every pit, so profiles change mostly before a season's first
+pit and low in the pack between pits, after the next `update build` + `main-model` backfill. Switching back is removing
+the four genes (and restoring the previous hardness_fix.json). The April-melt site change (ADR-190) also edits this
+genome: whichever merges second rebases, refits the fix on the combined genome and re-checks.

@@ -328,6 +328,21 @@
    "nov": "off"
   },
   {
+   "k": "col_facet_persist",
+   "g": "switch",
+   "l": "Facets the model grows stay facets",
+   "x": "Sugary layers the model grew itself don't heal back into rounded grains, as the pits show for old snow.",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "on"
+   ],
+   "nov": "off"
+  },
+  {
    "k": "snow_mult_bow",
    "g": "snow",
    "l": "Bow Summit snowfall",
@@ -608,6 +623,46 @@
    "u": "kg m-3",
    "ch": null,
    "nov": 352.71977652619745
+  },
+  {
+   "k": "col_slow_facet_frac",
+   "g": "facet",
+   "l": "Gentle temperature difference that still facets slowly",
+   "x": "Below the faceting threshold, down to this share of it, snow still turns to facets slowly (1 = off).",
+   "min": 0.2,
+   "max": 1.0,
+   "d": 1.0,
+   "u": "1",
+   "ch": null,
+   "nov": 1.0
+  },
+  {
+   "k": "col_slow_facet_mult",
+   "g": "facet",
+   "l": "How slow the slow faceting is",
+   "x": "How many times slower faceting under a gentle temperature difference is than normal faceting.",
+   "min": 2.0,
+   "max": 40.0,
+   "d": 10.0,
+   "u": "1",
+   "ch": null,
+   "nov": 10.0
+  },
+  {
+   "k": "col_slow_facet_where",
+   "g": "facet",
+   "l": "Where slow faceting happens",
+   "x": "All dry snow, only rounded old snow, or only the lower half of the snowpack.",
+   "min": null,
+   "max": null,
+   "d": "all",
+   "u": "-",
+   "ch": [
+    "all",
+    "rounded",
+    "lower"
+   ],
+   "nov": "all"
   },
   {
    "k": "proc_nsf_gradient_k_m",
