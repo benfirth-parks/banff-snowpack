@@ -640,6 +640,12 @@ def build_season(plot: str, y: int, out_dir: Path, work: Path, workers: int = 1,
              "initial_state_run_id": payload["run_id"],
              "engine": {"version": payload["engine"]["version"], "config_hash": _fc_settings().config_hash()},
              "issues": fc}, separators=(",", ":")))
+    from snowagent.ops.instability_site import (
+        write_snowpack,  # ADR-186: its own file, the season file unchanged
+    )
+
+    write_snowpack(steer["segments"] if steer and len(steer["segments"]) > len(free) else free, nowcast,
+                   Path(out_dir).parent, plot, season, run_id)
     shutil.rmtree(swork, ignore_errors=True)
     return {"site": plot, "season": season, "mode": mode, "nowcast_profiles": len(nowcast),
             "forecast_issues": len([f for f in fc if "P" in f]), "forecast_errors": len([f for f in fc if "error" in f]),
@@ -656,7 +662,8 @@ def write_index(out_dir: Path, now: pd.Timestamp | None = None) -> dict:
         p = cfgs[_cfg_path(plot)]["plots"][plot]
         seasons = []
         for f in sorted((Path(out_dir) / plot).glob("*.json")):
-            if f.name.endswith(("_forecasts.json", "_public.json", "_agents.json", "_main.json")):
+            if f.name.endswith(("_forecasts.json", "_public.json", "_agents.json", "_main.json",
+                                "_instability.json")):  # ADR-186: instability files are read by convention
                 continue
             meta = json.loads(f.read_text())
             ss = meta["season"]

@@ -247,7 +247,9 @@ function drawProfile(box, layers, opt) {
   const W = Math.max(opt.group ? 240 : 320, (widths.length ? Math.min(...widths) : box.clientWidth) || 560), H = opt.H || 430;
   const m = { l: 50, r: 10, t: 14, b: 36 };
   const tempW = Math.max(84, Math.round(W * 0.24)), gap = 18;
-  const hw = W - m.l - m.r - tempW - gap;
+  const inst = opt.inst || null;  // ADR-186: instability strip beside the temperature panel
+  const instW = inst ? Math.max(70, Math.round(W * 0.2)) : 0;
+  const hw = W - m.l - m.r - tempW - gap - (inst ? instW + gap : 0);
   const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opt.aria, style: `max-width:${W}px` });
   const yMax = opt.hsMax > 0 ? opt.hsMax : 100;
   const y = (cm) => m.t + (H - m.t - m.b) * (1 - cm / yMax);
@@ -313,7 +315,69 @@ function drawProfile(box, layers, opt) {
     for (const p of temps) svg.append(sv("circle", { cx: xt(p[1]), cy: y(p[0]), r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2 }));
   }
   if (!temps.length) svg.append(sv("text", { class: "mark-label", x: tx0 + tw / 2, y: m.t + 14, "text-anchor": "middle" }, "no temperatures"));
+  if (inst) drawInstability(svg, inst, { x0: tx0 + tw + gap, w: instW, y, top: m.t, bottom: H - m.b, H });
   box.append(svg);
+}
+// ADR-186: the instability strip. Swiss model (Mayer et al. 2022): bars of P(unstable), 0 to 1, shaded past the
+// published 0.77 line. Skier stability index SK38: bars of weakness, longest where SK38 is lowest (0 to 3, weak <= 1).
+function drawInstability(svg, inst, g) {
+  const sw = inst.kind === "punstable";
+  const thr = sw ? inst.thr : inst.weak;
+  const frac = (v) => (sw ? Math.max(0, Math.min(1, v)) : Math.max(0, Math.min(1, (3 - Math.min(3, v)) / 3)));
+  const xv = (v) => g.x0 + g.w * frac(v);
+  for (const t of sw ? [0, 0.5, 1] : [3, 2, 1, 0]) {
+    svg.append(sv("line", { class: "gridline", x1: xv(t), x2: xv(t), y1: g.top, y2: g.bottom }));
+    svg.append(sv("text", { class: "tick", x: xv(t), y: g.bottom + 14, "text-anchor": "middle" }, String(t)));
+  }
+  svg.append(sv("line", { x1: xv(thr), x2: xv(thr), y1: g.top, y2: g.bottom, stroke: "var(--text-secondary)",
+    "stroke-width": 1, "stroke-dasharray": "4 3" }));
+  svg.append(sv("text", { class: "axis-title", x: g.x0 + g.w / 2, y: g.H - 4, "text-anchor": "middle" },
+    sw ? "instability (0–1)" : "skier stability"));
+  for (const b of inst.p.B || []) {
+    const [top, bot, v] = b;
+    if (v == null) continue;
+    const yt = g.y(top), yb = g.y(bot), weak = sw ? v >= thr : v <= thr;
+    const r = sv("rect", { x: g.x0, y: yt, width: Math.max(0.5, xv(v) - g.x0), height: Math.max(0.6, yb - yt),
+      fill: weak ? "var(--series-critical, #c0392b)" : "var(--text-tertiary, #9a9a90)", "fill-opacity": weak ? 0.85 : 0.45 });
+    const tip = sw ? [{ value: `instability ${Math.round(v * 100)}%` }, { label: `${top}–${bot} cm above ground` },
+      { label: v >= thr ? "likely unstable (Swiss model, 77% line)" : "below the 77% line" }]
+      : [{ value: `skier stability ${v}` }, { label: `${top}–${bot} cm above ground` },
+        { label: v <= thr ? "weak (1 or lower)" : "not weak" }];
+    r.addEventListener("pointermove", (e) => showTip(e, tip));
+    r.addEventListener("pointerleave", hideTip);
+    svg.append(r);
+  }
+}
+function instabilityFor(sim) {
+  // ADR-186: standard SNOWPACK's nowcast shows the Swiss model; the main model shows its skier stability index
+  const d = !S.inst ? null : sim.kind === "nowcast" ? S.inst.snowpack : sim.kind === "main" ? S.inst.main : null;
+  if (!d || !sim.p) return null;
+  const p = d.idx.get(sim.p.t);
+  if (!p) return null;
+  return { p, kind: d.bands, thr: d.likely_unstable, weak: d.sk38_weak, label: d.label };
+}
+function instabilityNote(inst) {
+  if (!inst) return "";
+  const w = inst.p.W || {};
+  const k = inst.kind, x = w[k];
+  if (!x) return "No layer below ski penetration to rate.";
+  const what = k === "punstable" ? `${Math.round(x.value * 100)}% likely unstable (Swiss model)` : `skier stability ${x.value}`;
+  const flag = k === "punstable" ? (x.likely_unstable ? " · above the 77% line" : "") : (x.weak ? " · weak (1 or lower)" : "");
+  return `Weakest layer below ski depth (${w.pk_cm} cm): ${x.grain || "?"} ${x.depth_cm} cm down` +
+    (x.buried ? `, buried ${x.buried}` : "") + `, ${what}${flag}. ${inst.label}`;
+}
+async function loadInstability(site, season) {
+  // optional (ADR-186): files are found by name; a missing file shows no strip
+  const one = async (f) => {
+    try {
+      const d = await getJSON(`data/${site}/${f}`);
+      if (!d || !Array.isArray(d.profiles)) return null;
+      d.idx = new Map(d.profiles.map((p) => [p.t, p]));
+      return d;
+    } catch (e) { return null; }
+  };
+  const [snowpack, main] = await Promise.all([one(`${season}_instability.json`), one(`${season}_main_instability.json`)]);
+  return { snowpack, main };
 }
 function layerTip(L, kind) {
   const [top, bot, g, h, rho, T, w, f] = L;
@@ -502,8 +566,10 @@ function render() {
     const nun = layers.filter((l) => l[7] & 4).length;
     const unl = nun ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
     $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
+    const inst = instabilityFor(sim);
     drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
-      aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
+      aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}`, inst });
+    $("sim-inst").textContent = instabilityNote(inst);
     layerTable($("sim-table"), layers, "model");
     $("sim-trace").textContent = traceLine(sim);
     $("sim-exp").hidden = sim.kind !== "agent";
@@ -514,6 +580,7 @@ function render() {
     $("sim-trace").textContent = "";
     $("sim-meta").textContent = "";
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
+    $("sim-inst").textContent = "";
     $("sim-table").replaceChildren();
   }
   // observed
@@ -1055,6 +1122,7 @@ async function loadSeason(seasonName, target) {
   S.data = await getJSON(S.seasonMeta.file);
   S.agentData = await loadAgents(S.site, seasonName);
   S.mainData = await loadMain(S.seasonMeta);
+  S.inst = await loadInstability(S.site, seasonName);
   S.fc = null; buildIndexes();
   timeOptions(); modeOptions(); pitOptions();
   const first = fromKey(S.data.nowcast[0].t), last = fromKey(S.data.nowcast[S.data.nowcast.length - 1].t);

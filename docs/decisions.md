@@ -4881,3 +4881,30 @@ locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker
 **Consequences.** On the site, Parker's main-model profiles change from the season start to the first pit of each
 Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
 is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
+
+## ADR-186 Instability strip beside the site's profiles (owner, 2026-12-05)
+**Context.** The owner asked for a graph like the Swiss "punstable" one beside the profiles, to find weak layers
+that could start avalanches. Mayer et al. (2022) published a random forest (400 trees, six layer features) that gives
+each SNOWPACK layer a probability of being unstable; the trees are public in the CRAN package
+`sarp.snowprofile.pyface` 0.4.3. The owner approved (2026-12-05): using the authors' code, Avalanche Canada's
+forecast archive as the first avalanche check, and separate files so the weather explorer is unaffected.
+**Decision.** `lab/services/instability.py` holds the forest as plain arrays (`models/punstable_mayer2022.npz`,
+walked with numpy, no pickle at run time; matches scikit-learn exactly on the package's example and a reference
+set) and the six features. The lab stability check (version 5) scores it beside SK38 and depth alone. Carver
+has no grain size or shape, so it gets them from a table by grain class and age fitted on open-winter standard
+SNOWPACK layers (`models/grain_table.json`), its strain rate from its own settling, and shear strength from the
+existing formula. The site writes two new per-season files: `<season>_instability.json` (standard SNOWPACK, bands
+of the Swiss value) and `<season>_main_instability.json` (main model, bands of SK38, the skier index, with the
+Swiss value of the weakest layer as a note). The page draws a narrow strip beside the profile from whichever file
+matches the chosen model, and a one-line note on the weakest layer below ski depth. Both files are optional; the
+existing season files are unchanged. Labelled decision support, flat study plot only.
+**Evidence** (open winters only; locked winters not looked at). Pit tests (590): the Swiss model's weakest layer
+lands within 10 cm of the break 48% of the time vs 33% by chance, 51% for depth alone and 56% for SK38; below ski
+depth 51%. Easier breaks get higher Swiss values (0.62 for 10 taps or fewer vs 0.36 for 21-30). Estimated grains
+cost nothing on SNOWPACK. Carver: Swiss 30% (45% below ski depth), SK38 56%. Avalanche Canada archive
+(2012-13 to 2022-23, size 2+ slab avalanches that day or the next, 353 days): SNOWPACK Swiss value below ski depth
+separates them a little (AUC 0.60, 0.54-0.67), SNOWPACK SK38 0.53, Carver Swiss 0.54. Crown depths (56): SNOWPACK
+SK38 64% vs chance 42%. Hence the Swiss strip on SNOWPACK and the SK38 strip on the main model.
+**Consequences.** New files appear after the next `web-build` and `update main-model`; no model, score weight or data
+contract changes. Blind test 2026-27: the read-out is fixed as of this ADR and scored on new pits, no tuning.
+Locked winters get one look at the end of the project. Switching off: drop the two writer calls.

@@ -620,3 +620,11 @@
 ## Lab results: seed-8 full-strength promotion check PASS — 2026-12-04 (ADR-161, ADR-148)
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
+
+## Site + lab: instability strip beside the profiles — 2026-12-05 (ADR-186)
+- `lab/services/instability.py`: Mayer et al. (2022) instability forest (published trees, numpy walk), features,
+  grain table for models without grains, Carver read-out. Lab stability check v5 scores `punstable`.
+- Site: `<season>_instability.json` (SNOWPACK, Swiss value) and `<season>_main_instability.json` (main model, SK38);
+  page strip beside the profile and a weakest-layer note. Existing files unchanged.
+- Verification (open winters): pit breaks hit 48% Swiss vs 51% depth alone, 56% SK38, 33% chance; avalanche days
+  AUC 0.60 (SNOWPACK Swiss), 0.54 (Carver Swiss). No model or score change.
