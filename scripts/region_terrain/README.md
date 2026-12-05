@@ -50,3 +50,9 @@ chosen leaving each winter out: facet-share error 0.39 -> 0.26, better in 6 of 7
 Lidar (`lidar_coverage.py`): HRDEM 2 m mosaic covers ~11% of the box, almost all outside the parks (Golden/Columbia
 valley, south Kootenay ranges, Canmore); none at the plots or the 78 field pits. Owner 2026-12-05: the goal is the
 snowpack at specific spots from Carver + station actuals + forecasts, with elevation and aspect as key inputs.
+
+## Station temperatures at the spot (spot_actuals_test.py, station_temps.py)
+Runs away-from-plot and plot pits with ERA5 temps vs nearest-station temps (IDW of two stations within 30 km,
+lapse -6.5 K/km; BYK 2018 export + archive/fts360), plus open-slope facet threshold x2.5. Away pits: facet error
+0.34 -> 0.31 -> 0.24, depth still ~30 cm short; plot pits unchanged by temps, facet knob hurts (0.18 -> 0.41),
+so it must be gated on open land cover. Exploratory, not adopted.
