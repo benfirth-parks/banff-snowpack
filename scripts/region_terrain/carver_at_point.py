@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+END_MMDD = "06-30"  # season end; the melt-out check runs to mid-August
 VIRT = "VIRT"  # plot code with no plot genes: Carver's Bow snowfall gene applies (column.plot_snow_mult)
 
 
@@ -43,7 +44,8 @@ def casr_precip(lat: float, lon: float, idx: pd.DatetimeIndex) -> pd.Series:
 
 
 def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: float,
-              era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5") -> pd.Series:
+              era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5",
+              detail: dict | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -57,7 +59,7 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
         yaml.safe_dump({"plots": {"pt": p}, "station_elevation_m": {}}, fh)
         cfg_path = Path(fh.name)
     start = pd.Timestamp(f"{season}-09-15", tz="UTC")
-    end = pd.Timestamp(f"{season + 1}-06-30", tz="UTC")
+    end = pd.Timestamp(f"{season + 1}-{END_MMDD}", tz="UTC")
     pf = assemble("pt", str(start - pd.Timedelta(hours=6)), str(end), cfg_path=cfg_path, era5_dir=era5_dir,
                   era5_only={"method": "constant", "ta_offset_k": 0.0, "psum_ratio": 1.0})
     cfg_path.unlink()
@@ -69,10 +71,51 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     smet = smet[(smet.index >= start) & (smet.index <= end)].dropna(subset=["TA", "RH", "ISWR"])
     wx, _ = column_inputs(pf, smet, p, None)
     hs = np.full(len(smet), np.nan)
+    mar1 = pd.Timestamp(f"{season + 1}-03-01 18:00", tz="UTC")
     for col, _notes, i in run_hours(wx, None, g, new_ext(), VIRT, float(wx.t[-1])):
         if i >= 0:
             hs[i] = col.hs
-    return pd.Series(hs, index=smet.index).resample("D").mean()
+            if detail is not None and smet.index[i] == mar1:
+                cls = list(col.cls)
+                detail["mar1_hs_cm"] = round(col.hs * 100, 1)
+                detail["mar1_crusts"] = sum(1 for k in range(len(cls)) if cls[k] == "MFcr" and (k == 0 or cls[k - 1] != "MFcr"))
+                detail["mar1_facet_cm"] = round(float(sum(col.dz[k] for k in range(len(cls)) if cls[k] in ("FC", "DH"))) * 100, 1)
+    d = pd.Series(hs, index=smet.index).resample("D").mean()
+    if detail is not None:
+        win = smet["ISWR"][(smet.index.month.isin([12, 1, 2]))]
+        detail["sun_dec_feb_wm2"] = round(float(win.mean()), 1)
+        peak = d.idxmax()
+        gone = d[peak:][d[peak:] < 0.05]
+        detail["peak_cm"] = round(float(d.max()) * 100, 1)
+        detail["melt_out_doy"] = int(gone.index[0].dayofyear) if len(gone) else None
+        detail["melt_out"] = str(gone.index[0].date()) if len(gone) else None
+    return d
+
+
+HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square (snow_rule_loso.py, 2026-12-05)
+
+
+def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True) -> dict:
+    """One winter at a real point with the height snowfall rule: sun received, melt-out, and the 1 March layers."""
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from slope_unit import slope_unit
+
+    from snowagent.baseline.assemble import era5_cell_series
+
+    unit, z = slope_unit(lat, lon)
+    if not sloped:
+        unit = unit.model_copy(update={"slope_deg": 0.0, "aspect_deg": None, "sky_view_factor": 1.0,
+                                       "horizon_elevation_deg": [0.0] * len(unit.horizon_azimuths_deg)})
+    _, ez = era5_cell_series(lat, lon, pd.date_range("2016-01-01", periods=2, freq="h", tz="UTC"),
+                             Path("data/interim/era5"))
+    boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0
+    out = {}
+    run_point(lat, lon, z, season, boost, unit=unit, detail=out)
+    out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
+            "boost": round(boost, 2)}
+    return out
 
 
 def main() -> None:

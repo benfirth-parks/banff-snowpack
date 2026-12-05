@@ -34,3 +34,9 @@ Third test (`snow_rule_loso.py`, 46 runs, 43 s): ERA5 boost = 1.42 + 0.14 per 10
 square, fitted leaving each station out. Held-out depth error 21 cm vs 30 cm for one shared boost (better at Bow,
 Stanley, Simpson; worse at Bosworth and Sunshine). Owner 2026-12-05: Banff, Yoho and Kootenay first; results on the
 research page first; no Parks terrain ratings for now; no treeline or alpine pits outside InfoEx.
+
+Fourth test (`aspect_test.py`, `aspect_meltout.py`, `slope_unit.py`; 32 runs + Sentinel-2 reads, under 1 min each):
+four real 30-40 degree slopes near Bow Summit (2320-2400 m), flat-ground sun vs tilted and shadowed sun (the site's
+forcing builder). Dec-Feb sun N 28, E 49, S 116, W 74 W/m2 (flat 63); south slope 4.5 sun crusts by 1 March vs 1.5.
+Melt-out moves 6-22 days towards Sentinel-2 in spring 2023 on E/S/W, still 1-3 weeks late on sunny slopes. The ERA5
+box holds September to June only. About 110 cm of facets in every 155-205 cm pack on 1 March: to be checked.
