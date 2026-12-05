@@ -4895,4 +4895,10 @@ dry snow under a gradient between this share of `col_facet_gradient_k_m` and the
 `col_slow_facet_mult` times slower than `col_facet_hours`) and `col_slow_facet_where` (all, rounded, lower: only the
 lower half of the snowpack). Slow faceting is in the process agent's metamorphism (the column family is unchanged).
 `max_genes` 80 -> 96.
-**Evidence.** To be filled by the random-winter picking and the one locked look.
+**Evidence** (per-case composite points vs today's main model, open winters; Banff 877 / Parker 203 cases):
+persist + slow faceting 0.5 x g0, x10, lower half (`p_lo50`): weather-only Banff +0.43 [+0.31, +0.52] (19/25 winters),
+Parker +0.42 [+0.12, +0.72] (14/17); with pits Banff +0.11, Parker -0.09. Persist alone: weather-only Banff +0.26, pits
+0.00. Slow faceting everywhere or in rounded snow only added false weak layers at Banff. Three random-winter draws
+(seeds 3141, 5926, 5358, fixed first) all picked `p_lo50`. Locked winters, looked at once: Banff weather-only +0.40
+(3/3 winters), with pits +0.04; Parker +0.06 / +0.01. Gains are in grain agreement; the weak-layer score is unchanged.
+**Consequences.** Off by default; the site changes only on the owner's word (config/site_main_model.json).
