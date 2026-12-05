@@ -653,3 +653,8 @@
 - `scripts/instability/named_layers.py`, `named_eval.py`: named layers from the bulletins, checked in Carver's daily columns.
 - Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
 - Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.
+
+## Research page: weak layer tracker preview — 2026-12-05 (ADR-194)
+- `snowagent.web.weak_layers` + `scripts/build_weak_layers.py`: the main model's weak layers named by burial date and followed day by day, with load, slab, status and problem-type hints.
+- `web/weak-layers.html` / `weak-layers.js`, linked from the research page's instability section; snapshot data in `web/research-data/weak_layers/`.
+- No model behaviour change; verification numbers unchanged.

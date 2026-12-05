@@ -4978,3 +4978,26 @@ higher: 0.70, 0.57, 0.73, 0.73, 0.75.
 **Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
 point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
 remain the next real test.
+
+## ADR-194 Weak layer tracker: a forecaster form of the instability work, on the research page (owner, 2026-12-05)
+**Context.** Ben (2026-12-05) asked to turn the instability graphs into something forecasters can use. ADR-192/193
+showed that no instability number clearly beats depth alone (pit failure layer: SK38 55%, depth 54%, Rockies 56-57%,
+chance 33%), while the model's depths for the bulletins' named layers are close (middle 50 vs 42 cm). Instability
+stays off the weather pages (ADR-189).
+**Decision.** `snowagent.web.weak_layers` follows the main model's weak layers (FC, DH, SH; runs joined across a
+crust or a row of 3 cm or less) through a season's daily 18 UTC site profiles. A layer is placed by the water
+equivalent below it ("mass height"), which settlement does not change, and is the same layer next day when the mass
+intervals overlap (gone after 5 days unseen). Its name is its burial date: the last day the surface stood at its
+top. Per day: depth, 3-day depth change, 3-day new load (mm w.e.), slab thickness and mean hardness, the layer's
+hardness, the four-sign count (ADR-144) and SK38 (column_stability.sk38 from the site rows), and a status (at
+surface, loading >= 10 mm in 3 days, recently buried <= 7 days, deep >= 100 cm, dormant). Hints for problem types
+use field-guide thresholds, shown with each hint: storm slab >= 25 mm w.e. in 3 days; persistent slab: a tracked
+layer 20-150 cm down under a slab of mean hardness 4F- or harder; deep persistent: >= 150 cm, or basal under
+>= 100 cm; wet: >= 0.5% water in the top 20 cm. The summary paragraph is written by code, not an AI. Page
+`web/weak-layers.html` (linked from the research page) reads `web/research-data/weak_layers/`, built by
+`scripts/build_weak_layers.py` from the site's `*_main.json` files; this change commits a snapshot (2025-26 and
+2026-27 to 4 Dec). Every file carries the run's run_id, forcing hash and engine version.
+**Not decided.** Daily refresh of the tracker files in the site build (touches the daily routine: Ben's call), and
+the hint thresholds, which are untested: next, check named layers and hints against the 2012-13..2021-22 bulletins.
+**Consequences.** No model, scoring or data-contract change. Pit restarts in station seasons can make depths jump
+and rename a layer; the page says so.
