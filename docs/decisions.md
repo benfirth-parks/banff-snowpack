@@ -4895,3 +4895,30 @@ added to `STATIC_FILES`, so the deploy check refuses a site without them.
 **Consequences.** When the main model's genome changes, rerun the generator (the test fails until it is rerun).
 Progress numbers after 1 December are estimates (score before plus the change's own measured locked-winter gain) and
 are marked so on the page. No team surnames appear on the page.
+
+## ADR-190 Layer instability: the Swiss model in the lab, a Rockies retrain, results on the research page (owner, 2026-12-05)
+**Context.** The owner asked for an instability graph like the Swiss "punstable" one, to find weak layers that
+could start avalanches. Mayer et al. (2022) published a random forest (400 trees, six layer features) that gives a
+SNOWPACK layer a probability of being unstable. Its trees are public in the CRAN package `sarp.snowprofile.pyface`
+0.4.3 (CC BY-SA 4.0). The owner approved (2026-12-05) using the authors' code, Avalanche Canada's archived bulletins
+as the first avalanche check, and keeping the weather explorer unaffected. He then chose a Rockies retrain and "more
+data first". He decided the results go on the research page (ADR-189), not on the weather pages.
+**Decision.** `lab/services/instability.py` keeps the forest as plain arrays (`models/punstable_mayer2022.npz`,
+walked with numpy, no pickle at run time; matches scikit-learn exactly) and the six features. The lab stability
+check (version 5) scores `punstable` beside SK38 and depth alone. Column models, which have no grain size or shape,
+get them from a table by grain class and age fitted on open-winter standard SNOWPACK layers
+(`models/grain_table.json`). Their strain rate comes from their own settling, and their shear strength from the
+existing formula. The Rockies retrain and the bulletin checks are research scripts (`scripts/instability/`). The
+findings are written up in the research page's instability section. Nothing is added to the site's profiles or
+data files.
+**Evidence** (open winters only; each winter scored by models trained without it; locked and blind winters untouched).
+Pits with test breaks (698: 590 Banff, 108 Parker), weakest layer within 10 cm of a break: chance 33%, Swiss on
+Carver 33% (on SNOWPACK's own layers 48%), depth alone 54%, SK38 55%, Rockies 56-57% (better in 11-13 of 24 winters,
+not proven). Plot-days (6,700, 2012-13 to 2022-23) against the bulletin for Banff, Yoho and Kootenay, with the score
+running from 0.5 (chance) to 1.0. For size 2+ slab avalanches that day or the next: snow depth and new snow alone
+0.58, SK38 0.56, Swiss 0.60, Rockies trained on pits and bulletins 0.62 (but only 50% on pits), all together 0.62.
+For Considerable or higher at treeline: 0.70, 0.57, 0.72, 0.72 and 0.74.
+**Consequences.** No model, score weight, site output or data contract changes. Layer information adds only 0.01 to
+0.04 to what new snow and depth already say about touchy days. The next real step is closer avalanche records (for
+example the operation's InfoEx data, analysed by a program on the owner's computer that reports only summary
+numbers), not a new site graph.

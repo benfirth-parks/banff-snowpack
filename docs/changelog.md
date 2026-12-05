@@ -628,3 +628,11 @@
   the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
 - `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
 - No model, scoring or data-file change.
+
+## Lab + research page: layer instability study — 2026-12-05 (ADR-190)
+- `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
+  features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.
+- `scripts/instability/`: Avalanche Canada bulletin archive tools, the Rockies retrain and the bulletin checks.
+- Research page: instability section filled in. No site profile or data file changes.
+- Verification (open winters, blind by winter): pit breaks: SK38 55%, Rockies 56-57%, Swiss on Carver 33%, chance 33%.
+  Size 2+ slab days: weather only 0.58, Swiss 0.60, Rockies 0.62.

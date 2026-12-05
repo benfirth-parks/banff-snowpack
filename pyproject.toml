@@ -43,7 +43,7 @@ snowagent = "snowagent.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-snowagent = ["resources/*"]
+snowagent = ["resources/*", "lab/services/models/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
