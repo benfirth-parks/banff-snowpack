@@ -103,7 +103,22 @@ class Governor:
         rises.sort()
         return max(rises[len(rises) // 2], 0.001)
 
+    def apply_overrides(self) -> None:
+        """``<work>/governor.json`` may change the limits of a running loop, e.g. {"weekly_ceiling": 0.9}."""
+        f = self.path.parent / "governor.json"
+        if not f.is_file():
+            return
+        try:
+            d = json.loads(f.read_text())
+        except json.JSONDecodeError:
+            return
+        for k in ("max_per_day", "max_per_week", "min_gap_s", "weekly_ceiling", "session_ceiling",
+                  "backoff_s", "max_wait_s"):
+            if isinstance(d.get(k), (int, float)):
+                setattr(self, k, float(d[k]) if k.endswith(("_s", "ceiling")) else int(d[k]))
+
     def check(self) -> Decision:
+        self.apply_overrides()
         now = self.clock()
         es = self.entries()
         calls = [e for e in es if e.get("kind") == "call"]

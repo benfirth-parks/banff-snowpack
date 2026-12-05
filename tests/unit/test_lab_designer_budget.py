@@ -123,3 +123,12 @@ def test_confidence_only_change_is_rejected():
             "fit_critical_layers": 1.5, "fit_uncertainty": 0.5}
     assert core.probability_only(flat)
     assert not core.probability_only({**flat, "fit_layer_structure": 0.4})
+
+
+def test_overrides_file_changes_a_running_governor(tmp_path):
+    clk = Clock()
+    g = budget.Governor(tmp_path, weekly_ceiling=0.8, clock=clk, min_gap_s=0)
+    g.record_call({}, _limits(0.85, clk.t + 3600), 1, 0, "m")
+    assert not g.check().ok
+    (tmp_path / "governor.json").write_text('{"weekly_ceiling": 0.93}')
+    assert g.check().ok and g.weekly_ceiling == 0.93
