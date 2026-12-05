@@ -44,3 +44,9 @@ box holds September to June only. About 110 cm of facets in every 155-205 cm pac
 Fifth test (`facet_check.py`, 193 runs, 2.5 min): Carver at each Parks field pit's spot (observations/transcriptions,
 Dec-Apr, 2015-16 to 2022-23), weather only. Facet share of the pack: plots 66% vs 61% observed; away from the plots
 66-71% vs 30-35% (78 pits, 69 sites). Depth: plots and away >= 2250 m within 4 cm; away < 2250 m 53 cm short.
+
+Slower faceting (`facet_knob.py`, 312 runs, 3.7 min): col_facet_gradient_k_m x 2-3 at the away-from-plot pits, k
+chosen leaving each winter out: facet-share error 0.39 -> 0.26, better in 6 of 7 winters. Not on the site.
+Lidar (`lidar_coverage.py`): HRDEM 2 m mosaic covers ~11% of the box, almost all outside the parks (Golden/Columbia
+valley, south Kootenay ranges, Canmore); none at the plots or the 78 field pits. Owner 2026-12-05: the goal is the
+snowpack at specific spots from Carver + station actuals + forecasts, with elevation and aspect as key inputs.

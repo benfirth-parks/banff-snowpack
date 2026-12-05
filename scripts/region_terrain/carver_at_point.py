@@ -45,7 +45,8 @@ def casr_precip(lat: float, lon: float, idx: pd.DatetimeIndex) -> pd.Series:
 
 def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: float,
               era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5",
-              detail: dict | None = None, snap: pd.Timestamp | None = None) -> pd.Series:
+              detail: dict | None = None, snap: pd.Timestamp | None = None,
+              genes: dict | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -53,6 +54,8 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     from snowagent.terrain.units import site_unit
 
     g, new_ext, _ = model_parts(load_main().checked_genome())
+    if genes:  # experiment overrides (the genome's own dict is shared by new_ext, so update it in place)
+        g.update(genes)
     bow = float(g.get("col_precip_mult_bow", 1.0))
     p = {"lat": lat, "lon": lon, "elevation_m": elev, "psum_factor": 1.0, "era5_psum_factor": snow_factor / bow}
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
@@ -97,7 +100,7 @@ HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square
 
 
 def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
-                     snap: pd.Timestamp | None = None) -> dict:
+                     snap: pd.Timestamp | None = None, genes: dict | None = None) -> dict:
     """One winter at a real point with the height snowfall rule: sun received, melt-out, and the 1 March layers."""
     import sys
 
@@ -114,7 +117,7 @@ def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                              Path("data/interim/era5"))
     boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0
     out = {}
-    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap)
+    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes)
     out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
             "boost": round(boost, 2)}
     return out
