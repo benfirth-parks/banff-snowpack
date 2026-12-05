@@ -221,7 +221,7 @@ def test_a_model_without_snowpack_is_checked_on_its_own_forecast(lab):
     assert res["agents"][0]["family"] == "process_settle" and res["agents"][0]["name"] == "Carver Daniels"
     assert summ["pits"] + res["failed_runs"] == len(cases) and res["failed_runs"] < len(cases)
     # no SNOWPACK numbers and no grain size; SK38 and depth alone from its own elements (ADR-147)
-    assert set(summ["subsets"]["all"]) == {"lemons4", "sk38", "depth_only"}
+    assert set(summ["subsets"]["all"]) == {"lemons4", "sk38", "depth_only", "punstable"}
     text = "\n".join(report_lines(res))
     assert "does not run SNOWPACK" in text and "Like for like" in text and "Depth alone" in text
 

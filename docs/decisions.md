@@ -4953,6 +4953,33 @@ b9317fd1f7) and the hardness fix was refitted on it. Combined + refit vs the ADR
 open +0.22 (20/25), locked +0.07; Banff weather-only open +0.38 (23/25), locked +1.01 (3/3); Parker pits open +0.24,
 locked -0.78 (1/2); Parker weather-only open +0.13, locked +0.65 (2/2).
 
+## ADR-192 Layer instability: the Swiss model in the lab, a Rockies retrain, results on the research page (owner, 2026-12-05)
+**Context.** The owner asked for an instability graph like the Swiss "punstable" one, to find weak layers that
+could start avalanches. Mayer et al. (2022) published a random forest (400 trees, six layer features) that gives a
+SNOWPACK layer a probability of being unstable. Its trees are public in the CRAN package `sarp.snowprofile.pyface`
+0.4.3 (CC BY-SA 4.0). The owner approved (2026-12-05) using the authors' code, Avalanche Canada's archived bulletins
+as the first avalanche check, and keeping the weather explorer unaffected. He then chose a Rockies retrain and "more
+data first". He decided the results go on the research page (ADR-189), not on the weather pages.
+**Decision.** `lab/services/instability.py` keeps the forest as plain arrays (`models/punstable_mayer2022.npz`,
+walked with numpy, no pickle at run time; matches scikit-learn exactly) and the six features. The lab stability
+check (version 5) scores `punstable` beside SK38 and depth alone. Column models, which have no grain size or shape,
+get them from a table by grain class and age fitted on open-winter standard SNOWPACK layers
+(`models/grain_table.json`). Their strain rate comes from their own settling, and their shear strength from the
+existing formula. The Rockies retrain and the bulletin checks are research scripts (`scripts/instability/`). The
+findings are written up in the research page's instability section. Nothing is added to the site's profiles or
+data files.
+**Evidence** (open winters only; each winter scored by models trained without it; locked and blind winters untouched).
+Pits with test breaks (698: 590 Banff, 108 Parker), weakest layer within 10 cm of a break: chance 33%, Swiss on
+Carver 33% (on SNOWPACK's own layers 48%), depth alone 54%, SK38 55%, Rockies 56-57% (better in 11-13 of 24 winters,
+not proven). Plot-days (6,700, 2012-13 to 2022-23) against the bulletin for Banff, Yoho and Kootenay, with the score
+running from 0.5 (chance) to 1.0. For size 2+ slab avalanches that day or the next: snow depth and new snow alone
+0.58, SK38 0.56, Swiss 0.60, Rockies trained on pits and bulletins 0.62 (but only 50% on pits), all together 0.62.
+For Considerable or higher at treeline: 0.70, 0.57, 0.72, 0.72 and 0.74.
+**Consequences.** No model, score weight, site output or data contract changes. Layer information adds only 0.01 to
+0.04 to what new snow and depth already say about touchy days. The next real step is closer avalanche records (for
+example the operation's InfoEx data, analysed by a program on the owner's computer that reports only summary
+numbers), not a new site graph.
+
 ## ADR-191 The ADR-188 facet rules on the site's main model (owner, 2026-12-05)
 **Context.** ADR-188 added two rules (model facets persist; slow faceting under a moderate gradient in the lower half
 of the snowpack) that passed random-winter picking and one locked look. Owner chose "Both" (2026-12-05 14:04 UTC): a
@@ -4965,5 +4992,25 @@ winters), Parker +0.42 (14/17); with pits Banff +0.10, Parker -0.08. Locked (one
 weather-only +0.40, with pits +0.04; Parker +0.06 / +0.01.
 **Consequences.** The site restarts its main model from every pit, so profiles change mostly before a season's first
 pit and low in the pack between pits, after the next `update build` + `main-model` backfill. Switching back is removing
-the four genes (and restoring the previous hardness_fix.json). The April-melt site change (ADR-190) also edits this
+the four genes (and restoring the previous hardness_fix.json). The April-melt site change (ADR-192) also edits this
 genome: whichever merges second rebases, refits the fix on the combined genome and re-checks.
+
+## ADR-193 Instability against the bulletins' named weak layers; the 2022-23 archive dropped (owner, 2026-12-05)
+**Context.** ADR-192's bulletin checks used whole-region avalanche days, a coarse label. Bulletins often name the
+layer of concern by its burial date ("the Dec 10 surface hoar"). The owner chose this next step (2026-12-05 20:27
+UTC). While reading the archive, we found that its 2022-23 winter is the same November bulletin repeated all season
+(3 distinct bulletins in 181 days).
+**Decision.** `scripts/instability/named_layers.py` reads each bulletin's named layers (date, grain words, depth
+range). In Carver's daily 18 UTC column, a named layer lies at the depth of the snow born since that date. A number
+hits when its weakest layer below ski depth is within 10 cm of a named layer. The 2022-23 archive winter is left
+out of every bulletin check, and the research page numbers were corrected to match.
+**Evidence** (open winters 2012-13 to 2021-22, Banff plots and Parker; blind by winter). 1,704 mentions on 1,057
+days. 2,232 plot-days have a named layer inside the column. Carver's depth for a named layer has median 50 cm
+against the bulletins' 42 cm, and lies within the bulletin's range ±10 cm 43% of the time. Hits: chance 21%, Swiss
+on Carver 34%, depth alone 48%, SK38 49%, Rockies (pits) 45%, Rockies (pits + named layers) 50% (+0.7 vs SK38,
+range -3.9 to +5.2, 7 of 10 winters). Corrected bulletin-day results, without 2022-23 (6,157 plot-days): size 2+
+slab days: weather only 0.59, SK38 0.57, Swiss 0.62, Rockies (pits + bulletins) 0.63, all 0.64. Considerable or
+higher: 0.70, 0.57, 0.73, 0.73, 0.75.
+**Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
+point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
+remain the next real test.
