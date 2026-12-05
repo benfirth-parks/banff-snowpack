@@ -638,5 +638,13 @@
 - `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
 - No model, scoring or data-file change.
 
+## Lab + research page: layer instability study — 2026-12-05 (ADR-192)
+- `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
+  features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.
+- `scripts/instability/`: Avalanche Canada bulletin archive tools, the Rockies retrain and the bulletin checks.
+- Research page: instability section filled in. No site profile or data file changes.
+- Verification (open winters, blind by winter): pit breaks: SK38 55%, Rockies 56-57%, Swiss on Carver 33%, chance 33%.
+  Size 2+ slab days: weather only 0.58, Swiss 0.60, Rockies 0.62.
+
 ## Site: facet rules on the main model — 2026-12-05 (ADR-191)
 - The site's main model (Carver Daniels) switches on the ADR-188 rules (facets persist; slow faceting in the lower half) with the hardness fix refitted. Weather-only open winters: Banff +0.43, Parker +0.42 per forecast; with pits within ±0.1.
