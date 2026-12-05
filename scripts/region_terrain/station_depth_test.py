@@ -21,7 +21,7 @@ ST = {  # key: (lat, lon, elev m, name in the 2018 export, used for training Car
     "vulture": (51.624, -116.472, 2930, None, False),
 }
 SEASONS = [2015, 2016, 2017, 2021, 2022]
-FACTORS = [1.0, 1.15, 1.3, 1.45, 1.6]
+FACTORS = [0.8, 1.0, 1.15, 1.3, 1.45, 1.6]
 
 
 def qc_daily(t: pd.Series, hs: pd.Series) -> pd.Series:
@@ -65,10 +65,13 @@ def observed() -> dict[str, pd.Series]:
     return out
 
 
+PRECIP = sys.argv[1] if len(sys.argv) > 1 else "era5"
+
+
 def one(args):
     k, season, fac = args
     lat, lon, elev, *_ = ST[k]
-    s = run_point(lat, lon, elev, season, fac)
+    s = run_point(lat, lon, elev, season, fac, precip=PRECIP)
     s.index = s.index.tz_localize(None)
     return k, season, fac, s
 
@@ -87,9 +90,9 @@ def main():
             rows.append({"station": k, "season": f"{y}-{y + 1}", "factor": f, "days": len(err),
                          "bias_cm": err.mean() * 100, "mae_cm": err.abs().mean() * 100,
                          "peak_obs_cm": o.max() * 100, "peak_model_cm": m.max() * 100,
-                         "trained_here": ST[k][4], "elev_m": ST[k][2]})
+                         "trained_here": ST[k][4], "elev_m": ST[k][2], "precip": PRECIP})
     df = pd.DataFrame(rows)
-    df.to_csv("data/raw/region_terrain/station_depth_test.csv", index=False)
+    df.to_csv(f"data/raw/region_terrain/station_depth_test_{PRECIP}.csv", index=False)
     pd.set_option("display.width", 200)
     print(df.groupby(["station", "factor"])[["bias_cm", "mae_cm", "peak_obs_cm", "peak_model_cm"]].mean().round(1))
 

@@ -24,3 +24,8 @@ regional snowfall boost. About 4 s a winter. First test (120 runs, 1.5 min, 4 pr
 station depth is 1.1 at Bow Summit and Stanley Lower, 1.5 at Sunshine Village and Bosworth Lower, over 1.6 at
 Simpson Lower, so snowfall without a station is the first problem to solve. Station depths: the user's 2018 export
 (2015-16 to 2017-18) and FTS360 (2021-22, 2022-23); Vulture Peak and Simpson Upper had no usable depth.
+
+Second test (CaSR v3.2 precipitation in place of ERA5's, `station_depth_test.py casr`; CaSR files in
+data/raw/casr, ~100 MB per 4 years, tile rlon211-245_rlat421-455): boost needed Stanley 1.2, Bow 1.3, Bosworth 1.3,
+Sunshine 1.85, Simpson 1.95 (ERA5: 1.15, 1.1, 1.55, 1.5, 1.9). CaSR fits the three western stations with one boost
+(19 cm error vs 22 for ERA5) but is drier than ERA5 in the Sunshine-Simpson belt.

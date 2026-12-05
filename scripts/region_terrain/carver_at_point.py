@@ -23,8 +23,27 @@ import yaml
 VIRT = "VIRT"  # plot code with no plot genes: Carver's Bow snowfall gene applies (column.plot_snow_mult)
 
 
+CASR_DIR = Path("data/raw/casr")
+
+
+def casr_precip(lat: float, lon: float, idx: pd.DatetimeIndex) -> pd.Series:
+    """CaSR v3.2 hourly precipitation (CaPA analysis, ~10 km, README §6), nearest cell, mm per hour."""
+    import h5py
+
+    from snowagent.ingest.casr import _read, nearest_cell
+
+    parts = []
+    for f in sorted(CASR_DIR.glob("CaSR_v3.2_A_PR0_SFC_*.nc")):
+        with h5py.File(f, "r") as h:
+            i, j, _ = nearest_cell(h["lat"][:], h["lon"][:], lat, lon)
+        parts.append(_read(f, "A_PR0_SFC", i, j) * 1000.0)
+    s = pd.concat(parts).sort_index()
+    s = s[~s.index.duplicated()]
+    return s.reindex(idx)
+
+
 def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: float,
-              era5_dir: Path = Path("data/interim/era5"), unit=None) -> pd.Series:
+              era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5") -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -42,6 +61,9 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     pf = assemble("pt", str(start - pd.Timedelta(hours=6)), str(end), cfg_path=cfg_path, era5_dir=era5_dir,
                   era5_only={"method": "constant", "ta_offset_k": 0.0, "psum_ratio": 1.0})
     cfg_path.unlink()
+    if precip == "casr":  # CaSR precipitation in place of ERA5's; sources stay "era5" so the same factor applies
+        c = casr_precip(lat, lon, pf.data.index)
+        pf.data["psum"] = c.fillna(pf.data["psum"]).clip(lower=0.0)
     unit = unit or site_unit("pt", "region", "flat-open-v1", lat, lon, elev)
     smet = build_unit_forcing(pf.data, lat, lon, elev, unit, ForcingConfig()).smet
     smet = smet[(smet.index >= start) & (smet.index <= end)].dropna(subset=["TA", "RH", "ISWR"])
@@ -60,8 +82,9 @@ def main() -> None:
     ap.add_argument("--elev", type=float, required=True)
     ap.add_argument("--season", type=int, required=True, help="first year, e.g. 2016 for 2016-17")
     ap.add_argument("--snow-factor", type=float, default=1.3)
+    ap.add_argument("--precip", choices=["era5", "casr"], default="era5")
     a = ap.parse_args()
-    s = run_point(a.lat, a.lon, a.elev, a.season, a.snow_factor)
+    s = run_point(a.lat, a.lon, a.elev, a.season, a.snow_factor, precip=a.precip)
     print(json.dumps({"peak_cm": round(float(s.max()) * 100, 1), "peak_day": str(s.idxmax().date())}))
 
 
