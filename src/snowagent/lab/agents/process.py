@@ -50,7 +50,7 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
   (ADR-167) does what ``crust`` does and also turns any melt form that has refrozen (dry and below 0 degC) and is
   dense enough for pencil hardness (the pits' density-hardness line) into a melt-freeze crust, whatever the crust
   gate says: a melt layer that hard is a crust, not snow that can facet.
-- ``proc_crust_facet_mult`` (ADR-194): crusts break down into facets under a strong gradient. A crust's faceting
+- ``proc_crust_facet_mult`` (ADR-195): crusts break down into facets under a strong gradient. A crust's faceting
   progress counts from the hour it became a crust; once it reaches ``proc_crust_facet_mult`` (in units of the
   progress that turns snow to facets) the crust, dry and below 0 degC, becomes facets. 0 (the default) never.
   ``proc_crust_facet_where`` ``lower``: only in the lower half of the snowpack.
@@ -319,7 +319,7 @@ class ProcessExt(ColumnExt):
 
     @staticmethod
     def crust_facets(g: dict, col: Column, was: np.ndarray, z: np.ndarray) -> None:
-        """ADR-194: a crust's faceting progress counts from the hour it became a crust; a dry, cold crust whose
+        """ADR-195: a crust's faceting progress counts from the hour it became a crust; a dry, cold crust whose
         progress reaches ``proc_crust_facet_mult`` breaks down into facets."""
         mult = float(g.get("proc_crust_facet_mult", 0.0))
         if mult <= 0.0 or len(was) != len(col):

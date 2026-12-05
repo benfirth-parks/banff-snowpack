@@ -659,7 +659,13 @@
 - Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
 - Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.
 
-## Lab: crusts break down into facets under a strong gradient — 2026-12-05 (ADR-194)
+## Research page: weak layer tracker preview — 2026-12-05 (ADR-194)
+- `snowagent.web.weak_layers` + `scripts/build_weak_layers.py`: the main model's weak layers named by burial date and followed day by day, with load, slab, status and problem-type hints.
+- `web/weak-layers.html` / `weak-layers.js`, linked from the research page's instability section; snapshot data in `web/research-data/weak_layers/`.
+- No model behaviour change; verification numbers unchanged.
+- Check on 2012-13 to 2021-22 bulletins and pits (ADR-194): storm slab and wet hints useful; persistent hints and layer names not yet; the page says so.
+- Held-out test (2012-17 pick, 2017-22 test): crusts now followed and named on their own; persistent and deep persistent hints removed (no rule held up).
+## Lab: crusts break down into facets under a strong gradient — 2026-12-05 (ADR-195)
 - New fixed process genes `proc_crust_facet_mult` (off by default) and `proc_crust_facet_where`: a crust that has
   spent long enough under a strong gradient becomes facets. No site change.
 - Verification (combined main model, setting 5): open winters weather-only Banff +0.28, Parker +0.18, with pits

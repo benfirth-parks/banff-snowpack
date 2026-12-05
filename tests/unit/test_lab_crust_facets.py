@@ -1,4 +1,4 @@
-"""Crusts break down into facets under a strong gradient (ADR-194): a fixed switch, off by default."""
+"""Crusts break down into facets under a strong gradient (ADR-195): a fixed switch, off by default."""
 
 from __future__ import annotations
 
