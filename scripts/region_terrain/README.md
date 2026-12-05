@@ -56,3 +56,8 @@ Runs away-from-plot and plot pits with ERA5 temps vs nearest-station temps (IDW 
 lapse -6.5 K/km; BYK 2018 export + archive/fts360), plus open-slope facet threshold x2.5. Away pits: facet error
 0.34 -> 0.31 -> 0.24, depth still ~30 cm short; plot pits unchanged by temps, facet knob hurts (0.18 -> 0.41),
 so it must be gated on open land cover. Exploratory, not adopted.
+
+## Snowfall from nearby station sensors (spot_snow_test.py)
+Spot ERA5 boost = height rule / nearest station's depth-matching boost / height rule + IDW station leftover.
+Away pits depth error 40 -> 29 cm with the nearest station (plots 21 -> 13). Station boosts fitted on the same
+winters (live sensor in real use); next: boost from this winter's depth so far. Exploratory, not adopted.

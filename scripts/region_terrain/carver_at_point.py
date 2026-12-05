@@ -123,8 +123,9 @@ HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square
 
 
 def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
-                     snap: pd.Timestamp | None = None, genes: dict | None = None, temps: str = "era5") -> dict:
-    """One winter at a real point with the height snowfall rule: sun received, melt-out, and the 1 March layers."""
+                     snap: pd.Timestamp | None = None, genes: dict | None = None, temps: str = "era5",
+                     boost_fn=None) -> dict:
+    """One winter at a real point with the height snowfall rule (or boost_fn(lat, lon, z, era5_z)): sun received, melt-out, and the 1 March layers."""
     import sys
 
     sys.path.insert(0, str(Path(__file__).parent))
@@ -138,7 +139,7 @@ def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                                        "horizon_elevation_deg": [0.0] * len(unit.horizon_azimuths_deg)})
     _, ez = era5_cell_series(lat, lon, pd.date_range("2016-01-01", periods=2, freq="h", tz="UTC"),
                              Path("data/interim/era5"))
-    boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0
+    boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0 if boost_fn is None else boost_fn(lat, lon, z, ez)
     out = {}
     run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps)
     out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
