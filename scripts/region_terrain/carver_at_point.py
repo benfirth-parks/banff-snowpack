@@ -55,7 +55,8 @@ def _dew(t_c, rh):
 def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: float,
               era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5",
               detail: dict | None = None, snap: pd.Timestamp | None = None,
-              genes: dict | None = None, temps: str = "era5") -> pd.Series:
+              genes: dict | None = None, temps: str = "era5", snaps: list | None = None,
+              end_date: str | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -71,7 +72,7 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
         yaml.safe_dump({"plots": {"pt": p}, "station_elevation_m": {}}, fh)
         cfg_path = Path(fh.name)
     start = pd.Timestamp(f"{season}-09-15", tz="UTC")
-    end = pd.Timestamp(f"{season + 1}-{END_MMDD}", tz="UTC")
+    end = pd.Timestamp(end_date or f"{season + 1}-{END_MMDD}", tz="UTC")
     pf = assemble("pt", str(start - pd.Timedelta(hours=6)), str(end), cfg_path=cfg_path, era5_dir=era5_dir,
                   era5_only={"method": "constant", "ta_offset_k": 0.0, "psum_ratio": 1.0})
     cfg_path.unlink()
@@ -98,9 +99,13 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     wx, _ = column_inputs(pf, smet, p, None)
     hs = np.full(len(smet), np.nan)
     mar1 = snap if snap is not None else pd.Timestamp(f"{season + 1}-03-01 18:00", tz="UTC")
+    snapset = set(snaps or [])
     for col, _notes, i in run_hours(wx, None, g, new_ext(), VIRT, float(wx.t[-1])):
         if i >= 0:
             hs[i] = col.hs
+            if detail is not None and smet.index[i] in snapset:  # extra profile snapshots (thickness cm, grain)
+                detail.setdefault("profiles", {})[str(smet.index[i].date())] = [
+                    (round(float(col.dz[k]) * 100, 1), list(col.cls)[k]) for k in range(len(col.cls))]
             if detail is not None and smet.index[i] == mar1:
                 cls = list(col.cls)
                 detail["mar1_hs_cm"] = round(col.hs * 100, 1)
