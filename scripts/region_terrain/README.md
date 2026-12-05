@@ -29,3 +29,8 @@ Second test (CaSR v3.2 precipitation in place of ERA5's, `station_depth_test.py 
 data/raw/casr, ~100 MB per 4 years, tile rlon211-245_rlat421-455): boost needed Stanley 1.2, Bow 1.3, Bosworth 1.3,
 Sunshine 1.85, Simpson 1.95 (ERA5: 1.15, 1.1, 1.55, 1.5, 1.9). CaSR fits the three western stations with one boost
 (19 cm error vs 22 for ERA5) but is drier than ERA5 in the Sunshine-Simpson belt.
+
+Third test (`snow_rule_loso.py`, 46 runs, 43 s): ERA5 boost = 1.42 + 0.14 per 100 m of point height above the ERA5
+square, fitted leaving each station out. Held-out depth error 21 cm vs 30 cm for one shared boost (better at Bow,
+Stanley, Simpson; worse at Bosworth and Sunshine). Owner 2026-12-05: Banff, Yoho and Kootenay first; results on the
+research page first; no Parks terrain ratings for now; no treeline or alpine pits outside InfoEx.
