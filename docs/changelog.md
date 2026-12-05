@@ -625,3 +625,13 @@
 - `snowagent.lab.designer`: rule versions scored on the training winters only (locked and blind winters refused),
   fit/check winter accept rule, Claude proposer behind `SNOWAGENT_CLAUDE_KEY`, hand-pilot command. Tests in
   `tests/unit/test_lab_designer.py`. No model or site change; verification numbers unchanged.
+
+## Designer loop on the Claude subscription (ADR-187) — 2026-12-05
+- `designer.claude_cli`: proposals through `claude -p` on the owner's Max sign-in; API billing variables stripped,
+  subscription sign-in required. The paid-API client and `SNOWAGENT_CLAUDE_KEY` are gone.
+- `designer.budget.Governor`: paces calls by the plan's weekly and 5-hour usage read from Claude Code's
+  `rate_limit_event`, with daily/weekly caps, spacing and back-off; `loop usage` shows what it sees.
+- Accept rule: a Parker Ridge gain is required; confidence-only weak-layer changes are rejected; reasons recorded.
+- `loop run` flags: `--model`, `--max-per-day`, `--max-per-week`, `--min-gap-min`, `--weekly-ceiling`,
+  `--session-ceiling`, `--max-wait-h`, `--until`, `--data-root`, `--parker-root` (`--budget-usd` removed).
+

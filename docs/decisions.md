@@ -4929,3 +4929,35 @@ Update (owner, 2026-12-01, "Yes" to tightening the loop): a version must also ga
 changes whose main effect is a weak layer's presence probability. Each version now carries its own copy of
 `config/` (copied from its parent) so code and settings stay in step after main moves on. About 3.5 minutes per
 version with Parker. A fresh work folder starts from current main (site Carver 64.33 fit / 65.62 check).
+
+## ADR-187 The designer loop runs on the owner's Claude subscription through `claude -p`, with a usage governor (owner, 2026-12-05)
+Context: Ben, 2026-12-05: the paid API is not affordable; run the designer loop (ADR-186) through Claude Code headless
+on his Max plan, using more or less depending on how the plan's weekly usage looks, so it never eats the usage he
+needs for his own work and the project threads. The Dec 1 keeper failed the locked winters and Parker (a
+confidence-only weak-layer change).
+
+Decision:
+- `designer.claude_cli` runs one `claude -p` per proposal: no tools, no MCP servers, no slash commands, no saved
+  session, user settings only, prompt on stdin, `--json-schema` for the reply. The child's environment drops every
+  variable that could bill an API key or route through the parent session (`ANTHROPIC_*`, `SNOWAGENT_CLAUDE_KEY`,
+  `CLAUDE_CODE_*` except a subscription `CLAUDE_CODE_OAUTH_TOKEN`). The run refuses to start unless
+  `claude auth status` reports a claude.ai sign-in, and refuses any call whose init names an API key source. The
+  binary is `$SNOWAGENT_CLAUDE_BIN`, else `claude` on PATH, else the copy bundled with the Claude desktop app.
+- What Claude Code exposes (checked on the Mac, Claude Code 2.1.334): there is no usage command for scripts, but
+  `--output-format stream-json` emits a `rate_limit_event` after a call whose `unifiedWindows` carries the plan's
+  5-hour and weekly windows: fraction used, reset time and status (allowed / allowed_warning / rejected). First
+  reading 2026-12-05 11:03 UTC: weekly 59% used (resets 2026-12-06 06:00 UTC), 5-hour 10%, overage off. The field is
+  marked internal by Claude Code and may change; the governor falls back to fixed caps without it. The loop sees the
+  windows only when it calls; usage by Ben's own sessions shows up only through those shared windows.
+- `designer.budget.Governor`, before every call: a full window or a usage-limit error waits for that window's reset;
+  a fresh reading at or above the weekly ceiling (default 80%) or the 5-hour ceiling (70%) waits for the reset; below
+  the weekly ceiling the remaining headroom is spread over the time to the weekly reset using the measured share of
+  the week one call costs; always at most 24 calls a day, 80 a week, 5 minutes apart, errors back off 5, 10, 20 ...
+  minutes and six in a row stop the run. A wait longer than `--max-wait-h` ends the run. Every call is logged in
+  `<work>/usage.jsonl` (tokens, API-equivalent cost for reference, the windows).
+- Accept rule additions: no Parker Ridge score, no keep (it was skipped when Parker data were missing); and a gain
+  with snow depth and layer structure both flat (< 0.05 points) that comes mostly from critical layers and
+  uncertainty is rejected as a confidence-only change. Each version records why it was kept or rejected.
+- Unchanged: training winters only in the loop (locked winters and 2026-27 onward refused by name), a kept version
+  goes to the locked winters once, then the random-winter promotion check, then the owner. No site change without
+  the owner's "merge". Advisory only.
