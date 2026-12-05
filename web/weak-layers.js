@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const W = window.WEAK_LAYERS_DATA || null; // the stand-alone preview inlines its data here
-  const KIND = { FC: ["facets", "var(--series-1)"], DH: ["depth hoar", "var(--series-2)"], SH: ["surface hoar", "var(--series-4)"] };
+  const KIND = { FC: ["facets", "var(--series-1)"], DH: ["depth hoar", "var(--series-2)"], SH: ["surface hoar", "var(--series-4)"], CR: ["crust", "var(--series-5)"] };
   const STATUS_NOTE = {
     "at surface": "on the surface now; a weak layer once snow buries it",
     "recently buried": "buried in the last 7 days",
@@ -11,14 +11,11 @@
     "dormant": "buried, no new load in 3 days",
     "deep": "100 cm or more down: hard for a skier to reach, large if it goes",
   };
-  const HINT_SKILL = { // ADR-194 check, 2012-13 to 2021-22 bulletins
-    "storm slab": "useful in past winters", "wet": "useful in past winters",
-    "persistent slab": "no skill found in past winters", "deep persistent slab": "no skill found in past winters",
+  const HINT_SKILL = { // ADR-194 check on 2012-13 to 2021-22 bulletins
+    "storm slab": "matched the bulletins in past winters", "wet": "matched the bulletins in past winters",
   };
   const HINT_NOTE = {
     "storm slab": "25 mm or more water equivalent of new snow in 3 days (about 25-30 cm)",
-    "persistent slab": "a tracked weak layer 20 to 150 cm down under a 4F- or harder slab",
-    "deep persistent slab": "a tracked weak layer 150 cm or more down, or basal facets under 100 cm or more",
     "wet": "0.5% or more liquid water in the top 20 cm",
   };
   const S = { index: null, site: null, season: null, tr: null, day: 0 };
@@ -43,14 +40,14 @@
     if (!buried.length) parts.push(" No buried weak layer tracked.");
     else {
       const top = [...buried].sort((a, b) => b.signs - a.signs || a.depth - b.depth).slice(0, 3).sort((a, b) => a.depth - b.depth);
-      parts.push(" Weak layers to watch: " + top.map((x) => {
+      parts.push(" Buried layers to watch: " + top.map((x) => {
         let s = `<b>${esc(names[x.id])}</b> (${Math.round(x.depth)} cm down, ${x.status}`;
         if (x.load3_mm >= 1) s += `, ${Math.round(x.load3_mm)} mm new load in 3 days`;
         return s + ")";
       }).join("; ") + ".");
     }
     const surf = day.layers.filter((x) => x.depth < 2);
-    if (surf.length) parts.push(` At the surface: ${KIND[surf[0].grain][0]}, a weak layer once buried.`);
+    if (surf.length) parts.push(` At the surface: ${KIND[surf[0].grain][0]}, ${surf[0].grain === "CR" ? "a bed surface" : "a weak layer"} once buried.`);
     if (day.swe3_mm != null) parts.push(` New snow in 3 days: ${Math.max(0, Math.round(day.swe3_mm))} mm water equivalent.`);
     return parts.join("");
   }
@@ -61,7 +58,7 @@
     $("wl-summary").innerHTML = summary(tr, d);
     const hints = day.hints.length ? day.hints.map((h) =>
       `<li><span class="wl-chip">${esc(h.type)}</span> ${esc(h.why)} <span class="small">(rule: ${esc(HINT_NOTE[h.type])}; ${esc(HINT_SKILL[h.type])})</span></li>`).join("")
-      : `<li class="muted">No conditions for the four problem types on this day.</li>`;
+      : `<li class="muted">No storm slab or wet conditions on this day.</li>`;
     $("wl-hints").innerHTML = hints;
     const names = Object.fromEntries(tr.tracks.map((t) => [t.id, t]));
     const rows = day.layers.map((x) => {
@@ -72,7 +69,7 @@
         <td class="n">${x.load3_mm == null ? "" : Math.max(0, x.load3_mm).toFixed(0)}</td>
         <td>${x.slab_cm.toFixed(0)} cm, ${hardWord(x.slab_hard)}</td><td>${hardWord(x.hard)}</td>
         <td title="${esc(STATUS_NOTE[x.status] || "")}">${esc(x.status)}</td>
-        <td class="n wl-res">${x.signs} of 4</td><td class="n wl-res">${x.sk38 == null ? "" : x.sk38.toFixed(2)}</td></tr>`;
+        <td class="n wl-res">${t.kind === "CR" ? "" : x.signs + " of 4"}</td><td class="n wl-res">${x.sk38 == null ? "" : x.sk38.toFixed(2)}</td></tr>`;
     }).join("");
     $("wl-table").querySelector("tbody").innerHTML = rows ||
       `<tr><td colspan="9" class="muted">No weak layer in the model's snowpack on this day.</td></tr>`;

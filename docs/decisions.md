@@ -5009,4 +5009,10 @@ days, Banff plots): a tracked layer buried within 3 days of the named date 8% (7
 7%; model crust rows buried within 3 days of named crusts 22% vs 9%. Pit-test breaks (287 in 158 pits): inside a
 tracked layer +-10 cm 64% vs 71% for a random depth (tracked complexes cover most of the column). The page states
 these numbers. Not adopted on these winters: any retuning (it would be in-sample).
+**Crusts and hint rules, held-out test (2026-12-05, Ben chose "Yes, try crusts").** Picked on 2012-13..2016-17,
+tested on 2017-18..2021-22 (site-run main model). Named layer matched within 3 days, test winters: persistent units
+only 10.6% (chance 8.0%); crusts joined into units 12.2% (8.0%); each crust its own layer 18.2% (12.9%), crusts
+25%. Adopted: crusts followed on their own (`TRACK_CRUSTS = "separate"`). Persistent slab rules (age x depth range
+x slab hardness, 48 tried): dev pick skill +0.13, test -0.04 (current rule +0.07/+0.09); deep persistent (12 tried):
+dev +0.25, test +0.06. None held up, so both hints are removed; storm slab and wet hints stay.
 

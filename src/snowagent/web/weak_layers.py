@@ -20,18 +20,16 @@ from snowagent.lab.services.column_stability import sk38
 
 LABEL = ("Research and decision support only. Not an avalanche forecast, danger rating or likelihood. "
          "Model layers at one flat study plot; check them in the field.")
-VERSION = "weak-layers-1"
+VERSION = "weak-layers-2"
 PERSISTENT = ("FC", "DH", "SH")
-GRAIN_WORDS = {"FC": "facets", "DH": "depth hoar", "SH": "surface hoar"}
+GRAIN_WORDS = {"FC": "facets", "DH": "depth hoar", "SH": "surface hoar", "CR": "crust"}
+TRACK_CRUSTS = "separate"  # each crust followed and named on its own (ADR-194 held-out check: names match more often)
 DAY_HOUR = 18  # the daily profile (18 UTC, late morning local): every season mode has it
 BURIED_MIN_CM = 2.0  # a layer with less snow above is still at the surface
 RECENT_DAYS = 7
 LOADING_MM = 10.0  # water equivalent added on top in 3 days (about 10 cm of new snow)
 DEEP_CM = 100.0  # deeper than this: hard for a skier to reach, large if it goes
 STORM_MM = 25.0  # 3-day water equivalent for storm-slab conditions (about 25-30 cm of new snow)
-PERS_SLAB_TOP_CM = (20.0, 150.0)
-DEEP_PERS_CM = 150.0
-SLAB_MIN_HARD = 1.67  # mean hand hardness of the snow above: 4F- or harder, a cohesive slab
 WET_PCT = 0.5  # % water by volume in the top 20 cm
 GAP_DAYS = 5  # a layer not found this many days running is gone
 BRIDGE_CM = 3.0  # a crust or a row this thin between two weak rows joins them
@@ -80,14 +78,15 @@ def parse_rows(L: list[list]) -> list[Row]:
     return rows
 
 
-def weak_units(rows: list[Row]) -> list[list[int]]:
+def weak_units(rows: list[Row], crusts: bool | str = False) -> list[list[int]]:
     """Weak layers (row indexes, surface first): runs of persistent rows, joined across a crust or a row thinner
-    than ``BRIDGE_CM`` between them, as bulletins speak of one "crust/facet complex"."""
+    than ``BRIDGE_CM`` between them, as bulletins speak of one "crust/facet complex". ``crusts``: "separate" adds
+    each crust row as a layer of its own; True joins crusts into the runs."""
     units: list[list[int]] = []
     cur: list[int] = []
     gap: list[int] = []
     for i, r in enumerate(rows):
-        if r.kind is not None:
+        if r.kind is not None or (crusts is True and r.flags & 1):
             cur += gap + [i] if cur else [i]
             gap = []
         elif cur and (r.flags & 1 or r.dz_cm <= BRIDGE_CM) and sum(rows[j].dz_cm for j in gap) + r.dz_cm <= 2 * BRIDGE_CM:
@@ -98,6 +97,9 @@ def weak_units(rows: list[Row]) -> list[list[int]]:
             cur, gap = [], []
     if cur:
         units.append(cur)
+    if crusts == "separate":
+        units += [[i] for i, r in enumerate(rows) if r.flags & 1]
+        units.sort(key=lambda u: u[0])
     return units
 
 
@@ -107,7 +109,7 @@ def unit_kind(rows: list[Row], u: list[int]) -> str:
     for i in u:
         if rows[i].kind:
             th[rows[i].kind] = th.get(rows[i].kind, 0.0) + rows[i].dz_cm
-    return max(th, key=th.get)
+    return max(th, key=th.get) if th else "CR"
 
 
 def column_sk38(rows: list[Row]) -> list[float]:
@@ -139,13 +141,7 @@ def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
     return max(0.0, min(a1, b1) - max(a0, b0))
 
 
-def _hard_word(h: float) -> str:
-    words = ["F", "F+", "4F-", "4F", "4F+", "1F-", "1F", "1F+", "P-", "P", "P+", "K-", "K", "K+", "I"]
-    k = int(round((min(max(h, 1.0), 5.66) - 1.0) * 3))
-    return words[min(k, len(words) - 1)]
-
-
-def track_season(nowcast: list[dict]) -> dict:
+def track_season(nowcast: list[dict], crusts: bool | str = TRACK_CRUSTS) -> dict:
     """Follow the weak layers through one season's daily profiles. Returns days (one summary per day) and tracks."""
     daily = [p for p in nowcast if p["t"].endswith(f"T{DAY_HOUR:02d}")]
     dates = [p["t"][:10] for p in daily]
@@ -159,12 +155,13 @@ def track_season(nowcast: list[dict]) -> dict:
         sk = column_sk38(rows)
         hs = float(prof.get("hs") or 0.0)
         seen: set[int] = set()
-        units = weak_units(rows)
+        units = weak_units(rows, crusts)
         for u in units:
             top, bot = rows[u[0]], rows[u[-1]]
             kind = unit_kind(rows, u)
             m0, m1 = bot.m_bot, top.m_top
-            live = [t for t in tracks if t.gone_day is None and t.id not in seen]
+            live = [t for t in tracks if t.gone_day is None and t.id not in seen
+                    and (crusts != "separate" or (t.kind == "CR") == (kind == "CR"))]
             best = max(live, key=lambda t: _overlap(m0, m1, t.m_bot, t.m_top), default=None)
             if best is None or _overlap(m0, m1, best.m_bot, best.m_top) <= 0.0:
                 best = Track(len(tracks), kind, d, m0, m1, basal=bot.bot_cm <= 0.5)
@@ -178,17 +175,20 @@ def track_season(nowcast: list[dict]) -> dict:
             above = rows[: u[0]]
             slab_dz = sum(r.dz_cm for r in above)
             slab_h = sum(r.hard * r.dz_cm for r in above) / slab_dz if slab_dz > 0 else None
-            hard = min(rows[i].hard for i in u if rows[i].kind)
+            pers = [i for i in u if rows[i].kind]
+            hard = min(rows[i].hard for i in (pers or u))
+            crust_rows = [i for i in u if rows[i].flags & 1]
             inner_crust = any(rows[i].flags & 1 for i in u)
             nb = [rows[i].hard for i in (u[0] - 1, u[-1] + 1) if 0 <= i < len(rows)]
             jump = max((abs(h - hard) for h in nb), default=0.0)
-            four = sum([True, hard <= 1.3 + 1e-9, jump >= 1.7, 18.0 <= depth <= 94.0])
+            four = sum([bool(pers), hard <= 1.3 + 1e-9, jump >= 1.7, 18.0 <= depth <= 94.0])
             on_crust = inner_crust or (u[-1] + 1 < len(rows) and bool(rows[u[-1] + 1].flags & 1))
             under_crust = u[0] > 0 and bool(rows[u[0] - 1].flags & 1)
             best.days[d] = {"depth": round(depth, 1), "dz": round(top.top_cm - bot.bot_cm, 1),
                             "grain": kind, "complex": inner_crust, "hard": round(hard, 2), "slab_cm": round(slab_dz, 1),
                             "slab_hard": None if slab_h is None else round(slab_h, 2),
-                            "above_mm": round(total - m1, 1), "signs": four,
+                            "above_mm": round(total - m1, 1), "signs": four, "weak": bool(pers),
+                            "crust_above_mm": round(total - rows[crust_rows[0]].m_top, 1) if crust_rows else None,
                             "sk38": round(float(min(sk[i] for i in u)), 2) if sk else None,
                             "crust": "on" if on_crust else ("under" if under_crust else None)}
         for t in tracks:
@@ -211,7 +211,8 @@ def _burial_date(t: Track, dates: list[str], surface_mass: list[float]) -> str:
     if t.basal:
         return dates[t.first_day]
     end = t.buried_day if t.buried_day is not None else t.first_day
-    m_top = surface_mass[end] - t.days[end]["above_mm"]
+    v = t.days[end]
+    m_top = surface_mass[end] - (v["crust_above_mm"] if v.get("crust_above_mm") is not None else v["above_mm"])
     k = next((k for k in range(end, -1, -1) if surface_mass[k] <= m_top + 0.5), t.first_day)
     return dates[k]
 
@@ -224,6 +225,8 @@ def _name(kind: str, buried: str, basal: bool, crust: str | None) -> str:
         return f"basal {word}"
     day = dt.date.fromisoformat(buried)
     when = f"{day:%b} {day.day}"
+    if kind == "CR":
+        return f"{when} crust"
     if crust == "complex":
         return f"{when} crust/{'facet' if kind == 'FC' else word} complex"
     return f"{when} {word}" + (" on a crust" if crust == "on" else (" under a crust" if crust == "under" else ""))
@@ -234,9 +237,11 @@ def _track_out(t: Track, dates: list[str], surface_mass: list[float]) -> dict:
     crusts = [v["crust"] for v in t.days.values() if v["crust"]]
     crust = max(set(crusts), key=crusts.count) if crusts else None
     complex_ = sum(v["complex"] for v in t.days.values()) * 2 > len(t.days)
-    t.kind = max(t.kinds, key=t.kinds.get) if t.kinds else t.kind
+    weak = sum(v["weak"] for v in t.days.values()) * 2 > len(t.days)
+    pk = {k: n for k, n in t.kinds.items() if k != "CR"}
+    t.kind = max(pk, key=pk.get) if weak and pk else ("CR" if "CR" in t.kinds else t.kind)
     t.name = _name(t.kind, buried, t.basal, "complex" if complex_ else crust)  # type: ignore[attr-defined]
-    return {"id": t.id, "name": t.name, "kind": t.kind, "basal": t.basal, "buried": buried,  # type: ignore[attr-defined]
+    return {"id": t.id, "name": t.name, "kind": t.kind, "basal": t.basal, "buried": buried, "weak": weak,  # type: ignore[attr-defined]
             "first": dates[t.first_day], "last": dates[t.last_day],
             "gone": None if t.gone_day is None else dates[t.gone_day],
             "depth": [[d, v["depth"], v["dz"]] for d, v in sorted(t.days.items())]}
@@ -278,23 +283,12 @@ def _day_summary(d: int, date: str, hs: float, rows: list[Row], total: float, su
 
 
 def _hints(day: dict, tracks: dict[int, dict]) -> list[dict]:
-    """Conditions for avalanche problem types, each with its reason (field-guide thresholds, untested: ADR-194)."""
+    """Conditions for storm slab and wet avalanche problems, each with its reason (field-guide thresholds that
+    matched the bulletins on past winters, ADR-194)."""
     out = []
     if day["swe3_mm"] is not None and day["swe3_mm"] >= STORM_MM:
         out.append({"type": "storm slab", "why": f"{day['swe3_mm']:.0f} mm water equivalent of new snow in 3 days"})
-    pers = [x for x in day["layers"] if PERS_SLAB_TOP_CM[0] <= x["depth"] <= PERS_SLAB_TOP_CM[1]
-            and x["slab_hard"] is not None and x["slab_hard"] >= SLAB_MIN_HARD]
-    if pers:
-        x = max(pers, key=lambda x: (x["signs"], -x["depth"]))
-        out.append({"type": "persistent slab", "layer": x["id"],
-                    "why": f"{tracks[x['id']]['name']} {x['depth']:.0f} cm down, under a "
-                           f"{x['slab_cm']:.0f} cm {_hard_word(x['slab_hard'])} slab"})
-    deep = [x for x in day["layers"] if x["depth"] >= DEEP_PERS_CM
-            or (tracks[x["id"]]["basal"] and x["depth"] >= DEEP_CM)]
-    if deep:
-        x = deep[0]
-        out.append({"type": "deep persistent slab", "layer": x["id"],
-                    "why": f"{tracks[x['id']]['name']} {x['depth']:.0f} cm down"})
+    # persistent and deep persistent slab hints were dropped: no rule tried showed skill on held-out winters (ADR-194)
     if day["wet_top"] >= WET_PCT:
         out.append({"type": "wet", "why": f"{day['wet_top']:.1f}% water in the top 20 cm"})
     return out
@@ -327,10 +321,11 @@ def summary_text(tr: dict, d: int = -1, site_name: str | None = None) -> str:
             if x["load3_mm"] and x["load3_mm"] >= 1:
                 s += f", {x['load3_mm']:.0f} mm new load in 3 days"
             bits.append(s + ")")
-        parts.append(f"Weak layers to watch: {'; '.join(bits)}.")
+        parts.append(f"Buried layers to watch: {'; '.join(bits)}.")
     surf = [x for x in day["layers"] if x["depth"] < BURIED_MIN_CM]
     if surf:
-        parts.append(f"At the surface: {GRAIN_WORDS[surf[0]['grain']]}, a weak layer once buried.")
+        g = surf[0]["grain"]
+        parts.append(f"At the surface: {GRAIN_WORDS[g]}, " + ("a bed surface once buried." if g == "CR" else "a weak layer once buried."))
     if day["swe3_mm"] is not None:
         parts.append(f"New snow in 3 days: {day['swe3_mm']:.0f} mm water equivalent.")
     return " ".join(parts)

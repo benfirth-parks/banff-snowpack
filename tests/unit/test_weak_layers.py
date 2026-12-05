@@ -61,7 +61,7 @@ def test_hints_and_summary_text():
     tr = track_season(_season())
     types = {h["type"] for h in tr["days"][5]["hints"]}
     assert "storm slab" in types  # 30 mm water in 3 days
-    assert "persistent slab" in types  # facets 30 cm down under a 4F- slab
+    assert not types & {"persistent slab", "deep persistent slab"}  # dropped: no skill on held-out winters
     text = summary_text(tr, 9, "Test plot")
     assert text.startswith("Test plot, 2026-01-10: ") and "Jan 3 facets" in text
 
@@ -82,3 +82,16 @@ def test_season_tracker_carries_traceability():
                   "restarts": {"pits": []}, "nowcast": _season()}}
     tr = season_tracker(f)
     assert (tr["run_id"], tr["forcing_hash"], tr["engine"], tr["model"]) == ("r", "h", "v", "M")
+
+
+def test_crusts_are_followed_and_named_on_their_own():
+    days = []
+    for d in range(8):
+        base = [_row(20.0, 0.0, "RG", 3.0, 300.0)]
+        crust = [_row(21.0, 20.0, "MFcr", 4.5, 450.0, flags=1)]
+        L = base if d < 2 else crust + base if d < 4 else [_row(41.0, 21.0, "DF", 2.0, 120.0)] + crust + base
+        days.append({"t": f"2026-02-{d + 1:02d}T18", "hs": L[0][0], "L": L})
+    tr = track_season(days)
+    [t] = tr["tracks"]
+    assert t["kind"] == "CR" and t["name"] == "Feb 4 crust" and not t["weak"]
+    assert track_season(days, crusts=False)["tracks"] == []
