@@ -40,10 +40,10 @@ ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 def pick(repeats: int = 2, seed: int = 20261205) -> None:
     import rasterio
     from pyproj import Transformer
-
     from slope_unit import slope_unit
-    from spot_snow_test import near
     from snow_rule_loso import NEED
+    from spot_snow_test import near
+
     from snowagent.baseline.assemble import era5_cell_series
 
     rng = np.random.default_rng(seed)
@@ -101,6 +101,7 @@ def winter_end(y: int, era5: Path = Path("data/interim/era5")) -> str | None:
 
 def one(job: tuple[dict, int, str]) -> str:
     from carver_at_point import run_point
+
     from snowagent.contracts import TerrainUnit
 
     c, y, outdir = job
