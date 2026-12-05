@@ -13,3 +13,14 @@ Box: 50.60-52.25 N, 115.30-117.20 W (Banff, Yoho, Kootenay and Parker Ridge), UT
 Check: 21 December sun hours at the plots (5.0, 4.0, 6.3, 3.7 h for Bow, Goat's Eye, Simpson, Parker Ridge) agree
 within 0.5 h with the 2026-11-18 point study (`scripts/site_terrain/`). Only 4% of the box is like the plots
 (1950-2350 m, under 15 degrees, forest). Plan: Claude Doc "Plan: extending Carver to the wider region".
+
+## Carver at any point (2026-12-05)
+
+    python scripts/region_terrain/carver_at_point.py --lat 51.457 --lon -116.358 --elev 2210 --season 2016
+    python scripts/region_terrain/station_depth_test.py   # needs data/interim/era5 (branch claude/lab-era5-box)
+
+The site's main model from bare ground on ERA5 alone (lapse-moved, flat open unit, no sensor, no pits), one
+regional snowfall boost. About 4 s a winter. First test (120 runs, 1.5 min, 4 processes): the boost that matches the
+station depth is 1.1 at Bow Summit and Stanley Lower, 1.5 at Sunshine Village and Bosworth Lower, over 1.6 at
+Simpson Lower, so snowfall without a station is the first problem to solve. Station depths: the user's 2018 export
+(2015-16 to 2017-18) and FTS360 (2021-22, 2022-23); Vulture Peak and Simpson Upper had no usable depth.
