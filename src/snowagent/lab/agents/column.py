@@ -858,6 +858,8 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
     merged = merge_engine_layers(els, g["hardness_merge_tol"])
+    if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
+        merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     prob = g["presence_confidence"]
     floor = None
     if pit is not None and pit_snow_depth(pit):
@@ -872,6 +874,38 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
         out.append(lyr)
     return out
+
+
+def _is_melt(grain: str | None) -> bool:
+    return bool(grain) and (grain.startswith("MF") or grain.startswith("IF"))
+
+
+def merge_thin_melt(layers: list, max_m: float) -> list:
+    """ADR-190: a melt layer (MF, MFcr, IF) thinner than ``max_m`` that touches another melt layer joins it (the
+    thicker one's grain; thickness-weighted hardness and density), thinnest first, until none is left, so a stack of
+    thin melt and crust layers is reported as one melt zone, as observers draw it."""
+    from snowagent.lab.agents.snowpack import _wavg
+
+    out = list(layers)
+    while True:
+        best = None
+        for k, ly in enumerate(out):
+            t = ly.bottom_depth_m - ly.top_depth_m
+            if not _is_melt(ly.grain) or t >= max_m:
+                continue
+            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)]
+            if nbs and (best is None or t < best[0]):
+                best = (t, k, min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m))
+        if best is None:
+            return out
+        _, k, j = best
+        a, b = sorted((k, j))
+        la, lb = out[a], out[b]
+        ta, tb = la.bottom_depth_m - la.top_depth_m, lb.bottom_depth_m - lb.top_depth_m
+        out[a:b + 1] = [la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m,
+                                              "grain": la.grain if ta >= tb else lb.grain,
+                                              "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
+                                              "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})]
 
 
 class ColumnAgent:
