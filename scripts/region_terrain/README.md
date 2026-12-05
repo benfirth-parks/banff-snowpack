@@ -40,3 +40,7 @@ four real 30-40 degree slopes near Bow Summit (2320-2400 m), flat-ground sun vs 
 forcing builder). Dec-Feb sun N 28, E 49, S 116, W 74 W/m2 (flat 63); south slope 4.5 sun crusts by 1 March vs 1.5.
 Melt-out moves 6-22 days towards Sentinel-2 in spring 2023 on E/S/W, still 1-3 weeks late on sunny slopes. The ERA5
 box holds September to June only. About 110 cm of facets in every 155-205 cm pack on 1 March: to be checked.
+
+Fifth test (`facet_check.py`, 193 runs, 2.5 min): Carver at each Parks field pit's spot (observations/transcriptions,
+Dec-Apr, 2015-16 to 2022-23), weather only. Facet share of the pack: plots 66% vs 61% observed; away from the plots
+66-71% vs 30-35% (78 pits, 69 sites). Depth: plots and away >= 2250 m within 4 cm; away < 2250 m 53 cm short.
