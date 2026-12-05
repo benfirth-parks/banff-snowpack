@@ -215,16 +215,6 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
     return [r for r in rows if r[0] > r[1]]
 
 
-def _instability(col, g: dict, ts: pd.Timestamp) -> dict | None:
-    """The column's instability bands and weakest layers (ADR-186), or None (never raises)."""
-    try:
-        from snowagent.ops.instability_site import column_profile
-
-        return column_profile(col, g, ts)
-    except Exception:  # noqa: BLE001 - instability never stops the main model's run
-        return None
-
-
 def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], g: dict, new_ext, site_code: str,
                 want) -> tuple[list[dict], pd.Series, list[dict]]:
     """The season as consecutive column runs: from snow-free to the first start pit, then from each pit to the next
@@ -255,9 +245,6 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
                 profiles[key] = {"t": key, "hs": round(col.hs * 100, 1), "swe": round(swe),
                                  "L": site_rows(col, g, pit, (wx, float(wx.t[i]), site_code,
                                                               ts.dayofyear + ts.hour / 24.0))}
-                inst = _instability(col, g, ts)  # ADR-186: written to its own file by ``build_main``
-                if inst is not None:
-                    profiles[key]["I"] = inst
     return [profiles[k] for k in sorted(profiles)], hs_hourly, used
 
 
@@ -366,11 +353,6 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                                             f"{type(exc).__name__}: {str(exc)[:200]}; "
                                             + ("the page keeps its last run" if kept else "standard SNOWPACK shown")})
                 continue
-            inst = [{"t": pr["t"]} | pr.pop("I") for pr in run["nowcast"] if "I" in pr]  # ADR-186: own file
-            if inst:
-                from snowagent.ops.instability_site import write_main
-
-                write_main(inst, out_dir, plot, season, run)
             f = out_dir / plot / f"{season}_main.json"
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(json.dumps({"label": LABEL, "site": plot, "season": season,

@@ -621,10 +621,18 @@
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
 
-## Site + lab: instability strip beside the profiles — 2026-12-05 (ADR-186)
-- `lab/services/instability.py`: Mayer et al. (2022) instability forest (published trees, numpy walk), features,
-  grain table for models without grains, Carver read-out. Lab stability check v5 scores `punstable`.
-- Site: `<season>_instability.json` (SNOWPACK, Swiss value) and `<season>_main_instability.json` (main model, SK38);
-  page strip beside the profile and a weakest-layer note. Existing files unchanged.
-- Verification (open winters): pit breaks hit 48% Swiss vs 51% depth alone, 56% SK38, 33% chance; avalanche days
-  AUC 0.60 (SNOWPACK Swiss), 0.54 (Carver Swiss). No model or score change.
+## Site: research notes page — 2026-12-05 (ADR-189)
+- New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
+  known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
+  the main model's genome (generated from `config/site_main_model.json`), changes tried, an instability placeholder,
+  the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
+- `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
+- No model, scoring or data-file change.
+
+## Lab + research page: layer instability study — 2026-12-05 (ADR-190)
+- `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
+  features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.
+- `scripts/instability/`: Avalanche Canada bulletin archive tools, the Rockies retrain and the bulletin checks.
+- Research page: instability section filled in. No site profile or data file changes.
+- Verification (open winters, blind by winter): pit breaks: SK38 55%, Rockies 56-57%, Swiss on Carver 33%, chance 33%.
+  Size 2+ slab days: weather only 0.58, Swiss 0.60, Rockies 0.62.

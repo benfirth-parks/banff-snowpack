@@ -1,4 +1,4 @@
-"""Layer instability (ADR-186): the stored forest and the feature code reproduce the authors' package."""
+"""Layer instability (ADR-190): the stored forest and the feature code reproduce the authors' package."""
 
 import json
 from pathlib import Path
@@ -91,26 +91,3 @@ def test_column_punstable_runs_with_a_grain_table():
     table = ins.fit_grain_table(rows, min_n=5)
     p = ins.column_punstable(_toy_column(), _process_genes(), table)
     assert np.isnan(p[0]) and np.isfinite(p[1:]).all() and ((0 <= p[1:]) & (p[1:] <= 1)).all()
-
-
-def test_site_file_bands_and_weakest_from_snowpack():
-    from snowagent.ops import instability_site as site
-
-    pro = Path(__file__).parents[1] / "fixtures" / "engine_sample_slope35.pro"
-    profs = site.parse_pro(pro)
-    key = sorted(profs)[-1]
-    prof = site.snowpack_profile(profs[key])
-    B = prof["B"]
-    assert B[0][0] == prof["hs"] and all(b[0] > b[1] for b in B)
-    assert all(B[i][1] == B[i + 1][0] for i in range(len(B) - 1))  # bands touch, surface first
-    w = prof["W"]
-    assert w["punstable"]["depth_cm"] >= w["pk_cm"] and w["sk38"]["depth_cm"] >= w["pk_cm"]
-    assert w["punstable"]["grain"] and w["punstable"]["buried"]
-
-
-def test_site_file_from_a_column():
-    from snowagent.ops import instability_site as site
-
-    prof = site.column_profile(_toy_column(), _process_genes())
-    assert prof["hs"] == 68.0 and prof["B"][0][0] == 68.0 and prof["B"][-1][1] == 0.0
-    assert "sk38" in prof["W"]

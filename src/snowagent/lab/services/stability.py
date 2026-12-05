@@ -58,7 +58,7 @@ from snowagent.lab.storage.paths import LabPaths
 from snowagent.lab.storage.provenance import new_run_id
 
 CHECK_VERSION = "lab-stability-check-5"  # 2: models without SNOWPACK, four-sign count (ADR-144); 3: slices (ADR-145);
-# 4: SK38 of the column models' own elements and the depth-alone baseline (ADR-147); 5: punstable (ADR-186)
+# 4: SK38 of the column models' own elements and the depth-alone baseline (ADR-147); 5: punstable (ADR-190)
 TOL_M = 0.10  # a model layer this close (after stretching) to a break counts as the broken layer
 SLICE_M = 0.01  # layers are cut into slices this thick before scoring, so a thick layer counts only where it is near
 COLUMN_M = 1.2  # compression test columns rarely go deeper; the column looked at ends here or below the deepest break
@@ -79,7 +79,7 @@ INDICATORS: dict[str, tuple[str, str, float]] = {
     "lemons": ("lemons count (six weak-layer signs)", "high", 5.0),
     "lemons4": ("four-sign count (lemons without grain size)", "high", 3.0),
     "depth_only": ("SK38 of a column without layers (depth alone)", "low", 1.0),
-    "punstable": ("Punstable (Swiss instability model)", "high", 0.77),  # ADR-186; Mayer et al. 2022 threshold
+    "punstable": ("Punstable (Swiss instability model)", "high", 0.77),  # ADR-190; Mayer et al. 2022 threshold
 }
 ELEMENT_INDICATORS = ("sk38", "depth_only", "punstable")  # scored on a column model's elements (ADR-147), not its site layers
 COMMON_INDICATOR = "lemons4"  # the number every model has (ADR-144): the like-for-like comparison
@@ -188,7 +188,7 @@ def tests_by_profile(paths: LabPaths) -> dict[str, list[dict]]:
 
 PRO_STABILITY = {"0501": "height_cm", "0502": "density", "0512": "grain_size_mm", "0513": "grain_type", "0534": "hardness",
                  "0533": "sk38", "0606": "crack", "0607": "rta",
-                 # ADR-186: the Swiss instability model's inputs, and what a grain estimate for models without grains
+                 # ADR-190: the Swiss instability model's inputs, and what a grain estimate for models without grains
                  # can be fitted on (temperature, age, gradient, dendricity)
                  "0503": "temp_c", "0505": "birth", "0508": "dendricity", "0509": "sphericity", "0520": "tgrad",
                  "0523": "viscdefrate", "0601": "shear_kpa"}
@@ -251,7 +251,7 @@ def read_stability(pro: Path, valid: pd.Timestamp) -> dict:
     from snowagent.lab.services.column_stability import add_sk38_baseline
 
     add_sk38_baseline(layers)  # ADR-147: the depth-alone baseline from SNOWPACK's own element densities
-    add_punstable(layers)  # ADR-186: the Swiss instability model on SNOWPACK's own element inputs
+    add_punstable(layers)  # ADR-190: the Swiss instability model on SNOWPACK's own element inputs
     return {"snow_depth_m": hs, "profile_time": t.isoformat(), "layers": layers}
 
 
@@ -269,7 +269,7 @@ def _births(vals: list[str], n: int) -> list[pd.Timestamp | None]:
 
 
 def add_punstable(layers: list[dict]) -> None:
-    """``punstable`` (ADR-186) for each element of a stability profile that carries the Swiss model's inputs
+    """``punstable`` (ADR-190) for each element of a stability profile that carries the Swiss model's inputs
     (SNOWPACK's density, grain size, sphericity, viscous deformation rate and shear strength); None where one is
     missing and for the top element (no slab)."""
     from snowagent.lab.services.instability import punstable
