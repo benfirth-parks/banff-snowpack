@@ -608,3 +608,15 @@
 ## Lab results: seed-8 reduced promotion check PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
+
+## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-7 reduced random-winter check (draw 6063) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), reduced random-winter check on draw 6063 (2012-13, 2016-17, 2020-21): PASS, pooled 0.6307 vs SNOWPACK 0.5587 (+0.072, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-8 full-strength promotion check PASS — 2026-12-04 (ADR-161, ADR-148)
+- Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
