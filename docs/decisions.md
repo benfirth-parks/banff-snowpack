@@ -4916,3 +4916,18 @@ added to `STATIC_FILES`, so the deploy check refuses a site without them.
 **Consequences.** When the main model's genome changes, rerun the generator (the test fails until it is rerun).
 Progress numbers after 1 December are estimates (score before plus the change's own measured locked-winter gain) and
 are marked so on the page. No team surnames appear on the page.
+
+## ADR-191 The ADR-188 facet rules on the site's main model (owner, 2026-12-05)
+**Context.** ADR-188 added two rules (model facets persist; slow faceting under a moderate gradient in the lower half
+of the snowpack) that passed random-winter picking and one locked look. Owner chose "Both" (2026-12-05 14:04 UTC): a
+site pull request now, and a weather-only Mac retrain with the rules on.
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `col_facet_persist` on, `col_slow_facet_frac`
+0.5, `col_slow_facet_mult` 10, `col_slow_facet_where` lower. The hardness fix (ADR-177) is refitted on the new genome
+(training winters only); against the old fix with the rules on, open winters move by at most ±0.01.
+**Evidence.** As ADR-188 (vs today's main model, open winters, with the refitted fix): weather-only Banff +0.43 (21/25
+winters), Parker +0.42 (14/17); with pits Banff +0.10, Parker -0.08. Locked (one look, before the refit): Banff
+weather-only +0.40, with pits +0.04; Parker +0.06 / +0.01.
+**Consequences.** The site restarts its main model from every pit, so profiles change mostly before a season's first
+pit and low in the pack between pits, after the next `update build` + `main-model` backfill. Switching back is removing
+the four genes (and restoring the previous hardness_fix.json). The April-melt site change (ADR-190) also edits this
+genome: whichever merges second rebases, refits the fix on the combined genome and re-checks.

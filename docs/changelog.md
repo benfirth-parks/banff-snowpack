@@ -632,3 +632,6 @@
   the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
 - `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
 - No model, scoring or data-file change.
+
+## Site: facet rules on the main model — 2026-12-05 (ADR-191)
+- The site's main model (Carver Daniels) switches on the ADR-188 rules (facets persist; slow faceting in the lower half) with the hardness fix refitted. Weather-only open winters: Banff +0.43, Parker +0.42 per forecast; with pits within ±0.1.
