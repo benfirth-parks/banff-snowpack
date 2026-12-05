@@ -624,3 +624,11 @@
 ## Lab: weak-layer rules for the process column — 2026-12-05 (ADR-188)
 - New fixed genes, off by default: `col_facet_persist` (facets the model made do not round back in dry snow), `col_slow_facet_frac` / `_mult` / `_where` (slow faceting under a moderate gradient). `max_genes` 80 -> 96.
 - Verification: with both on (lower half), weather-only per case vs the main model: Banff +0.43 open, +0.40 locked; Parker +0.42 open, +0.06 locked; with pits within ±0.11. No site change.
+
+## Site: research notes page — 2026-12-05 (ADR-189)
+- New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
+  known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
+  the main model's genome (generated from `config/site_main_model.json`), changes tried, an instability placeholder,
+  the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
+- `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
+- No model, scoring or data-file change.

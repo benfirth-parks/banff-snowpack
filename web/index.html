@@ -22,7 +22,8 @@
   <p><strong>Purpose.</strong> This tool's main aim is to evolve a forecast agent that predicts snowpack structure
     accurately: competing prediction methods are tested on past cases against the pits actually dug, and the best
     recipes are varied and re-tested until they beat standard SNOWPACK on winters they were not tuned on. How the lab
-    works is just below.</p>
+    works is just below, and the <a href="research.html"><strong>research notes</strong></a> collect the findings so
+    far, how the models are tested, progress graphs and the main model's settings.</p>
   <p><strong>What this does.</strong> For four study plots, Goat's Eye, Simpson and Bow Summit in Banff and Parker
     Ridge in Jasper, snow models build the snowpack layer by layer from the weather, hour by hour. Pick a plot, a date
     and a time to see the simulated layering (grain types, hardness, density, temperature) next to the snow profile
@@ -37,9 +38,10 @@
   <p id="main-brief" hidden><strong>Main model.</strong> The layers shown first now come from
     <span id="main-brief-name">an evolved model</span>, a snowpack model the Snowpack Agent Lab evolved and tested
     against past pits (the lab's own column model, no SNOWPACK). Each run starts from the latest pit at the plot and
-    follows the weather since. On winters it never saw it scored about level with standard SNOWPACK: better on facets
-    and depth hoar, worse on crusts, spring snow and the next pit. Standard SNOWPACK stays one choice away under
-    Weather input, and its forecasts are the only forecasts for now.</p>
+    follows the weather since. On the three newest winters, which it never trained on, it scores about 8 points out
+    of 100 ahead of plain SNOWPACK, mostly from better facets and depth hoar and fewer false weak layers
+    (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Weather input, and
+    its forecasts are the only forecasts for now.</p>
   <p><strong>Inputs and updates.</strong> Measured weather from the Parks Canada stations (at Parker Ridge, the Big
     Bend station 2.9 km away), filled with reanalysis; the
     daily forecast for the next three days (Environment Canada's HRDPS 2.5 km for two days, then NOAA GFS; from
@@ -50,7 +52,8 @@
 
 <div class="lead-wrap">
   <section class="card about" id="agent-lab">
-    <h2>The evolving forecast agent <span class="h2-sub">primary purpose · research only · status 22 Nov 2026</span></h2>
+    <h2>The evolving forecast agent <span class="h2-sub">primary purpose · research only ·
+      <a href="research.html">research notes, status 5 Dec 2026</a></span></h2>
     <p>The lab asks one question: which method best predicts the snowpack that is later observed in a pit? Every
       prediction "agent" gets exactly the same historical cases, predicts the layering at a plot for a time it has not
       seen, and the real pit dug then scores it. The best recipes are varied and re-tested, round after round, so the
@@ -75,8 +78,8 @@
           threshold, wind, new-snow density, facet and depth-hoar growth and more).</li>
         <li><strong>The lab's own models, no SNOWPACK</strong>: a column model that grows facets, depth hoar, crusts and
           rounding from the weather and the last pit, and its variants (process switches, story, recipe and scorecard
-          forms). The process-switches winner, the site's main model, scored about level with standard SNOWPACK on
-          winters it never saw: better on facets and depth hoar, worse on crusts, spring snow and the next pit.</li>
+          forms). The process-switches winner, Carver Daniels, is the site's main model: on the locked winters it scores
+          about 8 points ahead of plain SNOWPACK (<a href="research.html#learned">what we learned</a>).</li>
       </ul>
       <p>Every agent returns the same structured prediction: snow depth with a range, and for each layer its depth,
         grain form, hardness, wetness, the chance it is present and whether it is a weak layer. No written narrative
@@ -274,8 +277,8 @@
       Three kinds of model are shown. <strong>Standard SNOWPACK</strong> (SLF, version shown under the profile) starts
       from bare ground on 15 September; it is the reference every other model is measured against. The
       <strong>main model</strong> is the Snowpack Agent Lab's evolved column model (no SNOWPACK inside): it restarts
-      from the latest pit at the plot and follows the weather from there, so it uses the pits; it scored about level
-      with standard SNOWPACK on winters it never saw. An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
+      from the latest pit at the plot and follows the weather from there, so it uses the pits; on winters it never trained on it
+      scores about 8 points out of 100 ahead of plain SNOWPACK (<a href="research.html">research notes</a>). An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
       settings the lab tuned against past pits; it runs only in the current season, from measured weather, and is
       marked experimental. Standard SNOWPACK uses no observed profile except through the pit updates described below.</p>
     <p><strong>The plots.</strong> Goat's Eye, Simpson and Bow Summit (Banff) have station weather from 2015-16
