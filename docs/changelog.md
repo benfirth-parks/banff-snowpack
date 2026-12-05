@@ -653,3 +653,8 @@
 - `scripts/instability/named_layers.py`, `named_eval.py`: named layers from the bulletins, checked in Carver's daily columns.
 - Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
 - Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.
+
+## Region terrain layers for extending Carver — 2026-12-05
+- `scripts/region_terrain/`: elevation, slope, aspect, position, wind shelter, horizon, sky view, winter/spring sun and
+  ground cover for Banff, Yoho, Kootenay and Parker Ridge (30 m / 90 m). Exploratory; no model or site change.
+- Verification: plot sun hours match the 2026-11-18 study within 0.5 h; 4% of the region is like the four plots.
