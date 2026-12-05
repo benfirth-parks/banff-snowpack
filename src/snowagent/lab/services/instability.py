@@ -14,7 +14,7 @@ top one on six numbers, in this order:
 
 The trees are the authors' own (``RF_instability_model_published_2022.sav`` in the CRAN package
 ``sarp.snowprofile.pyface`` 0.4.3, CC BY-SA 4.0, F. Herla and S. Mayer; the package's 2024 resave for scikit-learn 1.5.2
-holds identical trees). They are stored here as plain arrays (``data/punstable_mayer2022.npz``: children, split
+holds identical trees). They are stored here as plain arrays (``lab/services/models/punstable_mayer2022.npz``: children, split
 feature, threshold and leaf class shares of every node) and walked with numpy, so no pickle is ever loaded and no
 scikit-learn is needed; a test checks the walk against scikit-learn's own answers. The feature code follows the
 package's ``pyunstable.comp_features`` line by line (penetration depth as that code computes it: the mean density of
@@ -32,7 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
-MODEL_PATH = Path(__file__).parent / "data" / "punstable_mayer2022.npz"
+MODEL_PATH = Path(__file__).parent / "models" / "punstable_mayer2022.npz"
 MODEL_NAME = "Mayer et al. 2022 random forest (published trees)"
 FEATURES = ("viscdefrate", "rcflat", "sphericity", "grainsize", "penetrationdepth", "slab_rhogs")
 LIKELY_UNSTABLE = 0.77  # Mayer et al. 2022: the threshold that best separated unstable profiles by their maximum
