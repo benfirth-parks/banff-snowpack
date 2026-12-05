@@ -1,4 +1,4 @@
-"""Rockies instability model (ADR-190 option B), step 2: train on Carver's elements against the pits' test breaks,
+"""Rockies instability model (ADR-192 option B), step 2: train on Carver's elements against the pits' test breaks,
 one winter held out at a time; score with the lab's stability-check scorer; check on Avalanche Canada days.
 usage: python train.py DATA_DIR DAILY_CSV OUT_DIR"""
 import json, sys, csv

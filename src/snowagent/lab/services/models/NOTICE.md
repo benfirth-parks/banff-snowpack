@@ -5,4 +5,4 @@
   https://doi.org/10.5194/tc-16-4593-2022. Trees taken unchanged from the CRAN package `sarp.snowprofile.pyface`
   0.4.3 (licence CC BY-SA 4.0) and stored as plain arrays. This converted file is shared under the same licence.
 - `grain_table.json`: median grain size and sphericity by grain class and age, fitted by this project on open-winter
-  standard SNOWPACK layers (ADR-190).
+  standard SNOWPACK layers (ADR-192).

@@ -1,4 +1,4 @@
-"""Rockies instability model (ADR-190 option B), step 1: Carver's elements with rich features at every open-winter
+"""Rockies instability model (ADR-192 option B), step 1: Carver's elements with rich features at every open-winter
 pit-test case and every avalanche-archive case. usage: python extract.py OUT_DIR [--workers 4]"""
 import json, sys
 from concurrent.futures import ProcessPoolExecutor, as_completed

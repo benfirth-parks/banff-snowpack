@@ -1,4 +1,4 @@
-# Instability study scripts (ADR-190)
+# Instability study scripts (ADR-192)
 
 Research scripts behind the research page's instability section, run from the repository root with the lab's
 `.venv`. Outputs went to the project folder, not the repository.

@@ -1,4 +1,4 @@
-"""Layer instability (ADR-190): the probability that a layer is a weak layer a skier could release, from the random
+"""Layer instability (ADR-192): the probability that a layer is a weak layer a skier could release, from the random
 forest of Mayer, Van Herwijnen, Techel and Schweizer (2022, The Cryosphere 16, 4593), "punstable".
 
 The forest (400 trees, trained on 146 Davos rutschblock profiles simulated with SNOWPACK) votes for every layer but the

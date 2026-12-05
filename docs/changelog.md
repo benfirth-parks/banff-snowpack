@@ -621,6 +621,15 @@
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
 
+## Lab: weak-layer rules for the process column — 2026-12-05 (ADR-188)
+- New fixed genes, off by default: `col_facet_persist` (facets the model made do not round back in dry snow), `col_slow_facet_frac` / `_mult` / `_where` (slow faceting under a moderate gradient). `max_genes` 80 -> 96.
+- Verification: with both on (lower half), weather-only per case vs the main model: Banff +0.43 open, +0.40 locked; Parker +0.42 open, +0.06 locked; with pits within ±0.11. No site change.
+
+## Lab results: seed-7 full-strength PASS, seed-9 training and reduced check — 2026-12-05 (ADR-161, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6325 vs SNOWPACK 0.5496 (+0.083, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed 9 of the 10x10 facet-hours run: training composite 0.6313 (`r07-x01-process`), below seed 3 and the seed 4 to 8 band. Reduced promotion check of its winner: PASS, pooled 0.6291 vs SNOWPACK 0.5496 (+0.080, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
 ## Site: research notes page — 2026-12-05 (ADR-189)
 - New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
   known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
@@ -629,10 +638,13 @@
 - `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
 - No model, scoring or data-file change.
 
-## Lab + research page: layer instability study — 2026-12-05 (ADR-190)
+## Lab + research page: layer instability study — 2026-12-05 (ADR-192)
 - `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
   features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.
 - `scripts/instability/`: Avalanche Canada bulletin archive tools, the Rockies retrain and the bulletin checks.
 - Research page: instability section filled in. No site profile or data file changes.
 - Verification (open winters, blind by winter): pit breaks: SK38 55%, Rockies 56-57%, Swiss on Carver 33%, chance 33%.
   Size 2+ slab days: weather only 0.58, Swiss 0.60, Rockies 0.62.
+
+## Site: facet rules on the main model — 2026-12-05 (ADR-191)
+- The site's main model (Carver Daniels) switches on the ADR-188 rules (facets persist; slow faceting in the lower half) with the hardness fix refitted. Weather-only open winters: Banff +0.43, Parker +0.42 per forecast; with pits within ±0.1.

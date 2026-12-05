@@ -180,7 +180,7 @@ def column_of(case, genome):
 
 def column_elements(col, genes: dict | None = None) -> list[dict]:
     """The column's elements (surface first) as stability-profile layers with SK38 and the depth-alone baseline, and
-    with the agent's genes and a fitted grain table (ADR-190) the Swiss model's P(unstable) (``punstable``)."""
+    with the agent's genes and a fitted grain table (ADR-192) the Swiss model's P(unstable) (``punstable``)."""
     n = len(col)
     if n == 0:
         return []

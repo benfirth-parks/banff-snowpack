@@ -1,4 +1,4 @@
-"""Layer instability (ADR-190): the stored forest and the feature code reproduce the authors' package."""
+"""Layer instability (ADR-192): the stored forest and the feature code reproduce the authors' package."""
 
 import json
 from pathlib import Path

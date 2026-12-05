@@ -1,4 +1,4 @@
-"""Step 2 of ADR-190: punstable on SNOWPACK's own inputs vs the pits' stability tests, the cost of estimated grains
+"""Step 2 of ADR-192: punstable on SNOWPACK's own inputs vs the pits' stability tests, the cost of estimated grains
 (leave-one-winter-out grain table), and whether easier test breaks get higher instability.
 
 usage: python analyze_sp.py CHECK_DIR OUT_DIR [--table-out PATH]
@@ -150,7 +150,7 @@ for agent in ("standard", "snowpack-era5-fix"):
         table = ins.fit_grain_table(grain_rows(profs, seasons_of, set(winters)))
         table["source"] = (f"standard SNOWPACK elements of the stability check {cdir.name} (open winters "
                            f"{winters[0]} to {winters[-1]}, {len(profs)} profiles); median grain size and sphericity by "
-                           "class and age (ADR-190)")
+                           "class and age (ADR-192)")
         table_out.write_text(json.dumps(table, indent=1))
 (out / "step2.json").write_text(json.dumps(report, indent=1, default=str))
 for agent, res in report["agents"].items():

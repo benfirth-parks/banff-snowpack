@@ -1,4 +1,4 @@
-"""Step 5 of ADR-190: model instability at the lab's case dates against Avalanche Canada's daily avalanche reports.
+"""Step 5 of ADR-192: model instability at the lab's case dates against Avalanche Canada's daily avalanche reports.
 
 usage: python avalanche_cases.py DAILY_CSV OUT_DIR [--workers 4]
 """

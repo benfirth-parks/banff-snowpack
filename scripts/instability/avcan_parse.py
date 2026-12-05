@@ -1,4 +1,4 @@
-"""Daily avalanche signals from Avalanche Canada's archived forecasts (ADR-190 step 5): one row per area and day."""
+"""Daily avalanche signals from Avalanche Canada's archived forecasts (ADR-192 step 5): one row per area and day."""
 import csv, gzip, json, re, sys
 from pathlib import Path
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
