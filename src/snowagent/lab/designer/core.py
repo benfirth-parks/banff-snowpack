@@ -1,4 +1,4 @@
-"""Workspaces, scoring and the archive of rule versions for the designer loop (ADR-174).
+"""Workspaces, scoring and the archive of rule versions for the designer loop (ADR-186).
 
 A *version* is a full copy of the two editable files (the process agent and the column model it extends) plus a
 note of the idea behind it. Each version lives in ``<work>/versions/<id>/src`` (a copy of the package source with
@@ -47,7 +47,7 @@ class Version:
     vs_parent: dict | None = None
     error: str | None = None
     proposer: str = "hand"
-    cost_usd: float = 0.0  # paid-API cost (ADR-174); 0 for subscription calls
+    cost_usd: float = 0.0  # paid-API cost (ADR-186); 0 for subscription calls
     reason: str | None = None  # why it was kept or rejected
 
 
@@ -179,7 +179,7 @@ class Workspace:
         return pd.read_parquet(f) if f.is_file() else None
 
     def score(self, vid: str, timeout_s: int = 3600, limit: int | None = None) -> Version:
-        """Banff training winters (shown to the designer), then Parker Ridge's open winters (ADR-174 update: read
+        """Banff training winters (shown to the designer), then Parker Ridge's open winters (ADR-186 update: read
         only by the accept rule, never shown; a site the rules were not written for)."""
         v = self.versions()[vid]
         d = self.vdir(vid)
@@ -212,7 +212,7 @@ class Workspace:
 
     def decide(self, vid: str, min_gain: float = 0.15, min_share: float = 0.55, check_tol: float = 0.2,
                parker_min: float = 0.0, structure_min: float = 0.05) -> Version:
-        """Kept only when every rule holds (ADR-174, ADR-175 after the Dec 1 failure):
+        """Kept only when every rule holds (ADR-186, ADR-187 after the Dec 1 failure):
         - fit gain at least ``min_gain`` points, at least ``min_share`` of fit winters better;
         - check winters lose no more than ``check_tol``;
         - Parker Ridge was scored and gains more than ``parker_min`` (no Parker score, no keep);

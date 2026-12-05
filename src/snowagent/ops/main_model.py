@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from snowagent.lab.agents import hardness_fix
 from snowagent.ops.site_agents import NAME, PLOT_CODES
 
 CONFIG = Path("config/site_main_model.json")
@@ -109,9 +110,10 @@ def code_version() -> str:
     import snowagent.lab.agents.process as pr
 
     h = hashlib.sha256()
-    for mod in (cm, common, pr):
+    for mod in (cm, common, pr, hardness_fix):
         h.update(Path(mod.__file__).read_bytes())
     h.update(Path(__file__).read_bytes())
+    h.update(hardness_fix.fix_hash().encode())  # ADR-177: the hardness fix's fitted trees
     return h.hexdigest()[:16]
 
 
@@ -181,7 +183,7 @@ def start_pits(records: list[dict], site_code: str, ref: pd.Timestamp) -> list[t
 # --------------------------------------------------------------------------------------------- output
 
 
-def site_rows(col, g: dict, pit) -> list[list]:
+def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
     """The column as the site's display layers (top first): [top_cm, bottom_cm, grain, hardness, density, temp_c,
     lwc_pct, flags] (heights above ground; flags bit 1 crust, bit 2 persistent grain form), the layers the lab scores
     (``layers_from_column``) with temperature and liquid water averaged over their elements."""
@@ -194,7 +196,11 @@ def site_rows(col, g: dict, pit) -> list[list]:
     bots = tops - col.dz
     water_pct = np.where(col.dz > 0, col.water / 1000.0 / np.maximum(col.dz, 1e-9) * 100.0, 0.0)
     rows = []
-    for ly in layers_from_column(col, g, pit):
+    layers = layers_from_column(col, g, pit)
+    if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
+        wx, t_valid, site_code, doy = fix
+        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy)
+    for ly in layers:
         top_h, bot_h = hs - ly.top, hs - ly.bottom
         ov = np.clip(np.minimum(tops, top_h) - np.maximum(bots, bot_h), 0.0, None)
         w = ov.sum()
@@ -237,7 +243,8 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
                 swe = float(col.ice.sum() + col.water.sum()) if len(col) else 0.0
                 key = ts.strftime("%Y-%m-%dT%H")
                 profiles[key] = {"t": key, "hs": round(col.hs * 100, 1), "swe": round(swe),
-                                 "L": site_rows(col, g, pit)}
+                                 "L": site_rows(col, g, pit, (wx, float(wx.t[i]), site_code,
+                                                              ts.dayofyear + ts.hour / 24.0))}
     return [profiles[k] for k in sorted(profiles)], hs_hourly, used
 
 

@@ -15,7 +15,9 @@ REPO = Path(__file__).resolve().parents[2]
 def _carver():
     from snowagent.lab.schemas.genome import AgentGenome
 
-    return AgentGenome.model_validate(json.loads((REPO / "config/site_main_model.json").read_text())["genome"])
+    raw = json.loads((REPO / "config/site_main_model.json").read_text())["genome"]
+    raw["genes"].pop("snow_mult_park", None)  # the gene at its default (the site's Carver has 1.3 since ADR-178)
+    return AgentGenome.model_validate(raw)
 
 
 def test_genomes_without_the_gene_keep_their_ids_and_take_the_default():
@@ -52,7 +54,7 @@ def test_the_gene_never_mutates_unless_a_run_names_it():
     spec, g = default_spec(), _carver()
     rng = np.random.default_rng(0)
     assert all(mutate(g, 1.0, rng, spec).genes["snow_mult_park"] == 1.0 for _ in range(20))
-    run = spec.trimmed_spec({"process": ["snow_mult_park"]})
+    run = spec.trimmed_spec({g.family.value: ["snow_mult_park"]})
     kids = [mutate(g, 1.0, rng, run) for _ in range(5)]
     assert all(k.genes["snow_mult_park"] != 1.0 for k in kids)
     assert all(k.genes["snow_mult_bow"] == g.genes["snow_mult_bow"] for k in kids)

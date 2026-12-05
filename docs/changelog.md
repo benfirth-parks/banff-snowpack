@@ -510,7 +510,118 @@
 - Fifth seed of the 10x10 facet-hours run: winner `r09-x01-process`, training composite 0.6377. Its reduced check is queued.
 - No model behaviour, site or data change; docs only.
 
-## Claude as designer (ADR-174) — 2026-11-30
+## Lab results: 10x10 seed 6 and the seed-31 full-check re-queue — 2026-12-01 (ADR-161, ADR-148)
+- Sixth seed of the 10x10 facet-hours run: winner `r09-x02-process`, training composite 0.6386 (fifth of seven seeds). Recorded in `docs/lab/training.md`.
+- Carver-pitfix seed-31 full check failed at fold 2 when the Mac's checkout changed under the running job. Its winner genome validates on `main`, so no schema change; re-queued with the same settings.
+- No model behaviour, site or data change; docs only.
+
+## Lab results: seed-5 full promotion check PASS; seed-6 reduced check queued — 2026-12-02 (ADR-161, ADR-148)
+- Seed-5 10x10 winner, full-strength check (10 rounds of 10, 3 fixed winters): PASS, pooled 0.6163 vs plain SNOWPACK
+  0.5496 (+0.067, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-6 winner (`r09-x02-process`) reduced check queued on the Mac (the same settings as seeds 0 to 5).
+- No model behaviour, site or data change; docs only.
+
+## Pits-hidden mode — 2026-11-30 (ADR-173)
+- `--hide-pits` on `lab compete`, `lab train` and `lab check-loso`: every agent sees the cases without their visible
+  pits (forecasts for terrain with no pit). Off by default; plans and keys unchanged.
+- Verification (training winters, 877 Banff cases, site Carver): 64.6 with pits, 60.0 with pits hidden. 1 new unit
+  test.
+- Training (2026-12-01): best pits-hidden Carver (seed 72) +1.78 training, +1.07 locked, +1.22 Parker without pits;
+  ties with pits. Random-winter check in pits-hidden mode PASS (0.5782 vs SNOWPACK 0.4412; +2.32 vs the starting
+  Carver on held-out cases). Fixed: check-loso/resume keep the run's pits-hidden mode; pits-hidden predictions of
+  every family cached apart. 2 more unit tests. No site change.
+- Extra tests 2026-12-01: second random-winter check (draw 3030: 2009-10, 2018-19, 2021-22) PASS (0.6014 vs
+  SNOWPACK 0.419; +0.14 vs the starting Carver). Parker Ridge pits hidden: s72 +1.33 vs Carver over 17 non-locked winters.
+
+## Site main model: pits-hidden Carver — 2026-12-02 (ADR-174)
+- `config/site_main_model.json` now holds the pits-hidden Carver (nopit-carver-s72, process_settle 8cd5c6f3b1),
+  still named Carver Daniels; the previous genome is kept in `config/site_main_model_previous.json` for a one-file
+  revert. Verification (pits hidden, vs the previous Carver): locked +1.07, Parker +1.33, random-winter checks +2.32
+  and +0.14; with pits a tie. Tests follow the new genome.
+
+## Learned hardness fix on the main model — 2026-12-02 (ADR-177)
+- `snowagent.lab.agents.hardness_fix` and the switch `proc_sw_hardfix` (process families, fixed, off by default;
+  genome ids unchanged): boosted trees fitted on training-winter pits replace each layer's hardness (nothing else).
+  Fit with `scripts/fit_hardness_fix.py` into `config/hardness_fix.json` (locked winters never read).
+- Site: Carver Daniels now has the fix on (genome dec4af5e83). Verification, fix on vs off, locked winters: with pits
+  Banff +0.31, Parker +0.35; pits hidden Banff +0.58, Parker +0.48. Random-winter draw 4572: +0.21/+0.46 with pits,
+  +0.83/+0.31 pits hidden. 7 new unit tests.
+
+## Lab results: seed-6 random-winter check PASS; eighth seed run — 2026-12-03 (ADR-161, ADR-166, ADR-148)
+- Seed-6 10x10 winner (`r09-x02-process`), random-winter check on three drawn winters (draw 9021, 1998-99, 2001-02, 2012-13): PASS, pooled 0.6343 vs SNOWPACK 0.5946 (+0.040, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Eighth seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6382, inside the 0.637 to 0.643 band of seeds 4 to 8. Its reduced random-winter check (draw 3519) is queued on the Mac.
+- No model behaviour, site or data change; docs only.
+
+## Lab results: seed-6 full promotion check PASS; seed-7 reduced check PASS; seed 8 and seed-6 random-winter check queued — 2026-12-03 (ADR-161, ADR-166, ADR-148)
+- Seed-6 10x10 winner (`r09-x02-process`), full-strength check on the three fixed winters: PASS, pooled 0.6354 vs SNOWPACK 0.5496 (+0.086, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-7 10x10 winner (`r10-x01-process`), reduced check on the same winters: PASS, pooled 0.6242 vs SNOWPACK 0.5496 (+0.075, 3 wins of 3).
+- Queued on the Mac: the eighth seed of the 10x10 facet-hours run, and a reduced random-winter check of the seed-6 winner (draw seed 9021).
+- No model behaviour, site or data change; docs only.
+
+## Lab results: seed-4 full promotion check PASS; 10x10 seed 7; seed 7 check and seed 8 queued — 2026-12-02 (ADR-161, ADR-148)
+- Seed-4 10x10 winner (`r10-m05-process`), full-strength check on the three fixed winters: PASS, pooled 0.6266 vs SNOWPACK 0.5496 (+0.077, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seventh seed of the 10x10 facet-hours run: summary winner `r10-x01-process`, training composite 0.6373 (seventh of eight seeds). Its reduced check and an eighth seed are queued on the Mac.
+- No model behaviour, site or data change; docs only.
+
+## Site main model: Parker Ridge snowfall 1.3 — 2026-12-03 (ADR-178)
+- `snow_mult_park` 1.0 -> 1.3 in `config/site_main_model.json` (Banff unchanged); hardness fix refitted on the new
+  genome. Verification at Parker: random-winter draws +2.1 to +2.8 with pits and +4.8 to +7.8 pits hidden; locked
+  +0.81 / +1.91. Three tests follow the new genome.
+
+## Column model: facet settling rule, off by default — 2026-12-03 (ADR-179)
+- Two fixed `col_settlement` genes (`col_facet_visc_mult`, `col_facet_visc_cold`) stiffen FC/DH elements; at their
+  defaults nothing changes and genome ids stay the same.
+- Grid of 24 on the main genome (hardness fix off), open winters: weather-only every stronger version loses (facets x2.5
+  Banff -0.73, Parker -2.01); with pits it gains (x2.5 +0.55 Banff, +0.68 Parker). Random-winter draws 7311/2468/5903
+  picked a near-neutral version, held-out mixed; no locked check. No site change.
+
+## Column model: pit-snow settling and Parker sensor scale, off by default — 2026-12-03 (ADR-180, ADR-181)
+- ADR-180: `col_pit_visc_mult`, `col_pit_destructive_mult`, `col_facet_visc_scope` (pit) act only on start-pit snow;
+  weather-only runs unchanged (checked). Best (2.5 / 1.5 / 0.2, scope pit) vs main model with pits: open Banff +0.55,
+  Parker +1.05; locked +0.27 / +1.29; Banff depth error -4.5 -> 0.0 cm. `max_genes` 72 -> 80.
+- ADR-181: `sensor_scale_park` scales Big Bend's snow depth reading (0.76 of the plot's depth). 1.3: weather-only
+  Parker Big Bend winters +7.2; locked +4.4 (2023-24 +6.5, 2024-25 -3.6, a winter with suspect gauge data).
+- No site change.
+
+## Data QC: runaway weighing gauge — 2026-12-03 (ADR-182)
+- `load_station` flags gauge catch bad in 72 h windows of > 75 mm while the station's snow depth rises < 5 cm in
+  sub-zero air. Flags Sunshine 26 Mar-8 Apr 2024 (337 mm) and Big Bend 16 Oct-2 Nov 2024 (~678 mm) only.
+- Verification (main model, cases rebuilt): open winters unchanged; locked Banff +0.28 with pits / +0.25 weather only
+  (2 forecasts); locked Parker -0.48 with pits / +1.34 weather only (2024-25 depth error +133 -> +1 cm).
+
+## Site: pit-snow settling on the main model — 2026-12-03 (ADR-183)
+- config/site_main_model.json switches on the ADR-180 pit-snow settings (facets 2.5 pit only, pit snow 1.5 stiffer,
+  pit new-snow breakdown 0.2); genome de4f448f89. Hardness fix refitted on it.
+- Verification (pits shown): open Banff +0.55, Parker +1.05; locked +0.33 / +1.28; weather-only unchanged.
+
+## Lab: Parker sensor scale scope and sensor switch — 2026-12-04 (ADR-184)
+- Fixed Parker genes `sensor_scale_scope` (all | nopit) and `sensor_use_park` (on | off), neutral by default.
+- Verification (Parker, vs main model): scale 1.3 with scope nopit gives weather-only open +1.35 (Big Bend winters
+  +7.2, depth error -26 -> 0 cm), locked +4.41; pits shown unchanged except 4 first-of-season cases. No site change.
+
+## Site: Parker Big Bend sensor scale on the main model — 2026-12-04 (ADR-185)
+- config/site_main_model.json sets `sensor_scale_park` 1.3 with `sensor_scale_scope` nopit; genome 0a7d51d8d3.
+  Hardness fix refitted on it.
+- Verification: Parker weather-only open +1.37, locked +4.34 (depth error -13.0 -> +2.4 cm locked); Parker pits
+  shown +0.12 / -0.04; Banff within ±0.03.
+
+## Lab results: seed-8 reduced promotion check PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-7 reduced random-winter check (draw 6063) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), reduced random-winter check on draw 6063 (2012-13, 2016-17, 2020-21): PASS, pooled 0.6307 vs SNOWPACK 0.5587 (+0.072, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-8 full-strength promotion check PASS — 2026-12-04 (ADR-161, ADR-148)
+- Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Claude as designer (ADR-186) — 2026-11-30
 - `snowagent.lab.designer`: rule versions scored on the training winters only (locked and blind winters refused),
   fit/check winter accept rule, Claude proposer behind `SNOWAGENT_CLAUDE_KEY`, hand-pilot command. Tests in
   `tests/unit/test_lab_designer.py`. No model or site change; verification numbers unchanged.

@@ -1,4 +1,4 @@
-"""Claude proposes the next version of the rules (ADR-174, ADR-175).
+"""Claude proposes the next version of the rules (ADR-186, ADR-187).
 
 Claude is asked through Claude Code headless (``claude -p``, see ``claude_cli``) on the owner's Claude subscription;
 there is no API key and no paid API call. ``budget.Governor`` decides how often.

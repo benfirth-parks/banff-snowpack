@@ -52,7 +52,7 @@ Pencil. Presence ``presence_confidence``; facets, depth hoar and surface hoar in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -95,6 +95,24 @@ CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
 PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP": "col_precip_mult_simp",
              "PARK": "col_precip_mult_park"}  # ADR-172
+
+
+PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
+PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
+
+
+def plot_sensor_used(g: dict, plot: str) -> bool:
+    """False when the genome turns the plot's snow depth sensor off (ADR-184): the column then takes its new snow from
+    precipitation (gauge, ERA5 or GFS with the plot's factors) as in a winter without a sensor; True elsewhere."""
+    name = PLOT_SENSOR_USE_GENE.get(plot)
+    return str(g.get(name, "on")) != "off" if name else True
+
+
+def plot_sensor_scale(g: dict, plot: str) -> float:
+    """The factor from the snow depth sensor's reading to the plot's depth (ADR-181): Parker Ridge's sensor is at Big
+    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; 1 elsewhere."""
+    name = PLOT_SENSOR_GENE.get(plot)
+    return float(g.get(name, 1.0)) if name else 1.0
 
 
 def plot_snow_mult(g: dict, plot: str) -> float:
@@ -470,11 +488,25 @@ def _settle(g: dict, col: Column) -> None:
     f2 = np.where(np.isin(col.cls, ["PP", "DF"]), 1.0, OLD_SNOW_F2)
     eta = (g["col_viscosity_mult"] * 7.62237e6 * f2 / (1.0 + 60.0 * theta) * (r_ / 250.0)
            * np.exp(0.1 * cold + 0.023 * r_))
+    # ADR-179: faceted grains (FC, DH) resist settling, more so when cold; at the defaults (1, 0) nothing changes
+    facet = np.isin(col.cls, ["FC", "DH"])
+    if g.get("col_facet_visc_scope", "all") == "pit":  # ADR-180: only the start pit's facets (none in a weather-only run)
+        facet = facet & ~col.new.astype(bool)
+    if facet.any():
+        fm = g.get("col_facet_visc_mult", 1.0) * np.exp(g.get("col_facet_visc_cold", 0.0) * cold)
+        eta = eta * np.where(facet, fm, 1.0)
+    # ADR-180: snow from the start pit (never new in this run) can settle more slowly; a weather-only run has none
+    pit = ~col.new.astype(bool)
+    pv, pd_ = g.get("col_pit_visc_mult", 1.0), g.get("col_pit_destructive_mult", 1.0)
+    if pv != 1.0:
+        eta = eta * np.where(pit, pv, 1.0)
     cr = sigma / eta
     c3 = np.where(rho > 150.0, np.exp(-0.046 * (rho - 150.0)), 1.0)
     c4 = np.where(col.water > 1e-6, 2.0, 1.0)
     dm = 2.778e-6 * c3 * c4 * np.exp(-0.04 * cold) * g["col_destructive_mult"]
     dm = np.where(np.isin(col.cls, ["PP", "DF"]), dm, 0.0)
+    if pd_ != 1.0:
+        dm = dm * np.where(pit, pd_, 1.0)
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)
@@ -671,9 +703,14 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     ext.prepare(g, wx)
     ts = 0.0
     plot_mult = plot_snow_mult(g, plot)
+    hs_scale = plot_sensor_scale(g, plot)
+    if pit is not None and str(g.get("sensor_scale_scope", "all")) == "nopit":
+        hs_scale = 1.0  # ADR-184: a start pit already sets the plot's depth; the sensor's rises count as they are
+    if wx.hs is not None and not plot_sensor_used(g, plot):
+        wx = replace(wx, hs=None)
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
-        hs_off = (wx.hs[i0] - col.hs) * g["col_sensor_offset_weight"]
+        hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
     since_snow = 240.0
@@ -689,7 +726,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         sf = ext.snow_share(g, ta, rh)
         rain = p * (1.0 - sf)
         rho_new = float(new_snow_density(ta, vw, g))
-        sensor = wx.hs[i] if wx.hs is not None else math.nan
+        sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
         dz_new = 0.0
         if np.isfinite(sensor):
             gap = (sensor - hs_off) - col.hs

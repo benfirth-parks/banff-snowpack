@@ -1,4 +1,4 @@
-"""Run Claude Code headless (``claude -p``) on the owner's Claude subscription, never the paid API (ADR-175).
+"""Run Claude Code headless (``claude -p``) on the owner's Claude subscription, never the paid API (ADR-187).
 
 One call = one ``claude -p`` process with no tools, no MCP servers, no hooks, no saved session. The prompt goes in on
 stdin; the reply is read from ``--output-format stream-json``, which also carries Claude Code's ``rate_limit_event``

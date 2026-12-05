@@ -1,4 +1,4 @@
-"""The usage governor: how often the designer loop may ask Claude, on the owner's Max plan (ADR-175).
+"""The usage governor: how often the designer loop may ask Claude, on the owner's Max plan (ADR-187).
 
 What it can see: after every call, Claude Code's ``rate_limit_event`` for the subscription's 5-hour and weekly
 windows: whether the window is ok, nearly full or full, when it resets, and (when Claude Code includes it) the

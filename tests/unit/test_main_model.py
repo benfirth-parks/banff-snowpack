@@ -26,15 +26,28 @@ def _model(family: str = "process", name: str = "Carver Daniels") -> mm.MainMode
 def test_the_configured_main_model_is_a_valid_process_genome():
     m = mm.load_main(REPO / "config" / "site_main_model.json")
     g = m.checked_genome()
-    assert m.name == "Carver Daniels" and g.family.value == "process"
-    # Carver Daniels (w129-process-seeded r14-x04-process, 2975778ee39e) with old facets kept (ADR-142) and facets
-    # by hours (ADR-143), depth hoar only at the base (ADR-154), hard melt crusts and hard refreezes (ADR-156, ADR-167), small pit hoar as facets (ADR-171), the crust gate (ADR-141)
-    # and lean-to-snow (ADR-152)
+    assert m.name == "Carver Daniels" and g.family.value == "process_settle"
+    # Carver Daniels trained for forecasts with the pits hidden (ADR-173, run nopit-carver-s72; owner 2026-12-02,
+    # ADR-174). It keeps every switch of the previous Carver (ADR-141..171).
     assert g.genes["col_old_facets"] == "on" and g.genes["proc_sw_duration"] == "on" and g.genes["col_dh_base"] == "on"
     assert g.genes["proc_sw_meltkeep"] == "refreeze" and g.genes["proc_sw_crustgate"] == "on" and g.genes["proc_sw_phase"] == "on"
     assert g.genes["proc_sw_pitsh"] == "facets" and g.genes["proc_pitsh_min_mm"] == 6.0
-    assert g.genome_hash.startswith("1cde34ca4b")
+    # with the learned hardness fix switched on (ADR-177, owner 2026-12-02) and Parker Ridge's snowfall at 1.3
+    # (ADR-178, owner 2026-12-03); 8cd5c6f3b1 without either, dec4af5e83 with the fix only, 991196ba50 with both
+    assert g.genes["proc_sw_hardfix"] == "on" and g.genes["snow_mult_park"] == 1.3
+    # and snow from the start pit settling more slowly (ADR-180 settings, put on the site by ADR-183, owner 2026-12-03)
+    assert g.genes["col_facet_visc_scope"] == "pit" and g.genes["col_facet_visc_mult"] == 2.5
+    assert g.genes["col_pit_visc_mult"] == 1.5 and g.genes["col_pit_destructive_mult"] == 0.2
+    # and Big Bend's snow depth scaled by 1.3 in runs with no start pit (ADR-184 settings, on the site by ADR-185)
+    assert g.genes["sensor_scale_park"] == 1.3 and g.genes["sensor_scale_scope"] == "nopit"
+    assert g.genome_hash.startswith("0a7d51d8d3")  # de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
+
+
+def test_the_previous_main_model_is_kept_one_file_away():
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")
+    g = prev.checked_genome()
+    assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
 
 
 def test_only_column_model_families_can_be_the_main_model():

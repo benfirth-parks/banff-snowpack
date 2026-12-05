@@ -1,4 +1,4 @@
-"""ADR-175: Claude Code headless on the subscription, and the usage governor."""
+"""ADR-187: Claude Code headless on the subscription, and the usage governor."""
 
 from __future__ import annotations
 

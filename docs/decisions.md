@@ -4684,7 +4684,205 @@ crust boost below 3.0 -> 1.8) gained on training pits (+0.26) but lost on the lo
 Parker's 24 locked pits -5.2, mostly critical layers in 2023-24). Not adopted; the site keeps Carver. Advisory
 only.
 
-## ADR-174 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
+## ADR-173 Pits-hidden mode for competitions, training and promotion checks (owner, 2026-11-30)
+Context: Ben asked (2026-11-30) to keep improving Carver. On the training winters (877 Banff cases) Carver scores 64.6
+with its usual start from the latest visible pit, and gene sweeps and melt-form changes all stay at 64.6; its score
+barely falls with the pit's age (65.5 under a week, 65.0 at two to three weeks), so most of it is the carried pit. A
+pit used as the forecast of another pit at the same plot a few days later scores about 61, so the realistic ceiling
+of the with-pits score is about 70-75. With every pit hidden Carver still scores 60.0 (plain SNOWPACK with pits
+about 55). Most terrain never gets a pit, so the owner chose (decision card, 2026-11-30) to train for forecasts
+without pits, adopting a change only if the with-pits score holds. `--pit-reset off` (ADR-124) reaches SNOWPACK only.
+
+Decision: `EngineSpec.hide_pits` (`--hide-pits` on `lab compete`, `lab train` and `lab check-loso`): every agent sees
+each case without its visible pits and pit observations (`runner.without_pits`); weather and forecasts are unchanged
+and truth is never shown. The plan records `hide_pits: true` (so a run cannot resume in the other mode), site-run
+reuse and SNOWPACK segment sharing are off, and the training cache keeps its engine profiles apart
+(`engine_id` + `+hide_pits`). Off by default: plans, keys and results are as before.
+
+Consequences: pits-hidden predictions of the column and process families run the whole winter from its start, about
+4 times slower (1.6 s against 0.4 s per case in the cloud). A model trained this way reaches the site only if its
+with-pits score holds and it passes a random-winter promotion check (ADR-166). Advisory only.
+
+Update (2026-12-01): three pits-hidden training runs from the site's Carver (`process_settle` widening, 17 genes,
+3-day forecasts only, 12 rounds of 12, seeds 71-73; 5-6 h each in the cloud and on the owner's Mac). Best (seed 72),
+scored fresh with `lab compete`, against the starting Carver per case: pits hidden +1.78 training (877), +1.07
+locked (68; 90% winter-resample range +0.33 to +1.74), +1.22 Parker Ridge (227; +0.17 to +2.39); with pits +0.14,
+-0.21, -0.38 (ties). Random-winter promotion check in pits-hidden mode (draw 5521: 2007-08, 2008-09, 2016-17; 5
+rounds of 6, `--genome nopit-carver-s71/9/1`): evolved 0.5782 vs SNOWPACK 0.4412, 3 wins of 3, PASS; fold winners
+beat the starting Carver on the held-out cases by +2.32 per case (all three winters, 43 of 60 cases). Two bugs found
+by the first check attempts and fixed: `_opts_from_plan` let a command line's engine drop a run's pits-hidden mode,
+and the prediction cache key held `hide_pits` only for engine families. No site change.
+
+## ADR-174 The site's main model becomes the pits-hidden Carver (owner, 2026-12-02)
+**Context.** ADR-173 trained Carver Daniels to forecast with the pits hidden. The winner of run nopit-carver-s72
+(process_settle, 8cd5c6f3b1) against the previous Carver (1cde34ca4b), pits hidden: locked winters +1.07, Parker
+Ridge +1.33 over 17 non-locked winters (better in 12), random-winter checks +2.32 (draw 5521) and +0.14 (draw 3030;
+5 of 6 winters better), and it beats standard SNOWPACK in every test. With pits visible it ties (+0.14 training,
+-0.21 locked, -0.38 Parker). Owner 2026-12-02, after the extra tests: "Yes, switch the site to it".
+**Decision.** `config/site_main_model.json` holds the s72 genome under the same display name, Carver Daniels. The
+previous genome is kept in `config/site_main_model_previous.json` (read by nothing but a test); copying it back over
+the main file reverts the site. Standard SNOWPACK stays one choice away on the page.
+**Consequences.** The site restarts its main run from each pit, which is the with-pits case where the two tie, so
+day-to-day profiles change little. The gain is in the stretch before a season's first pit, which runs from bare
+ground on weather alone, and in forecasts for terrain with no pit. Past seasons' `<season>_main.json` files are
+rebuilt with `snowagent update main-model --season Y` (the daily update rebuilds the live season).
+
+## ADR-177 A learned hardness fix on the main model's layers (owner, 2026-12-02)
+(ADR-175 and ADR-176 are taken by the unmerged local-weather work.)
+**Context.** A study on 2026-11-30 found a small learned model that says how hard a pit will call each of Carver's
+layers adds about +0.3 points per forecast on the locked winters, and that dropping doubtful weak layers or changing
+grain forms does not hold up. On 2026-12-02 the same study on the pits-hidden Carver (ADR-174), with the model type
+written down before looking: +0.36 locked with pits, +0.55 pits hidden, and two random-winter draws (4572: 2007-08,
+2009-10, 2022-23; 6868: 1997-98, 2009-10, 2011-12) +0.22/+0.12 with pits and +0.74/+0.81 pits hidden. Owner
+2026-12-02: "Yes" to putting it on the site.
+**Decision.** `snowagent.lab.agents.hardness_fix`: boosted regression trees (sklearn HistGradientBoostingRegressor,
+depth 3, 200 trees, learning rate 0.05, at least 40 layers a leaf) on 85 inputs per layer: the layer's hardness,
+grain form, presence, place and thickness, its neighbours' grain and hardness, the snow depth, the start pit's age and
+depth, the day of the year, the plot, and weather summaries over the last 1 to 60 days at the valid hour. It replaces
+the layer's hardness (clipped F..I) and nothing else, so it never adds, removes or relabels a layer (principle 1). Two
+fits: `pits` (column started from a pit) and `hidden` (no pit). Fitted by `scripts/fit_hardness_fix.py` on the
+training winters of Banff and Parker Ridge only (the locked 2023-26 winters and later are never read), stored as
+plain numbers in `config/hardness_fix.json` and evaluated with numpy, so no fitted-model file of a library version is
+needed. The process families' fixed switch `proc_sw_hardfix` (default off, out of the hash at its default, so every
+existing genome keeps its id) turns it on in the lab agent and on the site (`ops.main_model.site_rows`). The fit
+file's hash joins the training cache key and the main model's code version; `SNOWAGENT_HARDFIX` names another fit (a
+check's refit without its held-out winters). The site's Carver Daniels has it on (genome dec4af5e83; 8cd5c6f3b1
+without it, so removing the one gene reverts it).
+**Verification (in the lab, fix on vs off, the shipped fit).** Locked winters with pits: Banff +0.31 (62.64 to 62.95,
+3 of 3 winters), Parker +0.35 (2 of 2). Pits hidden: Banff +0.58 (59.12 to 59.70, 3 of 3), Parker +0.48 (2 of 2).
+Random-winter draw 4572 (refit without those winters): with pits Banff +0.21 (1 of 3 winters better, the others tie),
+Parker +0.46; pits hidden Banff +0.83 (3 of 3), Parker +0.31. Training winters are in sample (+0.5 to +1.0).
+**Consequences.** The site's main profiles get pit-like hardness (firmer facets, softer crusts and ice layers, as the
+2026-11-30 study found); grain forms, layers and depths are unchanged. A future retrain of Carver should refit the fix
+on the new genome's layers (`table` then `fit`), since it learns the column's habits. The 2026-11-30 suggestion to
+write these lessons into Carver's own rules instead stays open.
+
+## ADR-178 Parker Ridge's snowfall gene at 1.3 in the site's main model (owner, 2026-12-03)
+**Context.** Three pits-hidden retrains of the main model with Parker Ridge's pits in training (ADR-138, ADR-173;
+runs parkhide-carver-s101/102, 12x12, start = the site's Carver) tied or lost at Banff, and gained at Parker mostly by
+raising Parker's own snowfall gene `snow_mult_park` (ADR-172) to 1.29 and 1.16. Changing only that gene on the main
+genome (Banff identical by construction): training winters best at 1.3 (+1.92 with pits, +5.76 pits hidden over 203
+forecasts); three random-winter draws (4572, 6868, 2813), each choosing the value on the other open winters, all chose
+1.3 and gained on the held-out Parker winters +2.12/+2.06/+2.84 with pits and +6.37/+7.84/+4.84 pits hidden; locked
+2023-25 (24 forecasts) +0.81 with pits, +1.91 pits hidden. Owner 2026-12-03: "Yes, open a pull request".
+**Decision.** `config/site_main_model.json` sets `snow_mult_park: 1.3` (on top of the plot's ERA5 factor 1.3 of
+ADR-170, so about 1.69 times ERA5's snowfall on reanalysis hours). The hardness fix (ADR-177) is refitted on the new
+genome's layers (`scripts/fit_hardness_fix.py table` then `fit`). Genome 991196ba50.
+**Consequences.** Only the site's Parker Ridge profiles change. The total factor is above the Big Bend gauge ratio
+(1.29), so part of it likely makes up for the column settling too fast (2026-11-29 depth study); a settling fix would
+call for refitting this gene. Report: project folder `lab/analysis/parker-hide-retrain-2026-12-02/`.
+
+## ADR-179 Faceted grains settle more slowly, more so when cold (owner, 2026-12-03)
+**Context.** The column model's settling (Anderson/Crocus viscosity, ADR-169) has one stiffness number for all old
+snow. A grid over it on the main model (2026-12-03) found today's value best on the weather-only score, while runs
+started from a pit still come out about 4.5 cm shallow at Banff and Parker Ridge 5-7 cm short in both modes: one
+number fixes the average and harms some pits. Faceted snow and depth hoar are known to densify slowly under load
+(Sturm and Benson 1997 for Alaskan depth hoar; SNOWPACK's viscosity depends on grain shape and temperature). Owner
+2026-12-03: "Yes, move ahead with this".
+**Decision.** Two fixed genes in `col_settlement`: `col_facet_visc_mult` (1-6, default 1) multiplies the viscosity of
+FC and DH elements, and `col_facet_visc_cold` (0-0.15 per K, default 0) stiffens them further by
+exp(k x degrees below 0 degC). At the defaults nothing changes and genome ids stay the same (ADR-128). Values are
+chosen by a grid on the main genome, picked on the weather-only score with random-winter draws fixed beforehand
+(ADR-166, ADR-173); the locked winters only confirm a winner.
+**Consequences.** No site change by this ADR. A winner would need the hardness fix (ADR-177) and Parker's snowfall
+gene (ADR-178) refitted, since both interact with depth. Grid result 2026-12-03 (24 versions): stiffer facets lose on
+the weather-only score (Banff too deep, Parker weak layers worse) and gain about +0.5 to +0.7 with a pit shown; the
+random-winter picks were near-neutral and mixed on held-out winters, so the genes stay at their defaults. Report:
+project folder `lab/analysis/facet-settling-2026-12-03/`.
+
+## ADR-180 Snow from the start pit can settle more slowly (2026-12-03)
+**Context.** Pit-started forecasts without a depth sensor end about 7 cm too shallow at Banff (open winters, 317
+forecasts), and the gap is about the same whatever the snowfall since the pit, so it is not missing snow. An
+instrumented run puts much of the settling in the pit's own layers: decomposing snow (DF) built at about 140 kg m-3
+from hand hardness gets the full new-snow breakdown, and the thick faceted layers settle too. Weather-only runs have no
+pit snow. Owner 2026-12-03: try the pit-start follow-ups while away.
+**Decision.** Two fixed genes in `col_settlement`: `col_pit_visc_mult` (0.5-6, default 1) multiplies the viscosity of
+elements from the start pit (`Column.new` false), and `col_pit_destructive_mult` (0-1, default 1) scales their new-snow
+breakdown. A third, `col_facet_visc_scope` (all/pit, default all), can limit ADR-179's facet stiffening to the
+pit's facets. At the defaults nothing changes and genome ids stay the same; a weather-only run is unchanged by
+construction. The genome size guard `max_genes` rises from 72 to 80. Values are chosen by a grid on the main genome in pit-shown mode with random-winter draws fixed
+beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model restarts from each pit with layers, so a winner
+would change the site between pits; that needs the owner's yes.
+
+## ADR-181 Parker Ridge's snow depth sensor scaled to the plot (2026-12-03)
+**Context.** Weather-only runs at Parker Ridge end on target in the ERA5-only winters (-2.2 cm, 165 forecasts) but
+21-31 cm short in the Big Bend station winters (2019-23, 38 forecasts). The column follows the snow depth sensor's own
+reading when no pit gives an offset, and Big Bend (2.9 km away, 115 m higher, windier) held 0.76 times the plot pit's
+depth at the same hour (17 open-winter pairs, median; -30 cm mean). A wind-based gauge catch correction (ADR-152,
+`proc_sw_catch on`) left Parker unchanged and overshot Banff by 7-28 cm.
+**Decision.** An area gene `sensor_scale_park` (0.7-1.8, default 1, fixed, `area: jasper`) multiplies Parker's sensor
+reading before the column uses it (also for the pit offset). Every other plot keeps 1. The value is chosen by a grid
+with random-winter draws fixed beforehand; the locked winters only confirm.
+**Consequences.** No site change by this ADR. The site's main model runs from snow-free to each season's first pit on
+the same sensor, so a winner would change its early-season Parker profiles.
+
+## ADR-182 Runaway weighing-gauge hours are bad (owner, 2026-12-03)
+**Context.** The existing gauge check catches a gauge that stops (ADR-113), not one that keeps adding catch. Big Bend
+added about 630 mm from 16 to 31 October 2024 while its depth sensor went from 1 to 35 cm (then a reset), which put
+3 m of modelled snow at Parker Ridge by November in weather-only runs. Sunshine added about 337 mm from 26 March to
+8 April 2024 (207 mm on 3-5 April) while its depth rose about 10 cm. Owner 2026-12-03: "Yes".
+**Decision.** In `ingest.fts360.load_station`, over the merged record: in a 72 h window where the gauge's QC-ok
+increments add more than 75 mm, the station's own snow depth (24 h median, QC ok) rises less than 5 cm from start to
+end, and the mean air temperature is below -1 degC, every hour of that window that adds catch is flagged bad. The
+forcing then takes ERA5 for those hours, as for any bad gauge hour. Raw data are unchanged (flag, don't delete).
+**Consequences.** On the stations used it flags only those two spells (Bow Summit's gauge none). In the lab only
+locked-winter cases change: Banff 2 Goat's Eye forecasts (April 2024; depth error +55/+63 cm -> -10/-2 cm, locked
++0.28 with pits, +0.25 weather only); Parker 2024-25 (depth error +123/+133 cm -> +7/+1 cm, locked weather only
++1.34; with pits -0.48, one pit whose 3 m column happened to score full marks on weak layers). No open-winter score
+changes. The site's past-season Goat's Eye and Parker profiles for those weeks change on the next rebuild.
+
+## ADR-183 Pit-snow settling on the site's main model (owner, 2026-12-03)
+**Context.** The site's main model restarts from each pit (ops/main_model.py). Pit-started forecasts with no depth
+sensor ended about 7 cm too shallow at Banff because the pit's own layers settled too fast. ADR-180 added fixed
+genes that act only on start-pit snow.
+**Decision.** Owner chose "Yes, open the PR" (2026-12-03 23:13 UTC): the main model (still Carver Daniels) sets
+`col_facet_visc_scope` pit, `col_facet_visc_mult` 2.5, `col_pit_visc_mult` 1.5, `col_pit_destructive_mult` 0.2.
+Genome 991196ba50 -> de4f448f89. The hardness fix (ADR-177) was refitted on the new genome (training winters only);
+rescoring with the refit changed scores by under 0.1, so the refit is kept for consistency.
+**Evidence** (vs today's main model, pits shown, QC-cleaned data of ADR-182): open winters Banff +0.55, Parker
++1.05 (depth error Banff -4.5 -> 0.0 cm, Parker -6.8 -> -1.8 cm); 2 of 3 pre-drawn random-winter checks picked it;
+locked 2023-26 Banff +0.33, Parker +1.28. Weather-only forecasts identical pit by pit (945 Banff, 227 Parker).
+**Consequences.** Site profiles change after the next `update build` + `main-model --season 2025`. Switching back is
+removing the four genes from config/site_main_model.json.
+
+## ADR-184 Parker Ridge's sensor scale only in runs without a start pit (2026-12-04)
+**Context.** With the pit-snow settling of ADR-183 the main model's Parker depth is about right when a pit is shown
+(open -1.8 cm), but weather-only runs in the Big Bend winters (2019-25) end 26 cm short (open) and 18 cm short
+(locked). On the 11 such pits with full density, the model holds 23% less snow by weight (263 against 341 kg/m2) at
+the right density (259 against 265 kg/m3): missing snow, not settling. The column copies Big Bend's depth, which
+reads about 0.76 times the plot's (ADR-181). The ERA5-only winters are -2 cm.
+**Decision.** Two fixed area genes, neutral by default (genome ids unchanged): `sensor_scale_scope` (all | nopit):
+with nopit, `sensor_scale_park` applies only to runs with no start pit, because a start pit already sets the plot's
+depth and offsets the sensor (ADR-100); `sensor_use_park` (on | off): off ignores Big Bend, so new snow comes from
+the gauge/ERA5 with the plot's factors. The site's main model is not changed here (owner's call).
+**Evidence** (Parker, 227 cases, vs today's main model de4f448f89; points out of 100). Open winters weather-only:
+scale 1.15 +0.65, 1.3 +1.35, 1.45 +0.63, sensor off +1.54 (Big Bend winters +3.5, +7.2, +3.4, +8.2); pits shown:
++0.02, +0.09, +0.01, -0.21. Picking on pits + weather-only average, three pre-drawn random-winter draws (seeds 6107,
+2754, 8830: one Big Bend winter and two ERA5 winters held out) picked 1.3, 1.3, off (held out weather-only +1.8,
++5.0, -1.5); leave-one-Big-Bend-winter-out picked 1.3 three times of four (held out +5.8, +1.0, +14.9) and off once
+(2019-20, -7.1). Locked 2023-25 (24 cases): scale 1.3 weather-only +4.41 (2023-24 +6.6, 2024-25 -3.8), pits shown
+-1.56 (grains and weak layers worse; depth error -1.2 -> +0.2 cm); sensor off +8.47 / -2.04. With scope nopit, the
+pit-shown scores equal today's except the four open first-of-season cases that have no start pit (+0.14 open mean,
+locked unchanged), and weather-only scores equal scale 1.3's case by case. The nopit scope was chosen after the locked
+look showed scaling hurts pit-started runs; it adds no tuned number.
+**Consequences.** If adopted on the site (scale 1.3, scope nopit), Parker's main-model profiles change only from the
+season start to the first pit of each Big Bend winter (Banff never: the genes are Parker-only).
+
+## ADR-185 Parker's Big Bend sensor scale on the site's main model (owner, 2026-12-04)
+**Context.** ADR-184: weather-only Parker runs in the Big Bend winters end about 26 cm short because the column copies
+Big Bend's depth; scaling it by 1.3 only in runs with no start pit fixes it without touching pit-started runs.
+**Decision.** Owner chose "Yes, open the PR" (2026-12-04 03:50 UTC): the main model (still Carver Daniels) sets
+`sensor_scale_park` 1.3 and `sensor_scale_scope` nopit. Genome de4f448f89 -> 0a7d51d8d3. The hardness fix (ADR-177)
+was refitted on the new genome (training winters only).
+**Evidence** (new genome + refit vs today's genome + today's fix, points out of 100): Parker weather-only open +1.37,
+locked +4.34 (depth error open -6.6 -> -1.7 cm, locked -13.0 -> +2.4 cm); Parker pits shown open +0.12, locked
+-0.04; Banff open and locked within ±0.03 in both modes (the refit only).
+**Consequences.** On the site, Parker's main-model profiles change from the season start to the first pit of each
+Big Bend winter (2018-19 on) after the next `update build` + `main-model` backfill; Banff unchanged. Switching back
+is removing the two genes from config/site_main_model.json (and restoring the previous hardness_fix.json).
+
+## ADR-186 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
 Context: Ben, 2026-11-30: "yes, lets work on both of these" (a small correction net, and Claude rewriting Carver's
 rules instead of only turning its knobs, as in published LLM-driven code evolution). Knob tuning of Carver has
 plateaued (ADR-169, ADR-172 retrains tied). No Claude API key existed in the project; Ben chose to pilot the loop by

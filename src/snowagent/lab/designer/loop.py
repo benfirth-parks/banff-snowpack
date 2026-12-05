@@ -1,4 +1,4 @@
-"""The unattended designer loop and the hand-pilot commands (ADR-174, ADR-175).
+"""The unattended designer loop and the hand-pilot commands (ADR-186, ADR-187).
 
   python -m snowagent.lab.designer.loop init   --work W --genome G.json       # score the starting rules (v000)
   python -m snowagent.lab.designer.loop try    --work W --parent v000 --vid v001 --idea "..." --files F.py ...
