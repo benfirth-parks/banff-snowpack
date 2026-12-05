@@ -658,3 +658,9 @@
 - `scripts/instability/named_layers.py`, `named_eval.py`: named layers from the bulletins, checked in Carver's daily columns.
 - Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
 - Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.
+
+## Lab: crusts break down into facets under a strong gradient — 2026-12-05 (ADR-194)
+- New fixed process genes `proc_crust_facet_mult` (off by default) and `proc_crust_facet_where`: a crust that has
+  spent long enough under a strong gradient becomes facets. No site change.
+- Verification (combined main model, setting 5): open winters weather-only Banff +0.28, Parker +0.18, with pits
+  +0.02/+0.06; locked weather-only +0.54 / +0.95, with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434.

@@ -5014,3 +5014,22 @@ higher: 0.70, 0.57, 0.73, 0.73, 0.75.
 **Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
 point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
 remain the next real test.
+
+## ADR-194 Crusts break down into facets under a strong gradient (lab switch, off by default) (owner, 2026-12-05)
+**Context.** Owner asked (2026-12-05) for a smarter way to remove the false crusts the weather-only main model draws.
+Open winters, weather only: about 2.5 crusts per Banff profile, 1 in 5 matching a pit crust; where a false crust sits
+the pit shows facets or depth hoar in about 1,100 of 1,379 cases; false crusts had mostly sat under a strong gradient
+for weeks, often in the bottom fifth of the pack. The age-only fade of 2026-12-04 (not in the repository) removed
+about 4.5 false crusts per real one lost and gave no clear gain.
+**Decision.** Fixed process genes `proc_crust_facet_mult` (0 = off, the default) and `proc_crust_facet_where`
+(`all`/`lower`). A crust's faceting progress counts from the hour it became a crust (start-pit crusts start at 0);
+a dry crust below -0.1 degC whose progress reaches the setting becomes facets. Physical basis: strong gradients
+facet crusts from within (Fierz 1998; Jamieson 2006); Banff named crusts are about 4 in 10 facets after 6 weeks
+(crust study, 2026-11-22). Old genomes are unchanged.
+**Evidence.** Combined main model (ADR-188 + ADR-190), setting 5 picked by all three random-winter draws (seeds 7311,
+2468, 9054 fixed before scores). Open winters: weather-only Banff +0.28 (17/25), Parker +0.18 (10/17); with pits
++0.02 / +0.06. Held-out Banff weather-only +1.47/+0.57/+0.73, Parker weather-only -0.30/-0.14/-0.21. Locked (one
+look): weather-only Banff +0.54, Parker +0.95; with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434 (real found
+341 -> 197). Report: lab/analysis/crust-breakdown-2026-12-05 in the project folder.
+**Consequences.** Nothing changes until a genome sets the gene; putting it on the site's main model is the owner's
+call (and needs the hardness fix refitted).
