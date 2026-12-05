@@ -638,6 +638,11 @@
 - `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
 - No model, scoring or data-file change.
 
+## Model: April rules on the site's main model — 2026-12-05 (ADR-190)
+- New fixed genes (off by default, ids unchanged): `proc_boost_pack_tmax_c` (crust and wet-layer faceting boosts
+  off in a warm snowpack) and `col_melt_merge_m` (thin melt layers reported as one melt zone).
+- Site main model sets -5 degC and 4 cm; hardness fix refitted. Site genome vs today: open winters +0.19 to +0.27 in all four tests; locked weather-only +0.68 Banff, +0.79 Parker; locked with pits -0.10 Banff, -0.64 Parker.
+
 ## Lab + research page: layer instability study — 2026-12-05 (ADR-192)
 - `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
   features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.

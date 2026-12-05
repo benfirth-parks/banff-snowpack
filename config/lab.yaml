@@ -276,6 +276,8 @@ genome:
       col_slow_facet_mult: {min: 2.0, max: 40.0, default: 10.0, fixed: true, unit: "1", doc: "how many times slower slow faceting is than col_facet_hours (ADR-188)"}
       col_slow_facet_where: {kind: choice, choices: ["all", "rounded", "lower"], default: "all", fixed: true, unit: "-", doc: "where slow faceting acts: all dry snow, only rounded grains, or only the lower half of the snowpack (ADR-188)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
+      proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
+      col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}

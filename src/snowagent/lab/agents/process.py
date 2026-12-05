@@ -249,11 +249,15 @@ class ProcessExt(ColumnExt):
         rho = col.rho
         crust = np.array([c == "MFcr" for c in col.cls], dtype=bool)
         rate = np.ones(n)  # multiplies faceting progress
-        if self.on["crust"] and n > 1:
+        # ADR-190: in a warm pack (mass-weighted mean temperature at or above proc_boost_pack_tmax_c) the crust and
+        # wet-layer faceting boosts are off; the default 1 degC keeps them always on
+        tmax = float(g.get("proc_boost_pack_tmax_c", 1.0))
+        boosts = tmax > 0.5 or float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) < tmax
+        if self.on["crust"] and n > 1 and boosts:
             grad = grad.copy()
             grad[:-1] = np.where(crust[1:] & ~crust[:-1], grad[:-1] * g["proc_crust_boost_below"], grad[:-1])
             grad[1:] = np.where(crust[:-1] & ~crust[1:], grad[1:] * g["proc_crust_boost_above"], grad[1:])
-        if self.on["wet"] and n > 1:
+        if self.on["wet"] and n > 1 and boosts:
             on_wet = np.zeros(n, dtype=bool)
             on_wet[1:] = (col.water[:-1] > 1e-6) | (col.frz[:-1] > 0.0)
             on_wet &= dry

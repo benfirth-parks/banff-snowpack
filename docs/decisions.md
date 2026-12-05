@@ -4917,6 +4917,42 @@ added to `STATIC_FILES`, so the deploy check refuses a site without them.
 Progress numbers after 1 December are estimates (score before plus the change's own measured locked-winter gain) and
 are marked so on the page. No team surnames appear on the page.
 
+## ADR-190 April rules on the site's main model: warm-pack facet boosts off, thin melt layers as one zone (owner, 2026-12-05)
+**Context.** The main model scores worst in April (weather-only Banff 50.6 vs about 61 in March, open winters). In
+April it forecasts 16 layers where the pits show 10, three times the pits' melt layers (mostly thin crusts and melt
+layers stacked in the top 20 cm), and 1.6 false facet weak layers per pit (0.65 in March), most of them in the upper
+half of the pack and half of them next to a crust: the process model's crust and wet-layer faceting boosts keep
+making facets in a spring pack that the pits show rounded or melt-affected. Settings (albedo, water held, hours wet
+to a melt form) and melt-form labels were already tried with no gain (2026-12-03), and slowing the wetting front lost
+2 to 6 points weather-only (2026-12-05).
+**Decision.** Owner chose "Open a PR for both rules" (2026-12-05 14:24 UTC). Two fixed genes in `col_switches`, at
+their defaults left out of the genome hash and inactive, so every saved genome keeps its id and its predictions:
+- `proc_boost_pack_tmax_c` (process families): the crust and wet-layer faceting boosts act only while the
+  snowpack's mass-weighted mean temperature is below this; default 1 degC (always). Site: -5 degC.
+- `col_melt_merge_m`: in the reported profile a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it
+  touches (thicker one's grain, thickness-weighted hardness and density), thinnest first; default 0 (off). Site: 4 cm.
+The main model (still Carver Daniels) sets both (genome 0a7d51d8d3 -> b1a3e3d9b9); the hardness fix (ADR-177) was
+refitted on the new genome (training winters only).
+**Evidence** (fix off for every version, points out of 100, open winters unless said; picking on weather-only
+scores with random-winter draws fixed before any score; locked winters looked at once, at the end). Cutoff grid
+{off, -1, -2, -4} then {-4, -5, -6, -8, -10} degC: -4/-5 best with pits; the weather-only rule picked -6 in all
+three draws (6188/1947/8402) but held out mixed, so -5 (best over all four open tests) was taken. Melt merge {2, 4,
+8, 15} cm: all three draws (4127/8890/1563) picked 4 cm, held out +0.03 to +0.09 Banff. Combined vs main:
+Banff pits +0.20 (22 of 25 winters better), weather-only +0.24 (20/25); Parker pits +0.24, weather-only +0.21.
+April Banff weather-only: false facets 1.61 -> 1.22 per pit, layers 16.1 -> 14.1. Locked: weather-only Banff +0.67
+(3 of 3 winters), Parker +0.63 (2 of 2); pits shown Banff -0.12 [-1.0, +0.8], Parker -0.79 [-1.0, +0.1]. A faster
+rounding of warm facets (x5) lost 0.4 to 0.6 weather-only and was dropped. Site genome with the refitted fix vs
+today's site genome with today's fix: Banff pits open +0.19 (19/25), locked -0.10 (1/3); Banff weather-only open
++0.27 (21/25), locked +0.68 (3/3); Parker pits open +0.25 (12/17), locked -0.64 (1/2); Parker weather-only open
++0.20 (10/17), locked +0.79 (2/2).
+**Consequences.** Spring profiles on the site change after the next `update build` + main-model backfill. Switching
+back is removing the two genes from config/site_main_model.json and restoring the previous hardness_fix.json.
+Report: project folder lab/analysis/april-melt-2026-12-05/report.md.
+**Merged after ADR-191** (owner "merge" for both, 2026-12-05): the site genome carries both rule sets (84e20e5f96 ->
+b9317fd1f7) and the hardness fix was refitted on it. Combined + refit vs the ADR-191 site model + its fix: Banff pits
+open +0.22 (20/25), locked +0.07; Banff weather-only open +0.38 (23/25), locked +1.01 (3/3); Parker pits open +0.24,
+locked -0.78 (1/2); Parker weather-only open +0.13, locked +0.65 (2/2).
+
 ## ADR-192 Layer instability: the Swiss model in the lab, a Rockies retrain, results on the research page (owner, 2026-12-05)
 **Context.** The owner asked for an instability graph like the Swiss "punstable" one, to find weak layers that
 could start avalanches. Mayer et al. (2022) published a random forest (400 trees, six layer features) that gives a
