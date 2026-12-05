@@ -99,12 +99,22 @@ def winter_end(y: int, era5: Path = Path("data/interim/era5")) -> str | None:
     return f"{last.end_time.date()} 23:00"
 
 
-def one(job: tuple[dict, int, str]) -> str:
+VARIANTS = {  # name: (snowfall rule, gene overrides)
+    "base": ("nearest station", {}),
+    "height_station": ("height rule + station correction", {}),
+    "facet_open": ("nearest station", {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}),
+}
+
+
+def one(job: tuple[dict, int, str, str]) -> str:
     from carver_at_point import run_point
+    from spot_snow_test import rule
 
     from snowagent.contracts import TerrainUnit
 
-    c, y, outdir = job
+    c, y, outdir, variant = job
+    how, genes = VARIANTS[variant]
+    boost = c["boost"] if how == "nearest station" else rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
     f = Path(outdir) / f"{c['id']}_{y}-{y + 1 - 2000 if y >= 1999 else y + 1}.json"
     if f.exists():
         return "skip"
@@ -112,10 +122,12 @@ def one(job: tuple[dict, int, str]) -> str:
     snaps = [pd.Timestamp(f"{yy}-{md} 18:00", tz="UTC")
              for yy, md in [(y, "12-15"), (y + 1, "01-15"), (y + 1, "02-15"), (y + 1, "03-15"), (y + 1, "04-15")]]
     det: dict = {}
-    hs = run_point(c["lat"], c["lon"], c["elev_m"], y, c["boost"], unit=TerrainUnit(**c["unit"]), detail=det,
+    hs = run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes or None,
+                   unit=TerrainUnit(**c["unit"]), detail=det,
                    snaps=snaps, end_date=end)
     hs = hs[f"{y}-10-01":]
-    rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station", "boost")}
+    rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
+    rec |= {"boost": round(boost, 3), "variant": variant}
     rec |= {"winter": f"{y}-{str(y + 1)[2:]}", "ends": end[:10], "hs_cm_daily": {str(d.date()): round(float(v) * 100, 1)
                                                                for d, v in hs.dropna().items()}}
     rec |= {k: v for k, v in det.items()}
@@ -125,12 +137,12 @@ def one(job: tuple[dict, int, str]) -> str:
     return "done"
 
 
-def run(outdir: str, workers: int, limit: int | None) -> None:
+def run(outdir: str, workers: int, limit: int | None, variant: str = "base") -> None:
     cols = json.loads(COLS.read_text())
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
-    jobs = [(c, y, outdir) for y in ok for c in cols][:limit]
+    jobs = [(c, y, outdir, variant) for y in ok for c in cols][:limit]
     t0 = time.time()
     n = 0
     with ProcessPoolExecutor(workers) as ex:
@@ -160,12 +172,15 @@ def main() -> None:
     ap.add_argument("step", choices=["pick", "run", "pack"])
     ap.add_argument("--out", default="data/processed/region_columns")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    ap.add_argument("--variant", choices=list(VARIANTS), default="base",
+                    help="base = nearest-station snowfall; height_station = height rule + station correction; "
+                         "facet_open = slower faceting (open-slope setting x2.5); use a separate --out for each")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
     a = ap.parse_args()
     if a.step == "pick":
         pick()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit)
+        run(a.out, a.workers, a.limit, a.variant)
     else:
         pack(a.out)
 

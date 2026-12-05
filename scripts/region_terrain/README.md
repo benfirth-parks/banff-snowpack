@@ -65,4 +65,4 @@ winters (live sensor in real use); next: boost from this winter's depth so far. 
 ## Columns across the region (region_columns.py) — Mac job
 `pick` (done, region_columns.json committed: 384 real 30 m points, 3 longitude bands x 4 height bands x 8 aspects x
 2 steepness x 2 repeats, terrain unit and nearest-station snowfall boost stored). `run` needs only data/interim/era5;
-24 training winters (never locked or blind), 9,216 runs, resumable. `pack` -> data/processed/region_columns.tgz.
+24 training winters (never locked or blind), 9,216 runs, resumable (Mac: 34 min). --variant height_station | facet_open for the sensitivity runs. `pack` -> data/processed/region_columns.tgz.
