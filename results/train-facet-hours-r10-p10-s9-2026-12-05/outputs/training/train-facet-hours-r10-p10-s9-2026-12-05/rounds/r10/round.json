@@ -1,0 +1,150 @@
+{
+ "round": 10,
+ "run_id": "train-facet-hours-r10-p10-s9-2026-12-05",
+ "agents": [
+  "process-c614ebda05",
+  "process-5e39e49510",
+  "process-adf1fe4b99",
+  "process-47a1553a88",
+  "process-04f96e1901",
+  "process-e30ad7228d",
+  "process-5d9cca842e",
+  "process-e6c22d84d7",
+  "process-a0d15fca3c",
+  "process-073c79a820"
+ ],
+ "roles": [
+  "survivor",
+  "survivor",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child"
+ ],
+ "best": {
+  "agent_id": "process-c614ebda05",
+  "label": "r07-x01-process",
+  "family": "process",
+  "genome_hash": "c614ebda055fe44814d06a47b3af736102b844dc3fada529850efbcdb1f2b367",
+  "composite": 0.6313,
+  "composite_exact": 0.6313387571753954,
+  "case_composite": 0.628,
+  "robustness": 0.6609
+ },
+ "survivors_next": [
+  "process-c614ebda05",
+  "process-04f96e1901"
+ ],
+ "eval": {
+  "pairs": 8770,
+  "cache_hits": 1754,
+  "cache_misses": 7016,
+  "cache_hit_rate": 0.2,
+  "rescored": 0,
+  "cases_run": 877,
+  "engine_runs": 0,
+  "engine_cache_hits": 0,
+  "engine_s": 0.0,
+  "segments_run": 0,
+  "segments_reused": 0,
+  "segment_reuse_rate": null,
+  "wall_s": 509.6
+ },
+ "estimate_s": 412.3,
+ "wall_s": 530.4,
+ "gap": {
+  "monitor_season": "2022-2023",
+  "agents": {
+   "process-c614ebda05": {
+    "label": "r07-x01-process",
+    "train_composite": 0.6312,
+    "heldout_composite": 0.6356,
+    "gap": -0.0044,
+    "train_cases": 852,
+    "heldout_cases": 25
+   },
+   "process-47a1553a88": {
+    "label": "r10-m02-process",
+    "train_composite": 0.6336,
+    "heldout_composite": 0.6618,
+    "gap": -0.0282,
+    "train_cases": 852,
+    "heldout_cases": 25
+   }
+  },
+  "gap": -0.0163,
+  "widening": false,
+  "streak": 0,
+  "flag": false,
+  "note": "warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`"
+ },
+ "committed_at": "2026-12-05T09:27:50.872916+00:00",
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "new_physics_scored": 0,
+ "locked_test": {
+  "seasons": [
+   "2023-2024",
+   "2024-2025",
+   "2025-2026"
+  ],
+  "cases": 68,
+  "agents": [
+   {
+    "agent_id": "process-c614ebda05",
+    "label": "r07-x01-process",
+    "family": "process",
+    "genome_hash": "c614ebda055fe44814d06a47b3af736102b844dc3fada529850efbcdb1f2b367",
+    "default": false,
+    "reference": false,
+    "composite": 0.6176,
+    "case_composite": 0.6152,
+    "snow_depth": 0.5861,
+    "layer_structure": 0.5383,
+    "critical_layers": 0.7117,
+    "uncertainty": 0.6208,
+    "robustness": 0.6393,
+    "scored": 68,
+    "failures": 0,
+    "depth_mae_m": 0.1156
+   },
+   {
+    "agent_id": "process-04f96e1901",
+    "label": "r10-m03-process",
+    "family": "process",
+    "genome_hash": "04f96e19016497bfbe63d5d914b46c2547c09912cdb2cbef3d3bdf578a9fd2e0",
+    "default": false,
+    "reference": false,
+    "composite": 0.6191,
+    "case_composite": 0.6162,
+    "snow_depth": 0.6035,
+    "layer_structure": 0.5449,
+    "critical_layers": 0.7028,
+    "uncertainty": 0.6178,
+    "robustness": 0.6451,
+    "scored": 68,
+    "failures": 0,
+    "depth_mae_m": 0.1142
+   }
+  ],
+  "eval": {
+   "pairs": 136,
+   "cache_hits": 68,
+   "cache_misses": 68,
+   "cache_hit_rate": 0.5,
+   "rescored": 0,
+   "cases_run": 68,
+   "engine_runs": 0,
+   "engine_cache_hits": 0,
+   "engine_s": 0.0,
+   "segments_run": 0,
+   "segments_reused": 0,
+   "segment_reuse_rate": null,
+   "wall_s": 19.9
+  },
+  "note": "scored after selection: never used to choose agents"
+ }
+}
