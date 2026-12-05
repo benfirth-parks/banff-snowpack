@@ -1,7 +1,7 @@
-"""Claude proposes the next version of the rules (ADR-174).
+"""Claude proposes the next version of the rules (ADR-174, ADR-175).
 
-The key is read from ``SNOWAGENT_CLAUDE_KEY`` (a name of its own, so a key added for the lab never changes how a
-Claude Code session is billed). Without it the proposer refuses to start; there is no fallback key.
+Claude is asked through Claude Code headless (``claude -p``, see ``claude_cli``) on the owner's Claude subscription;
+there is no API key and no paid API call. ``budget.Governor`` decides how often.
 
 Claude sees: the two editable files of the parent version, the parent's fit-winter breakdown, the ideas already
 tried with their outcomes, and the rules below. It never sees a case id, a pit, a check winter, a locked winter or
@@ -11,17 +11,11 @@ the blind test. It returns an idea and exact text edits; the loop applies them, 
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 
-MODEL = "claude-opus-5-5"
-KEY_ENV = "SNOWAGENT_CLAUDE_KEY"
-PRICE_IN, PRICE_OUT, PRICE_CACHE_READ, PRICE_CACHE_WRITE = (
-    4.0,
-    20.0,
-    0.20,
-    5.0,
-)  # USD per million tokens
+from snowagent.lab.designer import claude_cli
+
+MODEL = "opus"  # Claude Code's alias for the newest Opus
 
 RULES = """You are improving the rules of Carver, a one-dimensional snowpack column model that forecasts the layers
 an observer will find in the next snow pit at three plots in Banff National Park (Bow Summit, Goat's Eye, Simpson),
@@ -76,28 +70,26 @@ class Proposal:
     idea: str
     rationale: str
     edits: list[dict]
-    cost_usd: float
-    usage: dict
+    call: claude_cli.Call
 
 
-def cost_of(u) -> float:
-    return (
-        (u.input_tokens or 0) * PRICE_IN
-        + (u.output_tokens or 0) * PRICE_OUT
-        + (getattr(u, "cache_read_input_tokens", 0) or 0) * PRICE_CACHE_READ
-        + (getattr(u, "cache_creation_input_tokens", 0) or 0) * PRICE_CACHE_WRITE
-    ) / 1e6
-
-
-def client():
-    key = os.environ.get(KEY_ENV)
-    if not key:
-        raise RuntimeError(
-            f"no Claude API key: set {KEY_ENV} (the owner adds it; there is no fallback)"
-        )
-    import anthropic
-
-    return anthropic.Anthropic(api_key=key)
+def build_prompt(files: dict[str, str], breakdown: dict, history: list[dict], focus: str = "",
+                 retry_note: str = "") -> str:
+    code = "\n\n".join(
+        f"=== {name.rsplit('/', 1)[-1]} ===\n{text}" for name, text in sorted(files.items())
+    )
+    turn = (
+        f"{code}\n\n"
+        f"Current version's score on the training winters (points out of 100):\n{json.dumps(breakdown, indent=1)}"
+        f"\n\nIdeas tried so far, oldest first (gain in points vs its parent; kept or rejected):\n"
+        f"{json.dumps(history, indent=1) if history else 'none yet'}"
+    )
+    if focus:
+        turn += f"\n\nWhere the points are being lost (from an analysis of the training winters):\n{focus}"
+    if retry_note:
+        turn += f"\n\nYour last answer could not be applied: {retry_note}. Copy 'old' text exactly."
+    turn += "\n\nAnswer with the JSON object only."
+    return turn
 
 
 def propose(
@@ -107,46 +99,14 @@ def propose(
     focus: str = "",
     effort: str = "high",
     retry_note: str = "",
+    model: str = MODEL,
 ) -> Proposal:
-    code = "\n\n".join(
-        f"=== {name.rsplit('/', 1)[-1]} ===\n{text}"
-        for name, text in sorted(files.items())
-    )
-    turn = (
-        f"Current version's score on the training winters (points out of 100):\n{json.dumps(breakdown, indent=1)}"
-        f"\n\nIdeas tried so far, oldest first (gain in points vs its parent; kept or rejected):\n"
-        f"{json.dumps(history, indent=1) if history else 'none yet'}"
-    )
-    if focus:
-        turn += f"\n\nWhere the points are being lost (from an analysis of the training winters):\n{focus}"
-    if retry_note:
-        turn += f"\n\nYour last answer could not be applied: {retry_note}. Copy 'old' text exactly."
-    with client().messages.stream(
-        model=MODEL,
-        max_tokens=64000,
-        system=[
-            {"type": "text", "text": RULES},
-            {"type": "text", "text": code, "cache_control": {"type": "ephemeral"}},
-        ],
-        messages=[{"role": "user", "content": turn}],
-        thinking={"type": "adaptive"},
-        output_config={
-            "effort": effort,
-            "format": {"type": "json_schema", "schema": SCHEMA},
-        },
-    ) as stream:
-        msg = stream.get_final_message()
-    if msg.stop_reason == "refusal":
-        raise RuntimeError("the model declined")
-    text = next(b.text for b in msg.content if b.type == "text")
-    d = json.loads(text)
-    return Proposal(
-        d["idea"],
-        d["rationale"],
-        d["edits"],
-        cost_of(msg.usage),
-        msg.usage.model_dump(),
-    )
+    call = claude_cli.ask(build_prompt(files, breakdown, history, focus, retry_note), RULES, SCHEMA,
+                          model=model, effort=effort)
+    d = call.structured
+    if not isinstance(d, dict) or not all(k in d for k in ("idea", "rationale", "edits")):
+        raise ValueError(f"reply was not the JSON asked for: {call.text[:300]}")
+    return Proposal(d["idea"], d["rationale"], d["edits"], call)
 
 
 def apply_edits(files: dict[str, str], edits: list[dict]) -> dict[str, str]:

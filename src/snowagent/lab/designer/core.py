@@ -47,7 +47,8 @@ class Version:
     vs_parent: dict | None = None
     error: str | None = None
     proposer: str = "hand"
-    cost_usd: float = 0.0
+    cost_usd: float = 0.0  # paid-API cost (ADR-174); 0 for subscription calls
+    reason: str | None = None  # why it was kept or rejected
 
 
 def check_winters(seasons: list[str]) -> set[str]:
@@ -64,13 +65,15 @@ class Workspace:
         data_root: Path | None = None,
         config: Path | None = None,
         parker: bool = True,
+        parker_root: Path | None = None,
     ) -> None:
         self.work = Path(work)
         self.genome = Path(genome)
         self.workers = workers
         self.data_root = Path(data_root or REPO / "data/lab").resolve()
         self.config = Path(config or REPO / "config/lab.yaml").resolve()
-        self.parker = parker and PARKER_ROOT.is_dir()
+        self.parker_root = Path(parker_root or PARKER_ROOT).resolve()
+        self.parker = parker and self.parker_root.is_dir()
         (self.work / "versions").mkdir(parents=True, exist_ok=True)
 
     # -- archive -------------------------------------------------------------------------------------------------
@@ -159,7 +162,7 @@ class Workspace:
         out = d / ("scores.parquet" if banff else f"scores_{area}.parquet")
         cmd = [sys.executable, "-m", "snowagent.lab.designer.score", "--genome", str(self.genome.resolve()),
                "--out", str(out), "--workers", str(self.workers),
-               "--data-root", str(self.data_root if banff else PARKER_ROOT),
+               "--data-root", str(self.data_root if banff else self.parker_root),
                "--config", str(d / "config" / ("lab.yaml" if banff else "lab_jasper.yaml")),
                "--run-id", f"design-{d.parent.parent.name}-{vid}" + ("" if banff else f"-{area}")]
         if limit:
@@ -208,19 +211,32 @@ class Workspace:
         return v
 
     def decide(self, vid: str, min_gain: float = 0.15, min_share: float = 0.55, check_tol: float = 0.2,
-               parker_min: float = 0.0) -> Version:
-        """Kept: fit gain, most fit winters better, check winters not worse beyond ``check_tol``, and (when Parker
-        is scored) a gain above ``parker_min`` at Parker Ridge."""
+               parker_min: float = 0.0, structure_min: float = 0.05) -> Version:
+        """Kept only when every rule holds (ADR-174, ADR-175 after the Dec 1 failure):
+        - fit gain at least ``min_gain`` points, at least ``min_share`` of fit winters better;
+        - check winters lose no more than ``check_tol``;
+        - Parker Ridge was scored and gains more than ``parker_min`` (no Parker score, no keep);
+        - not a confidence-only change: snow depth or layer structure must move by at least ``structure_min``
+          points, or the gain must not come mostly from the critical-layer and probability parts."""
         v = self.versions()[vid]
         c = v.vs_parent or {}
-        keep = (
-            v.status == "scored"
-            and c.get("fit_gain", -1) >= min_gain
-            and c.get("fit_winter_share", 0) >= min_share
-            and c.get("check_gain", -9) >= -check_tol
-            and ("parker_gain" not in c and not self.parker or c.get("parker_gain", -9) > parker_min)
-        )
-        v.status = "kept" if keep else "rejected"
+        why = []
+        if v.status != "scored":
+            why.append(f"not scored ({v.status})")
+        if c.get("fit_gain", -1) < min_gain:
+            why.append(f"fit gain {c.get('fit_gain')} < {min_gain}")
+        if c.get("fit_winter_share", 0) < min_share:
+            why.append(f"winters better {c.get('fit_winter_share')} < {min_share}")
+        if c.get("check_gain", -9) < -check_tol:
+            why.append(f"check {c.get('check_gain')} < -{check_tol}")
+        if "parker_gain" not in c:
+            why.append("no Parker Ridge score")
+        elif c["parker_gain"] <= parker_min:
+            why.append(f"Parker {c['parker_gain']} <= {parker_min}")
+        if probability_only(c, structure_min):
+            why.append("confidence-only change (structure and depth flat, gain from weak-layer/probability parts)")
+        v.status = "rejected" if why else "kept"
+        v.reason = "; ".join(why) or "all rules hold"
         self.record(v)
         return v
 
@@ -274,6 +290,17 @@ def compare(parent: pd.DataFrame, child: pd.DataFrame) -> dict:
                 float(((fit[f"{c}_c"] - fit[f"{c}_p"]) * 100).mean()), 3
             )
     return out
+
+
+def probability_only(c: dict, structure_min: float = 0.05) -> bool:
+    """A gain that comes from how sure the model is about weak layers, not from different snow: snow depth and layer
+    structure both move less than ``structure_min`` points and most of the gain is critical layers + uncertainty."""
+    gain = c.get("fit_gain") or 0.0
+    if gain <= 0:
+        return False
+    ls, sd = abs(c.get("fit_layer_structure") or 0.0), abs(c.get("fit_snow_depth") or 0.0)
+    prob = (c.get("fit_critical_layers") or 0.0) + (c.get("fit_uncertainty") or 0.0)
+    return ls < structure_min and sd < structure_min and prob >= 0.5 * gain
 
 
 def breakdown(df: pd.DataFrame) -> dict:

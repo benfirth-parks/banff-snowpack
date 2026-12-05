@@ -44,7 +44,7 @@ def _scores(shift: float, check_shift: float = 0.0) -> pd.DataFrame:
                     "site": "BOW",
                     "composite": base + (check_shift if s in chk else shift),
                     "snow_depth": base,
-                    "layer_structure": base,
+                    "layer_structure": base + (check_shift if s in chk else shift),
                     "critical_layers": base,
                     "uncertainty": base,
                 }
@@ -68,8 +68,9 @@ def test_compare_and_accept_rule(tmp_path):
     assert c["check_gain"] == pytest.approx(-1.0)
     ws = core.Workspace(tmp_path, tmp_path / "g.json", parker=False)
     for vid, comp in (
-        ("good", core.compare(_scores(0.0), _scores(0.01))),
-        ("overfit", core.compare(_scores(0.0), _scores(0.01, check_shift=-0.01))),
+        ("good", {**core.compare(_scores(0.0), _scores(0.01)), "parker_gain": 0.1}),
+        ("overfit", {**core.compare(_scores(0.0), _scores(0.01, check_shift=-0.01)), "parker_gain": 0.1}),
+        ("no_parker", core.compare(_scores(0.0), _scores(0.01))),
     ):
         ws.record(
             core.Version(
@@ -79,12 +80,7 @@ def test_compare_and_accept_rule(tmp_path):
         ws.decide(vid)
     v = ws.versions()
     assert v["good"].status == "kept" and v["overfit"].status == "rejected"
-
-
-def test_proposer_refuses_without_a_key(monkeypatch):
-    monkeypatch.delenv(proposer.KEY_ENV, raising=False)
-    with pytest.raises(RuntimeError, match="no Claude API key"):
-        proposer.client()
+    assert v["no_parker"].status == "rejected" and "Parker" in v["no_parker"].reason
 
 
 def test_parker_must_gain_when_scored(tmp_path):
