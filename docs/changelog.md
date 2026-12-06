@@ -679,3 +679,10 @@
 
 ## Site: crust breakdown on the main model — 2026-12-05 (ADR-196)
 - The site's main model (Carver Daniels) switches on the ADR-195 rule at setting 5, hardness fix refitted. Weather-only open winters: Banff +0.28, Parker +0.18 per forecast; with pits +0.03 / +0.06. Research page genome data rebuilt.
+
+## Research page: regional snowpack map, not yet checked — 2026-12-06 (ADR-197)
+- New page web/region.html: 384 sample spots across Banff, Yoho and Kootenay on a shaded-relief map, coloured by a
+  season number (15 March depth, deepest snow, crusts, facet share, melt-out), filters by zone, height, aspect and
+  steepness, an aspect-height rose and a zone table; a click shows the spot's terrain, its winter (daily depth, usual
+  range, profiles to scale, other model settings) and its profiles. Data from `scripts/build_region_map.py`.
+- No model change; verification numbers unchanged. Labelled not yet checked.

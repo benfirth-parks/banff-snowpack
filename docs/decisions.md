@@ -5083,3 +5083,22 @@ pits +0.20 / +0.13.
 **Consequences.** Profiles change mostly before a season's first pit and low in the pack, after the next `update
 build` + `main-model` backfill. Switching back is removing the two genes and restoring the previous
 hardness_fix.json.
+
+## ADR-197 Regional snowpack map on the research page, labelled not yet checked (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 01:54 UTC): "yes, start building this now, the whole thing": a map of Banff, Yoho and
+Kootenay where a click on a spot shows its modelled profile, season chart and terrain, with height and aspect
+filters and a region overview. Earlier choices (2026-12-05): regional results go on the research page first,
+labelled not yet checked, never on the weather explorer pages; the main site only later on the owner's say.
+**Decision.** `web/region.html` + `region.js`, linked from research.html `#region`. Data in
+`web/research-data/region/` written by `scripts/build_region_map.py` (logic in `snowagent.web.region_map`) from the
+region work's column runs (`region_columns*.tgz` from `scripts/region_terrain/region_columns.py`, read only) and the
+90 m terrain layers. Spot files are gzipped per zone and height band (about 11 MB for three settings, against ~48 MB
+as plain JSON) and unpacked in the browser (DecompressionStream). Any number of profile snapshots per winter is kept,
+so weekly profiles appear without a page change. The default setting is the region work's preferred one
+(`combined` once present, else `base`). Alpine spots (2500-2800 m band, or rock/ice ground) are marked less certain.
+Shaded relief is drawn from the 90 m MRDEM-30 copy (an approved source); no outside map tiles or park boundaries.
+**Traceability.** index.json records the archives' sha256, the model settings file's sha256, the spot list's
+sha256, the run source (branch and commit) and the build time.
+**Consequences.** Nothing about the model changes. Refreshing the page after a model change is: run the columns
+again, then `python scripts/build_region_map.py --archive ... --source ...`. Spot forecasts from station actuals plus
+weather forecasts are the next step and need the model thread's spot runner.
