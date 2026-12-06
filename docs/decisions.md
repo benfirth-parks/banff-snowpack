@@ -5169,3 +5169,5 @@ stay facets).
 (3 of 17); picked by all three random-winter draws (9407, 5602, 9949; Banff held-out +0.01, +0.64, +0.32; Parker
 -0.41, -0.51, +0.05). Locked winters once: Banff -0.05 (68 cases), Parker +0.76 (24 cases). Persistence by progress:
 within 0.15 of the main model everywhere. Not adopted on the site.
+A learned per-layer facet confidence (logistic, internal features, both areas pooled) was checked offline on three
+more random draws (3525, 7341, 1195): held-out Banff -0.79, +0.11, +0.84, Parker -0.53, +1.02, -1.15. Not built.
