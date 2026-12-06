@@ -717,3 +717,5 @@
   once the runs carry instability. No model change; not yet checked.
 - "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
   from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
+- Regional map default is now the melt-fix setting (combined_v2, ADR-202) with instability; plain combined kept to
+  compare. Melt-out on steep slopes about 10 days earlier; sunny-shady gap 11 -> 14 days. Not yet checked.
