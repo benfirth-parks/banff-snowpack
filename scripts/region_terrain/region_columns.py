@@ -106,6 +106,9 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     # preferred (spot_combined_rule.py, 2026-12-06): nearest station + 0.14 per 100 m above it; slower faceting
     # only where the 210 m square around the spot is under half forest (tree_share in region_columns.json)
     "combined": ("station + height above it", "open only"),
+    # + melt fix (2026-12-06, melt_compare.py / alb_pits.py): new snow must reach 5 mm water to make the surface
+    # fresh-bright again; satellite melt-out error 21 -> 14 days at 192 spots, field pits unchanged
+    "combined_v2": ("station + height above it", "open only + albedo 5"),
 }
 SLOW = {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}
 
@@ -124,8 +127,11 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
         boost = c["boost"] + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
     else:
         boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
-    if genes == "open only":
-        genes = SLOW if c["tree_share"] < 0.5 else {}
+    if isinstance(genes, str) and genes.startswith("open only"):
+        alb = {"col_albedo_refresh_mm": 5.0} if genes.endswith("albedo 5") else {}
+        genes = (SLOW if c["tree_share"] < 0.5 else {}) | alb
+    if os.environ.get("REGION_ALBEDO_REFRESH_MM"):  # melt test: snowfall needed to refresh the surface brightness
+        genes = dict(genes) | {"col_albedo_refresh_mm": float(os.environ["REGION_ALBEDO_REFRESH_MM"])}
     f = Path(outdir) / f"{c['id']}_{y}-{y + 1 - 2000 if y >= 1999 else y + 1}.json"
     if f.exists():
         return "skip"
@@ -156,6 +162,9 @@ def run(outdir: str, workers: int, limit: int | None, variant: str = "base", wee
     cols = json.loads(Path(columns).read_text())
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
+    if os.environ.get("REGION_WINTERS"):  # e.g. "2016-2022" (first years)
+        a, b = map(int, os.environ["REGION_WINTERS"].split("-"))
+        ok = [y for y in ok if a <= y <= b]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
     jobs = [(c, y, outdir, variant, weekly, pu) for y in ok for c in cols][:limit]
     t0 = time.time()

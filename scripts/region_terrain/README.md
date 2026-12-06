@@ -77,3 +77,10 @@ Snowfall = nearest station's boost + 0.14 per 100 m above that station (never le
 Station boost refit each pit day on that winter's sensor depth (Nov 1 to day before). Away pits with live data
 (48): depth error 29.8 cm vs 25.9 for the all-winters boost and 25.9 for the fair other-winters boost; plots 12.6
 vs 13.5 / 15.4. Not adopted: keep the station's boost from other winters (fair) or all winters.
+
+## Melt fix: snow needed to refresh surface brightness (melt_compare.py, alb_pits.py, s2_columns.py) — 2026-12-06
+Any snowfall reset albedo to fresh (0.88), and ERA5 drizzles often, so sunny slopes barely melted. New gene
+col_albedo_refresh_mm (default 0 = old behaviour, main model unchanged). Sentinel-2 melt-out at 192 spots below
+2200 m x springs 2017-23: model 18-21 days late (base) -> +4..7 (3 mm) / -2..-5 (10 mm); mean abs error 21 -> 14 days;
+sunny/shady gap 4 days -> 12-14 (satellite 9). Field pits: 5 mm best at plots (13.0 vs 13.8 cm), away 25.8 vs 25.1;
+crusts still ~4x too many vs pits. Region variant combined_v2 = combined + 5 mm.

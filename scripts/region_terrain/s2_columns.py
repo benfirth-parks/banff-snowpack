@@ -27,7 +27,7 @@ def one(job):
 def main():
     cols = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/region_terrain/region_columns.json").read_text())
     done = pd.read_csv(OUT) if OUT.exists() else pd.DataFrame(columns=["id", "spring"])
-    have = set(zip(done.id, done.spring))
+    have = set(zip(done.id, done.spring, strict=True))
     jobs = [(c, y) for c in cols for y in SPRINGS if (c["id"], y) not in have]
     rows = []
     with ThreadPoolExecutor(4) as ex:
