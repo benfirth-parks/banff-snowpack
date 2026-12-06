@@ -613,3 +613,132 @@
 - Seed-10 10x10 winner (`r10-m03-process`, training composite 0.6406), full-strength check (10 rounds of 10) on the fixed winters 2020-21 to 2022-23: PASS, pooled 0.6347 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seed-10 winner, reduced check (5 rounds of 6) on the same winters: PASS, pooled 0.6288 vs SNOWPACK 0.5496 (+0.079, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model behaviour change; verification numbers unchanged. A seed 11 is not queued; the question is with the owner.
+## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-7 reduced random-winter check (draw 6063) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), reduced random-winter check on draw 6063 (2012-13, 2016-17, 2020-21): PASS, pooled 0.6307 vs SNOWPACK 0.5587 (+0.072, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab results: seed-8 full-strength promotion check PASS — 2026-12-04 (ADR-161, ADR-148)
+- Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6336 vs SNOWPACK 0.5496 (+0.084, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Lab: weak-layer rules for the process column — 2026-12-05 (ADR-188)
+- New fixed genes, off by default: `col_facet_persist` (facets the model made do not round back in dry snow), `col_slow_facet_frac` / `_mult` / `_where` (slow faceting under a moderate gradient). `max_genes` 80 -> 96.
+- Verification: with both on (lower half), weather-only per case vs the main model: Banff +0.43 open, +0.40 locked; Parker +0.42 open, +0.06 locked; with pits within ±0.11. No site change.
+
+## Lab results: seed-7 full-strength PASS, seed-9 training and reduced check — 2026-12-05 (ADR-161, ADR-148)
+- Seed-7 10x10 winner (`r10-x01-process`, training composite 0.6373), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6325 vs SNOWPACK 0.5496 (+0.083, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed 9 of the 10x10 facet-hours run: training composite 0.6313 (`r07-x01-process`), below seed 3 and the seed 4 to 8 band. Reduced promotion check of its winner: PASS, pooled 0.6291 vs SNOWPACK 0.5496 (+0.080, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model, site, scoring or data change.
+
+## Site: research notes page — 2026-12-05 (ADR-189)
+- New `web/research.html`: summary, how models are tested (cut-offs, locked winters, random-winter checks, blind test,
+  known-answer test, pit-against-pit ceiling), progress graphs since October, score weights and where points are lost,
+  the main model's genome (generated from `config/site_main_model.json`), changes tried, an instability placeholder,
+  the blind test and limits. Linked from the main page, whose stale "about level with SNOWPACK" lines are updated.
+- `scripts/build_research_genome.py` + `docs/lab/genome_labels.json` -> `web/research-genome.js`.
+- No model, scoring or data-file change.
+
+## Model: April rules on the site's main model — 2026-12-05 (ADR-190)
+- New fixed genes (off by default, ids unchanged): `proc_boost_pack_tmax_c` (crust and wet-layer faceting boosts
+  off in a warm snowpack) and `col_melt_merge_m` (thin melt layers reported as one melt zone).
+- Site main model sets -5 degC and 4 cm; hardness fix refitted. Site genome vs today: open winters +0.19 to +0.27 in all four tests; locked weather-only +0.68 Banff, +0.79 Parker; locked with pits -0.10 Banff, -0.64 Parker.
+
+## Lab + research page: layer instability study — 2026-12-05 (ADR-192)
+- `lab/services/instability.py`: the Mayer et al. (2022) instability forest (published trees, numpy walk), its
+  features, a grain table for models without grains, and Carver's read-out. Lab stability check v5 scores `punstable`.
+- `scripts/instability/`: Avalanche Canada bulletin archive tools, the Rockies retrain and the bulletin checks.
+- Research page: instability section filled in. No site profile or data file changes.
+- Verification (open winters, blind by winter): pit breaks: SK38 55%, Rockies 56-57%, Swiss on Carver 33%, chance 33%.
+  Size 2+ slab days: weather only 0.58, Swiss 0.60, Rockies 0.62.
+
+## Site: facet rules on the main model — 2026-12-05 (ADR-191)
+- The site's main model (Carver Daniels) switches on the ADR-188 rules (facets persist; slow faceting in the lower half) with the hardness fix refitted. Weather-only open winters: Banff +0.43, Parker +0.42 per forecast; with pits within ±0.1.
+
+## Research page: bulletins' named weak layers; 2022-23 archive dropped — 2026-12-05 (ADR-193)
+- `scripts/instability/named_layers.py`, `named_eval.py`: named layers from the bulletins, checked in Carver's daily columns.
+- Research page: new named-layer table. Bulletin-day numbers corrected without the broken 2022-23 archive winter.
+- Verification: named layer found by SK38 49%, Rockies 50%, depth alone 48%, Swiss 34%, chance 21%.
+
+## Research page: weak layer tracker preview — 2026-12-05 (ADR-194)
+- `snowagent.web.weak_layers` + `scripts/build_weak_layers.py`: the main model's weak layers named by burial date and followed day by day, with load, slab, status and problem-type hints.
+- `web/weak-layers.html` / `weak-layers.js`, linked from the research page's instability section; snapshot data in `web/research-data/weak_layers/`.
+- No model behaviour change; verification numbers unchanged.
+- Check on 2012-13 to 2021-22 bulletins and pits (ADR-194): storm slab and wet hints useful; persistent hints and layer names not yet; the page says so.
+- Held-out test (2012-17 pick, 2017-22 test): crusts now followed and named on their own; persistent and deep persistent hints removed (no rule held up).
+
+## Lab results: seed-9 full-strength PASS and draw-1357 random-winter PASS — 2026-12-05 (ADR-161, ADR-166, ADR-148)
+- Seed-9 10x10 winner (`r07-x01-process`, training composite 0.6313), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6385 vs SNOWPACK 0.5496 (+0.089, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-9 winner, reduced random-winter check on draw 1357 (2004-05, 2011-12, 2022-23): PASS, pooled 0.6576 vs SNOWPACK 0.6026 (+0.055, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Queued on the Mac: seed 10 of the 10x10 facet-hours run, and a random-winter check of the seed-9 winner with draw seed 2468. No site or model behaviour change; verification numbers unchanged.
+
+## Lab: crusts break down into facets under a strong gradient — 2026-12-05 (ADR-195)
+- New fixed process genes `proc_crust_facet_mult` (off by default) and `proc_crust_facet_where`: a crust that has
+  spent long enough under a strong gradient becomes facets. No site change.
+- Verification (combined main model, setting 5): open winters weather-only Banff +0.28, Parker +0.18, with pits
+  +0.02/+0.06; locked weather-only +0.54 / +0.95, with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434.
+
+## Site: crust breakdown on the main model — 2026-12-05 (ADR-196)
+- The site's main model (Carver Daniels) switches on the ADR-195 rule at setting 5, hardness fix refitted. Weather-only open winters: Banff +0.28, Parker +0.18 per forecast; with pits +0.03 / +0.06. Research page genome data rebuilt.
+
+## Research page: regional snowpack map, not yet checked — 2026-12-06 (ADR-197)
+- New page web/region.html: 384 sample spots across Banff, Yoho and Kootenay on a shaded-relief map, coloured by a
+  season number (15 March depth, deepest snow, crusts, facet share, melt-out), filters by zone, height, aspect and
+  steepness, an aspect-height rose and a zone table; a click shows the spot's terrain, its winter (daily depth, usual
+  range, profiles to scale, other model settings) and its profiles. Data from `scripts/build_region_map.py`.
+- No model change; verification numbers unchanged. Labelled not yet checked.
+
+## Research page: named places on the regional map — 2026-12-06 (ADR-198)
+- 150 named slopes: start zones at 17 Parks Canada highway closure areas and four slopes at each of 29 rated ski
+  trips in Banff, Yoho and Kootenay, from public data; highways drawn on the map; a named-places table and a layer
+  switch. Model runs at the named spots come from the region work. No model change.
+
+## Research page: model runs at the named places — 2026-12-06 (ADR-198)
+- The region work's combined-setting runs at the 150 named slopes (runs 013128d, columns b88ea4e) fill the named
+  layer; melt-out by aspect flagged as not reliable yet. No model change.
+
+## Lab results: seed-9 draw-2468 random-winter PASS; seed 10 of the 10x10 run finished — 2026-12-06 (ADR-161, ADR-166, ADR-148)
+- Seed-9 10x10 winner (`r07-x01-process`), reduced random-winter check on draw 2468 (2003-04, 2011-12, 2022-23): PASS, pooled 0.6551 vs SNOWPACK 0.5999 (+0.055, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed 10 of the 10x10 facet-hours run finished on the Mac: winner `r10-m03-process`, training composite 0.6406 (seed-9 winner 0.6313). A training result, not a promotion test; no check has run yet.
+- Queued on the Mac: reduced and full-strength promotion checks of the seed-10 winner. No site or model behaviour change; verification numbers unchanged.
+
+## Lab: weather-only thin-layer and faceted-base rules — 2026-12-06 (ADR-199)
+- New fixed genes on the process column (off by default, weather-only runs): `col_thin_merge_m` (+ `_keep`, `_scope`,
+  `_frac`) draws thin layers into a neighbour; `col_base_merge_frac` draws touching facet/depth hoar layers in the
+  lowest share of the pack as one layer.
+- Verification (weather-only, open winters): base 15% Banff +0.42, Parker +0.37; locked once Banff +0.28, Parker +1.86.
+
+## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
+- The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
+  winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+## Region terrain layers for extending Carver — 2026-12-05
+- `scripts/region_terrain/`: elevation, slope, aspect, position, wind shelter, horizon, sky view, winter/spring sun and
+  ground cover for Banff, Yoho, Kootenay and Parker Ridge (30 m / 90 m). Exploratory; no model or site change.
+- Verification: plot sun hours match the 2026-11-18 study within 0.5 h; 4% of the region is like the four plots.
+
+## Regional spots this winter, daily (ADR-201, ADR-202) — 2026-12-06
+- `snowagent.ops.region_live`: GFS at the 150 named regional spots in the daily fetch (interim only), and a daily
+  main-model run per spot for the live season with a 72 h forecast and P(unstable) per layer, written to
+  web/research-data/region/live/ (git-ignored). Settings in config/region_live.yaml; spots' forest share and station
+  heights filled in config/region_named_columns.json. Not yet checked.
+- Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
+- Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
+  the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
+
+
+## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
+- Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
+  instability bars beside profiles) and a heat map toggle for any colour-by choice. The instability view appears
+  once the runs carry instability. No model change; not yet checked.
+- "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
+  from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
+- Regional map default is now the melt-fix setting (combined_v2, ADR-202) with instability; plain combined kept to
+  compare. Melt-out on steep slopes about 10 days earlier; sunny-shady gap 11 -> 14 days. Not yet checked.
+
+## Regional spots: RDPS weather — 2026-12-06 (ADR-205)
+- The daily run at the named regional spots takes ECCC RDPS (10 km) for the season so far and the forecast; GFS
+  fills the days before the oldest RDPS run kept on the Datamart and any missing day. Interim RDPS snowfall factor
+  from RDPS vs GFS (no observations). Not yet checked.

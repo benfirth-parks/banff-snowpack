@@ -77,16 +77,25 @@
    "col_pit_visc_mult": 1.5,
    "col_pit_destructive_mult": 0.2,
    "sensor_scale_park": 1.3,
-   "sensor_scale_scope": "nopit"
+   "sensor_scale_scope": "nopit",
+   "proc_boost_pack_tmax_c": -5.0,
+   "col_melt_merge_m": 0.04,
+   "col_facet_persist": "on",
+   "col_slow_facet_frac": 0.5,
+   "col_slow_facet_mult": 10.0,
+   "col_slow_facet_where": "lower",
+   "proc_crust_facet_mult": 5.0,
+   "proc_crust_facet_where": "all",
+   "col_base_merge_frac": 0.15
   },
   "label": "carver-pits-hidden-s72"
  },
  "source": {
   "run_id": "nopit-carver-s72",
-  "label": "nopit-carver-s72 + hardness fix + pit settling (ADR-173,177,180)",
+  "label": "nopit-carver-s72 + hardness fix + pit settling + facet rules",
   "genome_name": "Carver Daniels",
-  "evidence": "Carver trained to forecast from weather alone (ADR-173), plus a learned hardness fix fitted on training-winter pits (ADR-177). Fix vs without, locked winters: +0.31 Banff, +0.35 Parker with pits; +0.58 / +0.48 pits hidden. Beats SNOWPACK in every test. Pit-snow settling (ADR-180): with pits open Banff +0.55, Parker +1.05; locked +0.33 / +1.28; weather-only forecasts unchanged."
+  "evidence": "Carver trained to forecast from weather alone (ADR-173), a learned hardness fix (ADR-177), pit-snow settling (ADR-180) and facet rules (ADR-188): facets persist, slow faceting low in the pack. Facet rules vs without: weather-only open Banff +0.43, Parker +0.42; locked Banff +0.40; with pits within 0.1. Beats SNOWPACK in every test."
  },
- "chosen_utc": "2026-12-03T23:13:37+00:00",
- "decision": "ADR-137, 173, 174, 177, 178, 183"
+ "chosen_utc": "2026-12-05T14:31:06+00:00",
+ "decision": "ADR-137, 173, 177, 183, 188, 191"
 }
