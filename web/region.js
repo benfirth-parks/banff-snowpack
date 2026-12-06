@@ -48,7 +48,7 @@
   }
   async function spotData(spot, variant) {
     const key = `${variant}/${spot.file}`;
-    if (!S.chunks[key]) S.chunks[key] = getGz(`${BASE}spots/${variant}/${spot.file}.json.gz`);
+    if (!S.chunks[key]) S.chunks[key] = getGz(`${BASE}spots/${variant}/${spot.file}${S.idx.spot_ext || ".json.gz"}`);
     const c = await S.chunks[key];
     return c.spots[spot.id];
   }
