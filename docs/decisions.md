@@ -5202,6 +5202,10 @@ season with the forecast dashed, the station sensor where there is one, the usua
 weekly, current and forecast profiles, and a forecast table. Not yet checked; the page reads the files as written and
 falls back to past winters when they are missing. (ADR numbers 201 and 202 are the region work's daily run and
 albedo refresh.)
+**Melt-fix default (added 2026-12-06).** The region work's preferred setting is now `combined_v2` (combined plus
+ADR-202's 5 mm albedo refresh); its runs with instability (claude/region-columns-results fc7c05d, code e301ec0) are
+the map's default, with the plain combined runs kept as a comparison. Steep slopes, all training winters: melt-out
+north day 156 / south day 142 (combined 165 / 154), so the sunny-shady gap widens from about 11 to 14 days.
 
 ## ADR-205 RDPS for the daily regional spot runs (owner, 2026-12-06)
 **Context.** Owner (2026-12-06 13:00 UTC): "Use rdps" for the daily run at the named regional spots (ADR-201), which

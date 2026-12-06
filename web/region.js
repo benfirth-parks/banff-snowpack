@@ -301,7 +301,7 @@
     lg.append(na);
     if (isLive()) lg.append(el("span", { text: `· ${weekLabel()}; this winter's run at the named places and stations only, not yet checked` }));
     if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
-    if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: sunny and shady slopes come out only about 10 days apart in the model" }));
+    if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
       lg.append(k);
@@ -550,8 +550,8 @@
     }
     // other model settings (dashed), then this one
     const line = (hs, startIso) => { let p = ""; const o = dayOf(startIso); hs.forEach((v, i) => { if (v == null) { p += " "; return; } p += `${p && !p.endsWith(" ") ? "L" : "M"}${X(o + i).toFixed(1)},${Y(v).toFixed(1)}`; }); return p.replace(/ +M?/g, "M").replace(/^M?/, "M"); };
-    const dash = ["5 3", "2 3", "8 3"]; const oc = ["var(--series-2)", "var(--series-4)", "var(--series-3)"];
-    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 3], "stroke-width": 1.6, "stroke-dasharray": dash[i % 3] })); });
+    const dash = ["5 3", "2 3", "8 3", "1 2"]; const oc = ["var(--series-2)", "var(--series-4)", "var(--series-3)", "var(--series-5)"];
+    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 4], "stroke-width": 1.6, "stroke-dasharray": dash[i % 4] })); });
     svg.append(sv("path", { d: line(W.hs, W.start), fill: "none", stroke: "var(--text-primary)", "stroke-width": 2 }));
     // hover crosshair
     const cross = sv("line", { y1: T, y2: ht - B, stroke: "var(--text-muted)", "stroke-width": 1, visibility: "hidden" });
@@ -572,7 +572,7 @@
     box.append(svg);
     const leg = el("div", { class: "legend" });
     leg.innerHTML = `<span><span class="line" style="display:inline-block;width:16px;height:2px;background:var(--text-primary);vertical-align:middle"></span> ${S.idx.variants[S.variant].name}, ${S.dwinter}</span>`
-      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 3]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
+      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 4]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
       + `<span><span class="swatch" style="background:var(--grid)"></span>usual range, middle 80% of ${Object.keys(data.winters).length} winters</span>`;
     box.append(leg);
     const parts = [];
