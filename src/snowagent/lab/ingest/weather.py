@@ -195,6 +195,47 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
     return out, summary
 
 
+STANDIN_SOURCE = "ghcnd_{id}"  # ADR-207
+STANDIN_STUCK_DAYS = 14  # the same non-zero reading this many days running is a carried-forward value: suspect
+
+
+def _stuck(hs: pd.Series) -> pd.Series:
+    """True for the repeats (not the first) of a non-zero reading held STANDIN_STUCK_DAYS or more days running."""
+    run = (hs.diff() != 0).cumsum()
+    size = hs.groupby(run).transform("size")
+    first = hs.groupby(run).cumcount() == 0
+    return (size >= STANDIN_STUCK_DAYS) & (hs > 0) & ~first
+
+
+def add_standin_snow_depth(df: pd.DataFrame, files: list[Path]) -> pd.DataFrame:
+    """ADR-207: GHCN-Daily snow depth as a stand-in sensor. Each daily reading without a quality flag goes on 15 UTC
+    (08 MST, the stations' morning reading) of its observation day, in hours whose snow depth no station supplied
+    with QC ok or suspect, the first file first; sourced ``ghcnd_<id>``, QC ok, or suspect for the repeats of a
+    value held STANDIN_STUCK_DAYS days or more (one Sunshine CS reading stayed at 1.07 m for 60 days in 2004). Other
+    hours are untouched."""
+    from snowagent.baseline.evaluate import ghcnd_snwd
+
+    if df.empty:
+        return df
+    df = df.copy()
+    t = pd.to_datetime(df["observed_at"], utc=True)
+    for f in files:
+        hs = ghcnd_snwd(f)
+        hs = hs[~hs.index.duplicated()]
+        v = hs.reindex(t).to_numpy()
+        stuck = _stuck(hs).reindex(t, fill_value=False).to_numpy(dtype=bool)
+        free = ~df["snow_depth_m_qc"].isin([QualityFlag.ok.value, QualityFlag.suspect.value]).to_numpy()
+        take = free & ~np.isnan(v)
+        df.loc[take, "snow_depth_m"] = v[take]
+        df.loc[take, "snow_depth_m_source"] = STANDIN_SOURCE.format(id=f.name.split(".")[0])
+        df.loc[take, "snow_depth_m_qc"] = np.where(stuck[take], QualityFlag.suspect.value, QualityFlag.ok.value)
+    sev = {fl.value: i for i, fl in enumerate(SEVERITY)}
+    inv = {i: fl for fl, i in sev.items()}
+    qcols = [f"{v}_qc" for v in WEATHER_VARIABLES]
+    df["quality_flag"] = df[qcols].apply(lambda c: c.map(sev)).max(axis=1).map(inv).fillna(QualityFlag.missing.value)
+    return df
+
+
 def record_from_row(row: dict) -> WeatherRecord:
     """One canonical table row -> ``WeatherRecord`` (validation of the stored form)."""
     def val(x):

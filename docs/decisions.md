@@ -5239,3 +5239,23 @@ weekly colour-by and heat map, and the daily spot run (ADR-201) stores it at the
 0.64 (alpine 0.65, treeline 0.63; 7 of 8 winters above 0.5). Parks field pits at 2200 m and up with stability tests
 (83; easy result on facets, depth hoar or surface hoar): 0.52 (instability number 0.41). The bulletin gain is not
 confirmed by pits, so the page labels it experimental. No locked or blind winter used. Not a model change.
+
+## ADR-207 Old stations' daily snow depth as a stand-in sensor in the lab (owner, 2026-12-06)
+**Context.** Weather-only runs (ADR-173) score worse on depth in the 1997-2015 winters, which had no snow depth sensor
+at the plots (Banff open winters, depth -5.75 vs pit-started). GHCN-Daily (archive/ghcnd, ADR-025/076) holds daily
+snow depth for Sunshine CS (near Goat's Eye) and Bow Summit for 1997-2007. Owner approved the test (2026-12-06
+18:33 UTC).
+**Decision.** Lab only, off by default. `weather.hs_standin_ghcnd` (config/lab.yaml, default false): `lab import`
+puts each plot's GHCN snow depth (plot_forcing.yaml `hs_check_ghcnd`, first station first) on 15 UTC of its day in
+hours no station supplied, sourced `ghcnd_<id>`; a non-zero value held 14 days or more is QC suspect after its first
+day (Sunshine CS read 1.07 m for 60 days in 2004). Gene `col_standin_depth` (off | on, fixed): with no sensor, the
+column takes its snowfall from the stand-in readings where they exist (straight lines between readings up to 48 h
+apart; zero readings not used, since Bow Summit AE reports only zeros) and from precipitation elsewhere; with a pit,
+the offset is set at the first reading. The sensor path never reads stand-in readings, so every other run and the
+site are unchanged. 2015 onward and live forecasts have real sensors, so nothing changes there.
+**Checks** (data root built with the switch on; site main model 2d8cea6ce4 with and without the gene; Banff old
+winters, 636 forecasts). Weather-only: 105 forecasts use it; full score +3.2 on those (Goat's Eye +4.7 on 79, Bow
+-1.3 on 26), depth error 12.4 -> 8.6 cm; +0.5 over all 636; 5 plot-winters better, 5 worse. Pit-started: 48 use it,
++1.65, depth error 9.9 -> 7.3 cm; 6 better, 3 worse, 1 tie. No setting was picked by score (the two QC rules came
+from the station records); locked winters and the blind test have sensors and are untouched. Not adopted on the site
+(no effect there); the switch makes old-winter weather-only cases closer to live forecasting for future training.

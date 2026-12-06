@@ -297,6 +297,7 @@ genome:
       snow_mult_park: {min: 0.6, max: 1.6, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the plot's adopted precipitation factor (ERA5 1.3, ADR-170)"}
       sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
+      col_standin_depth: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "on: in an old winter with no snow depth sensor, a nearby station's daily snow depth (GHCN-Daily, 1997-2007) stands in for the sensor (ADR-207)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:

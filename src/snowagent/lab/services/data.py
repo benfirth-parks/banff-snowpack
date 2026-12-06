@@ -17,7 +17,14 @@ import yaml
 
 from snowagent.lab.ingest.era5 import era5_files, era5_site_series, source_label
 from snowagent.lab.ingest.profiles import import_profiles
-from snowagent.lab.ingest.weather import FTS_RAW, site_weather, station_files, station_loader, validate_frame
+from snowagent.lab.ingest.weather import (
+    FTS_RAW,
+    add_standin_snow_depth,
+    site_weather,
+    station_files,
+    station_loader,
+    validate_frame,
+)
 from snowagent.lab.schemas.observation import Observation
 from snowagent.lab.schemas.profile import SnowLayer, SnowProfile
 from snowagent.lab.schemas.run import RunKind, RunManifest
@@ -193,6 +200,13 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             warnings.append(f"ERA5 backfill configured but no ERA5 cache at {era5_dir}; station values only")
         if efiles and wfiles:
             inputs += efiles  # monthly files and the surface-height file (era5_box_z.npz)
+        ghcnd = {}
+        if config.weather.hs_standin_ghcnd:
+            gdir = source_root / config.weather.ghcnd_dir
+            for s in config.sites.values():
+                ids = [i for i in plots[s.plot_id].get("hs_check_ghcnd", []) if (gdir / f"{i}.csv.gz").exists()]
+                ghcnd[s.plot_id] = [gdir / f"{i}.csv.gz" for i in ids]
+                inputs += ghcnd[s.plot_id]
     before = input_files(inputs, source_root)
     profile_ids: list[str] = []
     outputs: list[str] = []
@@ -232,6 +246,8 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
                     return series, source_label(elev)
             df, summary = site_weather(site, plots[site.plot_id], load, run_id, fill, start=first_season_start,
                                        station_heights=heights)
+            if ghcnd.get(site.plot_id):
+                df = add_standin_snow_depth(df, ghcnd[site.plot_id])
             validate_frame(df)
             frames.append(df)
             report["sites"][code.value] |= {"weather_hours": summary["hours"],
