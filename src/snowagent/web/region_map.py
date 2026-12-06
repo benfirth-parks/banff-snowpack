@@ -33,12 +33,13 @@ LABEL = ("Not yet checked. Research preview of the main snowpack model run at sa
          "Kootenay from reanalysis weather. Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
 VARIANT_NAMES = {
+    "combined_v2": "Combined with the melt fix: surface brightens only after 5 mm of new snow (water equivalent)",
     "combined": "Combined: station snowfall rising with height, slower faceting on open slopes",
     "base": "Snowfall from the nearest station",
     "height_station": "Snowfall from height plus nearby stations",
     "facet_open": "Slower faceting on all slopes",
 }
-DEFAULT_ORDER = ("combined", "base")  # the region work's preferred setting first (2026-12-06), then the first run
+DEFAULT_ORDER = ("combined_v2", "combined", "base")  # the region work's preferred setting first (combined_v2 from 2026-12-06 ~12 UTC), then older ones
 ZONE_NAMES = {"east": "Front Ranges (east)", "middle": "Divide (middle)", "west": "Western ranges (west)"}
 ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 FACETS = ("FC", "DH", "FCxr")
