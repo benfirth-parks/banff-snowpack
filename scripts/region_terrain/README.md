@@ -94,3 +94,12 @@ Heal on 171 open TL/alpine columns, 2014-15..2021-22 (1,368 runs, 23 min cloud),
 profiles with buried facets 99% -> 80%, facet thickness 16% -> 5% of the snow; AUC "any buried facets" alpine
 0.53 -> 0.58, treeline 0.57 -> 0.60; facets 20-120 cm 0.63 -> 0.61 / 0.64 same; P(unstable) unchanged (0.50/0.55).
 Not adopted: presence closer to pits but amount further away and no real gain against bulletins.
+
+## Persistent-slab signal above treeline (2026-12-06): inst_features.py, inst_dryspell.py, inst_nested.py, inst_pits.py
+combined_v2 runs (384 cols, Mac fc7c05d) vs bulletin persistent/deep-persistent slab by band x aspect, TL+alpine,
+2014-15..2021-22 (3,248 cases). punstable maximum AUC 0.52 (within winters 0.52). Candidate: buried weak-layer
+thickness 15-150 cm + slab above it + longest dry spell (>= 10 d) of the last 75 d buried by >= 40 cm, summed as
+z-scores. Nested leave-one-winter-out (features and dry-spell setting chosen without the test winter): 0.64
+(alpine 0.65, treeline 0.63; 7 of 8 winters > 0.5). Field pits >= 2200 m with stability tests (83, 2014-15..2022-23):
+easy result on facets/DH/SH vs model: punstable 0.41, index 0.52, weak-layer thickness 0.54 (away pits 0.63).
+Bulletin gain not confirmed by pits (small sample). Not adopted; no locked winter used.
