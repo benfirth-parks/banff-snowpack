@@ -72,3 +72,8 @@ Snowfall = nearest station's boost + 0.14 per 100 m above that station (never le
 (x2.5) only where the 210 m square is under half forest (WorldCover). Field pits away from plots: depth error
 28.8 -> 24.8 cm, facet error 0.28 -> 0.26 vs nearest station + slow faceting everywhere would cost plots
 (0.18 -> 0.34); plots unchanged (13.6 cm, 0.20). region_columns.py --variant combined [--weekly].
+
+## Snowfall from this winter's station depth so far (live_boost.py) — 2026-12-06
+Station boost refit each pit day on that winter's sensor depth (Nov 1 to day before). Away pits with live data
+(48): depth error 29.8 cm vs 25.9 for the all-winters boost and 25.9 for the fair other-winters boost; plots 12.6
+vs 13.5 / 15.4. Not adopted: keep the station's boost from other winters (fair) or all winters.
