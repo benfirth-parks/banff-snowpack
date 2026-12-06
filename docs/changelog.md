@@ -695,3 +695,8 @@
 ## Research page: model runs at the named places — 2026-12-06 (ADR-198)
 - The region work's combined-setting runs at the 150 named slopes (runs 013128d, columns b88ea4e) fill the named
   layer; melt-out by aspect flagged as not reliable yet. No model change.
+
+## Lab results: seed-9 draw-2468 random-winter PASS; seed 10 of the 10x10 run finished — 2026-12-06 (ADR-161, ADR-166, ADR-148)
+- Seed-9 10x10 winner (`r07-x01-process`), reduced random-winter check on draw 2468 (2003-04, 2011-12, 2022-23): PASS, pooled 0.6551 vs SNOWPACK 0.5999 (+0.055, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed 10 of the 10x10 facet-hours run finished on the Mac: winner `r10-m03-process`, training composite 0.6406 (seed-9 winner 0.6313). A training result, not a promotion test; no check has run yet.
+- Queued on the Mac: reduced and full-strength promotion checks of the seed-10 winner. No site or model behaviour change; verification numbers unchanged.
