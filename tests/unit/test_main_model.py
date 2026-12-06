@@ -40,9 +40,15 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["col_pit_visc_mult"] == 1.5 and g.genes["col_pit_destructive_mult"] == 0.2
     # and Big Bend's snow depth scaled by 1.3 in runs with no start pit (ADR-184 settings, on the site by ADR-185)
     assert g.genes["sensor_scale_park"] == 1.3 and g.genes["sensor_scale_scope"] == "nopit"
+    # and the April rules (ADR-190, owner 2026-12-05): warm-pack facet boosts off, thin melt layers as one zone
+    assert g.genes["proc_boost_pack_tmax_c"] == -5.0 and g.genes["col_melt_merge_m"] == 0.04
     assert g.genes["col_facet_persist"] == "on" and g.genes["col_slow_facet_frac"] == 0.5
     assert g.genes["col_slow_facet_mult"] == 10.0 and g.genes["col_slow_facet_where"] == "lower"
-    assert g.genome_hash.startswith("84e20e5f96")  # 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and crusts break down into facets under a strong gradient (ADR-195 rule, on the site by ADR-196)
+    assert g.genes["proc_crust_facet_mult"] == 5.0 and g.genes["proc_crust_facet_where"] == "all"
+    # and the faceted base is drawn as one layer in weather-only runs (ADR-199 rule, on the site by ADR-200)
+    assert g.genes["col_base_merge_frac"] == 0.15
+    assert g.genome_hash.startswith("2d8cea6ce4")  # 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 

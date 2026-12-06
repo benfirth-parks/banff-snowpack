@@ -4917,6 +4917,42 @@ added to `STATIC_FILES`, so the deploy check refuses a site without them.
 Progress numbers after 1 December are estimates (score before plus the change's own measured locked-winter gain) and
 are marked so on the page. No team surnames appear on the page.
 
+## ADR-190 April rules on the site's main model: warm-pack facet boosts off, thin melt layers as one zone (owner, 2026-12-05)
+**Context.** The main model scores worst in April (weather-only Banff 50.6 vs about 61 in March, open winters). In
+April it forecasts 16 layers where the pits show 10, three times the pits' melt layers (mostly thin crusts and melt
+layers stacked in the top 20 cm), and 1.6 false facet weak layers per pit (0.65 in March), most of them in the upper
+half of the pack and half of them next to a crust: the process model's crust and wet-layer faceting boosts keep
+making facets in a spring pack that the pits show rounded or melt-affected. Settings (albedo, water held, hours wet
+to a melt form) and melt-form labels were already tried with no gain (2026-12-03), and slowing the wetting front lost
+2 to 6 points weather-only (2026-12-05).
+**Decision.** Owner chose "Open a PR for both rules" (2026-12-05 14:24 UTC). Two fixed genes in `col_switches`, at
+their defaults left out of the genome hash and inactive, so every saved genome keeps its id and its predictions:
+- `proc_boost_pack_tmax_c` (process families): the crust and wet-layer faceting boosts act only while the
+  snowpack's mass-weighted mean temperature is below this; default 1 degC (always). Site: -5 degC.
+- `col_melt_merge_m`: in the reported profile a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it
+  touches (thicker one's grain, thickness-weighted hardness and density), thinnest first; default 0 (off). Site: 4 cm.
+The main model (still Carver Daniels) sets both (genome 0a7d51d8d3 -> b1a3e3d9b9); the hardness fix (ADR-177) was
+refitted on the new genome (training winters only).
+**Evidence** (fix off for every version, points out of 100, open winters unless said; picking on weather-only
+scores with random-winter draws fixed before any score; locked winters looked at once, at the end). Cutoff grid
+{off, -1, -2, -4} then {-4, -5, -6, -8, -10} degC: -4/-5 best with pits; the weather-only rule picked -6 in all
+three draws (6188/1947/8402) but held out mixed, so -5 (best over all four open tests) was taken. Melt merge {2, 4,
+8, 15} cm: all three draws (4127/8890/1563) picked 4 cm, held out +0.03 to +0.09 Banff. Combined vs main:
+Banff pits +0.20 (22 of 25 winters better), weather-only +0.24 (20/25); Parker pits +0.24, weather-only +0.21.
+April Banff weather-only: false facets 1.61 -> 1.22 per pit, layers 16.1 -> 14.1. Locked: weather-only Banff +0.67
+(3 of 3 winters), Parker +0.63 (2 of 2); pits shown Banff -0.12 [-1.0, +0.8], Parker -0.79 [-1.0, +0.1]. A faster
+rounding of warm facets (x5) lost 0.4 to 0.6 weather-only and was dropped. Site genome with the refitted fix vs
+today's site genome with today's fix: Banff pits open +0.19 (19/25), locked -0.10 (1/3); Banff weather-only open
++0.27 (21/25), locked +0.68 (3/3); Parker pits open +0.25 (12/17), locked -0.64 (1/2); Parker weather-only open
++0.20 (10/17), locked +0.79 (2/2).
+**Consequences.** Spring profiles on the site change after the next `update build` + main-model backfill. Switching
+back is removing the two genes from config/site_main_model.json and restoring the previous hardness_fix.json.
+Report: project folder lab/analysis/april-melt-2026-12-05/report.md.
+**Merged after ADR-191** (owner "merge" for both, 2026-12-05): the site genome carries both rule sets (84e20e5f96 ->
+b9317fd1f7) and the hardness fix was refitted on it. Combined + refit vs the ADR-191 site model + its fix: Banff pits
+open +0.22 (20/25), locked +0.07; Banff weather-only open +0.38 (23/25), locked +1.01 (3/3); Parker pits open +0.24,
+locked -0.78 (1/2); Parker weather-only open +0.13, locked +0.65 (2/2).
+
 ## ADR-192 Layer instability: the Swiss model in the lab, a Rockies retrain, results on the research page (owner, 2026-12-05)
 **Context.** The owner asked for an instability graph like the Swiss "punstable" one, to find weak layers that
 could start avalanches. Mayer et al. (2022) published a random forest (400 trees, six layer features) that gives a
@@ -4978,3 +5014,141 @@ higher: 0.70, 0.57, 0.73, 0.73, 0.75.
 **Consequences.** No model, site or data change. Of the numbers tested, the skier index and the Rockies version
 point at the bulletin's layer about half the time, but neither clearly beats depth alone. Closer records (InfoEx)
 remain the next real test.
+
+## ADR-194 Weak layer tracker: a forecaster form of the instability work, on the research page (owner, 2026-12-05)
+**Context.** Ben (2026-12-05) asked to turn the instability graphs into something forecasters can use. ADR-192/193
+showed that no instability number clearly beats depth alone (pit failure layer: SK38 55%, depth 54%, Rockies 56-57%,
+chance 33%), while the model's depths for the bulletins' named layers are close (middle 50 vs 42 cm). Instability
+stays off the weather pages (ADR-189).
+**Decision.** `snowagent.web.weak_layers` follows the main model's weak layers (FC, DH, SH; runs joined across a
+crust or a row of 3 cm or less) through a season's daily 18 UTC site profiles. A layer is placed by the water
+equivalent below it ("mass height"), which settlement does not change, and is the same layer next day when the mass
+intervals overlap (gone after 5 days unseen). Its name is its burial date: the last day the surface stood at its
+top. Per day: depth, 3-day depth change, 3-day new load (mm w.e.), slab thickness and mean hardness, the layer's
+hardness, the four-sign count (ADR-144) and SK38 (column_stability.sk38 from the site rows), and a status (at
+surface, loading >= 10 mm in 3 days, recently buried <= 7 days, deep >= 100 cm, dormant). Hints for problem types
+use field-guide thresholds, shown with each hint: storm slab >= 25 mm w.e. in 3 days; persistent slab: a tracked
+layer 20-150 cm down under a slab of mean hardness 4F- or harder; deep persistent: >= 150 cm, or basal under
+>= 100 cm; wet: >= 0.5% water in the top 20 cm. The summary paragraph is written by code, not an AI. Page
+`web/weak-layers.html` (linked from the research page) reads `web/research-data/weak_layers/`, built by
+`scripts/build_weak_layers.py` from the site's `*_main.json` files; this change commits a snapshot (2025-26 and
+2026-27 to 4 Dec). Every file carries the run's run_id, forcing hash and engine version.
+**Not decided.** Daily refresh of the tracker files in the site build (touches the daily routine: Ben's call), and
+the hint thresholds, which are untested: next, check named layers and hints against the 2012-13..2021-22 bulletins.
+**Consequences.** No model, scoring or data-contract change. Pit restarts in station seasons can make depths jump
+and rename a layer; the page says so.
+**Check (2026-12-05, open winters 2012-13..2021-22, 36 plot-winters; Parker 2014-17 has no cloud weather).** As the
+site runs (pit restarts) and weather-only gave the same picture. Hints against Avalanche Canada's daily problems
+(6,200 plot-days, Nov-Apr): storm slab shown 36% of listed days vs 7% of others (driver AUC 0.75); wet 59% vs 8%
+(0.77); persistent slab 83% vs 73% (no skill); deep persistent 8% vs 6% (no skill). Named layers (4,974 plot-layer
+days, Banff plots): a tracked layer buried within 3 days of the named date 8% (7 days: 13%), chance by shifted dates
+7%; model crust rows buried within 3 days of named crusts 22% vs 9%. Pit-test breaks (287 in 158 pits): inside a
+tracked layer +-10 cm 64% vs 71% for a random depth (tracked complexes cover most of the column). The page states
+these numbers. Not adopted on these winters: any retuning (it would be in-sample).
+**Crusts and hint rules, held-out test (2026-12-05, Ben chose "Yes, try crusts").** Picked on 2012-13..2016-17,
+tested on 2017-18..2021-22 (site-run main model). Named layer matched within 3 days, test winters: persistent units
+only 10.6% (chance 8.0%); crusts joined into units 12.2% (8.0%); each crust its own layer 18.2% (12.9%), crusts
+25%. Adopted: crusts followed on their own (`TRACK_CRUSTS = "separate"`). Persistent slab rules (age x depth range
+x slab hardness, 48 tried): dev pick skill +0.13, test -0.04 (current rule +0.07/+0.09); deep persistent (12 tried):
+dev +0.25, test +0.06. None held up, so both hints are removed; storm slab and wet hints stay.
+
+## ADR-195 Crusts break down into facets under a strong gradient (lab switch, off by default) (owner, 2026-12-05)
+**Context.** Owner asked (2026-12-05) for a smarter way to remove the false crusts the weather-only main model draws.
+Open winters, weather only: about 2.5 crusts per Banff profile, 1 in 5 matching a pit crust; where a false crust sits
+the pit shows facets or depth hoar in about 1,100 of 1,379 cases; false crusts had mostly sat under a strong gradient
+for weeks, often in the bottom fifth of the pack. The age-only fade of 2026-12-04 (not in the repository) removed
+about 4.5 false crusts per real one lost and gave no clear gain.
+**Decision.** Fixed process genes `proc_crust_facet_mult` (0 = off, the default) and `proc_crust_facet_where`
+(`all`/`lower`). A crust's faceting progress counts from the hour it became a crust (start-pit crusts start at 0);
+a dry crust below -0.1 degC whose progress reaches the setting becomes facets. Physical basis: strong gradients
+facet crusts from within (Fierz 1998; Jamieson 2006); Banff named crusts are about 4 in 10 facets after 6 weeks
+(crust study, 2026-11-22). Old genomes are unchanged.
+**Evidence.** Combined main model (ADR-188 + ADR-190), setting 5 picked by all three random-winter draws (seeds 7311,
+2468, 9054 fixed before scores). Open winters: weather-only Banff +0.28 (17/25), Parker +0.18 (10/17); with pits
++0.02 / +0.06. Held-out Banff weather-only +1.47/+0.57/+0.73, Parker weather-only -0.30/-0.14/-0.21. Locked (one
+look): weather-only Banff +0.54, Parker +0.95; with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434 (real found
+341 -> 197). Report: lab/analysis/crust-breakdown-2026-12-05 in the project folder.
+**Consequences.** Nothing changes until a genome sets the gene; putting it on the site's main model is the owner's
+call (and needs the hardness fix refitted).
+
+## ADR-196 The ADR-195 crust breakdown on the site's main model (owner, 2026-12-05)
+**Context.** ADR-195 passed random-winter picking (setting 5 in all three draws) and one locked look. Owner chose
+"Yes, site PR" (2026-12-05 23:57 UTC).
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `proc_crust_facet_mult` 5 and
+`proc_crust_facet_where` all (genome 783e059fdb, was b9317fd1f7). The hardness fix (ADR-177) is refitted on the new
+genome (training winters only); against the old fix with the rule on, every test moves by -0.00 to +0.08.
+**Evidence.** Site version vs today's site model: open winters weather-only Banff +0.28, Parker +0.18; with pits
++0.03 / +0.06. Locked (rescore of the same pick, no choice made on it): weather-only Banff +0.55, Parker +1.03; with
+pits +0.20 / +0.13.
+**Consequences.** Profiles change mostly before a season's first pit and low in the pack, after the next `update
+build` + `main-model` backfill. Switching back is removing the two genes and restoring the previous
+hardness_fix.json.
+
+## ADR-197 Regional snowpack map on the research page, labelled not yet checked (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 01:54 UTC): "yes, start building this now, the whole thing": a map of Banff, Yoho and
+Kootenay where a click on a spot shows its modelled profile, season chart and terrain, with height and aspect
+filters and a region overview. Earlier choices (2026-12-05): regional results go on the research page first,
+labelled not yet checked, never on the weather explorer pages; the main site only later on the owner's say.
+**Decision.** `web/region.html` + `region.js`, linked from research.html `#region`. Data in
+`web/research-data/region/` written by `scripts/build_region_map.py` (logic in `snowagent.web.region_map`) from the
+region work's column runs (`region_columns*.tgz` from `scripts/region_terrain/region_columns.py`, read only) and the
+90 m terrain layers. Spot files are gzipped per zone and height band (about 11 MB for three settings, against ~48 MB
+as plain JSON) and unpacked in the browser (DecompressionStream). Any number of profile snapshots per winter is kept,
+so weekly profiles appear without a page change. The default setting is the region work's preferred one
+(`combined` once present, else `base`). Alpine spots (2500-2800 m band, or rock/ice ground) are marked less certain.
+Shaded relief is drawn from the 90 m MRDEM-30 copy (an approved source); no outside map tiles or park boundaries.
+**Traceability.** index.json records the archives' sha256, the model settings file's sha256, the spot list's
+sha256, the run source (branch and commit) and the build time.
+**Consequences.** Nothing about the model changes. Refreshing the page after a model change is: run the columns
+again, then `python scripts/build_region_map.py --archive ... --source ...`. Spot forecasts from station actuals plus
+weather forecasts are the next step and need the model thread's spot runner.
+
+## ADR-198 Named places on the regional map: highway avalanche paths and ski touring areas (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 02:12-02:15 UTC): put the map's locations on known avalanche paths that affect the
+highways in Banff, Yoho and Kootenay and on known ski touring areas, "not rogers pass", "use public data".
+**Decision.** `config/region_named_places.json`: Parks Canada's highway closure areas (public area-closures page)
+and Parks Canada's rated backcountry ski trips (public ATES class pages), Banff, Yoho and Kootenay only, located
+with the Canadian Geographical Names Database (geogratis, public). Highway lines from the National Road Network
+(NRCan, public) for Highways 1 and 93 in the map box (`web/research-data/region/roads.geojson`). Noseeum Peak and
+Bison Peak have no official location and are left out; Eagle Mountain (Sunshine road, which the road file lacks)
+found no start-zone cells facing a mapped highway and is skipped. `scripts/region_named_spots.py` picks real 30 m
+cells by rule: two start-zone cells (30-45°, facing the road, ≥500 m above it, within 4 km) per highway place and
+four touring slopes (25-40°, one per quarter, near median height) per trip: 150 spots in region_columns.json format
+with the region work's terrain unit. The region work runs the model at them (its code, unchanged); the map shows
+them as their own layer (triangles: highway paths, diamonds: touring), excluded from the balanced overview rose and
+table. They are rule-picked slopes, not surveyed start zones, and not yet checked.
+
+## ADR-199 Weather-only output: thin layers drawn into a neighbour, the faceted base as one layer (2026-12-06)
+**Context.** Owner (2026-12-06 02:31 UTC) asked to close the layer-placement gap of weather-only forecasts. On the
+main model of that day (open winters) the weather-only layer score had nearly caught up with runs shown a pit
+(Banff 59.97 against 60.17; Parker 58.7 against 60.8), but weather-only profiles drew far more thin layers (30% of
+layers under 3 cm against 13% in pits) and about twice as many facet and depth hoar layers in the lowest fifth of the
+pack (2.9 per profile against 1.5 in pits). Thin false facet layers also cost weak-layer score. Stretching or
+shifting the model's layers did not help (no depth bias in placement), and joining same-class layers everywhere lost
+about 3 points (a joined layer's middle moves away from the pit's layers).
+**Decision.** Two output rules on the process column (`layers_from_column`), fixed genes, off by default and left out
+of the genome hash at their defaults: `col_thin_merge_m` (a reported layer thinner than this joins the touching
+neighbour of its grain class, else the one nearest in hardness, thinnest first; it takes the neighbour's grain and
+hardness), with `col_thin_merge_keep` (`crust` keeps thin MFcr/IF) and `col_thin_merge_scope` (`nopit`: only runs
+without a start pit; `all`); and `col_base_merge_frac` (in the lowest share of the snow depth touching FC/DH layers
+are one layer with the thicker one's grain; runs without a start pit only). Scoped to runs without a start pit
+because in runs shown a pit the thin layers come from the pit and are real (offline test: -1.0 with pits).
+**Evidence.** Main model of 2026-12-06, weather-only, random-winter picking with draws fixed before scoring
+(report: lab/analysis/layer-placement-2026-12-06 in the project folder). Round 1 (thin 2/3/4 cm with or without
+crusts, base 20%): all draws picked base 20%, but Parker's held-out winters lost (-0.88, -0.20, -0.83); not adopted.
+Round 2 (new draws): base 15% picked by all three draws; held out Banff +0.26/+0.29/+0.42, Parker -0.34/+0.18/-0.04;
+open winters Banff +0.42 (14/25 winters), Parker +0.37 (10/17). One locked look (base 15% only): Banff +0.28 (2/3),
+Parker +1.86 (2/2, 24 cases).
+**Consequences.** Nothing changes until a genome sets a gene; ADR-200 puts base 15% on the site.
+
+## ADR-200 The ADR-199 faceted-base rule on the site's main model (owner, 2026-12-06)
+**Context.** ADR-199's base rule at 15% passed random-winter picking and one locked look. Owner chose "Yes, open a
+site PR" (2026-12-06 10:40 UTC).
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `col_base_merge_frac` 0.15 (genome 2d8cea6ce4,
+was 783e059fdb). The hardness fix (ADR-177) is refitted on the new genome (training winters only; refit effect -0.02
+to +0.02).
+**Evidence.** Site version vs today's site model: open winters weather-only Banff +0.45, Parker +0.35; with pits
++0.04 / -0.02 (hardness refit only). Locked (rescore of the same pick, no choice made on it): weather-only Banff
++0.30, Parker +1.87; with pits +0.00 / +0.10.
+**Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
+`main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.

@@ -50,6 +50,10 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
   (ADR-167) does what ``crust`` does and also turns any melt form that has refrozen (dry and below 0 degC) and is
   dense enough for pencil hardness (the pits' density-hardness line) into a melt-freeze crust, whatever the crust
   gate says: a melt layer that hard is a crust, not snow that can facet.
+- ``proc_crust_facet_mult`` (ADR-195): crusts break down into facets under a strong gradient. A crust's faceting
+  progress counts from the hour it became a crust; once it reaches ``proc_crust_facet_mult`` (in units of the
+  progress that turns snow to facets) the crust, dry and below 0 degC, becomes facets. 0 (the default) never.
+  ``proc_crust_facet_where`` ``lower``: only in the lower half of the snowpack.
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
@@ -249,11 +253,15 @@ class ProcessExt(ColumnExt):
         rho = col.rho
         crust = np.array([c == "MFcr" for c in col.cls], dtype=bool)
         rate = np.ones(n)  # multiplies faceting progress
-        if self.on["crust"] and n > 1:
+        # ADR-190: in a warm pack (mass-weighted mean temperature at or above proc_boost_pack_tmax_c) the crust and
+        # wet-layer faceting boosts are off; the default 1 degC keeps them always on
+        tmax = float(g.get("proc_boost_pack_tmax_c", 1.0))
+        boosts = tmax > 0.5 or float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) < tmax
+        if self.on["crust"] and n > 1 and boosts:
             grad = grad.copy()
             grad[:-1] = np.where(crust[1:] & ~crust[:-1], grad[:-1] * g["proc_crust_boost_below"], grad[:-1])
             grad[1:] = np.where(crust[:-1] & ~crust[1:], grad[1:] * g["proc_crust_boost_above"], grad[1:])
-        if self.on["wet"] and n > 1:
+        if self.on["wet"] and n > 1 and boosts:
             on_wet = np.zeros(n, dtype=bool)
             on_wet[1:] = (col.water[:-1] > 1e-6) | (col.frz[:-1] > 0.0)
             on_wet &= dry
@@ -306,7 +314,24 @@ class ProcessExt(ColumnExt):
         if self.melt_refreeze:
             self.hard_refreeze(col, dry, rho)
         cm.grain_changes(g, col, dry, tf_round)
+        self.crust_facets(g, col, crust, z)
         return True
+
+    @staticmethod
+    def crust_facets(g: dict, col: Column, was: np.ndarray, z: np.ndarray) -> None:
+        """ADR-195: a crust's faceting progress counts from the hour it became a crust; a dry, cold crust whose
+        progress reaches ``proc_crust_facet_mult`` breaks down into facets."""
+        mult = float(g.get("proc_crust_facet_mult", 0.0))
+        if mult <= 0.0 or len(was) != len(col):
+            return
+        now = np.array([c == "MFcr" for c in col.cls], dtype=bool)
+        col.fac[now & ~was] = 0.0  # a new crust starts with no faceting progress of its own
+        go = now & was & (col.fac >= mult) & (col.water <= 1e-6) & (col.T < -0.1)
+        if str(g.get("proc_crust_facet_where", "all")) == "lower":
+            go &= z <= 0.5 * col.hs
+        for i in np.flatnonzero(go):
+            cm._set(col, i, "FC")
+            col.fac[i], col.rnd[i] = 1.0, 0.0
 
     @staticmethod
     def hard_refreeze(col: Column, dry: np.ndarray, rho: np.ndarray) -> None:

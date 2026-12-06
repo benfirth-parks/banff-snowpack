@@ -38,6 +38,8 @@ from snowagent.ops import update
 
 STATIC_FILES = ("index.html", "app.js", "styles.css", "netlify.toml",
                 "research.html", "research.js", "research-genome.js",  # the research notes page
+                "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
+                "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
 DATA_KEYS = ("file", "forecasts", "public", "main")  # the data files a season entry of sites.json lists (web/app.js)

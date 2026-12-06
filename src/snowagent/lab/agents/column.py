@@ -870,6 +870,14 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
     merged = merge_engine_layers(els, g["hardness_merge_tol"])
+    if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
+        merged = merge_thin_melt(merged, g["col_melt_merge_m"])
+    nopit = pit is None or not pit_snow_depth(pit)
+    if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
+        merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
+    if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
+        merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
+                                   hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
     prob = g["presence_confidence"]
     floor = None
     if pit is not None and pit_snow_depth(pit):
@@ -883,6 +891,98 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
         out.append(lyr)
+    return out
+
+
+def _is_melt(grain: str | None) -> bool:
+    return bool(grain) and (grain.startswith("MF") or grain.startswith("IF"))
+
+
+def merge_thin_melt(layers: list, max_m: float) -> list:
+    """ADR-190: a melt layer (MF, MFcr, IF) thinner than ``max_m`` that touches another melt layer joins it (the
+    thicker one's grain; thickness-weighted hardness and density), thinnest first, until none is left, so a stack of
+    thin melt and crust layers is reported as one melt zone, as observers draw it."""
+    from snowagent.lab.agents.snowpack import _wavg
+
+    out = list(layers)
+    while True:
+        best = None
+        for k, ly in enumerate(out):
+            t = ly.bottom_depth_m - ly.top_depth_m
+            if not _is_melt(ly.grain) or t >= max_m:
+                continue
+            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)]
+            if nbs and (best is None or t < best[0]):
+                best = (t, k, min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m))
+        if best is None:
+            return out
+        _, k, j = best
+        a, b = sorted((k, j))
+        la, lb = out[a], out[b]
+        ta, tb = la.bottom_depth_m - la.top_depth_m, lb.bottom_depth_m - lb.top_depth_m
+        out[a:b + 1] = [la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m,
+                                              "grain": la.grain if ta >= tb else lb.grain,
+                                              "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
+                                              "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})]
+
+
+def _join(la, lb, grain: str | None):
+    """Two touching layers (``la`` above ``lb``) as one: thickness-weighted hardness and density."""
+    from snowagent.lab.agents.snowpack import _wavg
+
+    ta, tb = la.bottom_depth_m - la.top_depth_m, lb.bottom_depth_m - lb.top_depth_m
+    return la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m, "grain": grain,
+                                 "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
+                                 "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})
+
+
+def _is_crust(grain: str | None) -> bool:
+    return bool(grain) and (grain.startswith("MFcr") or grain.startswith("IF"))
+
+
+def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, below_m: float = 0.0) -> list:
+    """ADR-199: a reported layer thinner than ``max_m`` joins a touching neighbour, thinnest first, until none is
+    left: the neighbour of the same grain class (first two letters) if there is one, else the one nearest in
+    hardness. The joined layer takes the neighbour's grain and hardness (the thin layer is drawn into it, as an
+    observer would not draw a centimetre-thick layer of its own); density is thickness-weighted. ``keep_crust``:
+    melt-freeze crusts and ice layers stay. ``below_m``: only layers whose middle lies deeper than this are drawn in."""
+    out = list(layers)
+    while len(out) > 1:
+        th = [ly.bottom_depth_m - ly.top_depth_m for ly in out]
+        cand = [k for k, ly in enumerate(out) if th[k] < max_m and not (keep_crust and _is_crust(ly.grain))
+                and (ly.top_depth_m + ly.bottom_depth_m) / 2 >= below_m]
+        if not cand:
+            return out
+        k = min(cand, key=lambda k: th[k])
+
+        def far(j: int, k: int = k) -> float:
+            a, b = out[j], out[k]
+            same = (a.grain or "")[:2] == (b.grain or "")[:2]
+            dh = abs((a.hardness_index or 0.0) - (b.hardness_index or 0.0))
+            return dh - (10.0 if same else 0.0)
+
+        j = min((j for j in (k - 1, k + 1) if 0 <= j < len(out)), key=far)
+        a, b = sorted((k, j))
+        nb = out[j]
+        joined = _join(out[a], out[b], nb.grain)
+        out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
+                        if nb.hardness_index is not None else joined]
+    return out
+
+
+def merge_basal_facets(layers: list, hs: float, frac: float) -> list:
+    """ADR-199: in the lowest ``frac`` of the snow depth, touching facet (FC) and depth hoar (DH) layers are reported
+    as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack."""
+    out: list = []
+    lo = hs * (1.0 - frac)
+    for ly in layers:
+        m = out[-1] if out else None
+        if (m is not None and m.top_depth_m >= lo and ly.top_depth_m >= lo and (m.grain or "")[:2] in ("FC", "DH")
+                and (ly.grain or "")[:2] in ("FC", "DH")):
+            tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
+            out[-1] = _join(m, ly, m.grain if tm >= tl else ly.grain)
+        else:
+            out.append(ly)
     return out
 
 
