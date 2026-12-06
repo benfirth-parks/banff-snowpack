@@ -109,7 +109,17 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     # + melt fix (2026-12-06, melt_compare.py / alb_pits.py): new snow must reach 5 mm water to make the surface
     # fresh-bright again; satellite melt-out error 21 -> 14 days at 192 spots, field pits unchanged
     "combined_v2": ("station + height above it", "open only + albedo 5"),
+    # over-faceting above treeline (facet_fix_test, 2026-12-06): combined_v2 plus, on open slopes only,
+    # heal = model-made facets may round back in dry snow (ADR-188 persistence off there);
+    # wind = new snow 3x heavier per m/s of wind (wind-packed); slow4 = faceting threshold x4 instead of x2.5
+    "v2_heal": ("station + height above it", "open only + albedo 5 + heal"),
+    "v2_wind": ("station + height above it", "open only + albedo 5 + wind"),
+    "v2_slow4": ("station + height above it", "open only + albedo 5 + slow4"),
+    "v2_heal_wind": ("station + height above it", "open only + albedo 5 + heal + wind"),
 }
+OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
+              "wind": {"new_snow_density_wind_coeff": 12.0},
+              "slow4": {"col_facet_gradient_k_m": 11.979326428550275 * 4.0}}
 SLOW = {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}
 
 
@@ -128,8 +138,12 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     else:
         boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
     if isinstance(genes, str) and genes.startswith("open only"):
-        alb = {"col_albedo_refresh_mm": 5.0} if genes.endswith("albedo 5") else {}
-        genes = (SLOW if c["tree_share"] < 0.5 else {}) | alb
+        alb = {"col_albedo_refresh_mm": 5.0} if "albedo 5" in genes else {}
+        extra = {}
+        for k, v in OPEN_EXTRA.items():
+            if f"+ {k}" in genes:
+                extra |= v
+        genes = ((SLOW | extra) if c["tree_share"] < 0.5 else {}) | alb
     if os.environ.get("REGION_ALBEDO_REFRESH_MM"):  # melt test: snowfall needed to refresh the surface brightness
         genes = dict(genes) | {"col_albedo_refresh_mm": float(os.environ["REGION_ALBEDO_REFRESH_MM"])}
     f = Path(outdir) / f"{c['id']}_{y}-{y + 1 - 2000 if y >= 1999 else y + 1}.json"
@@ -147,7 +161,7 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     hs = hs[f"{y}-10-01":]
     rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
     rec |= {k: c[k] for k in ("name", "kind", "park", "role", "note") if k in c}
-    rec |= {"boost": round(boost, 3), "variant": variant, "slow_facets": bool(genes)}
+    rec |= {"boost": round(boost, 3), "variant": variant, "slow_facets": "col_facet_gradient_k_m" in (genes or {})}
     rec |= {"winter": f"{y}-{str(y + 1)[2:]}", "ends": end[:10], "hs_cm_daily": {str(d.date()): round(float(v) * 100, 1)
                                                                for d, v in hs.dropna().items()}}
     rec |= {k: v for k, v in det.items()}
@@ -158,8 +172,10 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
 
 
 def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False,
-        columns: Path = COLS, pu: bool = False) -> None:
+        columns: Path = COLS, pu: bool = False, open_only: bool = False) -> None:
     cols = json.loads(Path(columns).read_text())
+    if open_only:  # the columns the open-slope settings touch (tree_share < 0.5)
+        cols = [c for c in cols if c["tree_share"] < 0.5]
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     if os.environ.get("REGION_WINTERS"):  # e.g. "2016-2022" (first years)
@@ -203,12 +219,13 @@ def main() -> None:
                     "region_named_columns.json = named highway start zones and touring spots")
     ap.add_argument("--pu", action="store_true", help="add P(unstable) per layer and pmax at each profile")
     ap.add_argument("--weekly", action="store_true", help="also store a profile every 7 days")
+    ap.add_argument("--open-only", action="store_true", help="only columns under half forest (open slopes)")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
     a = ap.parse_args()
     if a.step == "pick":
         pick()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.pu)
+        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.pu, a.open_only)
     else:
         pack(a.out)
 

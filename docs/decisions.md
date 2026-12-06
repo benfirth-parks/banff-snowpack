@@ -5223,3 +5223,19 @@ RDPS/GEM against ERA5 on training winters (Open-Meteo historical forecasts, READ
 tuned against 2026-27 observations; the station depth check stays a display only.
 **Consequences.** Per spot the output adds `weather_hours` (RDPS/GFS hours), `forecast_source` and
 `boost_by_source`; format unchanged otherwise. About 80 RDPS files a day (~80 MB) plus 225 for the forecast runs.
+
+## ADR-206 Persistent-slab signal on the regional map, experimental (owner, 2026-12-06)
+**Context.** The region's instability number (punstable, ADR-192/203) did not follow Avalanche Canada's
+persistent / deep persistent slab days at treeline and alpine (archived bulletins 2014-15..2021-22, band x aspect:
+AUC 0.52). Owner approved work on it (2026-12-06 14:33 UTC) and, after the checks below, chose "Add it, labelled
+experimental" (14:48 UTC).
+**Decision.** `web.ps_signal`: buried facets / depth hoar / surface hoar 15-150 cm down (cm), the slab above the
+shallowest, and the longest dry spell (>= 10 days) of the last 75 days with >= 40 cm of snow onto it since, each a
+z-score against the combined_v2 region runs (treeline and alpine, Dec-Apr weekly profiles, 2014-15..2021-22), summed
+and shown as a 0-100 rank. Treeline and alpine spots only (2200 m and up). The map build writes
+`ps_signal_<setting>.json.gz` (instability file layout) for the settings with instability; the page offers it as a
+weekly colour-by and heat map, and the daily spot run (ADR-201) stores it at the nowcast and forecast profiles.
+**Checks.** Bulletins, leave-one-winter-out with the terms and dry-spell setting chosen without the test winter:
+0.64 (alpine 0.65, treeline 0.63; 7 of 8 winters above 0.5). Parks field pits at 2200 m and up with stability tests
+(83; easy result on facets, depth hoar or surface hoar): 0.52 (instability number 0.41). The bulletin gain is not
+confirmed by pits, so the page labels it experimental. No locked or blind winter used. Not a model change.

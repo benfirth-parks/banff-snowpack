@@ -357,6 +357,16 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                                                                            "layers": lay, "pmax": pm}
     d = pd.Series(hs, index=idx)
     daily = d[:end].resample("D").mean()
+    from snowagent.web import ps_signal  # persistent-slab signal, treeline and alpine (ADR-206, experimental)
+
+    ps = {}
+    if ps_signal.applies(elev):
+        hsd = {str(k.date()): float(v) * 100 for k, v in d.resample("D").mean().dropna().items()}
+        nk = end.strftime("%Y-%m-%dT%H")
+        if nk in profiles:
+            ps[nk] = ps_signal.signal(profiles[nk], hsd, end.strftime("%Y-%m-%d"))
+        for fv in forecast.values():
+            fv["ps"] = ps_signal.signal(fv["layers"], hsd, fv["t"][:10])
     fh = hashlib.sha256()
     for a in (wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum):
         fh.update(np.ascontiguousarray(np.round(a, 6)).tobytes())
@@ -370,7 +380,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
                   "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
-                  "profiles": profiles, "pmax": pmax, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16]}
+                  "profiles": profiles, "pmax": pmax, "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16]}
 
 
 def _one(args):
