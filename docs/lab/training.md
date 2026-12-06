@@ -1259,3 +1259,31 @@ The genome is the seed-8 summary winner (`r10-x01-process`, training composite 0
 | Pooled | 91 | 0.6348 | 0.5496 | +0.0852 | 3 wins, 0 losses |
 
 **PASS** under the rule in ADR-161. This is the reduced configuration (5 rounds of 6), so it tests the cheaper procedure, not the 10x10 training run itself. The margin (+0.085) is the largest reduced margin of seeds 4 to 8 so far (seed 4 +0.083, seed 6 +0.077, seed 7 +0.075, seed 5 +0.071). The site is unchanged.
+
+## Full-strength promotion check of the seed-10 winner: PASS (2026-12-06)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s10-2026-12-05-full-3s`. The cloud queued it as the documented next step after the seed-10 reduced check, under the same rule as seeds 4 to 9. The command is `snowagent lab check-loso --genome train-facet-hours-r10-p10-s10-2026-12-05/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --source .`, with the full settings of 10 rounds of 10. The runner recorded it from 07:50 UTC to 09:41 UTC on 6 December (about 1 h 51 min).
+
+The genome is the seed-10 summary winner (`r10-m03-process`, training composite 0.6406). The three fixed winters are the same as the seed 4 to 9 checks. The locked test winters were not in the pool.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome | Fold winner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2020-2021 | 29 | 0.6410 | 0.5566 | +0.0844 | win | `r09-x02-process` |
+| 2021-2022 | 37 | 0.6388 | 0.5163 | +0.1225 | win | `r10-x01-process` |
+| 2022-2023 | 25 | 0.6229 | 0.5946 | +0.0283 | win | `r10-x01-process` |
+| Pooled | 91 | 0.6347 | 0.5496 | +0.0851 | 3 wins, 0 losses | |
+
+**PASS** under the rule in ADR-161 (pooled held-out composite beats SNOWPACK, and the evolved agent loses on at most floor(n/2) = 1 of 3 seasons). The margin (+0.085) is in line with seeds 7 to 9 (+0.083, +0.084, +0.089). The site is unchanged. Research and decision support only, not an avalanche forecast.
+
+## Reduced promotion check of the seed-10 winner: PASS (2026-12-06)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-facet-hours-r10-p10-s10-2026-12-05-reduced-3s`, on the same three fixed winters with 5 rounds of 6. The runner recorded it from 09:44 UTC to 10:11 UTC on 6 December (about 27 min). It is the reduced configuration, so it tests the cheaper procedure, not the 10x10 training run itself.
+
+| Held-out season | Cases | Evolved | SNOWPACK | Difference | Outcome | Fold winner |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2020-2021 | 29 | 0.6471 | 0.5566 | +0.0904 | win | `r04-m02-process` |
+| 2021-2022 | 37 | 0.6252 | 0.5163 | +0.1089 | win | `r04-m02-process` |
+| 2022-2023 | 25 | 0.6215 | 0.5946 | +0.0269 | win | `r04-m03-process` |
+| Pooled | 91 | 0.6288 | 0.5496 | +0.0792 | 3 wins, 0 losses | |
+
+**PASS** (+0.079, 3 wins of 3). Seed 10 now has its reduced check (+0.079) and full-strength check (+0.085). Its training composite (0.6406) is the highest of the 10x10 seeds so far, but the margins over SNOWPACK are in the same range as seeds 7 to 9, not higher. Whether a seed 11 is worth Mac time is open: it is on the dashboard for the owner's decision, and nothing further is queued. The site is unchanged.

@@ -608,3 +608,8 @@
 ## Lab results: seed-8 reduced promotion check PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
+
+## Lab results: seed-10 full-strength PASS and reduced PASS — 2026-12-06 (ADR-161, ADR-148)
+- Seed-10 10x10 winner (`r10-m03-process`, training composite 0.6406), full-strength check (10 rounds of 10) on the fixed winters 2020-21 to 2022-23: PASS, pooled 0.6347 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-10 winner, reduced check (5 rounds of 6) on the same winters: PASS, pooled 0.6288 vs SNOWPACK 0.5496 (+0.079, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model behaviour change; verification numbers unchanged. A seed 11 is not queued; the question is with the owner.
