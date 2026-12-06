@@ -140,6 +140,7 @@ def one(job: tuple[dict, int, str, str, bool]) -> str:
                    snaps=snaps, end_date=end)
     hs = hs[f"{y}-10-01":]
     rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
+    rec |= {k: c[k] for k in ("name", "kind", "park", "role", "note") if k in c}
     rec |= {"boost": round(boost, 3), "variant": variant, "slow_facets": bool(genes)}
     rec |= {"winter": f"{y}-{str(y + 1)[2:]}", "ends": end[:10], "hs_cm_daily": {str(d.date()): round(float(v) * 100, 1)
                                                                for d, v in hs.dropna().items()}}
@@ -150,8 +151,9 @@ def one(job: tuple[dict, int, str, str, bool]) -> str:
     return "done"
 
 
-def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False) -> None:
-    cols = json.loads(COLS.read_text())
+def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False,
+        columns: Path = COLS) -> None:
+    cols = json.loads(Path(columns).read_text())
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
@@ -188,13 +190,15 @@ def main() -> None:
     ap.add_argument("--variant", choices=list(VARIANTS), default="base",
                     help="base = nearest-station snowfall; height_station = height rule + station correction; "
                          "facet_open = slower faceting (open-slope setting x2.5); combined = preferred; use a separate --out for each")
+    ap.add_argument("--columns", default=str(COLS), help="columns file (default region_columns.json); "
+                    "region_named_columns.json = named highway start zones and touring spots")
     ap.add_argument("--weekly", action="store_true", help="also store a profile every 7 days")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
     a = ap.parse_args()
     if a.step == "pick":
         pick()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit, a.variant, a.weekly)
+        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns))
     else:
         pack(a.out)
 
