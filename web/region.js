@@ -394,8 +394,8 @@
     }
     // other model settings (dashed), then this one
     const line = (hs, startIso) => { let p = ""; const o = dayOf(startIso); hs.forEach((v, i) => { if (v == null) { p += " "; return; } p += `${p && !p.endsWith(" ") ? "L" : "M"}${X(o + i).toFixed(1)},${Y(v).toFixed(1)}`; }); return p.replace(/ +M?/g, "M").replace(/^M?/, "M"); };
-    const dash = ["5 3", "2 3"]; const oc = ["var(--series-2)", "var(--series-4)"];
-    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 2], "stroke-width": 1.6, "stroke-dasharray": dash[i % 2] })); });
+    const dash = ["5 3", "2 3", "8 3"]; const oc = ["var(--series-2)", "var(--series-4)", "var(--series-3)"];
+    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 3], "stroke-width": 1.6, "stroke-dasharray": dash[i % 3] })); });
     svg.append(sv("path", { d: line(W.hs, W.start), fill: "none", stroke: "var(--text-primary)", "stroke-width": 2 }));
     // hover crosshair
     const cross = sv("line", { y1: T, y2: ht - B, stroke: "var(--text-muted)", "stroke-width": 1, visibility: "hidden" });
@@ -416,7 +416,7 @@
     box.append(svg);
     const leg = el("div", { class: "legend" });
     leg.innerHTML = `<span><span class="line" style="display:inline-block;width:16px;height:2px;background:var(--text-primary);vertical-align:middle"></span> ${S.idx.variants[S.variant].name}, ${S.dwinter}</span>`
-      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 2]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
+      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 3]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
       + `<span><span class="swatch" style="background:var(--grid)"></span>usual range, middle 80% of ${Object.keys(data.winters).length} winters</span>`;
     box.append(leg);
     const parts = [];
