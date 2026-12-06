@@ -670,3 +670,6 @@
   spent long enough under a strong gradient becomes facets. No site change.
 - Verification (combined main model, setting 5): open winters weather-only Banff +0.28, Parker +0.18, with pits
   +0.02/+0.06; locked weather-only +0.54 / +0.95, with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434.
+
+## Site: crust breakdown on the main model — 2026-12-05 (ADR-196)
+- The site's main model (Carver Daniels) switches on the ADR-195 rule at setting 5, hardness fix refitted. Weather-only open winters: Banff +0.28, Parker +0.18 per forecast; with pits +0.03 / +0.06. Research page genome data rebuilt.

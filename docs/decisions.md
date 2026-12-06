@@ -5070,3 +5070,16 @@ look): weather-only Banff +0.54, Parker +0.95; with pits +0.18 / +0.13. Banff fa
 341 -> 197). Report: lab/analysis/crust-breakdown-2026-12-05 in the project folder.
 **Consequences.** Nothing changes until a genome sets the gene; putting it on the site's main model is the owner's
 call (and needs the hardness fix refitted).
+
+## ADR-196 The ADR-195 crust breakdown on the site's main model (owner, 2026-12-05)
+**Context.** ADR-195 passed random-winter picking (setting 5 in all three draws) and one locked look. Owner chose
+"Yes, site PR" (2026-12-05 23:57 UTC).
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `proc_crust_facet_mult` 5 and
+`proc_crust_facet_where` all (genome 783e059fdb, was b9317fd1f7). The hardness fix (ADR-177) is refitted on the new
+genome (training winters only); against the old fix with the rule on, every test moves by -0.00 to +0.08.
+**Evidence.** Site version vs today's site model: open winters weather-only Banff +0.28, Parker +0.18; with pits
++0.03 / +0.06. Locked (rescore of the same pick, no choice made on it): weather-only Banff +0.55, Parker +1.03; with
+pits +0.20 / +0.13.
+**Consequences.** Profiles change mostly before a season's first pit and low in the pack, after the next `update
+build` + `main-model` backfill. Switching back is removing the two genes and restoring the previous
+hardness_fix.json.

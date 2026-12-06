@@ -81,6 +81,7 @@ PLAIN = {
     "col_dh_base": "depth hoar only at the base", "col_dh_base_m": "depth hoar base: height above ground",
     "col_dh_base_frac": "depth hoar base: share of the snow depth", "proc_boost_pack_tmax_c": "warm snowpack: no extra faceting near crusts above this",
     "col_melt_merge_m": "thin melt layers drawn as one melt zone below this thickness", "col_hard_facet_offset": "hardness of facets it makes",
+    "proc_crust_facet_mult": "crusts break down into facets after this much strong gradient", "proc_crust_facet_where": "where crusts break down into facets",
     "col_new_weak_factor": "trust in weak layers in new snow",
     "depth_spread_frac": "snow depth range (share)", "depth_spread_floor_m": "snow depth range (smallest)",
     "boundary_spread_m": "layer boundary range", "presence_confidence": "how sure a layer is there",
