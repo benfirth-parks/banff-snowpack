@@ -204,6 +204,7 @@
     lg.append(el("span", { text: m.name + ":" }), el("span", { text: m.fmt(scale.lo) }), ramp, el("span", { text: m.fmt(scale.hi) }));
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
+    if (S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: sunny and shady slopes come out only about 10 days apart in the model" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
       lg.append(k);
@@ -318,7 +319,7 @@
     $("compare").onchange = () => { S.compare = $("compare").checked; showSpot(s); };
     let others = [];
     if (S.compare) {
-      others = await Promise.all(Object.keys(S.idx.variants).filter((v) => v !== S.variant).map(async (v) => [v, await spotData(s, v)]));
+      others = await Promise.all(Object.keys(S.idx.variants).filter((v) => v !== S.variant).map(async (v) => [v, await spotData(s, v)])).then((r) => r.filter(([, d]) => d));
       if (S.sel !== s) return;
     }
     const W = data.winters[S.dwinter];
