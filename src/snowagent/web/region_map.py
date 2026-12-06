@@ -33,12 +33,13 @@ LABEL = ("Not yet checked. Research preview of the main snowpack model run at sa
          "Kootenay from reanalysis weather. Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
 VARIANT_NAMES = {
+    "combined_v2": "Combined with the melt fix: surface brightens only after 5 mm of new snow (water equivalent)",
     "combined": "Combined: station snowfall rising with height, slower faceting on open slopes",
     "base": "Snowfall from the nearest station",
     "height_station": "Snowfall from height plus nearby stations",
     "facet_open": "Slower faceting on all slopes",
 }
-DEFAULT_ORDER = ("combined", "base")  # the region work's preferred setting first (2026-12-06), then the first run
+DEFAULT_ORDER = ("combined_v2", "combined", "base")  # the region work's preferred setting first (combined_v2 from 2026-12-06 ~12 UTC), then older ones
 ZONE_NAMES = {"east": "Front Ranges (east)", "middle": "Divide (middle)", "west": "Western ranges (west)"}
 ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 FACETS = ("FC", "DH", "FCxr")
@@ -67,16 +68,46 @@ def sha256(path: Path) -> str:
 
 
 def merge_layers(layers: list) -> list[list]:
-    """Adjacent layers of the same grain as one, thickness summed (cm, 1 decimal), bottom to top."""
+    """Adjacent layers of the same grain as one, thickness summed (cm, 1 decimal), bottom to top. A layer may carry
+    a third value, its instability (punstable, 0-1, ADR-203): a merged layer keeps the largest."""
     out: list[list] = []
-    for thick, grain in layers:
+    for layer in layers:
+        thick, grain = layer[0], layer[1]
+        pu = _pu(layer[2]) if len(layer) > 2 else None
         if round(float(thick), 1) <= 0:
             continue
         if out and out[-1][1] == grain:
             out[-1][0] = round(out[-1][0] + float(thick), 1)
+            if len(out[-1]) > 2 and pu is not None:
+                out[-1][2] = pu if out[-1][2] is None else max(out[-1][2], pu)
         else:
-            out.append([round(float(thick), 1), grain])
+            out.append([round(float(thick), 1), grain] + ([pu] if len(layer) > 2 else []))
     return out
+
+
+def _pu(v: Any) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(f) else round(f, 2)
+
+
+def profile_pmax(layers: list, skip_top_cm: float = 2.0) -> list | None:
+    """[largest instability below the top ``skip_top_cm``, depth cm of that layer's top] of a bottom-to-top
+    profile whose layers carry instability; None without instability values."""
+    if not layers or len(layers[0]) < 3:
+        return None
+    total = sum(float(x[0]) for x in layers)
+    best, depth, top = None, None, total
+    for thick, _g, pu in reversed(layers):
+        d_top = total - top
+        top -= float(thick)
+        if d_top < skip_top_cm or pu is None:
+            continue
+        if best is None or pu > best:
+            best, depth = pu, round(d_top)
+    return None if best is None else [best, depth]
 
 
 def daily_series(hs: dict[str, float]) -> tuple[str | None, list[int | None]]:
@@ -123,8 +154,14 @@ def spot_file(recs: list[dict]) -> dict[str, Any]:
         y1 = int(rec["winter"][:4]) + 1
         if rec.get("mar1_layers"):
             snaps.setdefault(f"{y1}-03-01", merge_layers(rec["mar1_layers"]))
+        pmax = {d: v for d, v in ((d, profile_pmax(v)) for d, v in sorted(snaps.items())) if v is not None}
+        for d, v in (rec.get("pmax") or {}).items():  # the run's own value, over the whole column
+            if isinstance(v, list | tuple) and v and _pu(v[0]) is not None:
+                pmax[d] = [_pu(v[0]), _r(v[1]) if len(v) > 1 else None]
         winters[rec["winter"]] = {"start": start, "hs": hs, "ends": rec.get("ends"),
                                   "profiles": dict(sorted(snaps.items())), **season_numbers(rec)}
+        if pmax:
+            winters[rec["winter"]]["pmax"] = dict(sorted(pmax.items()))
     return {"format": FORMAT, "id": recs[0]["id"], "variant": recs[0].get("variant", "base"),
             "boost": recs[0].get("boost"), "winters": winters}
 
@@ -331,6 +368,13 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         variants[variant] = {"name": VARIANT_NAMES.get(variant, variant), "runs": n,
                              "archive": ", ".join(p_.name for p_ in paths),
                              "sha256": ", ".join(sha256(p_)[:16] for p_ in paths)}
+    instab = {}
+    for old in out.glob("instability_*.json.gz"):
+        old.unlink()
+    for variant in variants:
+        f = instability_file(out, variant, by_id)
+        if f:
+            instab[variant] = f
     default = next((v for v in DEFAULT_ORDER if v in variants), next(iter(variants), None))
     if default:
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
@@ -341,7 +385,8 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
         "winters": sorted(winters), "zones": ZONE_NAMES, "aspects": ASPECTS,
         "z_bands": sorted({s["z_band"] for s in spots if not s.get("named")}), "map": pic,
-        "named_sha256": sha256(named) if named_cols else None, "roads": road_lines(roads, xy),
+        "named_sha256": sha256(named) if named_cols else None, "instability": instab,
+        "likely_unstable": 0.77, "roads": road_lines(roads, xy),
         "stations": [{"id": k, "name": n, "xy": xy(la, lo), "lat": la, "lon": lo} for k, (n, la, lo) in STATIONS.items()],
         "places": [{"name": n, "xy": xy(la, lo), "plot": False} for n, (la, lo) in PLACES.items()]
         + [{"name": n, "xy": xy(la, lo), "plot": True} for n, (la, lo) in PLOTS.items()],
@@ -349,6 +394,38 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
     }
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
+
+
+def instability_file(out: Path, variant: str, by_id: dict) -> str | None:
+    """The heat map's data for one setting: each spot's largest layer instability per week from 1 November
+    (``instability_<variant>.json.gz``: weeks as day offsets, values in whole percent). None when no run carries
+    instability."""
+    vdir = out / "spots" / variant
+    data: dict[str, dict[str, list]] = {}
+    offsets: set[int] = set()
+    for f in sorted(vdir.glob("*.json.gz")):
+        for sid, sp in json.loads(gzip.decompress(f.read_bytes()))["spots"].items():
+            for w, wv in sp["winters"].items():
+                pm = wv.get("pmax")
+                if not pm:
+                    continue
+                nov1 = date(int(w[:4]), 11, 1)
+                row = {}
+                for d, v in pm.items():
+                    k = (date.fromisoformat(d) - nov1).days
+                    if k >= 0 and k % 7 == 0 and v and v[0] is not None:
+                        row[k] = int(round(100 * v[0]))
+                        offsets.add(k)
+                if row:
+                    data.setdefault(sid, {})[w] = row
+    if not data:
+        return None
+    weeks = sorted(offsets)
+    blob = {"format": FORMAT, "variant": variant, "weeks": weeks,
+            "spots": {sid: {w: [r.get(k) for k in weeks] for w, r in ws.items()} for sid, ws in data.items()}}
+    name = f"instability_{variant}.json.gz"
+    (out / name).write_bytes(gzip.compress(json.dumps(blob, separators=(",", ":")).encode(), 9, mtime=0))
+    return name
 
 
 def road_lines(roads: Path | None, xy) -> list[dict]:

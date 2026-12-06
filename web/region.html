@@ -78,15 +78,19 @@
 
 <div class="rm">
   <p class="warnbox" id="label">Loading…</p>
+  <p class="warnbox" id="live-label" hidden></p>
   <p>Each dot is a real 30 m patch of slope, picked to cover every mix of zone, height, aspect and steepness. The
     model grew a snowpack at each one for every past winter from reanalysis weather, with snowfall scaled to the
     nearest snow station. Colour the dots by a season number, narrow them down with the filters, then click a dot to
-    see its snow profile, its winter and its terrain.</p>
+    see its snow profile, its winter and its terrain. When this winter's daily run is on hand, "This winter" under
+    Winter shows today's modelled snowpack and the forecast at the named places and snow stations.</p>
 
   <div class="bar">
     <label>Model setting <select id="variant"></select></label>
     <label>Winter <select id="winter"></select></label>
     <label>Colour by <select id="metric"></select></label>
+    <label id="weekwrap" hidden><span id="weekname">Week</span> <input type="range" id="week" min="0" max="0" value="0" style="vertical-align:middle"> <span id="weeklab"></span></label>
+    <label><input type="checkbox" id="heat"> Heat map</label>
     <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
   </div>
   <div class="filters" id="filters"></div>
@@ -96,6 +100,7 @@
       <div id="map" aria-label="Map of the sample spots; drag to move, scroll or use the buttons to zoom">
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit the whole region" title="Fit">⤢</button></div>
         <img id="mapimg" alt="">
+        <canvas id="heatcanvas" style="position:absolute;inset:0;pointer-events:none"></canvas>
         <svg id="mapsvg"></svg>
       </div>
       <div class="legend" id="legend"></div>
@@ -111,7 +116,7 @@
           to filter to that aspect and height.</p>
       </div>
       <div class="card" style="margin-top:12px">
-        <h3 style="margin-top:0">By zone and height</h3>
+        <h3 style="margin-top:0" id="zone-h">By zone and height</h3>
         <div id="zonetable"></div>
       </div>
       <div class="card" style="margin-top:12px" id="named-card" hidden>
@@ -150,16 +155,21 @@
       </div>
     </div>
     <div class="grains" id="grains"></div>
-    <div class="soon" style="margin-top:12px">
+    <div class="soon card" style="margin-top:12px" id="forecastbox">
       <h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3>
       <p class="small">The goal is a profile for any spot from today's station readings plus the weather forecast, using the
-        same model. This map shows past winters only for now. Spot forecasts come once the snowfall and faceting fixes
-        pass their checks.</p>
+        same model.</p>
     </div>
   </section>
 
   <h2>What to keep in mind</h2>
   <ul id="caveats">
+    <li><b>Instability is not yet checked.</b> It is the Swiss "punstable" model (Mayer and others, 2022): for each layer,
+      the chance that it is a weak layer a skier could release, worked out from the model's layers. It was built in
+      Switzerland and has not been tested on these slopes or against Rockies pits, and the model's facets are already
+      too many. Read it as a pointer to look closer, never as a hazard rating.</li>
+    <li><b>The heat map is smoothed between sample spots</b> (about 7 km), so it ignores the terrain in between: a
+      colour between two spots is a blend of them, not a model run there.</li>
     <li><b>Too many facets.</b> The model turns about 70% of the snowpack into facets almost everywhere. Parks field pits
       away from the plots show about 30 to 35%. Facet shares here are far too high, mostly on open, windy slopes.</li>
     <li><b>Snowfall is a rough guess away from stations.</b> Each spot borrows the snowfall boost of its nearest snow
@@ -174,8 +184,12 @@
       melt-out date. 2002-03 is missing.</li>
     <li><b>Alpine spots are the least certain.</b> There are no pits above treeline to check against (outside InfoEx),
       so spots in the 2,500 to 2,800 m band or on rock and ice are marked "alpine, less certain".</li>
-    <li>Only past training winters are shown. The locked test winters (2023-24 to 2025-26) and this winter's blind test
-      are never run here.</li>
+    <li><b>This winter is a forecast run, not yet checked.</b> It runs the named places and the snow stations from
+      forecast weather (GFS), with each station's snowfall boost fitted on past winters only. The only check so far is
+      snow depth at the stations, shown beside the map. Layers, crusts and instability this winter have not been
+      compared with any pit or bulletin. Times are shown in Mountain time.</li>
+    <li>Past winters shown are training winters only. The locked test winters (2023-24 to 2025-26) are never run here,
+      and this winter's blind test is scored only at the study plots against pits; this map does not touch it.</li>
   </ul>
 
   <h2>How this map is made</h2>

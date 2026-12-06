@@ -16,7 +16,7 @@ from pathlib import Path
 from snowagent.web.region_map import build
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_ARCHIVES = {"combined": "region_columns_combined.tgz", "base": "region_columns.tgz", "height_station": "region_columns_height_station.tgz",
+DEFAULT_ARCHIVES = {"combined_v2": "region_columns_combined_v2_pu.tgz", "combined": "region_columns_combined.tgz", "base": "region_columns.tgz", "height_station": "region_columns_height_station.tgz",
                     "facet_open": "region_columns_facet_open.tgz"}
 
 

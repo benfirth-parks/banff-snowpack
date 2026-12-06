@@ -76,3 +76,21 @@ def test_region_page_is_linked_and_its_data_is_committed():
     for v in idx["variants"]:
         for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()
+
+
+def test_instability_survives_merging_and_gives_the_profile_maximum():
+    from snowagent.web.region_map import profile_pmax
+
+    layers = merge_layers([[20, "DH", 0.4], [10, "DH", 0.9], [0.0, "FC", 0.99], [30, "RG", 0.2], [1.0, "PP", None]])
+    assert layers == [[30.0, "DH", 0.9], [30.0, "RG", 0.2], [1.0, "PP", None]]
+    assert profile_pmax(layers) == [0.9, 31]  # the top 2 cm are skipped; depth is to the layer's top
+    assert profile_pmax([[10.0, "FC"]]) is None
+
+
+def test_page_reads_this_winter_files_when_present() -> None:
+    """The 'this winter' view (ADR-203) reads the daily run's live files, which stay out of git."""
+    root = Path(__file__).resolve().parents[2]
+    js = (root / "web" / "region.js").read_text()
+    assert "live/index.json" in js and "live/spots.json.gz" in js
+    assert 'id="live-label"' in (root / "web" / "region.html").read_text()
+    assert "web/research-data/region/live/" in (root / ".gitignore").read_text()

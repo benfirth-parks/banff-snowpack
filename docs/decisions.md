@@ -5117,3 +5117,59 @@ four touring slopes (25-40°, one per quarter, near median height) per trip: 150
 with the region work's terrain unit. The region work runs the model at them (its code, unchanged); the map shows
 them as their own layer (triangles: highway paths, diamonds: touring), excluded from the balanced overview rose and
 table. They are rule-picked slopes, not surveyed start zones, and not yet checked.
+
+## ADR-199 Weather-only output: thin layers drawn into a neighbour, the faceted base as one layer (2026-12-06)
+**Context.** Owner (2026-12-06 02:31 UTC) asked to close the layer-placement gap of weather-only forecasts. On the
+main model of that day (open winters) the weather-only layer score had nearly caught up with runs shown a pit
+(Banff 59.97 against 60.17; Parker 58.7 against 60.8), but weather-only profiles drew far more thin layers (30% of
+layers under 3 cm against 13% in pits) and about twice as many facet and depth hoar layers in the lowest fifth of the
+pack (2.9 per profile against 1.5 in pits). Thin false facet layers also cost weak-layer score. Stretching or
+shifting the model's layers did not help (no depth bias in placement), and joining same-class layers everywhere lost
+about 3 points (a joined layer's middle moves away from the pit's layers).
+**Decision.** Two output rules on the process column (`layers_from_column`), fixed genes, off by default and left out
+of the genome hash at their defaults: `col_thin_merge_m` (a reported layer thinner than this joins the touching
+neighbour of its grain class, else the one nearest in hardness, thinnest first; it takes the neighbour's grain and
+hardness), with `col_thin_merge_keep` (`crust` keeps thin MFcr/IF) and `col_thin_merge_scope` (`nopit`: only runs
+without a start pit; `all`); and `col_base_merge_frac` (in the lowest share of the snow depth touching FC/DH layers
+are one layer with the thicker one's grain; runs without a start pit only). Scoped to runs without a start pit
+because in runs shown a pit the thin layers come from the pit and are real (offline test: -1.0 with pits).
+**Evidence.** Main model of 2026-12-06, weather-only, random-winter picking with draws fixed before scoring
+(report: lab/analysis/layer-placement-2026-12-06 in the project folder). Round 1 (thin 2/3/4 cm with or without
+crusts, base 20%): all draws picked base 20%, but Parker's held-out winters lost (-0.88, -0.20, -0.83); not adopted.
+Round 2 (new draws): base 15% picked by all three draws; held out Banff +0.26/+0.29/+0.42, Parker -0.34/+0.18/-0.04;
+open winters Banff +0.42 (14/25 winters), Parker +0.37 (10/17). One locked look (base 15% only): Banff +0.28 (2/3),
+Parker +1.86 (2/2, 24 cases).
+**Consequences.** Nothing changes until a genome sets a gene; ADR-200 puts base 15% on the site.
+
+## ADR-200 The ADR-199 faceted-base rule on the site's main model (owner, 2026-12-06)
+**Context.** ADR-199's base rule at 15% passed random-winter picking and one locked look. Owner chose "Yes, open a
+site PR" (2026-12-06 10:40 UTC).
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `col_base_merge_frac` 0.15 (genome 2d8cea6ce4,
+was 783e059fdb). The hardness fix (ADR-177) is refitted on the new genome (training winters only; refit effect -0.02
+to +0.02).
+**Evidence.** Site version vs today's site model: open winters weather-only Banff +0.45, Parker +0.35; with pits
++0.04 / -0.02 (hardness refit only). Locked (rescore of the same pick, no choice made on it): weather-only Banff
++0.30, Parker +1.87; with pits +0.00 / +0.10.
+**Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
+`main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.
+
+## ADR-203 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 11:12 UTC): "for the regional map ... also use punstable instability. And then create a
+heat map around that." punstable (ADR-192) needs the column's live state, so it must be computed in the region runs.
+**Decision.** The region runs store each saved profile's layers as [thickness, grain, punstable] (and optionally
+`pmax`); the map build keeps the largest value when merging like layers, works out each profile's most unstable layer
+below the top 2 cm, and writes `instability_<setting>.json.gz` (weekly from 1 November, whole percent) for the
+map. The page offers "Instability" as a colour-by choice with a week slider (single winter or average of winters),
+instability bars beside each profile with the 0.77 "likely unstable" line from Mayer and others (2022), and a heat
+map toggle for any colour-by choice: Gaussian smoothing (7 km) of the shown spots' values, faded where no spot is
+near. All labelled not yet checked: the forest was built in Switzerland, never tested on these slopes, and the
+model's facets are too many. Research page only.
+**This winter (added 2026-12-06).** When the daily run's files `research-data/region/live/{index.json,
+spots.json.gz}` (ADR-201 on the region work's branch; git-ignored) are on the site, the Winter choice offers "This
+winter" first: the named places and the five snow stations coloured by snow depth, change from now, instability,
+facet share or crusts, at now or each forecast step (a time slider), with the rose built from the named places and,
+in place of the zone table, the daily run's model-against-sensor table for the stations. A spot shows its depth this
+season with the forecast dashed, the station sensor where there is one, the usual range from its past winters, the
+weekly, current and forecast profiles, and a forecast table. Not yet checked; the page reads the files as written and
+falls back to past winters when they are missing. (ADR numbers 201 and 202 are the region work's daily run and
+albedo refresh.)
