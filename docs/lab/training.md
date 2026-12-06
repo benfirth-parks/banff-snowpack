@@ -1286,4 +1286,4 @@ Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-
 | 2022-2023 | 25 | 0.6215 | 0.5946 | +0.0269 | win | `r04-m03-process` |
 | Pooled | 91 | 0.6288 | 0.5496 | +0.0792 | 3 wins, 0 losses | |
 
-**PASS** (+0.079, 3 wins of 3). Seed 10 now has its reduced check (+0.079) and full-strength check (+0.085). Its training composite (0.6406) is the highest of the 10x10 seeds so far, but the margins over SNOWPACK are in the same range as seeds 7 to 9, not higher. Whether a seed 11 is worth Mac time is open: it is on the dashboard for the owner's decision, and nothing further is queued. The site is unchanged.
+**PASS** (+0.079, 3 wins of 3). Seed 10 now has its reduced check (+0.079) and full-strength check (+0.085). The margins over SNOWPACK are in the same range as seeds 7 to 9, and the training composite (0.6406) is the one to compare with seeds 0 to 9 in the table above. Whether a seed 11 is worth Mac time is open: it is on the dashboard for the owner's decision, and nothing further is queued. The site is unchanged.
