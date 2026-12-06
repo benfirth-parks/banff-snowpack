@@ -19,19 +19,25 @@
     crusts: { name: "Crusts in the snowpack on 1 March", unit: "", fmt: (v) => `${v.toFixed(1).replace(/\.0$/, "")}` },
     facet: { name: "Share of facets and depth hoar on 1 March", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     melt: { name: "Melt-out date (2014-15 on)", unit: "", fmt: (v) => dayName(v) },
-    instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%`, weekly: true },
+    instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%`, weekly: true, src: "instability" },
+    // ADR-206: treeline and alpine only, experimental (follows bulletins better than instability, not checked against pits)
+    pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}`, weekly: true, src: "ps_signal" },
   };
   // this winter (ADR-203): nowcast plus the forecast at the named spots, from research-data/region/live/ (daily build)
   const LIVE_METRICS = {
     hs: { name: "Snow depth", unit: "cm", fmt: (v) => `${Math.round(v)} cm` },
     dhs: { name: "Change in snow depth from now", unit: "cm", fmt: (v) => `${v > 0 ? "+" : ""}${Math.round(v)} cm` },
     instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%` },
+    pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}` },
     facet: { name: "Share of facets and depth hoar", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     crusts: { name: "Crusts in the snowpack", unit: "", fmt: (v) => `${Math.round(v)}` },
   };
   const isLive = () => S.winter === "live" && !!S.live;
   const curMetric = () => (isLive() ? LIVE_METRICS[S.lmetric] : METRICS[S.metric]);
-  const hotMetric = () => (isLive() ? S.lmetric === "instab" : S.metric === "instab");
+  const HOT = new Set(["instab", "pslab"]);
+  const hotMetric = () => (isLive() ? HOT.has(S.lmetric) : HOT.has(S.metric));
+  const weekly = (m = S.metric) => !!(METRICS[m] && METRICS[m].weekly);
+  const wkData = (m = S.metric, v = S.variant) => (S.wk[m] || {})[v];
   function mergeLive(layers) {
     // drop empty layers and draw touching layers of the same grain as one (thickest-first instability kept as the largest)
     const out = [];
@@ -55,6 +61,7 @@
     if (metric === "hs") return st.hs ?? st.layers.reduce((a, l) => a + l[0], 0);
     if (metric === "dhs") { const n = liveState(rec, "now"); return st.hs != null && n && n.hs != null ? st.hs - n.hs : null; }
     if (metric === "instab") return st.pmax && st.pmax[0] != null ? st.pmax[0] * 100 : null;
+    if (metric === "pslab") return k === "now" ? (rec.ps_signal || {})[st.t] ?? null : ((rec.forecast || {})[k] || {}).ps ?? null;
     const tot = st.layers.reduce((a, l) => a + (l[0] > 0 ? l[0] : 0), 0); if (!tot) return null;
     if (metric === "facet") return 100 * st.layers.filter((l) => /^(FC|DH)/.test(l[1])).reduce((a, l) => a + l[0], 0) / tot;
     if (metric === "crusts") return mergeLive(st.layers).filter((l) => l[1] === "MFcr").length;
@@ -67,7 +74,7 @@
   const tip = $("tooltip");
 
   const S = { idx: null, variant: null, winter: "avg", metric: "mar15", f: { zone: new Set(), z_band: new Set(), aspect: new Set(), steep: new Set() },
-    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both", week: null, instab: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs" };
+    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both", week: null, wk: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs" };
 
   // ---------- data ----------
   async function getJSON(path) {
@@ -120,8 +127,8 @@
 
   function value(spot, variant = S.variant, winter = S.winter, metric = S.metric) {
     if (winter === "live") return S.live ? liveValue(S.liveById[spot.id]) : null;
-    if (metric === "instab") {
-      const d = S.instab[variant]; if (!d || d.then || S.week == null) return null;
+    if (weekly(metric)) {
+      const d = wkData(metric, variant); if (!d || d.then || S.week == null) return null;
       const per = d.spots[spot.id]; if (!per) return null;
       if (winter === "avg") return mean(Object.values(per).map((r) => r[S.week]));
       return per[winter] ? per[winter][S.week] : null;
@@ -194,7 +201,7 @@
   function fillMetrics() {
     const ms = $("metric"); ms.replaceChildren();
     if (isLive()) { for (const [k, m] of Object.entries(LIVE_METRICS)) ms.append(el("option", { value: k, text: m.name })); ms.value = S.lmetric; }
-    else { for (const [k, m] of Object.entries(METRICS)) if (k !== "instab" || Object.keys(S.idx.instability || {}).length) ms.append(el("option", { value: k, text: m.name })); ms.value = S.metric; }
+    else { for (const [k, m] of Object.entries(METRICS)) if (!m.weekly || Object.keys(S.idx[m.src] || {}).length) ms.append(el("option", { value: k, text: m.name })); ms.value = S.metric; }
     for (const b of document.querySelectorAll('.fchip[data-k="zone"], .fchip[data-k="steep"]')) b.disabled = isLive();
   }
   function syncChips() {
@@ -300,7 +307,9 @@
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
     if (isLive()) lg.append(el("span", { text: `· ${weekLabel()}; this winter's run at the named places and stations only, not yet checked` }));
-    if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
+    const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
+    if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days better than the instability number but not checked against field pits."}` }));
+    else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
     if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
@@ -408,15 +417,15 @@
       S.lt = Math.min(S.lt, liveKeys().length - 1); w.value = S.lt; $("weeklab").textContent = weekLabel(); return;
     }
     $("weekname").textContent = "Week";
-    const file = (S.idx.instability || {})[S.variant];
-    if (S.metric !== "instab") { wrap.hidden = true; return; }
+    if (!weekly()) { wrap.hidden = true; return; }
+    const m = METRICS[S.metric]; const file = (S.idx[m.src] || {})[S.variant];
     wrap.hidden = false;
-    if (!file) { $("weeklab").textContent = "no instability for this model setting"; return; }
-    if (!S.instab[S.variant]) {
+    if (!file) { $("weeklab").textContent = "not available for this model setting"; return; }
+    if (!wkData()) {
       const path = BASE + (S.idx.spot_ext ? file.replace(/\.json\.gz$/, S.idx.spot_ext) : file);
-      try { S.instab[S.variant] = await getGz(path); } catch (e) { $("weeklab").textContent = "could not load instability"; return; }
+      try { (S.wk[S.metric] = S.wk[S.metric] || {})[S.variant] = await getGz(path); } catch (e) { $("weeklab").textContent = "could not load the weekly values"; return; }
     }
-    const d = S.instab[S.variant]; const w = $("week");
+    const d = wkData(); const w = $("week");
     w.max = d.weeks.length - 1;
     if (S.week == null || S.week > d.weeks.length - 1) S.week = Math.min(d.weeks.indexOf(Math.max(...d.weeks.filter((k) => k <= 105))), d.weeks.length - 1);
     if (S.week < 0) S.week = 0;
@@ -424,10 +433,10 @@
   }
   function weekLabel() {
     if (isLive()) { const k = liveKeys()[S.lt]; return k === "now" ? `now (${fmtHour(S.live.index.nowcast_end)})` : `forecast ${k} (${fmtHour(S.live.forecastKeys[k])})`; }
-    const d = S.instab[S.variant]; if (!d || S.week == null) return "";
+    const d = wkData(); if (!d || S.week == null) return "";
     return dayName(305 + d.weeks[S.week]).replace(/^(\w+) (\d+)$/, "$1 $2");
   }
-  function refresh() { heatGrid = null; if (isLive() || S.metric === "instab") $("weeklab").textContent = weekLabel(); computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawNamed(); }
+  function refresh() { heatGrid = null; if (isLive() || weekly()) $("weeklab").textContent = weekLabel(); computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawNamed(); }
 
   // ---------- spot detail ----------
   const liveSnapKey = () => { const k = liveKeys()[S.lt]; return k === "now" ? "now" : k; };
@@ -469,8 +478,8 @@
     const snaps = Object.keys(W.profiles);
     if (!S.snap || !W.profiles[S.snap]) {
       // the profile nearest the map's week (instability view) or 1 March, preferring one that carries instability
-      const want = S.metric === "instab" && S.instab[S.variant] && S.week != null
-        ? Date.parse(`${S.dwinter.slice(0, 4)}-11-01T00:00:00Z`) + S.instab[S.variant].weeks[S.week] * 864e5
+      const want = weekly() && wkData() && S.week != null
+        ? Date.parse(`${S.dwinter.slice(0, 4)}-11-01T00:00:00Z`) + wkData().weeks[S.week] * 864e5
         : Date.parse(`${+S.dwinter.slice(0, 4) + 1}-03-01T00:00:00Z`);
       const withPu = snaps.filter((x) => W.pmax && W.pmax[x]);
       const pool = withPu.length ? withPu : snaps;
@@ -774,7 +783,8 @@
     } catch (e) { $("label").textContent = "Could not load the map data: " + e.message; return; }
     $("label").textContent = S.idx.label;
     try {
-      const li = await getJSON(BASE + "live/index.json"); const ls = await getGz(BASE + "live/spots" + (S.idx.spot_ext ? S.idx.spot_ext : ".json.gz"));  // live/spots.json.gz
+      const li = await getJSON(BASE + "live/index.json"); if (!li.spots || !li.nowcast_end) throw new Error("no live spots");
+      const ls = await getGz(BASE + "live/spots" + (S.idx.spot_ext ? S.idx.spot_ext : ".json.gz"));  // live/spots.json.gz
       const recs = Array.isArray(ls) ? ls : ls.spots || Object.values(ls);
       const fk = {}; for (const r of recs) for (const [k, f] of Object.entries(r.forecast || {})) if (!fk[k] || f.t > fk[k]) fk[k] = f.t;
       const order = Object.keys(fk).sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)); const fko = {}; for (const k of order) fko[k] = fk[k];

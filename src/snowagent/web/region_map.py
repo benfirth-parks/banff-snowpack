@@ -25,13 +25,16 @@ import json
 import math
 import tarfile
 from collections import defaultdict
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 LABEL = ("Not yet checked. Research preview of the main snowpack model run at sample spots across Banff, Yoho and "
          "Kootenay from reanalysis weather. Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
+PS_LABEL = ("Persistent-slab signal, treeline and alpine only. EXPERIMENTAL: follows the archived bulletins' persistent-slab "
+            "days better than the instability number (0.64 vs 0.52 held out by winter) but not checked against field "
+            "pits (0.52 on 83 high pits). 0-100 = rank among past winters' high-terrain profiles.")
 VARIANT_NAMES = {
     "combined_v2": "Combined with the melt fix: surface brightens only after 5 mm of new snow (water equivalent)",
     "combined": "Combined: station snowfall rising with height, slower faceting on open slopes",
@@ -375,6 +378,13 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         f = instability_file(out, variant, by_id)
         if f:
             instab[variant] = f
+    pslab = {}
+    for old in out.glob("ps_signal_*.json.gz"):
+        old.unlink()
+    for variant in instab:  # the settings whose runs carry instability (the signal's constants are combined_v2's)
+        f = ps_signal_file(out, variant, by_id)
+        if f:
+            pslab[variant] = f
     default = next((v for v in DEFAULT_ORDER if v in variants), next(iter(variants), None))
     if default:
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
@@ -385,7 +395,8 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
         "winters": sorted(winters), "zones": ZONE_NAMES, "aspects": ASPECTS,
         "z_bands": sorted({s["z_band"] for s in spots if not s.get("named")}), "map": pic,
-        "named_sha256": sha256(named) if named_cols else None, "instability": instab,
+        "named_sha256": sha256(named) if named_cols else None, "instability": instab, "ps_signal": pslab,
+        "ps_signal_label": PS_LABEL,
         "likely_unstable": 0.77, "roads": road_lines(roads, xy),
         "stations": [{"id": k, "name": n, "xy": xy(la, lo), "lat": la, "lon": lo} for k, (n, la, lo) in STATIONS.items()],
         "places": [{"name": n, "xy": xy(la, lo), "plot": False} for n, (la, lo) in PLACES.items()]
@@ -424,6 +435,44 @@ def instability_file(out: Path, variant: str, by_id: dict) -> str | None:
     blob = {"format": FORMAT, "variant": variant, "weeks": weeks,
             "spots": {sid: {w: [r.get(k) for k in weeks] for w, r in ws.items()} for sid, ws in data.items()}}
     name = f"instability_{variant}.json.gz"
+    (out / name).write_bytes(gzip.compress(json.dumps(blob, separators=(",", ":")).encode(), 9, mtime=0))
+    return name
+
+
+def ps_signal_file(out: Path, variant: str, by_id: dict) -> str | None:
+    """The persistent-slab signal (web.ps_signal, ADR-206, experimental) per spot and week from 1 November, treeline
+    and alpine spots only, in the instability file's layout (``ps_signal_<variant>.json.gz``, values 0-100)."""
+    from snowagent.web import ps_signal
+
+    vdir = out / "spots" / variant
+    data: dict[str, dict[str, dict[int, int]]] = {}
+    offsets: set[int] = set()
+    for f in sorted(vdir.glob("*.json.gz")):
+        for sid, sp in json.loads(gzip.decompress(f.read_bytes()))["spots"].items():
+            if sid not in by_id or not ps_signal.applies(by_id[sid].get("elev")):
+                continue
+            for w, wv in sp["winters"].items():
+                if not wv.get("start"):
+                    continue
+                d0 = date.fromisoformat(wv["start"])
+                hs = {str(d0 + timedelta(days=i)): v for i, v in enumerate(wv["hs"]) if v is not None}
+                nov1 = date(int(w[:4]), 11, 1)
+                weekly = {d: lay for d, lay in wv.get("profiles", {}).items()
+                          if (date.fromisoformat(d) - nov1).days >= 0 and (date.fromisoformat(d) - nov1).days % 7 == 0}
+                row = {}
+                for d, v in ps_signal.signals(weekly, hs).items():
+                    if v is not None:
+                        k = (date.fromisoformat(d) - nov1).days
+                        row[k] = v
+                        offsets.add(k)
+                if row:
+                    data.setdefault(sid, {})[w] = row
+    if not data:
+        return None
+    weeks = sorted(offsets)
+    blob = {"format": FORMAT, "variant": variant, "weeks": weeks, "label": PS_LABEL,
+            "spots": {sid: {w: [r.get(k) for k in weeks] for w, r in ws.items()} for sid, ws in data.items()}}
+    name = f"ps_signal_{variant}.json.gz"
     (out / name).write_bytes(gzip.compress(json.dumps(blob, separators=(",", ":")).encode(), 9, mtime=0))
     return name
 

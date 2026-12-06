@@ -738,3 +738,8 @@
 - The daily run at the named regional spots takes ECCC RDPS (10 km) for the season so far and the forecast; GFS
   fills the days before the oldest RDPS run kept on the Datamart and any missing day. Interim RDPS snowfall factor
   from RDPS vs GFS (no observations). Not yet checked.
+
+## Regional map: persistent-slab signal, experimental — 2026-12-06 (ADR-206)
+- New colour-by on the regional map for treeline and alpine spots: a persistent-slab signal from buried weak layers,
+  the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
+  number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.

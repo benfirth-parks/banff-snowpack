@@ -6,6 +6,7 @@ import json
 import tarfile
 from pathlib import Path
 
+from snowagent.web import region_map as rm
 from snowagent.web.region_map import build, daily_series, merge_layers, season_numbers
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,3 +95,16 @@ def test_page_reads_this_winter_files_when_present() -> None:
     assert "live/index.json" in js and "live/spots.json.gz" in js
     assert 'id="live-label"' in (root / "web" / "region.html").read_text()
     assert "web/research-data/region/live/" in (root / ".gitignore").read_text()
+
+
+def test_persistent_slab_signal_file_for_high_spots_only(tmp_path):
+    vdir = tmp_path / "spots" / "v"
+    vdir.mkdir(parents=True)
+    lay = [[20.0, "DH"], [30.0, "RG"], [5.0, "FC"], [60.0, "RG"]]
+    w = {"start": "2015-11-01", "hs": [100] * 40, "profiles": {"2015-11-29": lay, "2015-12-01": lay}}
+    blob = {"spots": {"hi": {"winters": {"2015-16": w}}, "lo": {"winters": {"2015-16": w}}}}
+    (vdir / "c.json.gz").write_bytes(gzip.compress(json.dumps(blob).encode()))
+    name = rm.ps_signal_file(tmp_path, "v", {"hi": {"elev": 2400}, "lo": {"elev": 1800}})
+    d = json.loads(gzip.decompress((tmp_path / name).read_bytes()))
+    assert d["weeks"] == [28] and set(d["spots"]) == {"hi"}  # 29 Nov only (a whole week from 1 Nov); high spot only
+    assert 0 <= d["spots"]["hi"]["2015-16"][0] <= 100
