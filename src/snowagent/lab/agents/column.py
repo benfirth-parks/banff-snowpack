@@ -946,7 +946,7 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
             return out
         k = min(cand, key=lambda k: th[k])
 
-        def far(j: int) -> float:
+        def far(j: int, k: int = k) -> float:
             a, b = out[j], out[k]
             same = (a.grain or "")[:2] == (b.grain or "")[:2]
             dh = abs((a.hardness_index or 0.0) - (b.hardness_index or 0.0))
