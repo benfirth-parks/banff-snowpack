@@ -1,4 +1,4 @@
-"""ADR-201: weak-layer confidence for runs without a start pit (facets on rounded snow, barely faceted layers) and
+"""ADR-204: weak-layer confidence for runs without a start pit (facets on rounded snow, barely faceted layers) and
 facets that persist only past a faceting progress. Fixed genes, at their defaults inactive and out of the hash."""
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def test_defaults_are_off_and_keep_ids(family):
     assert g.genes["col_weak_conf_below"] == "off" and g.genes["col_weak_conf_fac"] == 0.0
     assert g.genes["col_facet_persist_fac"] == 0.0
     legacy = make_genome(family, {k: v for k, v in g.genes.items() if k not in NEW})
-    assert legacy.genome_hash == g.genome_hash  # genomes saved before ADR-201 keep their ids
+    assert legacy.genome_hash == g.genome_hash  # genomes saved before ADR-204 keep their ids
     assert make_genome(family, dict(g.genes) | NEW).genome_hash != g.genome_hash
     assert weak_conf_low(LAYERS, column(), g.genes) == set()
 

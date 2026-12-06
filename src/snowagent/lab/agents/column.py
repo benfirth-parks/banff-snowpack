@@ -560,7 +560,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist and col.fac[i] >= g.get("col_facet_persist_fac", 0.0):
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-            # (ADR-201: with col_facet_persist_fac, only facets whose faceting progress reached it)
+            # (ADR-204: with col_facet_persist_fac, only facets whose faceting progress reached it)
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= 1.0:
             _set(col, i, "FC")
             col.rnd[i] = 0.0
@@ -890,7 +890,7 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
 
 
 def weak_conf_low(layers: list, col: Column, g: dict) -> set[int]:
-    """ADR-201 (runs without a start pit): indices of reported facet and depth hoar layers (surface first) whose
+    """ADR-204 (runs without a start pit): indices of reported facet and depth hoar layers (surface first) whose
     presence as a weak layer is given ``col_weak_conf_p`` instead of the usual confidence: with
     ``col_weak_conf_below`` on, a faceted layer lying on rounded, decomposed or new snow (faceting confined to the
     layer, not a faceted lower pack); with ``col_weak_conf_fac`` > 0, one whose faceted elements' thickness-weighted
