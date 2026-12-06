@@ -79,7 +79,7 @@
 </header>
 <nav class="rs-nav" aria-label="Sections">
   <a href="#summary">Summary</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
-  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a>
+  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
   <a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
 </nav>
 
@@ -358,6 +358,17 @@
     <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
       forecasting or local observations. Details: decisions ADR-192, ADR-193 and ADR-194 in <code>docs/decisions.md</code>.</p>
   </div>
+</section>
+
+<section id="region">
+  <h2>Regional snowpack map <span class="small">(not yet checked)</span></h2>
+  <p>The main model is now being run away from the four plots: at 384 sample slopes across Banff, Yoho and Kootenay,
+    for every past training winter, with snowfall scaled to the nearest snow station and the sun worked out for
+    each slope. The map shows where the snow is deep or shallow, crusty or faceted, by zone, height and aspect.
+    Click any spot to see its profile, its winter and its terrain.</p>
+  <p><a href="region.html">Open the regional snowpack map</a></p>
+  <p class="small">Not yet checked against pits, and the model is known to make far too many facets on open slopes
+    and to guess snowfall roughly away from stations. Research and decision support only.</p>
 </section>
 
 <section id="blind">
