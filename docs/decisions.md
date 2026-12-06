@@ -5102,3 +5102,19 @@ sha256, the run source (branch and commit) and the build time.
 **Consequences.** Nothing about the model changes. Refreshing the page after a model change is: run the columns
 again, then `python scripts/build_region_map.py --archive ... --source ...`. Spot forecasts from station actuals plus
 weather forecasts are the next step and need the model thread's spot runner.
+
+## ADR-198 Weather-only output: thin layers drawn into a neighbour, the faceted base as one layer (2026-12-06)
+**Context.** Owner (2026-12-06 02:31 UTC) asked to close the layer-placement gap of weather-only forecasts. On the
+main model of that day (open winters) the weather-only layer score had nearly caught up with runs shown a pit
+(Banff 59.97 against 60.17; Parker 58.7 against 60.8), but weather-only profiles drew far more thin layers (30% of
+layers under 3 cm against 13% in pits) and about twice as many facet and depth hoar layers in the lowest fifth of the
+pack (2.9 per profile against 1.5 in pits). Thin false facet layers also cost weak-layer score. Stretching or
+shifting the model's layers did not help (no depth bias in placement), and joining same-class layers everywhere lost
+about 3 points (a joined layer's middle moves away from the pit's layers).
+**Decision.** Two output rules on the process column (`layers_from_column`), fixed genes, off by default and left out
+of the genome hash at their defaults: `col_thin_merge_m` (a reported layer thinner than this joins the touching
+neighbour of its grain class, else the one nearest in hardness, thinnest first; it takes the neighbour's grain and
+hardness), with `col_thin_merge_keep` (`crust` keeps thin MFcr/IF) and `col_thin_merge_scope` (`nopit`: only runs
+without a start pit; `all`); and `col_base_merge_frac` (in the lowest share of the snow depth touching FC/DH layers
+are one layer with the thicker one's grain; runs without a start pit only). Scoped to runs without a start pit
+because in runs shown a pit the thin layers come from the pit and are real (offline test: -1.0 with pits).
