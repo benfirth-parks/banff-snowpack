@@ -57,8 +57,8 @@ from snowagent.lab.agents.snowpack import VisiblePackageEngine
 from snowagent.lab.storage.paths import LabPaths
 from snowagent.lab.storage.provenance import new_run_id
 
-CHECK_VERSION = "lab-stability-check-4"  # 2: models without SNOWPACK, four-sign count (ADR-144); 3: slices (ADR-145);
-# 4: SK38 of the column models' own elements and the depth-alone baseline (ADR-147)
+CHECK_VERSION = "lab-stability-check-5"  # 2: models without SNOWPACK, four-sign count (ADR-144); 3: slices (ADR-145);
+# 4: SK38 of the column models' own elements and the depth-alone baseline (ADR-147); 5: punstable (ADR-192)
 TOL_M = 0.10  # a model layer this close (after stretching) to a break counts as the broken layer
 SLICE_M = 0.01  # layers are cut into slices this thick before scoring, so a thick layer counts only where it is near
 COLUMN_M = 1.2  # compression test columns rarely go deeper; the column looked at ends here or below the deepest break
@@ -79,8 +79,9 @@ INDICATORS: dict[str, tuple[str, str, float]] = {
     "lemons": ("lemons count (six weak-layer signs)", "high", 5.0),
     "lemons4": ("four-sign count (lemons without grain size)", "high", 3.0),
     "depth_only": ("SK38 of a column without layers (depth alone)", "low", 1.0),
+    "punstable": ("Punstable (Swiss instability model)", "high", 0.77),  # ADR-192; Mayer et al. 2022 threshold
 }
-ELEMENT_INDICATORS = ("sk38", "depth_only")  # scored on a column model's elements (ADR-147), not its site layers
+ELEMENT_INDICATORS = ("sk38", "depth_only", "punstable")  # scored on a column model's elements (ADR-147), not its site layers
 COMMON_INDICATOR = "lemons4"  # the number every model has (ADR-144): the like-for-like comparison
 ENGINE_FAMILIES = {"snowpack", "hybrid"}  # families that run SNOWPACK and have its stability numbers
 IACS_CLASS = {"PP": 1, "DF": 2, "RG": 3, "FC": 4, "DH": 5, "SH": 6, "MF": 7, "IF": 8}  # first digit of the Swiss code
@@ -186,7 +187,11 @@ def tests_by_profile(paths: LabPaths) -> dict[str, list[dict]]:
 # --------------------------------------------------------------------------------------------- the model's numbers
 
 PRO_STABILITY = {"0501": "height_cm", "0502": "density", "0512": "grain_size_mm", "0513": "grain_type", "0534": "hardness",
-                 "0533": "sk38", "0606": "crack", "0607": "rta"}
+                 "0533": "sk38", "0606": "crack", "0607": "rta",
+                 # ADR-192: the Swiss instability model's inputs, and what a grain estimate for models without grains
+                 # can be fitted on (temperature, age, gradient, dendricity)
+                 "0503": "temp_c", "0505": "birth", "0508": "dendricity", "0509": "sphericity", "0520": "tgrad",
+                 "0523": "viscdefrate", "0601": "shear_kpa"}
 
 
 def read_stability(pro: Path, valid: pd.Timestamp) -> dict:
@@ -228,19 +233,55 @@ def read_stability(pro: Path, valid: pd.Timestamp) -> dict:
     hs = h[-1] / 100.0 if n else 0.0
     gs, gt, hd, sk, rc, rta, rho = (col(c) for c in ("grain_size_mm", "grain_type", "hardness", "sk38", "crack", "rta",
                                                      "density"))
+    extra = {c: col(c) for c in ("temp_c", "dendricity", "sphericity", "tgrad", "viscdefrate", "shear_kpa")}
+    births = _births(d.get("birth") or [], n)
     layers = []
     for i in range(n - 1, -1, -1):  # the file lists elements from the ground up
         bottom_h = h[i - 1] if i else 0.0
         if h[i] <= 0 or h[i] <= bottom_h:
             continue
-        layers.append({"top_m": round(hs - h[i] / 100.0, 4), "bottom_m": round(hs - max(bottom_h, 0.0) / 100.0, 4),
-                       "grain_size_mm": gs[i], "grain_class": int(gt[i] // 100) if gt[i] else None,
-                       "hardness": abs(hd[i]) if hd[i] is not None else None, "sk38": sk[i], "crack": rc[i],
-                       "rta": rta[i], "density": rho[i]})
+        ly = {"top_m": round(hs - h[i] / 100.0, 4), "bottom_m": round(hs - max(bottom_h, 0.0) / 100.0, 4),
+              "grain_size_mm": gs[i], "grain_class": int(gt[i] // 100) if gt[i] else None,
+              "grain_code": int(gt[i]) if gt[i] else None,
+              "hardness": abs(hd[i]) if hd[i] is not None else None, "sk38": sk[i], "crack": rc[i],
+              "rta": rta[i], "density": rho[i]}
+        ly |= {k: v[i] for k, v in extra.items()}
+        ly["age_h"] = round((t - births[i]).total_seconds() / 3600.0, 1) if births[i] is not None else None
+        layers.append(ly)
     from snowagent.lab.services.column_stability import add_sk38_baseline
 
     add_sk38_baseline(layers)  # ADR-147: the depth-alone baseline from SNOWPACK's own element densities
+    add_punstable(layers)  # ADR-192: the Swiss instability model on SNOWPACK's own element inputs
     return {"snow_depth_m": hs, "profile_time": t.isoformat(), "layers": layers}
+
+
+def _births(vals: list[str], n: int) -> list[pd.Timestamp | None]:
+    """Element birth times (``.pro`` code 0505, ISO dates in the pinned build; None where absent or unreadable)."""
+    out: list[pd.Timestamp | None] = []
+    for i in range(n):
+        try:
+            v = vals[i].strip()
+            ts = pd.Timestamp(datetime.strptime(v, "%d.%m.%Y %H:%M:%S") if "." in v[:3] else v)
+            out.append(ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC"))
+        except (IndexError, ValueError):
+            out.append(None)
+    return out
+
+
+def add_punstable(layers: list[dict]) -> None:
+    """``punstable`` (ADR-192) for each element of a stability profile that carries the Swiss model's inputs
+    (SNOWPACK's density, grain size, sphericity, viscous deformation rate and shear strength); None where one is
+    missing and for the top element (no slab)."""
+    from snowagent.lab.services.instability import punstable
+
+    keys = ("density", "grain_size_mm", "sphericity", "viscdefrate", "shear_kpa")
+    if not layers or not any(all(ly.get(k) is not None for k in keys) for ly in layers):
+        return
+    dz = np.array([ly["bottom_m"] - ly["top_m"] for ly in layers])
+    cols = [np.array([np.nan if ly.get(k) is None else ly[k] for ly in layers], dtype=float) for k in keys]
+    p = punstable(dz, *cols)
+    for ly, v in zip(layers, p, strict=True):
+        ly["punstable"] = None if not np.isfinite(v) else round(float(v), 4)
 
 
 def add_lemons(layers: list[dict]) -> None:
@@ -305,10 +346,15 @@ def forecast_profile(case_dir: Path, genome_json: dict, seed: int = 0) -> dict:
     case = load_visible_case(case_dir)
     pred = make_agent(g).predict(case, case_seed(seed, case.case_key, g.genome_hash))
     prof = prediction_profile(pred)
-    from snowagent.lab.services.column_stability import COLUMN_FAMILIES, column_elements, column_of
+    from snowagent.lab.services.column_stability import (
+        COLUMN_FAMILIES,
+        column_elements,
+        column_genes,
+        column_of,
+    )
 
     if g.family.value in COLUMN_FAMILIES:
-        prof["elements"] = column_elements(column_of(case, g))
+        prof["elements"] = column_elements(column_of(case, g), column_genes(g))
     return prof
 
 

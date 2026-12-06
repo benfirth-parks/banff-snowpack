@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Weak layer tracker (research preview)</title>
+<meta name="description" content="Research preview: the main snowpack model's buried weak layers, named by burial date and followed through the season. Decision support only.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
+  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
+  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
+  .rs .muted { color: var(--text-secondary); }
+  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
+  .wl-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .wl-bar select, .wl-bar button { font: inherit; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .wl-bar input[type=range] { flex: 1 1 260px; }
+  #wl-date { font-weight: 600; min-width: 110px; }
+  .wl-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  #wl-summary { font-size: 16px; line-height: 1.5; margin: 0; max-width: none; }
+  #wl-hints { list-style: none; padding: 0; margin: 6px 0 0; }
+  #wl-hints li { margin: 4px 0; max-width: none; }
+  .wl-chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--text-secondary); margin-right: 4px; }
+  .wl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+  .rs table { font-size: 13px; border-collapse: collapse; width: 100%; }
+  .rs td, .rs th { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+  .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
+  .rs th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+  .wl-res { color: var(--text-secondary); }
+  #wl-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #wl-chart text { font-size: 11.5px; fill: var(--text-muted); }
+  #wl-chart text.lab { fill: var(--text-primary); font-weight: 600; }
+  .wl-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0; flex-wrap: wrap; }
+  .table-wrap { overflow-x: auto; }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="rs">
+  <p class="small"><a href="research.html#instability">← Research notes</a></p>
+  <h1>Weak layer tracker <span class="muted" style="font-weight:400">(research preview)</span></h1>
+  <p class="warn">Research and decision support only. Not an avalanche forecast, danger rating or likelihood. These are
+    the main model's layers at one flat study plot, with no slope, aspect or wind loading. Check them in the field.</p>
+  <p>The model's buried weak layers (facets, depth hoar, surface hoar) and crusts, named by the date they were
+    buried, the way bulletins name them, and followed day by day. Pick a plot, a season and a day.</p>
+
+  <div class="wl-bar">
+    <label>Plot <select id="wl-site"></select></label>
+    <label>Season <select id="wl-season"></select></label>
+    <button id="wl-prev" aria-label="Previous day">◀</button><span id="wl-date"></span><button id="wl-next" aria-label="Next day">▶</button>
+    <input id="wl-slider" type="range" min="0" max="0" value="0" aria-label="Day">
+  </div>
+
+  <div class="wl-card">
+    <p id="wl-summary">Loading…</p>
+    <ul id="wl-hints"></ul>
+  </div>
+
+  <h2>Buried layers on this day</h2>
+  <div class="table-wrap"><table id="wl-table">
+    <thead><tr><th>Layer</th><th class="n">Depth (cm)</th><th class="n">3-day depth change (cm)</th>
+      <th class="n">3-day new load (mm water)</th><th>Slab above</th><th>Hardness</th><th>Status</th>
+      <th class="n">Signs</th><th class="n">SK38</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small">Treat the layer names as the model's view only: see "How much to trust this" below.
+    Status: <i>loading</i> = 10 mm or more of water (about 10 cm of new snow) landed on it in 3 days;
+    <i>recently buried</i> = in the last 7 days; <i>deep</i> = 100 cm or more down; <i>dormant</i> = none of these.
+    Signs: how many of four classic signs the layer shows (weak grains, soft (F+ or softer), a
+    big hardness change against its neighbour, 18 to 94 cm down). SK38 (skier index): lower is weaker, under 1 is
+    weak. In past winters these numbers picked the layer that broke in a pit test about half the time (55%), against
+    33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p>
+
+  <h2>The season's weak layers</h2>
+  <div class="wl-legend"><span><span class="wl-sw" style="background:var(--series-1)"></span>facets</span>
+    <span><span class="wl-sw" style="background:var(--series-2)"></span>depth hoar</span>
+    <span><span class="wl-sw" style="background:var(--series-4)"></span>surface hoar</span>
+    <span><span class="wl-sw" style="background:var(--series-5)"></span>crust</span>
+    <span><span class="wl-sw" style="background:var(--grid)"></span>snowpack (top = surface, bottom = ground)</span>
+    <span>dashed line: model restarted from a pit</span></div>
+  <div id="wl-chart"></div>
+  <p class="small">Depth below the surface. A line starts when the layer is buried and stops when the model no longer
+    shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
+    layer can get a new name. Click the chart to pick a day.</p>
+
+  <h2>How much to trust this</h2>
+  <p>Checked on ten open winters (2012-13 to 2021-22) against Avalanche Canada's daily bulletins and our pit tests.
+    No locked winter and nothing from this winter was used.</p>
+  <ul>
+    <li><b>Storm slab and wet hints: useful.</b> The storm slab hint showed on 36% of the days the bulletin listed a
+      storm slab problem and on 7% of the other days. The wet hint: 59% against 8%.</li>
+    <li><b>No persistent or deep persistent slab hints.</b> The first rules showed on most days whether or not the
+      bulletin listed those problems. Better rules picked on 2012-13 to 2016-17 did not hold up on 2017-18 to
+      2021-22, so the page shows none. The layer table is the model's view of buried layers, not a problem rating.</li>
+    <li><b>Layer names: weak, crusts best.</b> Bulletins mostly name layers by a crust. With crusts followed on their
+      own, 18% of the layers bulletins named in 2017-18 to 2021-22 match a model layer buried within 3 days, against
+      13% for a random date (crusts alone: 25%). The model rarely keeps the thin surface hoar layers bulletins
+      track.</li>
+    <li><b>Pit tests: no help yet.</b> The model's weak layers cover most of its snowpack, so a pit's failure layer
+      falls inside one no more often than a random depth would (64% against 71%).</li>
+    <li>One plot is one spot. A bulletin covers a whole region.</li>
+  </ul>
+  <p class="small" id="wl-meta"></p>
+</div>
+<script src="weak-layers.js"></script>
+</body>
+</html>

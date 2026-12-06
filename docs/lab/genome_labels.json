@@ -328,6 +328,21 @@
    "nov": "off"
   },
   {
+   "k": "col_facet_persist",
+   "g": "switch",
+   "l": "Facets the model grows stay facets",
+   "x": "Sugary layers the model grew itself don't heal back into rounded grains, as the pits show for old snow.",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "on"
+   ],
+   "nov": "off"
+  },
+  {
    "k": "snow_mult_bow",
    "g": "snow",
    "l": "Bow Summit snowfall",
@@ -610,6 +625,46 @@
    "nov": 352.71977652619745
   },
   {
+   "k": "col_slow_facet_frac",
+   "g": "facet",
+   "l": "Gentle temperature difference that still facets slowly",
+   "x": "Below the faceting threshold, down to this share of it, snow still turns to facets slowly (1 = off).",
+   "min": 0.2,
+   "max": 1.0,
+   "d": 1.0,
+   "u": "1",
+   "ch": null,
+   "nov": 1.0
+  },
+  {
+   "k": "col_slow_facet_mult",
+   "g": "facet",
+   "l": "How slow the slow faceting is",
+   "x": "How many times slower faceting under a gentle temperature difference is than normal faceting.",
+   "min": 2.0,
+   "max": 40.0,
+   "d": 10.0,
+   "u": "1",
+   "ch": null,
+   "nov": 10.0
+  },
+  {
+   "k": "col_slow_facet_where",
+   "g": "facet",
+   "l": "Where slow faceting happens",
+   "x": "All dry snow, only rounded old snow, or only the lower half of the snowpack.",
+   "min": null,
+   "max": null,
+   "d": "all",
+   "u": "-",
+   "ch": [
+    "all",
+    "rounded",
+    "lower"
+   ],
+   "nov": "all"
+  },
+  {
    "k": "proc_nsf_gradient_k_m",
    "g": "nsf",
    "l": "Temperature difference it needs",
@@ -800,6 +855,45 @@
    "u": "W m-2",
    "ch": null,
    "nov": 200.0
+  },
+  {
+   "k": "proc_boost_pack_tmax_c",
+   "g": "crust",
+   "l": "Warm snowpack: no extra faceting near crusts",
+   "x": "The faceting boosts next to crusts and wet layers stop once the whole snowpack averages warmer than this, as it does in spring (1 = never stop).",
+   "min": -15.0,
+   "max": 1.0,
+   "d": 1.0,
+   "u": "degC",
+   "ch": null,
+   "nov": 1.0
+  },
+  {
+   "k": "proc_crust_facet_mult",
+   "g": "crust",
+   "l": "Crusts break down into facets",
+   "x": "A crust that has sat under a strong temperature gradient this many times as long as it takes to turn ordinary snow into facets becomes facets itself (0 = never).",
+   "min": 0.0,
+   "max": 50.0,
+   "d": 0.0,
+   "u": "1",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "proc_crust_facet_where",
+   "g": "crust",
+   "l": "Where crusts break down",
+   "x": "Anywhere in the snowpack, or only in its lower half.",
+   "min": null,
+   "max": null,
+   "d": "all",
+   "u": "-",
+   "ch": [
+    "all",
+    "lower"
+   ],
+   "nov": "all"
   },
   {
    "k": "col_sh_growth_m_h",
@@ -1004,6 +1098,18 @@
    "u": "m",
    "ch": null,
    "nov": 0.0638013086335021
+  },
+  {
+   "k": "col_melt_merge_m",
+   "g": "report",
+   "l": "Thin melt layers shown as one melt zone",
+   "x": "A melt or crust layer thinner than this joins the melt layer it touches, as observers draw a melt zone (0 = off).",
+   "min": 0.0,
+   "max": 0.3,
+   "d": 0.0,
+   "u": "m",
+   "ch": null,
+   "nov": 0.0
   }
  ]
 }

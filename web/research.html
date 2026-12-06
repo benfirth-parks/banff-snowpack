@@ -79,7 +79,7 @@
 </header>
 <nav class="rs-nav" aria-label="Sections">
   <a href="#summary">Summary</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
-  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a>
+  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
   <a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
 </nav>
 
@@ -276,12 +276,99 @@
 
 <section id="instability">
   <h2>Instability</h2>
-  <!-- Instability results go here (thread "Add instability graph beside profiles"). Keep the section id. -->
-  <div class="placeholder" id="instability-body">
-    <p>Coming soon. This section will show how likely each predicted layer is to be the one that fails in a
-      stability test or releases an avalanche, beside the layer profile, and how well that matches the pit stability
-      tests and avalanche days on record. The work is under way and its results will be added here.</p>
+  <!-- Instability results (ADR-192). Keep the section id. -->
+  <div id="instability-body">
+    <p class="lede">Can the model tell which buried layer is the weak one, and whether a day is touchy? We tried three
+      ways of scoring each layer and checked them against pit stability tests and Avalanche Canada's daily bulletins.</p>
+    <p><b>The three ways.</b> The <i>skier index</i> (SK38) is the classic number from SNOWPACK: how strong a layer is
+      compared with the weight of a skier on a 38° slope. Low means weak. The <i>Swiss instability model</i> was
+      published by Swiss researchers in 2022 (<a href="https://doi.org/10.5194/tc-16-4593-2022">The Cryosphere 16,
+      4593</a>). It is a set of 400 decision trees that give each layer a chance of being unstable. We use the authors'
+      published trees unchanged. The <i>Rockies version</i> is our own: the same idea, retrained on our pits and on the
+      bulletins.</p>
+    <p><b>How it was tested.</b> Every number below is blind: each winter is scored by a version trained only on the
+      other winters. Only open winters are used. The three locked winters and this winter's blind test are untouched.</p>
+    <h3>Finding the layer that broke in a pit test</h3>
+    <p>We used 698 pits from 1999-2000 to 2022-23 (590 at the Banff plots, 108 at Parker Ridge) with a compression,
+      extended column or propagation saw test that broke. A hit means the layer a number calls weakest is within 10 cm
+      of a layer that broke. A random pick would hit 33% of the time.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number, on our model's layers</th><th>Hits</th></tr>
+      <tr><td>Random pick</td><td>33%</td></tr>
+      <tr><td>Swiss model, as published</td><td>33%</td></tr>
+      <tr><td>Depth alone (deeper layers carry more load)</td><td>54%</td></tr>
+      <tr><td>Skier index</td><td>55%</td></tr>
+      <tr><td>Rockies version</td><td>56% to 57%</td></tr>
+    </table></div>
+    <p>The Rockies version finds the broken layer a little more often than the skier index, but only in about half the
+      winters, so the gain is not proven. The Swiss model does no better than chance on our layers. It was built for
+      SNOWPACK's layers, which carry grain size and shape. Our model has to estimate those.</p>
+    <h3>Telling touchy days from quiet ones</h3>
+    <p>Our model ran every day of 10 winters (2012-13 to 2021-22) at the four plots, as the site runs it: 6,157
+      plot-days. Each day was matched to the bulletin for Banff, Yoho and Kootenay. The archive's 2022-23 winter is left
+      out because it repeats one November bulletin all season. The score below runs from 0.5 (a coin toss) to 1.0
+      (perfect).</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Size 2+ slab avalanche that day or the next</th><th>Danger Considerable or higher (treeline)</th></tr>
+      <tr><td>Snow depth and new snow only (no layers)</td><td>0.59</td><td>0.70</td></tr>
+      <tr><td>Skier index, weakest layer</td><td>0.57</td><td>0.57</td></tr>
+      <tr><td>Swiss model, most unstable layer below ski depth</td><td>0.62</td><td>0.73</td></tr>
+      <tr><td>Rockies version, trained on pits and bulletins</td><td>0.63</td><td>0.73</td></tr>
+      <tr><td>All of the above together</td><td>0.64</td><td>0.75</td></tr>
+    </table></div>
+    <h3>Finding the weak layer the bulletin names</h3>
+    <p>Bulletins often name the layer they are worried about by the date it was buried, such as "the December 10
+      surface hoar". We read 1,704 such mentions on 1,057 bulletin days. In our model's snowpack, that layer lies under
+      all the snow that has fallen since that date. That gives 2,232 plot-days with a named layer inside the column.
+      Where a bulletin also gives a depth, our model puts the layer near it: middle depth 50 cm against the bulletins'
+      42 cm, and inside the bulletin's range (give or take 10 cm) 43% of the time. Bulletin depths are for the whole
+      region, so an exact match is not expected.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Weakest layer within 10 cm of the named layer</th></tr>
+      <tr><td>Random pick</td><td>21%</td></tr>
+      <tr><td>Swiss model, as published</td><td>34%</td></tr>
+      <tr><td>Depth alone</td><td>48%</td></tr>
+      <tr><td>Skier index</td><td>49%</td></tr>
+      <tr><td>Rockies version, trained on pits</td><td>45%</td></tr>
+      <tr><td>Rockies version, trained on pits and named layers</td><td>50% (better than the skier index in 7 of 10 winters; not proven)</td></tr>
+    </table></div>
+    <h3>What we learned</h3>
+    <ul>
+      <li>Most of what says "touchy day" is simply new snow and snow depth. Adding the layers improves the score by only
+        0.03 to 0.05.</li>
+      <li>About half the time, the skier index and the Rockies version both point at the layer the bulletin is worried
+        about, more than twice as often as chance. The skier index mostly follows depth, though: depth alone does almost
+        as well.</li>
+      <li>No single version wins at both jobs. Trained on pits, the Rockies version is a little better at finding where
+        the weak layer is. Trained on bulletins, it is a little better at spotting touchy days, but then it finds the
+        broken layer only 50% of the time.</li>
+      <li>The bulletins describe a whole region, while a pit is one spot. That limits how well any single-plot number can
+        match them.</li>
+      <li>Next: more and closer avalanche records. One option is the operation's own records, analysed by a program that
+        runs only on its own computer and reports only summary numbers. Nothing goes on the weather pages.</li>
+    </ul>
+    <h3>A form forecasters can use: the weak layer tracker (preview)</h3>
+    <p>Because no instability number clearly beats depth, the forecaster view leads with the model's buried weak
+      layers and crusts, named by burial date the way bulletins name them ("Nov 23 crust"), with depth, new load, the
+      slab above and a plain status, and the season on one chart. Checked on ten past winters: its storm slab and wet
+      hints match the bulletins well; no persistent slab rule did, so the page shows none; and its layer names match
+      the bulletins' only a little more often than chance (18% against 13% on held-out winters), best for crusts.
+      <a href="weak-layers.html">Open the weak layer tracker</a> (last winter and this winter so far, all four
+      plots).</p>
+    <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
+      forecasting or local observations. Details: decisions ADR-192, ADR-193 and ADR-194 in <code>docs/decisions.md</code>.</p>
   </div>
+</section>
+
+<section id="region">
+  <h2>Regional snowpack map <span class="small">(not yet checked)</span></h2>
+  <p>The main model is now being run away from the four plots: at 384 sample slopes across Banff, Yoho and Kootenay,
+    for every past training winter, with snowfall scaled to the nearest snow station and the sun worked out for
+    each slope. The map shows where the snow is deep or shallow, crusty or faceted, by zone, height and aspect.
+    Click any spot to see its profile, its winter and its terrain.</p>
+  <p><a href="region.html">Open the regional snowpack map</a></p>
+  <p class="small">Not yet checked against pits, and the model is known to make far too many facets on open slopes
+    and to guess snowfall roughly away from stations. Research and decision support only.</p>
 </section>
 
 <section id="blind">
