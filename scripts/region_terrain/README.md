@@ -84,3 +84,13 @@ col_albedo_refresh_mm (default 0 = old behaviour, main model unchanged). Sentine
 2200 m x springs 2017-23: model 18-21 days late (base) -> +4..7 (3 mm) / -2..-5 (10 mm); mean abs error 21 -> 14 days;
 sunny/shady gap 4 days -> 12-14 (satellite 9). Field pits: 5 mm best at plots (13.0 vs 13.8 cm), away 25.8 vs 25.1;
 crusts still ~4x too many vs pits. Region variant combined_v2 = combined + 5 mm.
+
+## Over-faceting above treeline (2026-12-06): facet_fix_pits.py, facet_presence.py
+Variants in region_columns.py (open slopes only, on top of combined_v2): `v2_heal` (model facets may round back),
+`v2_wind` (new snow 3x heavier per m/s wind), `v2_slow4` (faceting threshold x4), `v2_heal_wind`; `--open-only`.
+40 open Parks pits at 2200 m and up: buried persistent layer in 78% of pits; model 100% (combined_v2), 92% heal,
+98% wind, 78% slow4; facet share pits 0.35, model 0.24 / heal 0.16 / slow4 0.05 (all fixes worse on amount).
+Heal on 171 open TL/alpine columns, 2014-15..2021-22 (1,368 runs, 23 min cloud), bulletin persistent-slab days:
+profiles with buried facets 99% -> 80%, facet thickness 16% -> 5% of the snow; AUC "any buried facets" alpine
+0.53 -> 0.58, treeline 0.57 -> 0.60; facets 20-120 cm 0.63 -> 0.61 / 0.64 same; P(unstable) unchanged (0.50/0.55).
+Not adopted: presence closer to pits but amount further away and no real gain against bulletins.
