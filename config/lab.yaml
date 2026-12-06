@@ -283,6 +283,10 @@ genome:
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
       col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
       col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
+      col_facet_persist_fac: {min: 0.0, max: 5.0, default: 0.0, fixed: true, unit: "1", doc: "with col_facet_persist on, only facets whose faceting progress reached this stay facets; weaker ones may round back; 0 = all stay (ADR-201)"}
+      col_weak_conf_below: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "weak-layer confidence, runs without a start pit: a facet or depth hoar layer lying on rounded, decomposed or new snow gets col_weak_conf_p (ADR-201)"}
+      col_weak_conf_fac: {min: 0.0, max: 3.0, default: 0.0, fixed: true, unit: "1", doc: "weak-layer confidence, runs without a start pit: a facet or depth hoar layer whose faceting progress is below this gets col_weak_conf_p; 0 = off (ADR-201)"}
+      col_weak_conf_p: {min: 0.05, max: 0.95, default: 0.45, fixed: true, unit: "1", doc: "presence probability given to the facet and depth hoar layers picked by col_weak_conf_below or col_weak_conf_fac (ADR-201)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}

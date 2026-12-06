@@ -558,8 +558,9 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             continue
         if c == "FC" and old_facets and not col.new[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
-        if c == "FC" and persist:
+        if c == "FC" and persist and col.fac[i] >= g.get("col_facet_persist_fac", 0.0):
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
+            # (ADR-201: with col_facet_persist_fac, only facets whose faceting progress reached it)
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= 1.0:
             _set(col, i, "FC")
             col.rnd[i] = 0.0
@@ -870,6 +871,7 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
     prob = g["presence_confidence"]
+    low = weak_conf_low(merged, col, g) if nopit else set()
     floor = None
     if pit is not None and pit_snow_depth(pit):
         from snowagent.lab.agents.snowpack import NEW_SNOW_FRAC
@@ -881,7 +883,40 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
                   hardness_index=ly.hardness_index, density=ly.density_kg_m3, prob=prob, source="column")
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
+        if len(out) in low:
+            lyr.prob, lyr.extra = g.get("col_weak_conf_p", 0.45), lyr.extra | {"low_weak_confidence": True}
         out.append(lyr)
+    return out
+
+
+def weak_conf_low(layers: list, col: Column, g: dict) -> set[int]:
+    """ADR-201 (runs without a start pit): indices of reported facet and depth hoar layers (surface first) whose
+    presence as a weak layer is given ``col_weak_conf_p`` instead of the usual confidence: with
+    ``col_weak_conf_below`` on, a faceted layer lying on rounded, decomposed or new snow (faceting confined to the
+    layer, not a faceted lower pack); with ``col_weak_conf_fac`` > 0, one whose faceted elements' thickness-weighted
+    faceting progress is below it (snow that only just crossed into facets)."""
+    below_on = g.get("col_weak_conf_below", "off") == "on"
+    fmin = float(g.get("col_weak_conf_fac", 0.0))
+    if not below_on and fmin <= 0.0:
+        return set()
+    hs = col.hs
+    ebot = hs - (np.cumsum(col.dz) - col.dz)  # depth below the surface of each element's bottom
+    etop = hs - np.cumsum(col.dz)
+    fac_el = np.array([c in ("FC", "DH") for c in col.cls], dtype=bool)
+    out = set()
+    for k, ly in enumerate(layers):
+        if (ly.grain or "")[:2] not in ("FC", "DH"):
+            continue
+        if below_on and k + 1 < len(layers) and (layers[k + 1].grain or "")[:2] in ("RG", "DF", "PP"):
+            out.add(k)
+            continue
+        if fmin > 0.0 and len(col):
+            ov = np.clip(np.minimum(ebot, ly.bottom_depth_m) - np.maximum(etop, ly.top_depth_m), 0.0, None)
+            w = ov * fac_el
+            if w.sum() <= 0.0:
+                w = ov
+            if w.sum() > 0.0 and float((w * col.fac).sum() / w.sum()) < fmin:
+                out.add(k)
     return out
 
 
