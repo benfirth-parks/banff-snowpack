@@ -774,7 +774,7 @@
     } catch (e) { $("label").textContent = "Could not load the map data: " + e.message; return; }
     $("label").textContent = S.idx.label;
     try {
-      const li = await getJSON(BASE + "live/index.json"); const ls = await getGz(BASE + "live/spots.json.gz");
+      const li = await getJSON(BASE + "live/index.json"); const ls = await getGz(BASE + "live/spots" + (S.idx.spot_ext ? S.idx.spot_ext : ".json.gz"));  // live/spots.json.gz
       const recs = Array.isArray(ls) ? ls : ls.spots || Object.values(ls);
       const fk = {}; for (const r of recs) for (const [k, f] of Object.entries(r.forecast || {})) if (!fk[k] || f.t > fk[k]) fk[k] = f.t;
       const order = Object.keys(fk).sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10)); const fko = {}; for (const k of order) fko[k] = fk[k];
