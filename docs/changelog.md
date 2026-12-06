@@ -710,3 +710,8 @@
 ## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
 - The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
   winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+
+## Lab: weather-only weak-layer confidence and facet persistence by progress — 2026-12-06 (ADR-204)
+- New fixed genes (off by default): `col_weak_conf_below`, `col_weak_conf_fac`, `col_weak_conf_p` (weather-only runs)
+  and `col_facet_persist_fac`. Best version (facets on rounded snow at 0.45): open Banff +0.45, Parker +0.08;
+  locked once Banff -0.05, Parker +0.76. Not on the site; no model behaviour change.

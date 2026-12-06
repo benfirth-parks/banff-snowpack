@@ -5152,3 +5152,20 @@ to +0.02).
 +0.30, Parker +1.87; with pits +0.00 / +0.10.
 **Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
 `main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.
+
+## ADR-204 Weather-only weak-layer confidence; facet persistence by faceting progress (2026-12-06)
+**Context.** Owner (2026-12-06 11:18 UTC) asked to close the weather-only weak-layer gap at Banff. On the main model of
+that day (open winters) the critical-layer score was 71.2 weather-only against 73.7 with a pit; the gap is false facet
+alarms (0.57 per case against 0.42), not missed weak layers. Diagnosis on internal state: forecast facet layers whose
+faceting progress had only just reached 1 (1.0-1.2: 37% false, 13% hits) and facet layers lying on rounded or
+decomposed snow (40% false) are where the next pit usually shows rounded grains. Crust calibration (crust layer
+probability 0.45-0.85) changed nothing.
+**Decision.** Fixed genes, off by default and out of the genome hash at their defaults: `col_weak_conf_below` (a
+facet or depth hoar layer lying on RG/DF/PP gets presence `col_weak_conf_p`, default 0.45, so it is reported but not
+counted as a weak layer), `col_weak_conf_fac` (same for a layer whose faceting progress is below this), both in runs
+without a start pit only; `col_facet_persist_fac` (under `col_facet_persist`, only facets past this faceting progress
+stay facets).
+**Result (round 1, weather-only).** `col_weak_conf_below` on: open Banff +0.45 (19 of 25 winters), Parker +0.08
+(3 of 17); picked by all three random-winter draws (9407, 5602, 9949; Banff held-out +0.01, +0.64, +0.32; Parker
+-0.41, -0.51, +0.05). Locked winters once: Banff -0.05 (68 cases), Parker +0.76 (24 cases). Persistence by progress:
+within 0.15 of the main model everywhere. Not adopted on the site.
