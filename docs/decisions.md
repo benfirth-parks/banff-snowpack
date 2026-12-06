@@ -5052,3 +5052,34 @@ only 10.6% (chance 8.0%); crusts joined into units 12.2% (8.0%); each crust its 
 x slab hardness, 48 tried): dev pick skill +0.13, test -0.04 (current rule +0.07/+0.09); deep persistent (12 tried):
 dev +0.25, test +0.06. None held up, so both hints are removed; storm slab and wet hints stay.
 
+## ADR-195 Crusts break down into facets under a strong gradient (lab switch, off by default) (owner, 2026-12-05)
+**Context.** Owner asked (2026-12-05) for a smarter way to remove the false crusts the weather-only main model draws.
+Open winters, weather only: about 2.5 crusts per Banff profile, 1 in 5 matching a pit crust; where a false crust sits
+the pit shows facets or depth hoar in about 1,100 of 1,379 cases; false crusts had mostly sat under a strong gradient
+for weeks, often in the bottom fifth of the pack. The age-only fade of 2026-12-04 (not in the repository) removed
+about 4.5 false crusts per real one lost and gave no clear gain.
+**Decision.** Fixed process genes `proc_crust_facet_mult` (0 = off, the default) and `proc_crust_facet_where`
+(`all`/`lower`). A crust's faceting progress counts from the hour it became a crust (start-pit crusts start at 0);
+a dry crust below -0.1 degC whose progress reaches the setting becomes facets. Physical basis: strong gradients
+facet crusts from within (Fierz 1998; Jamieson 2006); Banff named crusts are about 4 in 10 facets after 6 weeks
+(crust study, 2026-11-22). Old genomes are unchanged.
+**Evidence.** Combined main model (ADR-188 + ADR-190), setting 5 picked by all three random-winter draws (seeds 7311,
+2468, 9054 fixed before scores). Open winters: weather-only Banff +0.28 (17/25), Parker +0.18 (10/17); with pits
++0.02 / +0.06. Held-out Banff weather-only +1.47/+0.57/+0.73, Parker weather-only -0.30/-0.14/-0.21. Locked (one
+look): weather-only Banff +0.54, Parker +0.95; with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434 (real found
+341 -> 197). Report: lab/analysis/crust-breakdown-2026-12-05 in the project folder.
+**Consequences.** Nothing changes until a genome sets the gene; putting it on the site's main model is the owner's
+call (and needs the hardness fix refitted).
+
+## ADR-196 The ADR-195 crust breakdown on the site's main model (owner, 2026-12-05)
+**Context.** ADR-195 passed random-winter picking (setting 5 in all three draws) and one locked look. Owner chose
+"Yes, site PR" (2026-12-05 23:57 UTC).
+**Decision.** config/site_main_model.json (still Carver Daniels) sets `proc_crust_facet_mult` 5 and
+`proc_crust_facet_where` all (genome 783e059fdb, was b9317fd1f7). The hardness fix (ADR-177) is refitted on the new
+genome (training winters only); against the old fix with the rule on, every test moves by -0.00 to +0.08.
+**Evidence.** Site version vs today's site model: open winters weather-only Banff +0.28, Parker +0.18; with pits
++0.03 / +0.06. Locked (rescore of the same pick, no choice made on it): weather-only Banff +0.55, Parker +1.03; with
+pits +0.20 / +0.13.
+**Consequences.** Profiles change mostly before a season's first pit and low in the pack, after the next `update
+build` + `main-model` backfill. Switching back is removing the two genes and restoring the previous
+hardness_fix.json.

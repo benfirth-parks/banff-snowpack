@@ -670,3 +670,12 @@
 - Seed-9 10x10 winner (`r07-x01-process`, training composite 0.6313), full-strength check (10 rounds of 10) on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6385 vs SNOWPACK 0.5496 (+0.089, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seed-9 winner, reduced random-winter check on draw 1357 (2004-05, 2011-12, 2022-23): PASS, pooled 0.6576 vs SNOWPACK 0.6026 (+0.055, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Queued on the Mac: seed 10 of the 10x10 facet-hours run, and a random-winter check of the seed-9 winner with draw seed 2468. No site or model behaviour change; verification numbers unchanged.
+
+## Lab: crusts break down into facets under a strong gradient — 2026-12-05 (ADR-195)
+- New fixed process genes `proc_crust_facet_mult` (off by default) and `proc_crust_facet_where`: a crust that has
+  spent long enough under a strong gradient becomes facets. No site change.
+- Verification (combined main model, setting 5): open winters weather-only Banff +0.28, Parker +0.18, with pits
+  +0.02/+0.06; locked weather-only +0.54 / +0.95, with pits +0.18 / +0.13. Banff false crusts 1,150 -> 434.
+
+## Site: crust breakdown on the main model — 2026-12-05 (ADR-196)
+- The site's main model (Carver Daniels) switches on the ADR-195 rule at setting 5, hardness fix refitted. Weather-only open winters: Banff +0.28, Parker +0.18 per forecast; with pits +0.03 / +0.06. Research page genome data rebuilt.
