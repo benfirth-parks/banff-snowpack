@@ -731,3 +731,8 @@
   once the runs carry instability. No model change; not yet checked.
 - "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
   from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
+
+## Regional spots: RDPS weather — 2026-12-06 (ADR-205)
+- The daily run at the named regional spots takes ECCC RDPS (10 km) for the season so far and the forecast; GFS
+  fills the days before the oldest RDPS run kept on the Datamart and any missing day. Interim RDPS snowfall factor
+  from RDPS vs GFS (no observations). Not yet checked.

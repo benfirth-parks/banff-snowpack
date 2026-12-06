@@ -5202,3 +5202,20 @@ season with the forecast dashed, the station sensor where there is one, the usua
 weekly, current and forecast profiles, and a forecast table. Not yet checked; the page reads the files as written and
 falls back to past winters when they are missing. (ADR numbers 201 and 202 are the region work's daily run and
 albedo refresh.)
+
+## ADR-205 RDPS for the daily regional spot runs (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 13:00 UTC): "Use rdps" for the daily run at the named regional spots (ADR-201), which
+used GFS 0.25 deg. RDPS (ECCC, 10 km, 84 h) is a README §6 source (MSC Datamart); the Datamart keeps about 7 weeks,
+so runs must be extracted while published, and the oldest kept run this season was 16 October.
+**Decision.** `ops.rdps` extracts RDPS at the spots in the HRDPS way (`ops.hrdps`, now taking the file-name pattern,
+fields and leads as arguments): leads 0-24 h every 3 h for each 00 UTC run, the newest three to the forecast length,
+into `rdps_dir` (data/interim, not archived; provenance URL + sha256 per file). The daily fetch adds step
+`region:rdps`. The spot run takes RDPS's day-1 composite wherever it has the hour and GFS (ADR-201) before the oldest
+RDPS run and for any missing day; the forecast comes from the newest RDPS run when it is at least as new as GFS.
+Snowfall factor per source: station boost x `rdps_ratio` (ERA5/RDPS), else as ADR-201. Interim `rdps_ratio` =
+ERA5/GFS x GFS/RDPS day-1 at the same spot, 17 Oct - 5 Dec 2026 (forecast against forecast, no observations; RDPS
+gave 1.47x GFS at Bow, 1.02x Simpson, 1.33x Sunshine): Bow 0.65, Simpson 0.75, Sunshine 0.65. To be replaced by
+RDPS/GEM against ERA5 on training winters (Open-Meteo historical forecasts, README §6) when reachable. Nothing is
+tuned against 2026-27 observations; the station depth check stays a display only.
+**Consequences.** Per spot the output adds `weather_hours` (RDPS/GFS hours), `forecast_source` and
+`boost_by_source`; format unchanged otherwise. About 80 RDPS files a day (~80 MB) plus 225 for the forecast runs.
