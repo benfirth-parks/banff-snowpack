@@ -1,0 +1,37 @@
+# Daily run of the main snowpack model at the named regional spots (config/region_named_columns.json) for the live
+# season: research preview on the region page, not yet checked against pits (ADR-201).
+# Snowfall: the nearest station's depth-matching ERA5 boost (scripts/region_terrain, 2015-16..2022-23, training
+# winters only) times the station's ERA5/GFS precipitation ratio (2021-22, 2022-23), plus 0.14 per 100 m that the
+# spot sits above that station. Slower faceting where the spot is under half forest, and new snow must reach 5 mm
+# water to refresh the surface brightness (melt fix): the region page's "combined_v2" setting.
+gfs_dir: data/interim/forecasts/region/gfs   # GFS 0.25 deg at the spots; not archived (AWS keeps every run)
+out_dir: web/research-data/region/live
+forecast_hours: 72
+station_boost:            # ERA5 snowfall boost matching each station's depth sensor
+  bow_summit: 1.09
+  stanley_lower: 1.15
+  bosworth_lower: 1.54
+  sunshine_village_ab_env: 1.51
+  simpson_lower: 1.89
+gfs_ratio:                # ERA5 / GFS day-1 precipitation at the station's grid point, Oct-Apr 2021-23
+  bow_summit: 0.96        # Bosworth and Stanley have no GFS point: the nearest of these three
+  simpson_lower: 0.77
+  sunshine_village_ab_env: 0.86
+station_elevation_m:
+  bow_summit: 2040
+  stanley_lower: 1930
+  bosworth_lower: 2210
+  sunshine_village_ab_env: 2200
+  simpson_lower: 2115
+station_location:
+  bow_summit: [51.70946, -116.47950]
+  stanley_lower: [51.185, -116.089]
+  bosworth_lower: [51.457, -116.358]
+  sunshine_village_ab_env: [51.078358, -115.782455]
+  simpson_lower: [50.98516, -115.98430]
+boost_per_100m_above_station: 0.14
+open_slope_tree_share: 0.5
+open_slope_genes:
+  col_facet_gradient_k_m: 29.94831607137569   # 2.5 x the main model's 11.98
+genes:
+  col_albedo_refresh_mm: 5.0

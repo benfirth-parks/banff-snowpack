@@ -118,6 +118,11 @@ off months, not a fault; outside them it is a warning. No warning fails the run.
 not stop the others: `sites.json` and `status.json` are always written, the plot keeps its previous build on the
 site, and each failed step is an `error` warning in `status.json` (ADR-044). When `status.json` is more than 36 h old
 (`stale_after_h.update`), the site shows a banner that the daily update was missed.
+The build also reruns the named regional spots of the research region page from the season start (ADR-201): GFS
+at the spots (fetched by `update fetch` into `data/interim/forecasts/region/gfs`, not archived; a fresh container
+re-extracts the season in ~10-20 min), ~2 min for 155 spots, written to `web/research-data/region/live/`
+(git-ignored, published with the site). Its `station_check` compares model depth with the 5 snow-depth stations;
+it is a running check only: nothing is tuned on the live (blind-test) season.
 
 Season boundaries (ADR-054): the season in progress starts on 15 September (`season_start` in
 `config/plot_forcing.yaml`). From 1 July to 14 September the build rebuilds the season that just ended (its
