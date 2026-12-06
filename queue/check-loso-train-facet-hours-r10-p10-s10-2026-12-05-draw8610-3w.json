@@ -1,0 +1,23 @@
+{
+  "id": "check-loso-train-facet-hours-r10-p10-s10-2026-12-05-draw8610-3w",
+  "kind": "check-loso",
+  "args": [
+    "--genome",
+    "train-facet-hours-r10-p10-s10-2026-12-05/10/1",
+    "--engine",
+    "auto",
+    "--random-winters",
+    "3",
+    "--draw-seed",
+    "8610",
+    "--rounds",
+    "5",
+    "--population",
+    "6",
+    "--source",
+    "."
+  ],
+  "note": "ADR-166: reduced random-winter check of the seed-10 10x10 winner (r10-m03-process, training composite 0.6406), with draw seed 8610, a draw not used before (seed-10 has its fixed-winter checks, PASS +0.079 reduced and +0.085 full). Same pattern as seeds 4 to 9; about 1 h. Two draws queued so two heavy jobs stay pending.",
+  "created_at": "2026-12-06T23:48:54Z",
+  "cancel": false
+}
