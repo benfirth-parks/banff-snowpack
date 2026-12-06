@@ -701,7 +701,17 @@
 - Seed 10 of the 10x10 facet-hours run finished on the Mac: winner `r10-m03-process`, training composite 0.6406 (seed-9 winner 0.6313). A training result, not a promotion test; no check has run yet.
 - Queued on the Mac: reduced and full-strength promotion checks of the seed-10 winner. No site or model behaviour change; verification numbers unchanged.
 
-## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-199)
+## Lab: weather-only thin-layer and faceted-base rules — 2026-12-06 (ADR-199)
+- New fixed genes on the process column (off by default, weather-only runs): `col_thin_merge_m` (+ `_keep`, `_scope`,
+  `_frac`) draws thin layers into a neighbour; `col_base_merge_frac` draws touching facet/depth hoar layers in the
+  lowest share of the pack as one layer.
+- Verification (weather-only, open winters): base 15% Banff +0.42, Parker +0.37; locked once Banff +0.28, Parker +1.86.
+
+## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
+- The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
+  winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+
+## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-201)
 - Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
   instability bars beside profiles) and a heat map toggle for any colour-by choice. The instability view appears
   once the runs carry instability. No model change; not yet checked.

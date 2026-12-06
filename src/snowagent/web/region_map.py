@@ -68,7 +68,7 @@ def sha256(path: Path) -> str:
 
 def merge_layers(layers: list) -> list[list]:
     """Adjacent layers of the same grain as one, thickness summed (cm, 1 decimal), bottom to top. A layer may carry
-    a third value, its instability (punstable, 0-1, ADR-199): a merged layer keeps the largest."""
+    a third value, its instability (punstable, 0-1, ADR-201): a merged layer keeps the largest."""
     out: list[list] = []
     for layer in layers:
         thick, grain = layer[0], layer[1]

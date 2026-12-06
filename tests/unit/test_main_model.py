@@ -46,7 +46,9 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["col_slow_facet_mult"] == 10.0 and g.genes["col_slow_facet_where"] == "lower"
     # and crusts break down into facets under a strong gradient (ADR-195 rule, on the site by ADR-196)
     assert g.genes["proc_crust_facet_mult"] == 5.0 and g.genes["proc_crust_facet_where"] == "all"
-    assert g.genome_hash.startswith("783e059fdb")  # b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the faceted base is drawn as one layer in weather-only runs (ADR-199 rule, on the site by ADR-200)
+    assert g.genes["col_base_merge_frac"] == 0.15
+    assert g.genome_hash.startswith("2d8cea6ce4")  # 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
