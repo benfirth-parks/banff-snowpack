@@ -5117,3 +5117,15 @@ four touring slopes (25-40°, one per quarter, near median height) per trip: 150
 with the region work's terrain unit. The region work runs the model at them (its code, unchanged); the map shows
 them as their own layer (triangles: highway paths, diamonds: touring), excluded from the balanced overview rose and
 table. They are rule-picked slopes, not surveyed start zones, and not yet checked.
+
+## ADR-199 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 11:12 UTC): "for the regional map ... also use punstable instability. And then create a
+heat map around that." punstable (ADR-192) needs the column's live state, so it must be computed in the region runs.
+**Decision.** The region runs store each saved profile's layers as [thickness, grain, punstable] (and optionally
+`pmax`); the map build keeps the largest value when merging like layers, works out each profile's most unstable layer
+below the top 2 cm, and writes `instability_<setting>.json.gz` (weekly from 1 November, whole percent) for the
+map. The page offers "Instability" as a colour-by choice with a week slider (single winter or average of winters),
+instability bars beside each profile with the 0.77 "likely unstable" line from Mayer and others (2022), and a heat
+map toggle for any colour-by choice: Gaussian smoothing (7 km) of the shown spots' values, faded where no spot is
+near. All labelled not yet checked: the forest was built in Switzerland, never tested on these slopes, and the
+model's facets are too many. Research page only.

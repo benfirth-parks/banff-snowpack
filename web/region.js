@@ -19,14 +19,16 @@
     crusts: { name: "Crusts in the snowpack on 1 March", unit: "", fmt: (v) => `${v.toFixed(1).replace(/\.0$/, "")}` },
     facet: { name: "Share of facets and depth hoar on 1 March", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     melt: { name: "Melt-out date (2014-15 on)", unit: "", fmt: (v) => dayName(v) },
+    instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%`, weekly: true },
   };
+  const RAMP_HOT = ["#fff4d6", "#fdd49e", "#fc9d5a", "#ef6a32", "#c8371e", "#8a1c0e"];
   const RAMP = ["#e6f0fb", "#bcd5f3", "#88b4e8", "#5690d6", "#2f6bba", "#1a4785"];
   const ASPECT_LONG = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
   const STEEP = { gentle: "Gentle (5-20°)", steep: "Steep (30-40°)" };
   const tip = $("tooltip");
 
   const S = { idx: null, variant: null, winter: "avg", metric: "mar15", f: { zone: new Set(), z_band: new Set(), aspect: new Set(), steep: new Set() },
-    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both" };
+    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both", week: null, instab: {}, heat: false };
 
   // ---------- data ----------
   async function getJSON(path) {
@@ -78,6 +80,12 @@
   const sample = (s) => !s.named;
 
   function value(spot, variant = S.variant, winter = S.winter, metric = S.metric) {
+    if (metric === "instab") {
+      const d = S.instab[variant]; if (!d || d.then || S.week == null) return null;
+      const per = d.spots[spot.id]; if (!per) return null;
+      if (winter === "avg") return mean(Object.values(per).map((r) => r[S.week]));
+      return per[winter] ? per[winter][S.week] : null;
+    }
     const k = S.idx.season_keys.indexOf(metric);
     const per = (spot.season[variant] || {});
     if (winter === "avg") return mean(Object.values(per).map((r) => r[k]));
@@ -90,15 +98,17 @@
 
   let scale = { lo: 0, hi: 1 };
   function computeScale() {
+    if (S.metric === "instab") { scale = { lo: 0, hi: 100 }; return; }
     const vals = S.idx.spots.filter(sample).map((s) => value(s)).filter((v) => v != null);
     scale = { lo: quant(vals, 0.05) ?? 0, hi: quant(vals, 0.95) ?? 1 };
     if (scale.hi <= scale.lo) scale.hi = scale.lo + 1;
   }
   function colour(v) {
     if (v == null) return "#9a9a94";
-    const t = Math.max(0, Math.min(1, (v - scale.lo) / (scale.hi - scale.lo))) * (RAMP.length - 1);
-    const i = Math.min(Math.floor(t), RAMP.length - 2); const f = t - i;
-    const a = RAMP[i].match(/\w\w/g).map((h) => parseInt(h, 16)); const b = RAMP[i + 1].match(/\w\w/g).map((h) => parseInt(h, 16));
+    const R = S.metric === "instab" ? RAMP_HOT : RAMP;
+    const t = Math.max(0, Math.min(1, (v - scale.lo) / (scale.hi - scale.lo))) * (R.length - 1);
+    const i = Math.min(Math.floor(t), R.length - 2); const f = t - i;
+    const a = R[i].match(/\w\w/g).map((h) => parseInt(h, 16)); const b = R[i + 1].match(/\w\w/g).map((h) => parseInt(h, 16));
     return `rgb(${a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(",")})`;
   }
 
@@ -107,14 +117,16 @@
     const vs = $("variant");
     for (const [k, v] of Object.entries(S.idx.variants)) vs.append(el("option", { value: k, text: v.name }));
     S.variant = S.idx.default_variant || Object.keys(S.idx.variants)[0]; vs.value = S.variant;
-    vs.onchange = () => { S.variant = vs.value; refresh(); if (S.sel) showSpot(S.sel); };
+    vs.onchange = async () => { S.variant = vs.value; await ensureInstab(); refresh(); if (S.sel) showSpot(S.sel); };
     const ws = $("winter");
     ws.append(el("option", { value: "avg", text: `Average of ${S.idx.winters.length} winters` }));
     for (const w of [...S.idx.winters].reverse()) ws.append(el("option", { value: w, text: w }));
     ws.onchange = () => { S.winter = ws.value; refresh(); if (S.sel && S.winter !== "avg") { S.dwinter = S.winter; showSpot(S.sel); } };
     const ms = $("metric");
-    for (const [k, m] of Object.entries(METRICS)) ms.append(el("option", { value: k, text: m.name }));
-    ms.value = S.metric; ms.onchange = () => { S.metric = ms.value; refresh(); };
+    for (const [k, m] of Object.entries(METRICS)) if (k !== "instab" || Object.keys(S.idx.instability || {}).length) ms.append(el("option", { value: k, text: m.name }));
+    ms.value = S.metric; ms.onchange = async () => { S.metric = ms.value; await ensureInstab(); refresh(); };
+    $("week").oninput = () => { S.week = +$("week").value; refresh(); };
+    $("heat").onchange = () => { S.heat = $("heat").checked; heatGrid = null; draw(); };
     const ls = $("layer");
     if (S.idx.spots.some((s) => s.named)) {
       ls.onchange = () => { S.layer = ls.value; refresh(); };
@@ -160,8 +172,36 @@
     window.addEventListener("resize", () => draw());
     fit();
   }
+  let heatGrid = null;
+  function computeHeat() {
+    // smooth the shown spots' values onto a grid over the map picture (Gaussian weights, 7 km), faded where no spot is near
+    const b = S.idx.map ? S.idx.map.bounds : [0, 0, 135000, 185000];
+    const wkm = (b[2] - b[0]) / 1000, hkm = (b[3] - b[1]) / 1000;
+    const GW = 160, GH = Math.round(GW * hkm / wkm), sig = 7;
+    const pts = S.idx.spots.filter((s) => s.xy && passes(s)).map((s) => [s.xy[0] * wkm, s.xy[1] * hkm, value(s)]).filter((q) => q[2] != null);
+    const c = document.createElement("canvas"); c.width = GW; c.height = GH;
+    const g = c.getContext("2d"); const im = g.createImageData(GW, GH);
+    const k = -1 / (2 * sig * sig);
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+      const x = (i + 0.5) / GW * wkm, y = (j + 0.5) / GH * hkm;
+      let ws = 0, vs = 0;
+      for (const [px, py, v] of pts) { const d2 = (px - x) ** 2 + (py - y) ** 2; if (d2 > 9 * sig * sig) continue; const w = Math.exp(d2 * k); ws += w; vs += w * v; }
+      if (ws < 0.05) continue;
+      const m = colour(vs / ws).match(/\d+/g).map(Number); const o = (j * GW + i) * 4;
+      im.data[o] = m[0]; im.data[o + 1] = m[1]; im.data[o + 2] = m[2]; im.data[o + 3] = Math.round(190 * Math.min(1, ws / 0.6));
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
   function draw() {
     const img = $("mapimg"); img.style.transform = `translate(${M.x}px, ${M.y}px) scale(${M.s})`;
+    const hc = $("heatcanvas"); const box = $("map");
+    if (hc.width !== box.clientWidth) { hc.width = box.clientWidth; hc.height = box.clientHeight; }
+    const hctx = hc.getContext("2d"); hctx.clearRect(0, 0, hc.width, hc.height);
+    if (S.heat) {
+      heatGrid = heatGrid || computeHeat();
+      hctx.imageSmoothingEnabled = true; hctx.drawImage(heatGrid, M.x, M.y, M.w * M.s, M.h * M.s);
+    }
     const svg = $("mapsvg"); svg.replaceChildren();
     const P = (xy) => [M.x + xy[0] * M.w * M.s, M.y + xy[1] * M.h * M.s];
     for (const r of S.idx.roads || []) {
@@ -201,9 +241,11 @@
   function drawLegend() {
     const m = METRICS[S.metric]; const lg = $("legend"); lg.replaceChildren();
     const ramp = el("span", { class: "ramp" }); ramp.style.background = `linear-gradient(90deg, ${RAMP.join(",")})`;
+    ramp.style.background = `linear-gradient(90deg, ${(S.metric === "instab" ? RAMP_HOT : RAMP).join(",")})`;
     lg.append(el("span", { text: m.name + ":" }), el("span", { text: m.fmt(scale.lo) }), ramp, el("span", { text: m.fmt(scale.hi) }));
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
+    if (S.metric === "instab") lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
     if (S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: sunny and shady slopes come out only about 10 days apart in the model" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
@@ -292,7 +334,27 @@
     const box = $("map"); if (!s.xy) return;
     M.s = Math.max(M.s, 1.2); M.x = box.clientWidth / 2 - s.xy[0] * M.w * M.s; M.y = box.clientHeight / 2 - s.xy[1] * M.h * M.s; draw();
   }
-  function refresh() { computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawNamed(); }
+  async function ensureInstab() {
+    const wrap = $("weekwrap");
+    const file = (S.idx.instability || {})[S.variant];
+    if (S.metric !== "instab") { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    if (!file) { $("weeklab").textContent = "no instability for this model setting"; return; }
+    if (!S.instab[S.variant]) {
+      const path = BASE + (S.idx.spot_ext ? file.replace(/\.json\.gz$/, S.idx.spot_ext) : file);
+      try { S.instab[S.variant] = await getGz(path); } catch (e) { $("weeklab").textContent = "could not load instability"; return; }
+    }
+    const d = S.instab[S.variant]; const w = $("week");
+    w.max = d.weeks.length - 1;
+    if (S.week == null || S.week > d.weeks.length - 1) S.week = Math.min(d.weeks.indexOf(Math.max(...d.weeks.filter((k) => k <= 105))), d.weeks.length - 1);
+    if (S.week < 0) S.week = 0;
+    w.value = S.week;
+  }
+  function weekLabel() {
+    const d = S.instab[S.variant]; if (!d || S.week == null) return "";
+    return dayName(305 + d.weeks[S.week]).replace(/^(\w+) (\d+)$/, "$1 $2");
+  }
+  function refresh() { heatGrid = null; if (S.metric === "instab") $("weeklab").textContent = weekLabel(); computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawNamed(); }
 
   // ---------- spot detail ----------
   async function showSpot(s) {
@@ -324,7 +386,15 @@
     }
     const W = data.winters[S.dwinter];
     const snaps = Object.keys(W.profiles);
-    if (!S.snap || !W.profiles[S.snap]) S.snap = snaps.find((x) => x.endsWith("-03-01")) || snaps[snaps.length - 1];
+    if (!S.snap || !W.profiles[S.snap]) {
+      // the profile nearest the map's week (instability view) or 1 March, preferring one that carries instability
+      const want = S.metric === "instab" && S.instab[S.variant] && S.week != null
+        ? Date.parse(`${S.dwinter.slice(0, 4)}-11-01T00:00:00Z`) + S.instab[S.variant].weeks[S.week] * 864e5
+        : Date.parse(`${+S.dwinter.slice(0, 4) + 1}-03-01T00:00:00Z`);
+      const withPu = snaps.filter((x) => W.pmax && W.pmax[x]);
+      const pool = withPu.length ? withPu : snaps;
+      S.snap = pool.reduce((a, x) => (Math.abs(Date.parse(x + "T00:00:00Z") - want) < Math.abs(Date.parse(a + "T00:00:00Z") - want) ? x : a), pool[0]);
+    }
     drawSeason(s, data, W, others);
     drawSnaps(s, data, W);
     if (!d.dataset.scrolled) { d.dataset.scrolled = "1"; d.scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -442,6 +512,8 @@
     const crusts = layers.filter((l) => l[1] === "MFcr").length;
     $("profile-sum").innerHTML = total ? `<b>${fmtDateY(S.snap)}</b>: ${Math.round(total)} cm of snow, ${crusts} crust${crusts === 1 ? "" : "s"}, ${Math.round(100 * fac / total)}% facets and depth hoar.`
       : `<b>${fmtDateY(S.snap)}</b>: no snow on the ground.`;
+    const pm = W.pmax && W.pmax[S.snap];
+    if (pm && total) $("profile-sum").innerHTML += ` Most unstable layer: <b>${Math.round(pm[0] * 100)}%</b>${pm[1] != null ? ` at ${pm[1]} cm deep` : ""} (not yet checked).`;
     const box = $("profile"); box.replaceChildren();
     if (!total) return;
     const top = [...layers].reverse();
@@ -459,8 +531,22 @@
       const ly = 10 + (i + 0.5) * ((ht - 20) / top.length);
       svg.append(sv("path", { d: `M${30 + colW + 2},${(y1 + y2) / 2} L${30 + colW + 18},${ly}`, stroke: "var(--axis)", fill: "none" }));
       const t = sv("text", { x: 30 + colW + 22, y: ly + 3.5, class: "lab" }); t.textContent = `${th < 1 ? th.toFixed(1) : Math.round(th)} cm  ${gname(g)}`; svg.append(t);
+      const pu = top[i][2];
+      if (pu != null && i > 0) {
+        const bw = 80 * Math.min(1, pu); const hot = pu >= (S.idx.likely_unstable || 0.77);
+        const bar = sv("rect", { x: 320, y: y1, width: Math.max(1, bw), height: h, fill: hot ? "#c8371e" : "#fc9d5a" });
+        bar.addEventListener("pointermove", (e) => showTip(e, `<b>Instability ${Math.round(pu * 100)}%</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">chance this is a weak layer a skier could release (Swiss model), not yet checked here</span>`));
+        bar.addEventListener("pointerleave", hideTip);
+        svg.append(bar);
+      }
       z -= th;
     });
+    if (top.some((l) => l[2] != null)) {
+      const lu = S.idx.likely_unstable || 0.77;
+      svg.append(sv("line", { x1: 320, x2: 400, y1: ht - 6, y2: ht - 6, stroke: "var(--axis)" }));
+      svg.append(sv("line", { x1: 320 + 80 * lu, x2: 320 + 80 * lu, y1: 6, y2: ht - 6, stroke: "#c8371e", "stroke-dasharray": "3 3" }));
+      const th1 = sv("text", { x: 320, y: 8 }); th1.textContent = "instability"; svg.append(th1);
+    }
     for (let v = 0; v <= total; v += total > 150 ? 50 : total > 60 ? 20 : 10) {
       const t = sv("text", { x: 25, y: Y(v) + 3.5, "text-anchor": "end" }); t.textContent = v; svg.append(t);
     }

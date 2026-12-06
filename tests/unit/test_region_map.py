@@ -76,3 +76,12 @@ def test_region_page_is_linked_and_its_data_is_committed():
     for v in idx["variants"]:
         for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()
+
+
+def test_instability_survives_merging_and_gives_the_profile_maximum():
+    from snowagent.web.region_map import profile_pmax
+
+    layers = merge_layers([[20, "DH", 0.4], [10, "DH", 0.9], [0.0, "FC", 0.99], [30, "RG", 0.2], [1.0, "PP", None]])
+    assert layers == [[30.0, "DH", 0.9], [30.0, "RG", 0.2], [1.0, "PP", None]]
+    assert profile_pmax(layers) == [0.9, 31]  # the top 2 cm are skipped; depth is to the layer's top
+    assert profile_pmax([[10.0, "FC"]]) is None
