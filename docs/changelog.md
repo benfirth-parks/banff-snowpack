@@ -710,3 +710,10 @@
 ## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
 - The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
   winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+
+## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
+- Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
+  instability bars beside profiles) and a heat map toggle for any colour-by choice. The instability view appears
+  once the runs carry instability. No model change; not yet checked.
+- "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
+  from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
