@@ -5153,7 +5153,7 @@ to +0.02).
 **Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
 `main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.
 
-## ADR-201 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
+## ADR-203 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
 **Context.** Owner (2026-12-06 11:12 UTC): "for the regional map ... also use punstable instability. And then create a
 heat map around that." punstable (ADR-192) needs the column's live state, so it must be computed in the region runs.
 **Decision.** The region runs store each saved profile's layers as [thickness, grain, punstable] (and optionally
@@ -5164,3 +5164,12 @@ instability bars beside each profile with the 0.77 "likely unstable" line from M
 map toggle for any colour-by choice: Gaussian smoothing (7 km) of the shown spots' values, faded where no spot is
 near. All labelled not yet checked: the forest was built in Switzerland, never tested on these slopes, and the
 model's facets are too many. Research page only.
+**This winter (added 2026-12-06).** When the daily run's files `research-data/region/live/{index.json,
+spots.json.gz}` (ADR-201 on the region work's branch; git-ignored) are on the site, the Winter choice offers "This
+winter" first: the named places and the five snow stations coloured by snow depth, change from now, instability,
+facet share or crusts, at now or each forecast step (a time slider), with the rose built from the named places and,
+in place of the zone table, the daily run's model-against-sensor table for the stations. A spot shows its depth this
+season with the forecast dashed, the station sensor where there is one, the usual range from its past winters, the
+weekly, current and forecast profiles, and a forecast table. Not yet checked; the page reads the files as written and
+falls back to past winters when they are missing. (ADR numbers 201 and 202 are the region work's daily run and
+albedo refresh.)
