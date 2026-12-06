@@ -864,9 +864,9 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
         merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     nopit = pit is None or not pit_snow_depth(pit)
-    if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-198
+    if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
         merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
-    if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-198
+    if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
     prob = g["presence_confidence"]
@@ -932,7 +932,7 @@ def _is_crust(grain: str | None) -> bool:
 
 
 def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, below_m: float = 0.0) -> list:
-    """ADR-198: a reported layer thinner than ``max_m`` joins a touching neighbour, thinnest first, until none is
+    """ADR-199: a reported layer thinner than ``max_m`` joins a touching neighbour, thinnest first, until none is
     left: the neighbour of the same grain class (first two letters) if there is one, else the one nearest in
     hardness. The joined layer takes the neighbour's grain and hardness (the thin layer is drawn into it, as an
     observer would not draw a centimetre-thick layer of its own); density is thickness-weighted. ``keep_crust``:
@@ -962,7 +962,7 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
 
 
 def merge_basal_facets(layers: list, hs: float, frac: float) -> list:
-    """ADR-198: in the lowest ``frac`` of the snow depth, touching facet (FC) and depth hoar (DH) layers are reported
+    """ADR-199: in the lowest ``frac`` of the snow depth, touching facet (FC) and depth hoar (DH) layers are reported
     as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack."""
     out: list = []
     lo = hs * (1.0 - frac)

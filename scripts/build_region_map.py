@@ -27,12 +27,17 @@ def main() -> None:
                     help="one per model variant; default: the three region_columns*.tgz in data/processed")
     ap.add_argument("--terrain", type=Path, default=ROOT / "data" / "raw" / "region_terrain",
                     help="folder with the 90 m terrain layers (elev_90m.tif etc.); skipped if missing")
+    ap.add_argument("--named", type=Path, default=ROOT / "config" / "region_named_columns.json",
+                    help="named spots (scripts/region_named_spots.py); their runs go in extra --archive entries")
+    ap.add_argument("--roads", type=Path, default=ROOT / "web" / "research-data" / "region" / "roads.geojson")
     ap.add_argument("--model-config", type=Path, default=ROOT / "config" / "site_main_model.json")
     ap.add_argument("--out", type=Path, default=ROOT / "web" / "research-data" / "region")
     ap.add_argument("--source", default=None, help="where the runs came from, e.g. branch and commit")
     a = ap.parse_args()
     if a.archive:
-        archives = {k: Path(v) for k, v in (s.split("=", 1) for s in a.archive)}
+        archives: dict = {}
+        for k, v in (s.split("=", 1) for s in a.archive):  # a setting may come in several archives
+            archives.setdefault(k, []).append(Path(v))
     else:
         archives = {k: ROOT / "data" / "processed" / f for k, f in DEFAULT_ARCHIVES.items()
                     if (ROOT / "data" / "processed" / f).is_file()}
@@ -40,7 +45,7 @@ def main() -> None:
         raise SystemExit(f"{a.columns} missing: it comes with the region work (scripts/region_terrain)")
     if not archives:
         raise SystemExit("no column-run archives found; pass --archive base=PATH")
-    index = build(a.columns, archives, a.out, a.terrain, a.model_config, a.source)
+    index = build(a.columns, archives, a.out, a.terrain, a.model_config, a.source, a.named, a.roads)
     print(f"{len(index['spots'])} spots, {len(index['winters'])} winters, variants: {', '.join(index['variants'])}")
 
 

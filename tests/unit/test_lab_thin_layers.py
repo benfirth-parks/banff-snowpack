@@ -1,4 +1,4 @@
-"""ADR-198 output rules for runs without a start pit: thin layers drawn into a neighbour, and the faceted base drawn as
+"""ADR-199 output rules for runs without a start pit: thin layers drawn into a neighbour, and the faceted base drawn as
 one layer. Both are fixed genes, at their defaults left out of the genome hash and inactive."""
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ def test_defaults_are_off_and_keep_ids(family):
     g = default_genome(family)
     assert g.genes["col_thin_merge_m"] == 0.0 and g.genes["col_base_merge_frac"] == 0.0
     legacy = make_genome(family, {k: v for k, v in g.genes.items() if k not in NEW})
-    assert legacy.genome_hash == g.genome_hash  # genomes saved before ADR-198 keep their ids
+    assert legacy.genome_hash == g.genome_hash  # genomes saved before ADR-199 keep their ids
     assert make_genome(family, dict(g.genes) | NEW).genome_hash != g.genome_hash
 
 

@@ -130,7 +130,10 @@ def spot_file(recs: list[dict]) -> dict[str, Any]:
 
 
 def chunk_name(spot: dict) -> str:
-    """The spot file a spot lives in: zone and height band, e.g. ``east_1600-1900``."""
+    """The spot file a spot lives in: zone and height band, e.g. ``east_1600-1900``; named spots by kind and park,
+    e.g. ``named_hwy_yoho``."""
+    if spot.get("named"):
+        return f"named_{spot['named']['kind']}_{spot['named']['park'].lower()}"
     return f"{spot['zone']}_{spot['z_band']}"
 
 
@@ -249,10 +252,15 @@ def map_picture(folder: Path, dest: Path, width: int = 1400) -> dict[str, Any] |
             "px": [img.width, img.height]}
 
 
-def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | None = None,
-          model_config: Path | None = None, source: str | None = None) -> dict[str, Any]:
-    """Write index.json and the spot files; return the index."""
+def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terrain: Path | None = None,
+          model_config: Path | None = None, source: str | None = None, named: Path | None = None,
+          roads: Path | None = None) -> dict[str, Any]:
+    """Write index.json and the spot files; return the index. ``named``: the named spots (highway start zones and
+    touring slopes, scripts/region_named_spots.py) in the same format, shown as their own map layer; their runs
+    come in further archives of the same setting. ``roads``: highway lines (GeoJSON) drawn on the map."""
     cols = json.loads(columns.read_text())
+    named_cols = json.loads(named.read_text()) if named and named.is_file() else []
+    cols = cols + named_cols
     out.mkdir(parents=True, exist_ok=True)
     rasters = Rasters(terrain)
     pic = map_picture(terrain, out / "map.jpg") if terrain else None
@@ -278,7 +286,7 @@ def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | N
         spots.append({
             "id": c["id"], "zone": c["band"], "z_band": c["z_band"], "steep": c["steep"], "aspect": c["aspect"],
             "lat": round(c["lat"], 5), "lon": round(c["lon"], 5), "xy": xy(c["lat"], c["lon"]),
-            "elev": round(c["elev_m"]), "era5_elev": round(c.get("era5_elev_m", 0)),
+            "elev": round(c["elev_m"]), "era5_elev": _round(c.get("era5_elev_m"), 0),
             "slope": _round(u.get("slope_deg"), 1), "aspect_deg": _round(u.get("aspect_deg"), 0),
             "sky": _round(u.get("sky_view_factor"), 2), "cover": cover_word(t) or u.get("land_cover"),
             "forest": _pct(t.get("forest")), "bare": _pct(t.get("bare")), "ice": _pct(t.get("ice")),
@@ -287,14 +295,20 @@ def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | N
             "tpi": _round(t.get("tpi"), 0), "wind_sx": _round(sx_mean, 1), "wind": wind_word(sx_mean),
             "station": c.get("station"), "station_km": c.get("station_km"), "season": {},
         })
+        if c.get("name"):
+            spots[-1]["named"] = {k: c.get(k) for k in ("name", "kind", "park", "role", "note")}
         spots[-1]["file"] = chunk_name(spots[-1])
-        spots[-1]["alpine"] = c["z_band"] == "2500-2800" or spots[-1]["cover"] in ("rock and alpine",
+        spots[-1]["alpine"] = c["z_band"] in ("2500-2800", "2800-3600") or spots[-1]["cover"] in ("rock and alpine",
                                                                                 "glacier or snowfield")
     by_id = {s["id"]: s for s in spots}
     winters: set[str] = set()
     variants = {}
-    for variant, path in archives.items():
-        recs = read_archive(path)
+    for variant, paths in archives.items():
+        paths = [paths] if isinstance(paths, Path) else list(paths)
+        recs: dict[str, list[dict]] = defaultdict(list)
+        for path in paths:
+            for sid, rs in read_archive(path).items():
+                recs[sid] += rs
         vdir = out / "spots" / variant
         vdir.mkdir(parents=True, exist_ok=True)
         for old in vdir.glob("*.json*"):
@@ -315,7 +329,8 @@ def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | N
             blob = json.dumps({"format": FORMAT, "variant": variant, "spots": spots_}, separators=(",", ":"))
             (vdir / f"{name}.json.gz").write_bytes(gzip.compress(blob.encode(), compresslevel=9, mtime=0))
         variants[variant] = {"name": VARIANT_NAMES.get(variant, variant), "runs": n,
-                             "archive": path.name, "sha256": sha256(path)}
+                             "archive": ", ".join(p_.name for p_ in paths),
+                             "sha256": ", ".join(sha256(p_)[:16] for p_ in paths)}
     default = next((v for v in DEFAULT_ORDER if v in variants), next(iter(variants), None))
     if default:
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
@@ -325,7 +340,8 @@ def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | N
         else None, "columns_sha256": sha256(columns),
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
         "winters": sorted(winters), "zones": ZONE_NAMES, "aspects": ASPECTS,
-        "z_bands": sorted({s["z_band"] for s in spots}), "map": pic,
+        "z_bands": sorted({s["z_band"] for s in spots if not s.get("named")}), "map": pic,
+        "named_sha256": sha256(named) if named_cols else None, "roads": road_lines(roads, xy),
         "stations": [{"id": k, "name": n, "xy": xy(la, lo), "lat": la, "lon": lo} for k, (n, la, lo) in STATIONS.items()],
         "places": [{"name": n, "xy": xy(la, lo), "plot": False} for n, (la, lo) in PLACES.items()]
         + [{"name": n, "xy": xy(la, lo), "plot": True} for n, (la, lo) in PLOTS.items()],
@@ -333,6 +349,20 @@ def build(columns: Path, archives: dict[str, Path], out: Path, terrain: Path | N
     }
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
+
+
+def road_lines(roads: Path | None, xy) -> list[dict]:
+    """Highway lines in map fractions, for drawing."""
+    if not roads or not roads.is_file():
+        return []
+    out = []
+    for f in json.loads(roads.read_text())["features"]:
+        g = f["geometry"]
+        lines = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        pts = [[xy(la, lo) for lo, la in line] for line in lines]
+        if pts and pts[0] and pts[0][0] is not None:
+            out.append({"road": f["properties"]["road"], "lines": pts})
+    return out
 
 
 def _round(v: Any, nd: int) -> float | None:
