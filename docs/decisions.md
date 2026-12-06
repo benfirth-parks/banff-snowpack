@@ -5153,6 +5153,35 @@ to +0.02).
 **Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
 `main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.
 
+## ADR-201 Daily run of the main model at the named regional spots, from GFS (owner, 2026-12-06)
+Context: the owner asked (2026-12-06, "let's do all this") for the regional page to show this winter at the 150
+named spots (ADR-198), updated daily with the days ahead. ERA5 arrives months late; the site's own live fill is the
+GFS day-1 composite (ADR-033).
+Decision: `snowagent.ops.region_live`. The daily fetch extracts GFS 0.25 deg at the spots for each missing 00 UTC
+run of the live season (leads 0-24 h, the newest runs to 72 h) into data/interim/forecasts/region/gfs, not into the
+tracked archive (150 points would grow it by ~1 MB a day; the AWS archive keeps every run, so a fresh container
+re-extracts the season in ~20 min). The daily build reruns each spot from the season start: GFS day-1 composite to
+the newest hour, then the newest run's forecast to 72 h, moved to the spot's height and tilted onto its stored 30 m
+slope with its horizon; the main model with the region settings of config/region_live.yaml (snowfall: the nearest
+station's ERA5 depth-matching boost times that station's ERA5/GFS precipitation ratio of 2021-23, plus 0.14 per
+100 m above the station; slower faceting under half forest; ADR-202's 5 mm albedo refresh). Output
+web/research-data/region/live/{index.json, spots.json.gz} (git-ignored like web/data): daily depth, a profile every
+7 days and at the newest hour, forecast profiles at +24/48/72 h with P(unstable) per layer. HRDPS is not used at the
+spots yet (its per-variable files would double the day's 1.3 GB download unless taken from the Banff extraction).
+Five snow-depth stations run as extra flat check spots, and index.json's `station_check` sets their daily model depth
+beside the sensor (first run 2026-12-06: season mean differences -5..+6 cm). That is a running check only: the live
+season is the blind-test winter, so nothing is tuned on it. Labelled not yet checked; no pits scored.
+
+## ADR-202 Snowfall needed to refresh the surface albedo (`col_albedo_refresh_mm`), region runs only (2026-12-06)
+Context: in the column model any snowfall reset the age of the surface to fresh (albedo 0.88). Reanalysis and
+forecast weather drizzle often, so sunny slopes in the region runs stayed bright and melted out 18-21 days after
+Sentinel-2 showed them bare (192 spots below 2200 m, springs 2017-2023; check only, ADR-122).
+Decision: new gene `col_albedo_refresh_mm` (snowfall in mm water, summed within a storm, that refreshes the surface;
+default 0 = the old behaviour, so the site's main model and every stored genome are unchanged). The region runs use
+5 mm: melt-out error 21 -> 14 days, the sunny/shady difference 4 -> ~12 days (satellite 9); Parks field pits
+unchanged (plots 13.0 vs 13.8 cm depth error, away 25.8 vs 25.1 cm). Not tried on the main model at the plots; that
+needs the random-winter promotion check (ADR-166).
+
 ## ADR-203 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
 **Context.** Owner (2026-12-06 11:12 UTC): "for the regional map ... also use punstable instability. And then create a
 heat map around that." punstable (ADR-192) needs the column's live state, so it must be computed in the region runs.

@@ -710,6 +710,20 @@
 ## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
 - The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
   winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+## Region terrain layers for extending Carver — 2026-12-05
+- `scripts/region_terrain/`: elevation, slope, aspect, position, wind shelter, horizon, sky view, winter/spring sun and
+  ground cover for Banff, Yoho, Kootenay and Parker Ridge (30 m / 90 m). Exploratory; no model or site change.
+- Verification: plot sun hours match the 2026-11-18 study within 0.5 h; 4% of the region is like the four plots.
+
+## Regional spots this winter, daily (ADR-201, ADR-202) — 2026-12-06
+- `snowagent.ops.region_live`: GFS at the 150 named regional spots in the daily fetch (interim only), and a daily
+  main-model run per spot for the live season with a 72 h forecast and P(unstable) per layer, written to
+  web/research-data/region/live/ (git-ignored). Settings in config/region_live.yaml; spots' forest share and station
+  heights filled in config/region_named_columns.json. Not yet checked.
+- Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
+- Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
+  the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
+
 
 ## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
 - Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
