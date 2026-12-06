@@ -691,3 +691,7 @@
 - 150 named slopes: start zones at 17 Parks Canada highway closure areas and four slopes at each of 29 rated ski
   trips in Banff, Yoho and Kootenay, from public data; highways drawn on the map; a named-places table and a layer
   switch. Model runs at the named spots come from the region work. No model change.
+
+## Research page: model runs at the named places — 2026-12-06 (ADR-198)
+- The region work's combined-setting runs at the 150 named slopes (runs 013128d, columns b88ea4e) fill the named
+  layer; melt-out by aspect flagged as not reliable yet. No model change.
