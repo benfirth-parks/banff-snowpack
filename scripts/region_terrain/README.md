@@ -66,3 +66,9 @@ winters (live sensor in real use); next: boost from this winter's depth so far. 
 `pick` (done, region_columns.json committed: 384 real 30 m points, 3 longitude bands x 4 height bands x 8 aspects x
 2 steepness x 2 repeats, terrain unit and nearest-station snowfall boost stored). `run` needs only data/interim/era5;
 24 training winters (never locked or blind), 9,216 runs, resumable (Mac: 34 min). --variant height_station | facet_open for the sensitivity runs. `pack` -> data/processed/region_columns.tgz.
+
+## Combined spot rule (spot_combo_test.py, spot_combined_rule.py) — 2026-12-06
+Snowfall = nearest station's boost + 0.14 per 100 m above that station (never less below it); slower faceting
+(x2.5) only where the 210 m square is under half forest (WorldCover). Field pits away from plots: depth error
+28.8 -> 24.8 cm, facet error 0.28 -> 0.26 vs nearest station + slow faceting everywhere would cost plots
+(0.18 -> 0.34); plots unchanged (13.6 cm, 0.20). region_columns.py --variant combined [--weekly].

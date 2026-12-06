@@ -103,31 +103,44 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     "base": ("nearest station", {}),
     "height_station": ("height rule + station correction", {}),
     "facet_open": ("nearest station", {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}),
+    # preferred (spot_combined_rule.py, 2026-12-06): nearest station + 0.14 per 100 m above it; slower faceting
+    # only where the 210 m square around the spot is under half forest (tree_share in region_columns.json)
+    "combined": ("station + height above it", "open only"),
 }
+SLOW = {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}
 
 
-def one(job: tuple[dict, int, str, str]) -> str:
+def one(job: tuple[dict, int, str, str, bool]) -> str:
     from carver_at_point import run_point
     from spot_snow_test import rule
 
     from snowagent.contracts import TerrainUnit
 
-    c, y, outdir, variant = job
+    c, y, outdir, variant, weekly = job
     how, genes = VARIANTS[variant]
-    boost = c["boost"] if how == "nearest station" else rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
+    if how == "nearest station":
+        boost = c["boost"]
+    elif how == "station + height above it":
+        boost = c["boost"] + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
+    else:
+        boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
+    if genes == "open only":
+        genes = SLOW if c["tree_share"] < 0.5 else {}
     f = Path(outdir) / f"{c['id']}_{y}-{y + 1 - 2000 if y >= 1999 else y + 1}.json"
     if f.exists():
         return "skip"
     end = winter_end(y)
     snaps = [pd.Timestamp(f"{yy}-{md} 18:00", tz="UTC")
              for yy, md in [(y, "12-15"), (y + 1, "01-15"), (y + 1, "02-15"), (y + 1, "03-15"), (y + 1, "04-15")]]
+    if weekly:  # a profile every 7 days from 1 November to the run's end (for the region map page)
+        snaps += list(pd.date_range(f"{y}-11-01 18:00", f"{end[:10]} 18:00", freq="7D", tz="UTC"))
     det: dict = {}
     hs = run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes or None,
                    unit=TerrainUnit(**c["unit"]), detail=det,
                    snaps=snaps, end_date=end)
     hs = hs[f"{y}-10-01":]
     rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
-    rec |= {"boost": round(boost, 3), "variant": variant}
+    rec |= {"boost": round(boost, 3), "variant": variant, "slow_facets": bool(genes)}
     rec |= {"winter": f"{y}-{str(y + 1)[2:]}", "ends": end[:10], "hs_cm_daily": {str(d.date()): round(float(v) * 100, 1)
                                                                for d, v in hs.dropna().items()}}
     rec |= {k: v for k, v in det.items()}
@@ -137,12 +150,12 @@ def one(job: tuple[dict, int, str, str]) -> str:
     return "done"
 
 
-def run(outdir: str, workers: int, limit: int | None, variant: str = "base") -> None:
+def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False) -> None:
     cols = json.loads(COLS.read_text())
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
-    jobs = [(c, y, outdir, variant) for y in ok for c in cols][:limit]
+    jobs = [(c, y, outdir, variant, weekly) for y in ok for c in cols][:limit]
     t0 = time.time()
     n = 0
     with ProcessPoolExecutor(workers) as ex:
@@ -174,13 +187,14 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--variant", choices=list(VARIANTS), default="base",
                     help="base = nearest-station snowfall; height_station = height rule + station correction; "
-                         "facet_open = slower faceting (open-slope setting x2.5); use a separate --out for each")
+                         "facet_open = slower faceting (open-slope setting x2.5); combined = preferred; use a separate --out for each")
+    ap.add_argument("--weekly", action="store_true", help="also store a profile every 7 days")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
     a = ap.parse_args()
     if a.step == "pick":
         pick()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit, a.variant)
+        run(a.out, a.workers, a.limit, a.variant, a.weekly)
     else:
         pack(a.out)
 
