@@ -1,4 +1,4 @@
-"""Daily run of the main model at the named regional spots (ADR-201), on synthetic GFS extracts."""
+"""Daily run of the main model at the named regional spots (ADR-201), on synthetic GFS and RDPS extracts (ADR-205)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from snowagent.ops import region_live as rl
 
 def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
-    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "out_dir": str(tmp_path / "out")}
+    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out")}
 
 
 def _fake_extract(run, leads, points):
@@ -80,3 +80,45 @@ def test_station_check_spots_are_flat_and_sheltered():
     for c in cs:
         assert c["kind"] == "station" and c["unit"]["slope_deg"] == 0.0
         assert "col_facet_gradient_k_m" not in rl.spot_genes(c, rl.settings())  # forest share 1: standard faceting
+
+
+def _fake_rdps(first_run: pd.Timestamp):
+    def extract(run, leads, points):
+        if pd.Timestamp(run) < first_run:  # older runs are no longer on the Datamart
+            return [], []
+        rows = [{"run_utc": run.isoformat(), "lead_h": lead, "point": k, "tmp2m_k": 265.0, "rh2m_pct": 90.0,
+                 "wind10m_ms": 3.0, "wdir10m_deg": 270.0, "pres_pa": 76000.0, "model_elev_m": 2100.0,
+                 "apcp_kgm2": 0.4 * lead, "snow_kgm2": 0.4 * lead, "dswrf_jm2": 3600 * 100.0 * lead,
+                 "dlwrf_jm2": 3600 * 240.0 * lead} for lead in leads for k in points]
+        return rows, [{"url": "test"}]
+    return extract
+
+
+def test_rdps_hourly_spreads_three_hour_amounts():
+    from snowagent.ops.rdps import rdps_hourly
+
+    rows, _ = _fake_rdps(pd.Timestamp("2026-01-01", tz="UTC"))(
+        pd.Timestamp("2026-09-20", tz="UTC").to_pydatetime(), list(range(0, 13, 3)), {"p": (51.0, -116.0)})
+    h, e = rdps_hourly(pd.DataFrame(rows), "p")
+    assert e == 2100.0 and len(h) == 12 and h.index[0] == pd.Timestamp("2026-09-20 01:00", tz="UTC")
+    assert h["psum"].to_numpy() == pytest.approx([0.4] * 12)
+    assert h["iswr"].to_numpy() == pytest.approx([100.0] * 12) and h["ilwr"].iloc[0] == pytest.approx(240.0)
+    assert h["dw"].to_numpy() == pytest.approx([270.0] * 12)
+
+
+def test_rdps_where_published_gfs_before(tmp_path):
+    cfg = _cfg(tmp_path)
+    spot = rl.spots()[0]
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    rl.fetch_region_gfs(start, now, cfg, workers=2, extract=_fake_extract)
+    r = rl.fetch_region_rdps(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-17", tz="UTC")))
+    assert not r["failed"] and len(r["runs_added"]) == 4 and len(r["not_published"]) == 3  # 17-20 Sep kept
+    assert rl.fetch_region_rdps(start, now, cfg, workers=2,
+                                extract=_fake_rdps(pd.Timestamp("2026-09-17", tz="UTC")))["runs_added"] == []
+    rec = rl.run_spot(spot, 2026, now, cfg)
+    assert rec["weather_hours"]["rdps"] == 3 * 24 + 12  # 17 Sep 01 UTC to 20 Sep 12 UTC
+    assert rec["weather_hours"]["gfs"] > 0  # the days before the oldest RDPS run
+    assert rec["forecast_source"] == "RDPS" and rec["forecast_issue"] == "2026-09-20T00"
+    assert set(rec["boost_by_source"]) == {"gfs", "rdps"}
+    assert "+48h" in rec["forecast"]

@@ -5,6 +5,7 @@
 # spot sits above that station. Slower faceting where the spot is under half forest, and new snow must reach 5 mm
 # water to refresh the surface brightness (melt fix): the region page's "combined_v2" setting.
 gfs_dir: data/interim/forecasts/region/gfs   # GFS 0.25 deg at the spots; not archived (AWS keeps every run)
+rdps_dir: data/interim/forecasts/region/rdps # RDPS 10 km at the spots (ADR-205); the Datamart keeps ~7 weeks
 out_dir: web/research-data/region/live
 forecast_hours: 72
 station_boost:            # ERA5 snowfall boost matching each station's depth sensor
@@ -17,6 +18,10 @@ gfs_ratio:                # ERA5 / GFS day-1 precipitation at the station's grid
   bow_summit: 0.96        # Bosworth and Stanley have no GFS point: the nearest of these three
   simpson_lower: 0.77
   sunshine_village_ab_env: 0.86
+rdps_ratio:               # ERA5 / RDPS day-1 precipitation (ADR-205) = ERA5/GFS above x GFS/RDPS day-1 at the same
+  bow_summit: 0.65        # spot, 17 Oct - 5 Dec 2026 (forecast vs forecast only, no observations; RDPS 1.47x GFS at
+  simpson_lower: 0.75     # Bow, 1.02x Simpson, 1.33x Sunshine). Interim: to be replaced by RDPS/GEM vs ERA5 on
+  sunshine_village_ab_env: 0.65  # training winters (Open-Meteo historical forecasts) when that service is reachable
 station_elevation_m:
   bow_summit: 2040
   stanley_lower: 1930

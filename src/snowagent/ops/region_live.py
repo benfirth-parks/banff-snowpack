@@ -36,7 +36,7 @@ import yaml
 CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("Not yet checked. Research preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
-         "from GFS forecast weather. Decision support only, not an avalanche forecast.")
+         "from RDPS forecast weather. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 NOWCAST_LEADS = list(range(0, 25, 3))
 
@@ -83,13 +83,15 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * math.cos(math.radians(a[0])))
 
 
-def spot_boost(spot: dict, cfg: dict) -> float:
-    """Total snowfall factor on GFS precipitation at the spot (before the model's own Bow factor is divided out)."""
+def spot_boost(spot: dict, cfg: dict, source: str = "gfs") -> float:
+    """Total snowfall factor on ``source`` ("gfs" or "rdps") precipitation at the spot (before the model's own Bow
+    factor is divided out)."""
     st = spot["station"]
-    ratio_st = st if st in cfg["gfs_ratio"] else min(
-        cfg["gfs_ratio"], key=lambda k: _km(cfg["station_location"][st], cfg["station_location"][k]))
+    ratios = cfg[f"{source}_ratio"]
+    ratio_st = st if st in ratios else min(
+        ratios, key=lambda k: _km(cfg["station_location"][st], cfg["station_location"][k]))
     up = max(float(spot["elev_m"]) - float(cfg["station_elevation_m"][st]), 0.0)
-    return (float(cfg["station_boost"][st]) * float(cfg["gfs_ratio"][ratio_st])
+    return (float(cfg["station_boost"][st]) * float(ratios[ratio_st])
             + float(cfg["boost_per_100m_above_station"]) * up / 100.0)
 
 
@@ -144,6 +146,84 @@ def fetch_region_gfs(season_start: pd.Timestamp, now: pd.Timestamp | None = None
     return {"runs_added": [d for d, e in res if not e], "failed": failed, "spots": len(pts),
             "warnings": [{"level": "info", "source": "region:gfs", "message": f"Region GFS run {f}; retried at the "
                           "next fetch"} for f in failed]}
+
+
+def fetch_region_rdps(season_start: pd.Timestamp, now: pd.Timestamp | None = None, cfg: dict | None = None,
+                      workers: int = 2, extract=None) -> dict:
+    """Extract the missing RDPS runs (ADR-205) at the spots: leads 0-24 h every 3 h for each 00 UTC run still on the
+    Datamart (about 7 weeks), the newest three to ``forecast_hours``. A run no longer published is skipped (the
+    season start before the oldest kept run falls back to GFS); a run not yet complete is retried next time."""
+    from snowagent.ops import rdps
+
+    extract = extract or rdps.extract_run
+    cfg = cfg or settings()
+    now = now or pd.Timestamp.now(tz="UTC")
+    out = Path(cfg["rdps_dir"])
+    pts = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in spots() + check_spots(cfg)}
+    runs = [r for r in _runs(season_start, now) if r >= now.floor("D") - pd.Timedelta(days=50)]
+    fc = int(cfg["forecast_hours"])
+    jobs = []
+    for i, run in enumerate(runs):
+        max_lead = fc if i >= len(runs) - 3 else 24
+        if not rdps.run_complete(rdps.run_path(run, out), pts, max_lead):
+            jobs.append((run, list(range(0, max_lead + 1, 3))))
+
+    def one(job):
+        run, leads = job
+        try:
+            rows, prov = extract(run.to_pydatetime(), leads, pts)
+            if not prov:
+                return f"{run:%Y-%m-%d}", "not published"
+            rdps.write_run(rows, prov, out, run.to_pydatetime())
+            return f"{run:%Y-%m-%d}", None
+        except Exception as exc:  # noqa: BLE001 - retried at the next fetch
+            return f"{run:%Y-%m-%d}", f"{type(exc).__name__}: {str(exc)[:120]}"
+
+    with ThreadPoolExecutor(workers) as ex:
+        res = list(ex.map(one, jobs))
+    failed = [f"{d}: {e}" for d, e in res if e and e != "not published"]
+    return {"runs_added": [d for d, e in res if not e], "failed": failed, "spots": len(pts),
+            "not_published": [d for d, e in res if e == "not published"],
+            "warnings": [{"level": "info", "source": "region:rdps", "message": f"Region RDPS run {f}; retried at "
+                          "the next fetch"} for f in failed]}
+
+
+def _rdps_runs(rdps_dir: Path) -> list[tuple[pd.Timestamp, Path]]:
+    return [(pd.Timestamp(datetime.strptime(f.stem[5:], "%Y%m%d%H"), tz="UTC"), f)
+            for f in sorted(Path(rdps_dir).glob("rdps_*.csv"))]
+
+
+def _rdps_hourly(f: Path, point: str):
+    from snowagent.ops.rdps import rdps_hourly
+
+    try:
+        return rdps_hourly(pd.read_csv(f), point)
+    except (KeyError, IndexError, ValueError):
+        return None, float("nan")
+
+
+def _rdps_nowcast(rdps_dir: Path, point: str, lat: float, lon: float, unit, start, end) -> pd.DataFrame | None:
+    """RDPS day-1 composite at the spot (hours 1-24 of each run; a missing day stays empty for GFS to fill),
+    moved to the spot's height and slope."""
+    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
+
+    parts, elev = [], None
+    for run, f in _rdps_runs(rdps_dir):
+        h, e = _rdps_hourly(f, point)
+        if h is None:
+            continue
+        h = h[(h.index > run) & (h.index <= run + pd.Timedelta(hours=24))].dropna()
+        if len(h):
+            parts.append(h)
+            elev = e
+    if not parts:
+        return None
+    hh = pd.concat(parts)
+    hh = hh[~hh.index.duplicated(keep="last")]
+    hh = hh[(hh.index >= start) & (hh.index <= end)]
+    if hh.empty:
+        return None
+    return build_unit_forcing(hh, lat, lon, elev, unit, ForcingConfig()).smet
 
 
 # ------------------------------------------------------------------------------------------------------- build
@@ -214,24 +294,45 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     unit = TerrainUnit(**spot["unit"])
     smet = build_unit_forcing(pf.data, lat, lon, elev, unit, ForcingConfig()).smet
     smet = smet[(smet.index >= start) & (smet.index <= end)]
+    src = pd.Series("gfs", index=smet.index)
+    rdps_dir = Path(cfg["rdps_dir"]) if cfg.get("rdps_dir") else None
+    if rdps_dir is not None:  # RDPS where it has the hour (ADR-205), GFS before the oldest RDPS run kept
+        rs = _rdps_nowcast(rdps_dir, spot["id"], lat, lon, unit, start, end)
+        if rs is not None:
+            rs = rs.dropna(subset=["TA", "RH", "ISWR", "PSUM"]).reindex(columns=smet.columns)
+            rs = rs[rs.index.isin(smet.index)]
+            smet.loc[rs.index] = rs
+            src.loc[rs.index] = "rdps"
     fc_h = int(cfg["forecast_hours"])
     fcg, fce = _forecast_hourly(newest, spot["id"], gfs_dir)
+    issue, fc_src = newest, "gfs"
+    if rdps_dir is not None:
+        rr = _rdps_runs(rdps_dir)
+        if rr and rr[-1][0] >= newest:  # the newest RDPS run, when it is at least as new as GFS
+            fr, fe = _rdps_hourly(rr[-1][1], spot["id"])
+            if fr is not None and len(fr.dropna()):
+                fcg, fce, issue, fc_src = fr, fe, rr[-1][0], "rdps"
     fc_end = end
     if fcg is not None:
         fcg = fcg[(fcg.index > end) & (fcg.index <= end + pd.Timedelta(hours=fc_h))].dropna()
         if len(fcg):
             fsm = build_unit_forcing(fcg, lat, lon, fce, unit, ForcingConfig()).smet
-            smet = pd.concat([smet, fsm[fsm.index > end]])
+            fsm = fsm[fsm.index > end]
+            smet = pd.concat([smet, fsm])
+            src = pd.concat([src, pd.Series(fc_src, index=fsm.index)])
             fc_end = smet.index[-1]
     smet = smet.dropna(subset=["TA", "RH", "ISWR"])
-    boost = spot_boost(spot, cfg)
+    src = src.reindex(smet.index)
+    boosts = {s: spot_boost(spot, cfg, s) for s in ("gfs", "rdps") if f"{s}_ratio" in cfg}
+    mult = src.map(boosts).to_numpy(dtype=float)
+    boost = boosts["gfs"]
     bow = float(g.get("col_precip_mult_bow", 1.0))  # the model's own factor at the stand-in plot code
     idx = smet.index
     lw = smet["ILWR"].ffill().bfill().to_numpy(dtype=float)
     wx = Forcing(t=((idx - idx[0]) / pd.Timedelta(hours=1)).to_numpy(dtype=float),
                  ta=smet["TA"].to_numpy(dtype=float) - 273.15, rh=smet["RH"].to_numpy(dtype=float),
                  vw=smet["VW"].to_numpy(dtype=float), sw=smet["ISWR"].to_numpy(dtype=float), lw=lw,
-                 psum=np.nan_to_num(smet["PSUM"].to_numpy(dtype=float)).clip(min=0.0) * boost / bow,
+                 psum=np.nan_to_num(smet["PSUM"].to_numpy(dtype=float)).clip(min=0.0) * mult / bow,
                  measured=np.ones(len(idx), dtype=bool), hs=None,
                  dw=smet["DW"].to_numpy(dtype=float) if "DW" in smet else None)
     weekly = set(pd.date_range(pd.Timestamp(f"{y}-11-01 18:00", tz="UTC"), end, freq="7D"))
@@ -261,9 +362,13 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
         fh.update(np.ascontiguousarray(np.round(a, 6)).tobytes())
     rec = {k: spot.get(k) for k in ("id", "name", "kind", "park", "role", "lat", "lon", "elev_m", "aspect", "steep",
                                     "station")}
-    return rec | {"winter": f"{y}-{str(y + 1)[2:]}", "boost": round(boost, 3), "slow_facets": "col_facet_gradient_k_m"
+    nrd = int((src[:end] == "rdps").sum())
+    return rec | {"winter": f"{y}-{str(y + 1)[2:]}", "boost": round(boost, 3),
+                  "boost_by_source": {k: round(v, 3) for k, v in boosts.items()},
+                  "weather_hours": {"rdps": nrd, "gfs": int((src[:end] != "rdps").sum())},
+                  "forecast_source": fc_src.upper(), "slow_facets": "col_facet_gradient_k_m"
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
-                  "forecast_issue": newest.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
+                  "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
                   "profiles": profiles, "pmax": pmax, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16]}
 
@@ -309,10 +414,11 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "built_utc": datetime.now(UTC).isoformat(timespec="seconds"),
              "model": {"name": model.name, "genome_hash": model.checked_genome().genome_hash,
                        "code_version": code_version()},
-             "settings": {k: cfg[k] for k in ("station_boost", "gfs_ratio", "boost_per_100m_above_station",
+             "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "boost_per_100m_above_station",
                                               "open_slope_tree_share", "open_slope_genes", "genes",
                                               "forecast_hours")},
-             "weather": "GFS 0.25 deg (AWS open data): day-1 composite for the season so far, newest run ahead",
+             "weather": ("ECCC RDPS 10 km (MSC Datamart): day-1 composite for the season so far and the newest run ahead; "
+                         "GFS 0.25 deg (AWS open data) before the oldest RDPS run kept and as the fallback"),
              "station_check": checks, "spots": len(ok), "failed": [{"id": r["id"], "error": r["error"]} for r in bad],
              "nowcast_end": max((r["nowcast_end"] for r in ok), default=None),
              "forecast_issue": max((r["forecast_issue"] for r in ok), default=None)}

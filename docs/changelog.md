@@ -733,3 +733,8 @@
   from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
 - Regional map default is now the melt-fix setting (combined_v2, ADR-202) with instability; plain combined kept to
   compare. Melt-out on steep slopes about 10 days earlier; sunny-shady gap 11 -> 14 days. Not yet checked.
+
+## Regional spots: RDPS weather — 2026-12-06 (ADR-205)
+- The daily run at the named regional spots takes ECCC RDPS (10 km) for the season so far and the forecast; GFS
+  fills the days before the oldest RDPS run kept on the Datamart and any missing day. Interim RDPS snowfall factor
+  from RDPS vs GFS (no observations). Not yet checked.
