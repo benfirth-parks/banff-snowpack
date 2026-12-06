@@ -1397,7 +1397,7 @@ The draw picked 2003-2004, 2011-2012 and 2022-2023 from the pool. The locked tes
 Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s10-2026-12-05`, with the settings of seeds 4 to 9 (10 rounds of 10). It ran from 01:08 UTC to 01:54 UTC on 6 December (about 46 min); the rounds took 2748 s. The run used 877 cases on the `all` set.
 
 - Summary winner: `r10-m03-process`, training composite 0.6406. The seed-9 winner was 0.6313 (`r07-x01-process`). Training composites are not comparable with the held-out pooled scores in the checks above, which use different cases.
-- Best per round rose from 0.6269 (round 1) to 0.6406 (round 10), with the best agent changing in rounds 3, 4, 6, 7, 9 and 10. Seed 9 had the same pattern.
+- Best per round rose from 0.6269 (round 1) to 0.6406 (round 10), with the best agent changing in rounds 3, 4, 6, 7, 9 and 10.
 - Changed genes against the default: snow multipliers for bow, goat and simple terrain rose to 1.26, 1.12 and 1.23; the facet hours fell from 72 to 24; the round hours rose to about 747; the precipitation-to-pit hours fell to about 20.
 - The training log carried flag lines for a widening train-versus-held-out gap in rounds 5 and 6. The monitor season is also training data, so these are warnings only; the evidence that an evolved agent generalises comes from `snowagent lab check-loso`.
 
