@@ -5102,3 +5102,18 @@ sha256, the run source (branch and commit) and the build time.
 **Consequences.** Nothing about the model changes. Refreshing the page after a model change is: run the columns
 again, then `python scripts/build_region_map.py --archive ... --source ...`. Spot forecasts from station actuals plus
 weather forecasts are the next step and need the model thread's spot runner.
+
+## ADR-198 Named places on the regional map: highway avalanche paths and ski touring areas (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 02:12-02:15 UTC): put the map's locations on known avalanche paths that affect the
+highways in Banff, Yoho and Kootenay and on known ski touring areas, "not rogers pass", "use public data".
+**Decision.** `config/region_named_places.json`: Parks Canada's highway closure areas (public area-closures page)
+and Parks Canada's rated backcountry ski trips (public ATES class pages), Banff, Yoho and Kootenay only, located
+with the Canadian Geographical Names Database (geogratis, public). Highway lines from the National Road Network
+(NRCan, public) for Highways 1 and 93 in the map box (`web/research-data/region/roads.geojson`). Noseeum Peak and
+Bison Peak have no official location and are left out; Eagle Mountain (Sunshine road, which the road file lacks)
+found no start-zone cells facing a mapped highway and is skipped. `scripts/region_named_spots.py` picks real 30 m
+cells by rule: two start-zone cells (30-45°, facing the road, ≥500 m above it, within 4 km) per highway place and
+four touring slopes (25-40°, one per quarter, near median height) per trip: 150 spots in region_columns.json format
+with the region work's terrain unit. The region work runs the model at them (its code, unchanged); the map shows
+them as their own layer (triangles: highway paths, diamonds: touring), excluded from the balanced overview rose and
+table. They are rule-picked slopes, not surveyed start zones, and not yet checked.

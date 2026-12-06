@@ -26,7 +26,7 @@
   const tip = $("tooltip");
 
   const S = { idx: null, variant: null, winter: "avg", metric: "mar15", f: { zone: new Set(), z_band: new Set(), aspect: new Set(), steep: new Set() },
-    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false };
+    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both" };
 
   // ---------- data ----------
   async function getJSON(path) {
@@ -49,7 +49,8 @@
   async function spotData(spot, variant) {
     const key = `${variant}/${spot.file}`;
     if (!S.chunks[key]) S.chunks[key] = getGz(`${BASE}spots/${variant}/${spot.file}${S.idx.spot_ext || ".json.gz"}`);
-    const c = await S.chunks[key];
+    let c;
+    try { c = await S.chunks[key]; } catch (e) { return null; }
     return c.spots[spot.id];
   }
 
@@ -70,7 +71,11 @@
   const quant = (a, q) => { const b = a.filter((x) => x != null).sort((x, y) => x - y); if (!b.length) return null; const i = (b.length - 1) * q; const lo = Math.floor(i); return b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo); };
   function showTip(evt, html) { tip.innerHTML = html; tip.hidden = false; const x = Math.min(evt.clientX + 14, window.innerWidth - tip.offsetWidth - 8); tip.style.left = `${x}px`; tip.style.top = `${evt.clientY + 14}px`; }
   const hideTip = () => { tip.hidden = true; };
-  const spotName = (s) => `${S.idx.zones[s.zone] || s.zone} · ${s.elev.toLocaleString("en-CA")} m · ${s.steep} ${ASPECT_LONG[s.aspect]}-facing slope${s.alpine ? " · alpine, less certain" : ""}`;
+  const KIND = { hwy: "Highway avalanche path", tour: "Ski touring area" };
+  const spotName = (s) => (s.named
+    ? `${s.named.name} · ${s.named.role} · ${s.elev.toLocaleString("en-CA")} m · ${ASPECT_LONG[s.aspect]}-facing, ${Math.round(s.slope)}° · ${s.named.park}`
+    : `${S.idx.zones[s.zone] || s.zone} · ${s.elev.toLocaleString("en-CA")} m · ${s.steep} ${ASPECT_LONG[s.aspect]}-facing slope`) + (s.alpine ? " · alpine, less certain" : "");
+  const sample = (s) => !s.named;
 
   function value(spot, variant = S.variant, winter = S.winter, metric = S.metric) {
     const k = S.idx.season_keys.indexOf(metric);
@@ -78,11 +83,14 @@
     if (winter === "avg") return mean(Object.values(per).map((r) => r[k]));
     const r = per[winter]; return r ? r[k] : null;
   }
-  const passes = (s, skip) => Object.entries(S.f).every(([k, set]) => k === skip || !set.size || set.has(s[k]));
+  const passes = (s, skip) => {
+    if (s.named) return S.layer !== "sample" && (!S.f.aspect.size || S.f.aspect.has(s.aspect));
+    return S.layer !== "named" && Object.entries(S.f).every(([k, set]) => k === skip || !set.size || set.has(s[k]));
+  };
 
   let scale = { lo: 0, hi: 1 };
   function computeScale() {
-    const vals = S.idx.spots.map((s) => value(s)).filter((v) => v != null);
+    const vals = S.idx.spots.filter(sample).map((s) => value(s)).filter((v) => v != null);
     scale = { lo: quant(vals, 0.05) ?? 0, hi: quant(vals, 0.95) ?? 1 };
     if (scale.hi <= scale.lo) scale.hi = scale.lo + 1;
   }
@@ -107,6 +115,10 @@
     const ms = $("metric");
     for (const [k, m] of Object.entries(METRICS)) ms.append(el("option", { value: k, text: m.name }));
     ms.value = S.metric; ms.onchange = () => { S.metric = ms.value; refresh(); };
+    const ls = $("layer");
+    if (S.idx.spots.some((s) => s.named)) {
+      ls.onchange = () => { S.layer = ls.value; refresh(); };
+    } else ls.closest("label").hidden = true;
     const groups = [["zone", "Zone", Object.keys(S.idx.zones), (k) => S.idx.zones[k].replace(/ \(.*/, "")],
       ["z_band", "Height", S.idx.z_bands, (k) => `${k.replace("-", "–")} m`],
       ["aspect", "Aspect", S.idx.aspects, (k) => k], ["steep", "Steepness", Object.keys(STEEP), (k) => STEEP[k]]];
@@ -152,12 +164,23 @@
     const img = $("mapimg"); img.style.transform = `translate(${M.x}px, ${M.y}px) scale(${M.s})`;
     const svg = $("mapsvg"); svg.replaceChildren();
     const P = (xy) => [M.x + xy[0] * M.w * M.s, M.y + xy[1] * M.h * M.s];
+    for (const r of S.idx.roads || []) {
+      for (const line of r.lines) {
+        const d = line.map((q, i) => { const [x, y] = P(q); return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("");
+        svg.append(sv("path", { d, fill: "none", stroke: "#fff", "stroke-width": 4, opacity: 0.8 }));
+        svg.append(sv("path", { d, fill: "none", stroke: "#b8452a", "stroke-width": 2 }));
+      }
+    }
     const rad = Math.max(4, Math.min(9, 5 * Math.sqrt(M.s / 0.35)));
     const order = [...S.idx.spots].sort((a, b) => passes(a) - passes(b));
     for (const s of order) {
       if (!s.xy) continue; const [x, y] = P(s.xy); const v = value(s); const on = passes(s);
-      const c = sv("circle", { cx: x, cy: y, r: s === S.sel ? rad + 2 : rad, fill: colour(v), class: `spot${on ? "" : " dim"}${s === S.sel ? " sel" : ""}` });
-      c.addEventListener("pointermove", (e) => showTip(e, `<b>${spotName(s)}</b><br>${METRICS[S.metric].name}: <span class="tv">${v == null ? "no value" : METRICS[S.metric].fmt(v)}</span><br><span class="tk">click for the profile and season</span>`));
+      const rr = s === S.sel ? rad + 2 : rad;
+      const cls = `spot${s.named ? " named" : ""}${on ? "" : " dim"}${s === S.sel ? " sel" : ""}`;
+      const c = !s.named ? sv("circle", { cx: x, cy: y, r: rr, fill: colour(v), class: cls })
+        : s.named.kind === "hwy" ? sv("path", { d: `M${x},${y - rr * 1.35}L${x + rr * 1.2},${y + rr * 0.8}L${x - rr * 1.2},${y + rr * 0.8}Z`, fill: colour(v), class: cls })
+          : sv("path", { d: `M${x},${y - rr * 1.3}L${x + rr * 1.1},${y}L${x},${y + rr * 1.3}L${x - rr * 1.1},${y}Z`, fill: colour(v), class: cls });
+      c.addEventListener("pointermove", (e) => showTip(e, `<b>${spotName(s)}</b><br>${METRICS[S.metric].name}: <span class="tv">${v == null ? "no value" : METRICS[S.metric].fmt(v)}</span><br><span class="tk">${s.named ? KIND[s.named.kind] + ", " : ""}click for the profile and season</span>`));
       c.addEventListener("pointerleave", hideTip);
       c.addEventListener("click", () => { S.dwinter = S.winter === "avg" ? null : S.winter; showSpot(s); });
       svg.append(c);
@@ -181,6 +204,10 @@
     lg.append(el("span", { text: m.name + ":" }), el("span", { text: m.fmt(scale.lo) }), ramp, el("span", { text: m.fmt(scale.hi) }));
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
+    if (S.idx.spots.some((s) => s.named)) {
+      const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
+      lg.append(k);
+    }
     const n = S.idx.spots.filter((s) => passes(s)).length;
     lg.append(el("span", { text: `· ${n} of ${S.idx.spots.length} spots shown` }));
   }
@@ -195,7 +222,7 @@
       const a0 = (i * 45 - 22.5 - 90) * Math.PI / 180, a1 = (i * 45 + 22.5 - 90) * Math.PI / 180;
       bands.forEach((b, j) => {
         const ri = r0 + j * step, ro = ri + step;
-        const ss = S.idx.spots.filter((s) => s.aspect === a && s.z_band === b && passes(s, "aspect") && passes(s, "z_band"));
+        const ss = S.idx.spots.filter((s) => sample(s) && s.aspect === a && s.z_band === b && passes(s, "aspect") && passes(s, "z_band"));
         const v = mean(ss.map((s) => value(s)));
         const pt = (r, t) => `${c + r * Math.cos(t)},${c + r * Math.sin(t)}`;
         const d = `M${pt(ri, a0)} L${pt(ro, a0)} A${ro},${ro} 0 0 1 ${pt(ro, a1)} L${pt(ri, a1)} A${ri},${ri} 0 0 0 ${pt(ri, a0)} Z`;
@@ -232,7 +259,7 @@
     for (const b of [...S.idx.z_bands].reverse()) {
       const tr = el("tr", {}, el("td", { text: `${b.replace("-", "–")} m` }));
       for (const z of zones) {
-        const ss = S.idx.spots.filter((s) => s.zone === z && s.z_band === b && passes(s, "zone") && passes(s, "z_band"));
+        const ss = S.idx.spots.filter((s) => sample(s) && s.zone === z && s.z_band === b && passes(s, "zone") && passes(s, "z_band"));
         const v = mean(ss.map((s) => value(s)));
         tr.append(el("td", { class: "n", text: v == null ? "–" : METRICS[S.metric].fmt(v) }));
       }
@@ -240,7 +267,31 @@
     }
     const box = $("zonetable"); box.replaceChildren(t, el("p", { class: "small", text: `${METRICS[S.metric].name}, ${S.winter === "avg" ? "average of all winters" : S.winter}, averaged over the spots that match the aspect and steepness filters.` }));
   }
-  function refresh() { computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); }
+  function drawNamed() {
+    const box = $("named"); if (!box) return;
+    const named = S.idx.spots.filter((s) => s.named);
+    $("named-card").hidden = !named.length;
+    if (!named.length) return;
+    const groups = {};
+    for (const s of named) (groups[`${s.named.kind}|${s.named.name}`] ||= []).push(s);
+    const t = el("table"); t.append(el("tr", {}, el("th", { text: "Place" }), el("th", { text: "Park" }), el("th", { text: "Type" }), el("th", { class: "n", text: METRICS[S.metric].name })));
+    const rows = Object.values(groups).sort((a, b) => a[0].named.kind.localeCompare(b[0].named.kind) || a[0].named.park.localeCompare(b[0].named.park) || a[0].named.name.localeCompare(b[0].named.name));
+    for (const g of rows) {
+      const v = mean(g.map((s) => value(s)));
+      const a = el("a", { href: "#detail", text: g[0].named.name });
+      a.onclick = (e) => { e.preventDefault(); focusOn(g[0]); S.dwinter = S.winter === "avg" ? null : S.winter; showSpot(g[0]); };
+      const tr = el("tr", {}, el("td"), el("td", { text: g[0].named.park }), el("td", { text: g[0].named.kind === "hwy" ? "highway path" : "touring" }),
+        el("td", { class: "n", text: v == null ? "run to come" : METRICS[S.metric].fmt(v) }));
+      tr.firstChild.append(a, el("span", { class: "small", text: ` · ${g.length} slopes` }));
+      t.append(tr);
+    }
+    box.replaceChildren(t);
+  }
+  function focusOn(s) {
+    const box = $("map"); if (!s.xy) return;
+    M.s = Math.max(M.s, 1.2); M.x = box.clientWidth / 2 - s.xy[0] * M.w * M.s; M.y = box.clientHeight / 2 - s.xy[1] * M.h * M.s; draw();
+  }
+  function refresh() { computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawNamed(); }
 
   // ---------- spot detail ----------
   async function showSpot(s) {
@@ -252,7 +303,11 @@
     drawTerrain(s);
     const data = await spotData(s, S.variant);
     if (S.sel !== s) return;
-    if (!data) { $("season").textContent = "No model run for this spot."; return; }
+    if (!data) {
+      $("season").textContent = s.named ? "The model run for this named spot is still to come; its terrain is above." : "No model run for this spot.";
+      $("snaps").replaceChildren(); $("profile").replaceChildren(); $("profile-sum").textContent = ""; $("season-note").textContent = "";
+      return;
+    }
     const ws = Object.keys(data.winters);
     if (!S.dwinter || !data.winters[S.dwinter]) S.dwinter = ws[ws.length - 1];
     const sel = $("dwinter"); sel.replaceChildren();
@@ -339,8 +394,8 @@
     }
     // other model settings (dashed), then this one
     const line = (hs, startIso) => { let p = ""; const o = dayOf(startIso); hs.forEach((v, i) => { if (v == null) { p += " "; return; } p += `${p && !p.endsWith(" ") ? "L" : "M"}${X(o + i).toFixed(1)},${Y(v).toFixed(1)}`; }); return p.replace(/ +M?/g, "M").replace(/^M?/, "M"); };
-    const dash = ["5 3", "2 3"]; const oc = ["var(--series-2)", "var(--series-4)"];
-    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 2], "stroke-width": 1.6, "stroke-dasharray": dash[i % 2] })); });
+    const dash = ["5 3", "2 3", "8 3"]; const oc = ["var(--series-2)", "var(--series-4)", "var(--series-3)"];
+    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 3], "stroke-width": 1.6, "stroke-dasharray": dash[i % 3] })); });
     svg.append(sv("path", { d: line(W.hs, W.start), fill: "none", stroke: "var(--text-primary)", "stroke-width": 2 }));
     // hover crosshair
     const cross = sv("line", { y1: T, y2: ht - B, stroke: "var(--text-muted)", "stroke-width": 1, visibility: "hidden" });
@@ -361,7 +416,7 @@
     box.append(svg);
     const leg = el("div", { class: "legend" });
     leg.innerHTML = `<span><span class="line" style="display:inline-block;width:16px;height:2px;background:var(--text-primary);vertical-align:middle"></span> ${S.idx.variants[S.variant].name}, ${S.dwinter}</span>`
-      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 2]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
+      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 3]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
       + `<span><span class="swatch" style="background:var(--grid)"></span>usual range, middle 80% of ${Object.keys(data.winters).length} winters</span>`;
     box.append(leg);
     const parts = [];
@@ -420,7 +475,7 @@
 
   function trace() {
     const i = S.idx; const v = Object.entries(i.variants).map(([k, x]) => `${x.name}: ${x.runs.toLocaleString("en-CA")} runs (${x.archive}, sha256 ${x.sha256.slice(0, 12)}…)`).join("; ");
-    $("trace").textContent = `${i.spots.length} spots × ${i.winters.length} winters (${i.winters[0]} to ${i.winters[i.winters.length - 1]}). ${v}. Runs from ${i.source || "the region work"}. Model settings file sha256 ${i.model_config_sha256 ? i.model_config_sha256.slice(0, 12) + "…" : "not recorded"}; spot list sha256 ${i.columns_sha256.slice(0, 12)}…. Built ${i.built_utc.replace("T", " ").replace("Z", " UTC")}.`;
+    $("trace").textContent = `${i.spots.length} spots × ${i.winters.length} winters (${i.winters[0]} to ${i.winters[i.winters.length - 1]}). ${v}. Runs from ${i.source || "the region work"}. Model settings file sha256 ${i.model_config_sha256 ? i.model_config_sha256.slice(0, 12) + "…" : "not recorded"}; spot list sha256 ${i.columns_sha256.slice(0, 12)}…. ${i.named_sha256 ? `Named spots sha256 ${i.named_sha256.slice(0, 12)}…. ` : ""}Built ${i.built_utc.replace("T", " ").replace("Z", " UTC")}.`;
   }
 
   async function main() {
