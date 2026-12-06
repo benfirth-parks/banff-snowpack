@@ -717,6 +717,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
     since_snow = 240.0
+    alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
+    fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
+    refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -760,15 +763,21 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                     d = min(left, MAX_DZ_TOP)
                     col.append(d, d * rho_new, t_new, "PP", "PP", new=True)
                     left -= d
+            fresh_mm = (fresh_mm if since_snow <= g["storm_gap_h"] else 0.0) + p * sf
             since_snow = 0.0
+            if fresh_mm >= refresh_mm:
+                alb_h, fresh_mm = 0.0, 0.0
+            else:
+                alb_h += 1.0
         else:
             since_snow += 1.0
+            alb_h += 1.0
         if not len(col):
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -since_snow / 24.0 / g["col_albedo_decay_days"])
+            -alb_h / 24.0 / g["col_albedo_decay_days"])
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0

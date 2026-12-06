@@ -61,7 +61,7 @@ PLAIN = {
     "new_snow_density_kg_m3": "new-snow density", "new_snow_density_temp_coeff": "new snow heavier when warm",
     "new_snow_density_wind_coeff": "new snow heavier when windy", "storm_gap_h": "dry spell that starts a new layer",
     "col_albedo_fresh": "how much sun fresh snow reflects", "col_albedo_old": "how much sun old snow reflects",
-    "col_albedo_decay_days": "how fast snow stops reflecting sun", "col_turb_base": "heat from the air (calm)",
+    "col_albedo_decay_days": "how fast snow stops reflecting sun", "col_albedo_refresh_mm": "new snow needed to make the surface bright again", "col_turb_base": "heat from the air (calm)",
     "col_turb_wind": "heat from the air (per bit of wind)", "col_lw_offset_wm2": "heat from the night sky",
     "col_ground_temp_c": "ground temperature", "col_conductivity_mult": "how well snow passes heat",
     "col_viscosity_mult": "how stiff snow is (settling)", "col_destructive_mult": "early settling of new snow",
