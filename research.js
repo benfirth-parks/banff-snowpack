@@ -1,0 +1,268 @@
+// Research notes page (research.html): charts, tables and the genome view. Numbers come from the lab's reports;
+// the genome comes from research-genome.js (scripts/build_research_genome.py). No data files are read.
+(function () {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const tip = document.getElementById("tooltip");
+  function showTip(e, html) {
+    tip.innerHTML = html; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY + 14;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  const hideTip = () => { tip.hidden = true; };
+  function bindTips(root) {
+    root.querySelectorAll("[data-tip]").forEach((el) => {
+      el.addEventListener("pointermove", (e) => showTip(e, el.getAttribute("data-tip")));
+      el.addEventListener("pointerleave", hideTip);
+    });
+  }
+  function draw(id, fn, aspect, maxH = 440) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    const render = () => {
+      const W = Math.max(280, box.clientWidth), H = Math.round(Math.min(maxH, Math.max(200, W * aspect)));
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="${NS}">${fn(W, H)}</svg>`;
+      bindTips(box);
+    };
+    render();
+    new ResizeObserver(() => { if (Math.abs(box.clientWidth - (box.firstChild?.getAttribute("width") | 0)) > 4) render(); }).observe(box);
+  }
+  const C = { plain: "var(--text-muted)", sp: "var(--series-1)", cv: "var(--series-2)" };
+
+  // ---- progress: lead over plain SNOWPACK, locked winters 2023-26 (68 Banff pits) ----
+  const D0 = Date.UTC(2026, 9, 1);
+  const d = (m, dd) => (Date.UTC(2026, m - 1, dd) - D0) / 864e5;
+  const M = [ // date, label, series, score, plain, estimated
+    [d(10, 8), "8 Oct", "Second training run tunes SNOWPACK's settings", "sp", 51.9, 50.6],
+    [d(10, 11), "11 Oct", "Third run, new weak-layer settings (stricter weak-layer rule)", "sp", 51.4, 49.6],
+    [d(10, 20), "20 Oct", "Fourth run, depth hoar settings", "sp", 51.5, 49.6],
+    [d(10, 23), "22 Oct", "Fairer weak-layer rule: settings tuning no longer beats plain SNOWPACK", "sp", 56.1, 56.1],
+    [d(10, 24), "24 Oct", "SNOWPACK takes new snow from the snow-depth sensor", "sp", 56.9, 55.7],
+    [d(10, 25), "25 Oct", "New-snow check: fewer false weak layers in fresh snow", "sp", 59.3, 56.1],
+    [d(10, 26), "26 Oct", "Snowfall fix for older Goat's Eye weather (best SNOWPACK setup)", "sp", 59.4, 56.1],
+    [d(11, 19), "19 Nov", "Best tuned SNOWPACK agent, new score weights", "sp", 58.8, 55.5],
+    [d(11, 20), "20 Nov", "Carver, our own model, first version", "cv", 61.4, 55.5],
+    [d(11, 27), "27 Nov", "Carver after the new-snow facet fix, corrected pits", "cv", 63.3, 55.3],
+    [d(11, 30), "30 Nov", "Small buried surface hoar read as facets", "cv", 62.9, 55.3],
+    [d(12, 2), "2 Dec", "Weather-only training, plus the learned hardness fix", "cv", 62.9, 55.3, true],
+    [d(12, 4), "4 Dec", "Snow from the last pit settles more slowly", "cv", 63.2, 55.3, true],
+  ];
+  const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+  document.querySelector("#tb-milestones tbody").innerHTML = M.map((r) =>
+    `<tr><td class="l">${r[1]}</td><td class="l">${esc(r[2])}${r[6] ? " <span class=\"muted\">(estimate)</span>" : ""}</td>` +
+    `<td class="n">${r[4].toFixed(1)}</td><td class="n">${r[5].toFixed(1)}</td><td class="n"><b>${sign(r[4] - r[5])}</b></td></tr>`).join("");
+  const ticks = [[d(10, 1), "1 Oct"], [d(10, 15), "15 Oct"], [d(11, 1), "1 Nov"], [d(11, 15), "15 Nov"], [d(12, 1), "1 Dec"]];
+  const xr = [d(10, 4), d(12, 6)];
+
+  draw("ch-lead", (W, H) => {
+    const m = { l: 36, r: 16, t: 18, b: 26 };
+    const x = (v) => m.l + (v - xr[0]) / (xr[1] - xr[0]) * (W - m.l - m.r);
+    const y = (v) => H - m.b - (v + 0.5) / 9.5 * (H - m.t - m.b);
+    let g = "";
+    [0, 2, 4, 6, 8].forEach((v) => { g += `<line class="${v ? "gridline" : "baseline"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v ? "+" + v : 0}</text>`; });
+    ticks.forEach((t, i) => { if (W < 520 && i % 2) return; g += `<text x="${x(t[0])}" y="${H - 6}" text-anchor="middle">${t[1]}</text>`; });
+    let line = "";
+    M.forEach((p, i) => { const L = p[4] - p[5]; line += i ? ` H${x(p[0])} V${y(L)}` : `M${x(p[0])},${y(L)}`; });
+    line += ` H${x(d(12, 5))}`;
+    g += `<path d="${line} V${y(0)} H${x(M[0][0])} Z" fill="color-mix(in srgb, var(--series-2) 10%, transparent)"/>`;
+    g += `<path d="${line}" fill="none" stroke="var(--text-secondary)" stroke-width="2" opacity="0.6"/>`;
+    M.forEach((p) => {
+      const L = p[4] - p[5], cx = x(p[0]), cy = y(L), col = C[p[3]];
+      g += `<circle cx="${cx}" cy="${cy}" r="5" fill="${p[6] ? "var(--surface-1)" : col}" stroke="${p[6] ? col : "var(--surface-1)"}" stroke-width="2"/>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="13" fill="transparent" data-tip="${esc(`<div class="tv">${sign(L)} points ahead</div><div>${p[1]}: ${p[2]}${p[6] ? " (estimate)" : ""}</div>`)}"/>`;
+    });
+    g += `<text class="lab" x="${x(M[6][0]) + 8}" y="${y(3.3) - 10}">Snowfall fixes +3.3</text>`;
+    g += `<text class="lab" x="${x(M[9][0]) - 8}" y="${y(8.0) - 12}" text-anchor="end">Carver +8.0</text>`;
+    if (W >= 560) g += `<text class="ink" x="${x(d(10, 23)) + 10}" y="${y(0) + 4}">Score rule changed</text>`;
+    return g;
+  }, 0.36);
+
+  draw("ch-raw", (W, H) => {
+    const m = { l: 36, r: 16, t: 22, b: 26 };
+    const x = (v) => m.l + (v - xr[0]) / (xr[1] - xr[0]) * (W - m.l - m.r);
+    const y = (v) => H - m.b - (v - 47) / (77 - 47) * (H - m.t - m.b);
+    const cuts = [d(10, 9), d(10, 22), d(11, 19)];
+    let g = "";
+    [[xr[0], cuts[0]], [cuts[1], cuts[2]]].forEach(([a, b]) => { g += `<rect x="${x(a)}" y="${m.t}" width="${x(b) - x(a)}" height="${H - m.t - m.b}" fill="var(--grid)" opacity="0.45"/>`; });
+    [50, 55, 60, 65, 70, 75].forEach((v) => { g += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
+    const rx = x(d(11, 19)), rr = W - m.r;
+    g += `<rect x="${rx}" y="${y(75)}" width="${rr - rx}" height="${y(70) - y(75)}" fill="color-mix(in srgb, var(--series-2) 14%, transparent)"/>`;
+    g += `<text class="lab" x="${rr - 6}" y="${y(72.5) + 4}" text-anchor="end">Realistic ceiling 70-75</text>`;
+    g += `<line x1="${rx}" x2="${rr}" y1="${y(61)}" y2="${y(61)}" stroke="var(--text-secondary)" stroke-dasharray="5 4"/>`;
+    if (W >= 520) g += `<text class="ink" x="${rr - 6}" y="${y(61) + 16}" text-anchor="end">Pit vs pit, 3 days apart: 61</text>`;
+    if (W >= 640) [[cuts[0], "Stricter rule"], [cuts[1], "Fairer rule"], [cuts[2], "New weights"]].forEach(([v, t]) => { g += `<text class="ink" x="${x(v) + 4}" y="${m.t - 6}">${t}</text>`; });
+    ticks.forEach((t, i) => { if (W < 520 && i % 2) return; g += `<text x="${x(t[0])}" y="${H - 6}" text-anchor="middle">${t[1]}</text>`; });
+    const series = {
+      plain: M.map((r) => [r[0], r[5], false]),
+      sp: M.filter((r) => r[3] === "sp").map((r) => [r[0], r[4], false]),
+      cv: M.filter((r) => r[3] === "cv").map((r) => [r[0], r[4], !!r[6]]),
+    };
+    const names = { plain: "Plain SNOWPACK", sp: "Best SNOWPACK-based", cv: "Carver" };
+    Object.entries(series).forEach(([k, pts]) => {
+      let p = "";
+      pts.forEach((q, i) => { const brk = i && cuts.some((c) => pts[i - 1][0] < c && q[0] >= c); p += (i === 0 || brk ? "M" : "L") + x(q[0]) + "," + y(q[1]) + " "; });
+      g += `<path d="${p}" fill="none" stroke="${C[k]}" stroke-width="2"/>`;
+      pts.forEach((q) => {
+        g += `<circle cx="${x(q[0])}" cy="${y(q[1])}" r="4.5" fill="${q[2] ? "var(--surface-1)" : C[k]}" stroke="${q[2] ? C[k] : "var(--surface-1)"}" stroke-width="2"/>`;
+        g += `<circle cx="${x(q[0])}" cy="${y(q[1])}" r="11" fill="transparent" data-tip="${esc(`<div class="tv">${q[1].toFixed(1)}</div><div>${names[k]}${q[2] ? " (estimate)" : ""}</div>`)}"/>`;
+      });
+    });
+    return g;
+  }, 0.42);
+
+  // ---- pit against pit ----
+  const PP = [["up to 3", 24, 61.3], ["3 to 7", 60, 59.8], ["7 to 10", 68, 58.3], ["10 to 14", 556, 61.6], ["14 to 21", 828, 56.6]];
+  draw("ch-ceiling", (W, H) => {
+    const m = { l: 36, r: 16, t: 14, b: 40 };
+    const bw = (W - m.l - m.r) / PP.length;
+    const y = (v) => H - m.b - (v - 40) / (75 - 40) * (H - m.t - m.b);
+    let g = "";
+    [40, 50, 60, 70].forEach((v) => { g += `<line class="${v === 40 ? "baseline" : "gridline"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
+    PP.forEach((p, i) => {
+      const x0 = m.l + i * bw + bw * 0.2, w = bw * 0.6;
+      g += `<path d="M${x0},${y(40)} V${y(p[2]) + 4} q0,-4 4,-4 H${x0 + w - 4} q4,0 4,4 V${y(40)} Z" fill="var(--series-1)" data-tip="${esc(`<div class="tv">${p[2]}</div><div>${p[0]} days apart, ${p[1]} pairs</div>`)}"/>`;
+      g += `<text class="ink" x="${x0 + w / 2}" y="${y(p[2]) - 6}" text-anchor="middle">${p[2]}</text>`;
+      const lab = W < 560 ? p[0].replace("up to ", "≤").replace(" to ", "-") + " d" : p[0] + " days";
+      g += `<text x="${x0 + w / 2}" y="${H - 22}" text-anchor="middle">${lab}</text><text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${W < 560 ? "n=" + p[1] : p[1] + " pairs"}</text>`;
+    });
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(64.7)}" y2="${y(64.7)}" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 4"/>`;
+    g += `<text class="lab" x="${W - m.r}" y="${y(70.5)}" text-anchor="end">- - Main model 64.7</text>`;
+    return g;
+  }, 0.34, 300);
+
+  // ---- score weights ----
+  const PARTS = [["Snow depth", "var(--series-5)"], ["Layering", "var(--series-1)"], ["Weak layers", "var(--series-2)"], ["Honest confidence", "var(--series-4)"], ["Steadiness", "var(--series-3)"]];
+  const WT = [["Until 19 Nov", [20, 30, 25, 15, 10]], ["From 19 Nov", [10, 35, 30, 15, 10]]];
+  draw("ch-weights", (W, H) => {
+    const m = { l: W < 520 ? 84 : 100, r: 8, t: 8, b: 8 };
+    const rh = (H - m.t - m.b) / WT.length;
+    let g = "";
+    WT.forEach(([lab, ws], r) => {
+      let x0 = m.l; const y0 = m.t + r * rh + rh * 0.18, h = rh * 0.64, tw = W - m.l - m.r;
+      g += `<text class="ink" x="${m.l - 8}" y="${y0 + h / 2 + 4}" text-anchor="end">${lab}</text>`;
+      ws.forEach((w, i) => {
+        const bw = tw * w / 100 - 2;
+        g += `<rect x="${x0}" y="${y0}" width="${bw}" height="${h}" rx="3" fill="${PARTS[i][1]}" data-tip="${esc(`<div class="tv">${w}%</div><div>${PARTS[i][0]}</div>`)}"/>`;
+        if (bw > (PARTS[i][0].length + 5) * 6.6 + 10) g += `<text x="${x0 + 6}" y="${y0 + h / 2 + 4}" style="fill:#fff">${PARTS[i][0]} ${w}%</text>`;
+        else if (bw > 22) g += `<text x="${x0 + bw / 2}" y="${y0 + h / 2 + 4}" text-anchor="middle" style="fill:#fff">${w}</text>`;
+        x0 += bw + 2;
+      });
+    });
+    return g;
+  }, 0.16);
+
+  // ---- points lost by part ----
+  const LOSS = [["Layering", 16.0, 16.3], ["Weak layers", 9.5, 9.0], ["Honest confidence", 5.5, 6.8], ["Snow depth", 4.3, 6.0]];
+  draw("ch-loss", (W, H) => {
+    const m = { l: 120, r: 30, t: 6, b: 22 };
+    const rh = (H - m.t - m.b) / LOSS.length, x = (v) => m.l + v / 18 * (W - m.l - m.r);
+    let g = "";
+    [0, 5, 10, 15].forEach((v) => { g += `<line class="${v ? "gridline" : "baseline"}" x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}"/><text x="${x(v)}" y="${H - 6}" text-anchor="middle">${v}</text>`; });
+    LOSS.forEach((r, i) => {
+      const y0 = m.t + i * rh + rh * 0.14, h = rh * 0.34;
+      g += `<text class="ink" x="${m.l - 8}" y="${y0 + h + 4}" text-anchor="end">${r[0]}</text>`;
+      [[r[1], "var(--series-1)", "Banff"], [r[2], "var(--series-3)", "Parker Ridge"]].forEach(([v, col, site], j) => {
+        const yy = y0 + j * (h + 2);
+        g += `<rect x="${x(0)}" y="${yy}" width="${x(v) - x(0)}" height="${h}" rx="3" fill="${col}" data-tip="${esc(`<div class="tv">${v.toFixed(1)} points lost</div><div>${r[0]}, ${site}</div>`)}"/>`;
+        g += `<text class="ink" x="${x(v) + 4}" y="${yy + h - 2}">${v.toFixed(1)}</text>`;
+      });
+    });
+    return g;
+  }, 0.62);
+  document.getElementById("ch-loss").insertAdjacentHTML("afterend",
+    '<div class="legend"><span class="key"><span class="dot" style="background:var(--series-1)"></span>Banff (score 64.7)</span><span class="key"><span class="dot" style="background:var(--series-3)"></span>Parker Ridge (61.8)</span></div>');
+
+  const MON = [["Nov", 54.4], ["Dec", 66.6], ["Jan", 65.5], ["Feb", 67.3], ["Mar", 64.6], ["Apr", 56.3]];
+  draw("ch-month", (W, H) => {
+    const m = { l: 30, r: 8, t: 14, b: 22 };
+    const bw = (W - m.l - m.r) / MON.length, y = (v) => H - m.b - (v - 40) / (72 - 40) * (H - m.t - m.b);
+    let g = "";
+    [40, 50, 60, 70].forEach((v) => { g += `<line class="${v === 40 ? "baseline" : "gridline"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
+    MON.forEach((p, i) => {
+      const x0 = m.l + i * bw + bw * 0.18, w = bw * 0.64, weak = p[1] < 60;
+      g += `<path d="M${x0},${y(40)} V${y(p[1]) + 4} q0,-4 4,-4 H${x0 + w - 4} q4,0 4,4 V${y(40)} Z" fill="${weak ? "var(--series-2)" : "var(--series-1)"}" data-tip="${esc(`<div class="tv">${p[1]}</div><div>${p[0]}, Banff, training winters</div>`)}"/>`;
+      g += `<text class="ink" x="${x0 + w / 2}" y="${y(p[1]) - 5}" text-anchor="middle">${p[1]}</text><text x="${x0 + w / 2}" y="${H - 6}" text-anchor="middle">${p[0]}</text>`;
+    });
+    return g;
+  }, 0.62);
+
+  // ---- changes tried ----
+  const CH = [
+    ["Oct", "Tuning SNOWPACK's physics settings (six training runs)", "+1 to +2 at first; gone under the fairer score. Plateaued by late November.", "no"],
+    ["Oct", "Correcting the GFS forecast (colder, drier than real)", "Helped depth in only 7 of 15 held-out plot-seasons.", "no"],
+    ["Oct", "SNOWPACK: snowfall from the snow-depth sensor, new-snow check, snowfall fix", "Lead over plain SNOWPACK +3.3 on locked winters.", "yes"],
+    ["Nov", "Our own model (process switches), later named Carver Daniels", "Lead +5.9, then +8.0 after the new-snow facet fix.", "yes"],
+    ["Nov", "Depth hoar only near the ground (a field observer's rule)", "Kept: fewer false depth-hoar layers higher up.", "yes"],
+    ["Nov", "Hard refrozen melt layers stay crusts, not facets", "Kept: fixed thin-pack false facets.", "yes"],
+    ["Nov", "Pooling several agents into a group forecast", "No better than SNOWPACK alone.", "no"],
+    ["Nov", "Test at Simpson after training without it", "Main model 52.7 vs SNOWPACK 50.9 and plain 47.1 at Simpson.", "yes"],
+    ["Nov", "Test at Bald Hills (own weather station)", "Level with SNOWPACK there; no setting change.", "no"],
+    ["30 Nov", "Small buried surface hoar treated as facets", "+0.8 on random held-out winters.", "yes"],
+    ["30 Nov", "Learned corrections for weak layers and grain types", "Helped on training winters, lost on the locked ones.", "no"],
+    ["1 Dec", "Training for weather-only forecasts (pits hidden)", "About +1 with no pit; ties when a pit exists.", "yes"],
+    ["2 Dec", "Learned hardness fix (hardness only)", "+0.3 with a pit, +0.5 weather only, every locked winter better.", "yes"],
+    ["2 Dec", "Correcting reanalysis temperatures 2 to 5 °C too cold", "Ties or losses in every version tried.", "no"],
+    ["3 Dec", "Parker Ridge's own snowfall and sensor settings", "+0.8 to +1.9 at Parker on locked winters; weather-only +4.4.", "yes"],
+    ["3 Dec", "Faster or slower settling, spring melt settings and labels (about 50 versions)", "No version beat the main model on held-out winters.", "no"],
+    ["3 Dec", "Flagging runaway snow gauges", "+0.3 on Banff locked winters; data fix.", "yes"],
+    ["4 Dec", "Snow from the last pit settles more slowly", "+0.3 Banff, +1.3 Parker on locked winters.", "yes"],
+    ["5 Dec", "Retraining on layer matching", "Tie with the main model on held-out winters.", "no"],
+    ["5 Dec", "Wet snow soaking down more slowly", "Worse everywhere (−2.5 to −4.3 weather only).", "no"],
+    ["5 Dec", "Thin melt layers merged; fewer April near-surface facets; facets that persist", "Small gains so far; checks under way.", "wip"],
+  ];
+  const TAG = { yes: '<span class="tag yes">On the site</span>', no: '<span class="tag no">Dropped</span>', wip: '<span class="tag wip">Testing</span>' };
+  document.querySelector("#tb-changes tbody").innerHTML = CH.map((r) =>
+    `<tr><td class="l">${r[0]}</td><td class="l">${esc(r[1])}</td><td class="l">${esc(r[2])}</td><td class="l">${TAG[r[3]]}</td></tr>`).join("");
+
+  // ---- genome ----
+  const G = window.RESEARCH_GENOME;
+  if (!G) return;
+  const GC = { switch: "var(--series-2)", snow: "var(--series-1)", settle: "var(--series-5)", facet: "var(--series-4)", nsf: "var(--series-4)",
+    dh: "var(--series-3)", crust: "var(--series-5)", hoar: "var(--series-1)", new: "var(--series-3)", report: "var(--text-muted)" };
+  const isNum = (v) => typeof v === "number";
+  const same = (a, b) => (isNum(a) && isNum(b) ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)) : a === b);
+  const idle = (g) => G.idle[g.k] && G.genes.find((o) => o.k === G.idle[g.k])?.now === "off";
+  const fmt = (v, u) => {
+    if (!isNum(v)) return esc(v);
+    const a = Math.abs(v);
+    const s = a !== 0 && a < 0.01 ? v.toExponential(1) : a < 10 ? (+v.toFixed(2)).toString() : a < 100 ? v.toFixed(1) : Math.round(v).toString();
+    const unit = { "1": "", "-": "", K: " °C", "K m-1": " °C/m", h: " h", "K-1": "/°C", "kg m-3": " kg/m³", m: " m", "m s-1": " m/s",
+      "m h-1": " m/h", hPa: " hPa", mm: " mm", d: " days", "W m-2": " W/m²", degC: " °C", "hand-hardness index": " steps" }[u] ?? "";
+    if (u === "h" && v >= 72) return `${s} h (${Math.round(v / 24)} days)`;
+    return u === "1" ? "×" + s : s + unit;
+  };
+  const moved = G.genes.filter((g) => !same(g.now, g.d) && !idle(g));
+  const sinceNov = G.genes.filter((g) => !same(g.now, g.nov));
+  const sw = G.genes.filter((g) => g.ch);
+  document.getElementById("g-strip").innerHTML = G.genes.map((g) => {
+    const off = same(g.now, g.d) || idle(g);
+    return `<span title="${esc(g.l)}" style="background:${GC[g.g]};opacity:${off ? 0.22 : 1}"></span>`;
+  }).join("");
+  document.getElementById("g-sum").textContent =
+    `${G.genes.length} genes, ${sw.length} of them switches or choices. ${moved.length} differ from the standard value ` +
+    `(solid in the strip above); ${sinceNov.length} changed since 30 November. Greyed rows have no effect while their switch is off.`;
+  const bar = (g) => {
+    const log = ["col_sh_growth_m_h", "col_round_hours", "col_facet_hours", "col_dh_hours"].includes(g.k);
+    const pos = (v) => (log ? Math.log(v / g.min) / Math.log(g.max / g.min) : (v - g.min) / (g.max - g.min)) * 100;
+    let s = `<div class="g-track"><span class="g-std" style="left:${pos(g.d)}%"></span>`;
+    if (!same(g.nov, g.now)) s += `<span class="g-dot nov" style="left:${pos(g.nov)}%"></span>`;
+    return s + `<span class="g-dot now" style="left:${pos(g.now)}%"></span></div>`;
+  };
+  const chips = (g) => g.ch.map((c) => `<span class="chip${c === g.now ? " on" : ""}${c === g.d ? " std" : ""}"${c === g.nov && c !== g.now ? ' style="box-shadow:inset 0 0 0 2px var(--series-1)"' : ""}>${esc(c)}</span>`).join("");
+  document.getElementById("g-list").innerHTML = G.groups.map(([key, title]) => {
+    const rows = G.genes.filter((g) => g.g === key).map((g) => {
+      const tipHtml = `<div class="tv">${esc(g.l)}</div><div>Now ${fmt(g.now, g.u)} · standard ${fmt(g.d, g.u)}${same(g.nov, g.now) ? "" : " · 30 Nov " + fmt(g.nov, g.u)}${g.ch ? "" : ` · range ${fmt(g.min, g.u)} to ${fmt(g.max, g.u)}`}</div>`;
+      return `<div class="g-row${idle(g) ? " idle" : ""}" data-tip="${esc(tipHtml)}"><div class="gl">${esc(g.l)}<div class="gx">${esc(g.x)}</div></div>` +
+        `<div class="gr">${g.ch ? chips(g) : bar(g)}</div><div class="gv">${fmt(g.now, g.u)}</div></div>`;
+    }).join("");
+    return `<div class="g-group"><h3><span class="swatch" style="background:${GC[key]}"></span>${esc(title)}</h3>${rows}</div>`;
+  }).join("");
+  bindTips(document.getElementById("g-list"));
+  const when = G.chosen_utc ? new Date(G.chosen_utc).toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Edmonton" }) : "";
+  document.getElementById("g-foot").textContent = `${G.name}, the site's main model${when ? ", as set on " + when : ""} (settings fingerprint ${G.genes_hash}). ` +
+    "Bars show each dial's allowed range; the grey tick is the standard value. Facet, depth-hoar and surface-hoar times are drawn on a stretched (log) scale.";
+})();
