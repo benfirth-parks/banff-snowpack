@@ -56,7 +56,7 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
               era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5",
               detail: dict | None = None, snap: pd.Timestamp | None = None,
               genes: dict | None = None, temps: str = "era5", snaps: list | None = None,
-              end_date: str | None = None) -> pd.Series:
+              end_date: str | None = None, pu: bool = False) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -104,8 +104,21 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
         if i >= 0:
             hs[i] = col.hs
             if detail is not None and smet.index[i] in snapset:  # extra profile snapshots (thickness cm, grain)
-                detail.setdefault("profiles", {})[str(smet.index[i].date())] = [
-                    (round(float(col.dz[k]) * 100, 1), list(col.cls)[k]) for k in range(len(col.cls))]
+                day = str(smet.index[i].date())
+                lay = [[round(float(col.dz[k]) * 100, 1), list(col.cls)[k]] for k in range(len(col.cls))]
+                if pu and len(col):  # + P(unstable) per element, bottom to top; null for the top element and NaN
+                    from snowagent.lab.services.instability import column_punstable
+                    pv = column_punstable(col, g)[::-1]
+                    for k in range(len(lay)):
+                        v = float(pv[k])
+                        lay[k].append(None if k == len(lay) - 1 or not np.isfinite(v) else round(v, 2))
+                    depth = np.cumsum(np.asarray(col.dz, float)[::-1])[::-1]  # depth below surface to element bottom
+                    top = depth - np.asarray(col.dz, float)  # depth to element top
+                    ok = [k for k in range(len(lay)) if top[k] >= 0.02 and lay[k][2] is not None]
+                    if ok:
+                        kk = max(ok, key=lambda k: lay[k][2])
+                        detail.setdefault("pmax", {})[day] = [lay[kk][2], round(float(top[kk] + col.dz[kk] / 2) * 100, 1)]
+                detail.setdefault("profiles", {})[day] = lay
             if detail is not None and smet.index[i] == mar1:
                 cls = list(col.cls)
                 detail["mar1_hs_cm"] = round(col.hs * 100, 1)

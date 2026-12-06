@@ -110,13 +110,13 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
 SLOW = {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}
 
 
-def one(job: tuple[dict, int, str, str, bool]) -> str:
+def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     from carver_at_point import run_point
     from spot_snow_test import rule
 
     from snowagent.contracts import TerrainUnit
 
-    c, y, outdir, variant, weekly = job
+    c, y, outdir, variant, weekly, pu = job
     how, genes = VARIANTS[variant]
     if how == "nearest station":
         boost = c["boost"]
@@ -137,7 +137,7 @@ def one(job: tuple[dict, int, str, str, bool]) -> str:
     det: dict = {}
     hs = run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes or None,
                    unit=TerrainUnit(**c["unit"]), detail=det,
-                   snaps=snaps, end_date=end)
+                   snaps=snaps, end_date=end, pu=pu)
     hs = hs[f"{y}-10-01":]
     rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
     rec |= {k: c[k] for k in ("name", "kind", "park", "role", "note") if k in c}
@@ -152,12 +152,12 @@ def one(job: tuple[dict, int, str, str, bool]) -> str:
 
 
 def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False,
-        columns: Path = COLS) -> None:
+        columns: Path = COLS, pu: bool = False) -> None:
     cols = json.loads(Path(columns).read_text())
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
-    jobs = [(c, y, outdir, variant, weekly) for y in ok for c in cols][:limit]
+    jobs = [(c, y, outdir, variant, weekly, pu) for y in ok for c in cols][:limit]
     t0 = time.time()
     n = 0
     with ProcessPoolExecutor(workers) as ex:
@@ -192,13 +192,14 @@ def main() -> None:
                          "facet_open = slower faceting (open-slope setting x2.5); combined = preferred; use a separate --out for each")
     ap.add_argument("--columns", default=str(COLS), help="columns file (default region_columns.json); "
                     "region_named_columns.json = named highway start zones and touring spots")
+    ap.add_argument("--pu", action="store_true", help="add P(unstable) per layer and pmax at each profile")
     ap.add_argument("--weekly", action="store_true", help="also store a profile every 7 days")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
     a = ap.parse_args()
     if a.step == "pick":
         pick()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns))
+        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.pu)
     else:
         pack(a.out)
 
