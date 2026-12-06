@@ -723,3 +723,11 @@
 - Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
 - Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
   the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
+
+
+## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
+- Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
+  instability bars beside profiles) and a heat map toggle for any colour-by choice. The instability view appears
+  once the runs carry instability. No model change; not yet checked.
+- "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
+  from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
