@@ -686,3 +686,8 @@
   steepness, an aspect-height rose and a zone table; a click shows the spot's terrain, its winter (daily depth, usual
   range, profiles to scale, other model settings) and its profiles. Data from `scripts/build_region_map.py`.
 - No model change; verification numbers unchanged. Labelled not yet checked.
+
+## Research page: named places on the regional map — 2026-12-06 (ADR-198)
+- 150 named slopes: start zones at 17 Parks Canada highway closure areas and four slopes at each of 29 rated ski
+  trips in Banff, Yoho and Kootenay, from public data; highways drawn on the map; a named-places table and a layer
+  switch. Model runs at the named spots come from the region work. No model change.
