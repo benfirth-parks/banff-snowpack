@@ -120,6 +120,9 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     # x CaSR/ERA5 winter-precipitation ratio at the spot over that at the station, only when wetter, at most 1.5x;
     # training pits away from plots: depth error 25.6 -> 20.4 cm, short bias 13 -> 5 cm; plots, Parker unchanged
     "combined_v3": ("station x CaSR wetness + height above it", "open only + albedo 5"),
+    # + valley floors (region_rules.valley_cut, 2026-12-07): 0.20 off the boost per 100 m below 1800 m, within 40 km
+    # of the station; GHCN valley-floor depth (Banff, Castle, Lake Louise, Field) held out one site at a time 35 -> 13 cm
+    "combined_v4": ("station x CaSR wetness + height above it - valley", "open only + albedo 5"),
 }
 OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
               "wind": {"new_snow_density_wind_coeff": 12.0},
@@ -139,6 +142,11 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
         boost = c["boost"]
     elif how == "station + height above it":
         boost = c["boost"] + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
+    elif how == "station x CaSR wetness + height above it - valley":
+        from region_rules import MIN_BOOST, valley_cut
+        boost = max(c["boost"] * float(c.get("wetness", 1.0))
+                    + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
+                    - valley_cut(c["elev_m"], c["station_km"]), MIN_BOOST)
     elif how == "station x CaSR wetness + height above it":
         boost = c["boost"] * float(c.get("wetness", 1.0)) \
             + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
@@ -183,6 +191,9 @@ def run(outdir: str, workers: int, limit: int | None, variant: str = "base", wee
     cols = json.loads(Path(columns).read_text())
     if open_only:  # the columns the open-slope settings touch (tree_share < 0.5)
         cols = [c for c in cols if c["tree_share"] < 0.5]
+    if os.environ.get("REGION_VALLEY_ONLY"):  # combined_v4 differs from combined_v3 only on valley floors
+        from region_rules import valley_cut
+        cols = [c for c in cols if valley_cut(c["elev_m"], c["station_km"]) > 0]
     if os.environ.get("REGION_WET_ONLY"):  # combined_v3 differs from combined_v2 only where wetness > 1
         cols = [c for c in cols if float(c.get("wetness", 1.0)) > 1.0]
     Path(outdir).mkdir(parents=True, exist_ok=True)
