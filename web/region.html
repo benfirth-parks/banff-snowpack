@@ -171,8 +171,18 @@
       nearest station 25 cm: the height rule overshoots north of Bow Summit, at Big Bend and Coleman); a fifth, East End
       of Rundle, has almost no snow on its sensor while the model holds 75-100 cm, and is left out. Melt-out on slopes below
       2,200 m (256 slope-springs) was 17 days off against satellite maps (without the melt fix 22 days, 20 days late on average).
-      Depth away from the plots is still about 28 cm too shallow on average. Instability and the persistent-slab
+      Depth away from the plots was about 28 cm too shallow on average. Instability and the persistent-slab
       signal did not match pit stability tests (34 high pits), so they stay unchecked and experimental.</li>
+    <li><b>Snowfall at wetter spots (7 December 2026).</b> The setting checked above takes each spot's snowfall from its
+      nearest snow station. Spots in wetter places than their station (Yoho's side valleys, the Mistaya side of Bow
+      Summit) came out too shallow, so the default setting now raises their snowfall by how much wetter the
+      10 km Canadian reanalysis (CaSR) is there than at the station, by up to 1.5 times; it never lowers it, because
+      CaSR's drier north end did not match Parker Ridge. On training winters, held out one winter at a time, this cut
+      the depth error at 78 field pits away from the plots from 26 to 20 cm (too shallow by 5 cm instead of 13), left
+      the plots and 129 Parker Ridge pits unchanged, and brought melt-out at the changed slopes 1.4 days closer to
+      satellite maps. The held-back winters were already used, so this change has not been checked on them. The
+      overshoot at Big Bend and Coleman is not fixed: on training winters (Parker Ridge pits and snow record) the
+      nearest-station snowfall fits there.</li>
     <li><b>Instability is not checked.</b> It is the Swiss "punstable" model (Mayer and others, 2022): for each layer,
       the chance that it is a weak layer a skier could release, worked out from the model's layers. It was built in
       Switzerland and has not been tested on these slopes or against Rockies pits, and the model's facets are already

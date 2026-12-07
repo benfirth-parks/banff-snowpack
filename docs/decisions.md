@@ -5257,3 +5257,26 @@ Persistent-slab signal vs high-pit stability tests (34): 0.35, instability 0.49,
 facets and melt-out; instability and the persistent-slab signal stay experimental/unchecked, alpine stays "less
 certain", this winter's forecast run stays unchecked. The locked winters are now used; no further regional rule may
 be judged on them. No Banff-Yoho-Kootenay bulletins exist in Avalanche Canada's archive after 2022-23.
+
+## ADR-209 Regional snowfall raised at spots wetter than their station (CaSR wetness, owner go 2026-12-07)
+**Context.** The one locked-winter check (ADR-208) left regional depth away from the plots ~28 cm too shallow and an
+overshoot north of Bow Summit (Big Bend, Coleman). The locked winters are spent, so this was worked on training
+winters only (owner "yes, work on that", 2026-12-07).
+**Diagnosis.** Training-winter Parks pits away from the plots (78, 2015-16..2022-23): short by 19 cm below 2250 m,
+unbiased above; the short ones sit in places wetter than their nearest station (Takakkaw/Mt Field/Emerald, Crowfoot
+and Dolomite). Ten GHCN-Daily snow-depth sites in the box (1997-2022, never used for fitting; Emerald Lake's record
+is empty and was dropped) agree: Mistaya Lodge (11 km W of Bow Summit) 33 cm short with Bow's boost.
+**Rule (`combined_v3`).** Station boost x wetness + 0.14 per 100 m above the station, where wetness = (CaSR v3.2 /
+ERA5 Oct-Mar precipitation 2012-23 at the spot) / (same at the station), only when > 1 (never lowered) and at most
+1.5 (the largest ratio among the test pits). CaSR is README §6. Letting CaSR also lower snowfall helped valleys but
+made Parker Ridge 3x worse (129 study-plot pits 2001-02..2022-23: 12 -> 36 cm; GHCN Parker Ridge 7 -> 34 cm), so
+it is one-sided. The exponent (1.0) was the pick in every leave-one-winter-out fold.
+**Results (training winters, held out by winter).** Away pits depth error 25.6 -> 20.4 cm (better in 6 of 7
+winters), bias -12.9 -> -4.6 cm, facet error 0.27 -> 0.26; plots 12.8 cm unchanged; Parker pits unchanged; Parks
+stations treated as unknown one at a time 38 -> 36 cm; GHCN Mistaya 33 -> ~10 cm, others unchanged; Sentinel-2
+melt-out at the 39 changed slopes below 2200 m, springs 2017-23: 13.4 -> 12.0 days, early bias ~6 days -> ~0.
+Not fixed: the Big Bend/Coleman overshoot (training-winter evidence at Parker says the station boost fits there);
+valley floors below ~1700 m stay too deep (Banff, Lake Louise, Field), outside the map's spots.
+**Decision.** Map default and daily spot runs use `combined_v3` (spot files carry `wetness`; region_live.spot_boost
+multiplies the station boost). The map replaces the superseded `combined` setting with it (data size unchanged).
+Not checked on the locked winters; the page says so.

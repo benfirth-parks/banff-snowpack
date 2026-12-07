@@ -107,3 +107,14 @@ Bulletin gain not confirmed by pits (small sample). Not adopted; no locked winte
 ## Locked-winter check, once (2026-12-07): locked_check.py
 `pits`, `stations`, `columns`, `s2`, `signal`; results in ADR-208 and the project folder (locked_*.csv). The locked
 winters 2023-24..2025-26 are now spent for the regional work.
+
+## Snowfall at wetter spots (2026-12-07, ADR-209)
+- `ghcn_check.py run|report|sites`: GHCN-Daily snow depth sites in the box (data/raw/ghcn_region/<id>.csv from
+  ncei.noaa.gov/data/global-historical-climatology-network-daily/access/), Dec-Mar, training winters.
+- `precip_clim.py`: ERA5 and CaSR Oct-Mar mean precipitation 2012-23; `casr_ratio(lat, lon)`.
+- `region_rules.py`: the snowfall rules (`setup(variant, lat, lon)`), `wetness(lat, lon, station)`.
+- `rule_pits.py run --variants ...`: rules at the training-winter Parks pits; `rule_stations.py`: each Parks station
+  as if unknown; `parker_pits.py`: Parker Ridge study-plot pits 2001-23 (needs `snowagent obs pits-restore` and
+  `snowagent obs profiles`).
+- `region_columns.py --variant combined_v3` reads `wetness` from the columns file; `REGION_WET_ONLY=1` runs only the
+  columns where it is above 1 (the rest equal combined_v2).

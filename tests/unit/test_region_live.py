@@ -37,6 +37,9 @@ def test_spot_boost_and_genes():
     # Bosworth's ERA5 boost x the nearest GFS ratio (Bow's), + 0.14 per 100 m above the station
     assert rl.spot_boost(s, cfg) == pytest.approx(1.54 * 0.96 + 0.14 * 2.0)
     assert rl.spot_boost(s | {"elev_m": 2000.0}, cfg) == pytest.approx(1.54 * 0.96)  # never less below the station
+    # ADR-209: a spot wetter than its station (CaSR/ERA5) scales the station's boost
+    assert rl.spot_boost(s | {"elev_m": 2000.0, "wetness": 1.3}, cfg) == pytest.approx(1.54 * 1.3 * 0.96)
+    assert all(1.0 <= sp.get("wetness", 1.0) <= 1.5 for sp in rl.spots())
     assert "col_facet_gradient_k_m" in rl.spot_genes(s, cfg)
     assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, cfg)
     assert rl.spot_genes(s, cfg)["col_albedo_refresh_mm"] == 5.0

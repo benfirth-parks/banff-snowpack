@@ -86,13 +86,14 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 def spot_boost(spot: dict, cfg: dict, source: str = "gfs") -> float:
     """Total snowfall factor on ``source`` ("gfs" or "rdps") precipitation at the spot (before the model's own Bow
-    factor is divided out)."""
+    factor is divided out). ``wetness`` (spot file, ADR-209): how much wetter than its station the spot is by CaSR's
+    winter precipitation relative to ERA5's, 1 to 1.5; scales the station's boost."""
     st = spot["station"]
     ratios = cfg[f"{source}_ratio"]
     ratio_st = st if st in ratios else min(
         ratios, key=lambda k: _km(cfg["station_location"][st], cfg["station_location"][k]))
     up = max(float(spot["elev_m"]) - float(cfg["station_elevation_m"][st]), 0.0)
-    return (float(cfg["station_boost"][st]) * float(ratios[ratio_st])
+    return (float(cfg["station_boost"][st]) * float(spot.get("wetness", 1.0)) * float(ratios[ratio_st])
             + float(cfg["boost_per_100m_above_station"]) * up / 100.0)
 
 
