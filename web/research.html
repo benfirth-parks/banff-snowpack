@@ -73,7 +73,7 @@
   <div>
     <h1>Research notes: predicting the snowpack</h1>
     <p class="sub">What the Banff snowpack project has found so far, how it is tested, and how the models improved.
-      Status 5 December 2026. <a href="./">Back to the profiles</a>.</p>
+      Status 7 December 2026. <a href="./">Back to the profiles</a>.</p>
   </div>
   <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -288,7 +288,47 @@
       bulletins.</p>
     <p><b>How it was tested.</b> Every number below is blind: each winter is scored by a version trained only on the
       other winters. Only open winters are used. The three locked winters and this winter's blind test are untouched.</p>
-    <h3>Finding the layer that broke in a pit test</h3>
+    <h3>The instability graph or the skier index: which finds the weak layer? (6 December check)</h3>
+    <p>The instability bars drawn beside the profiles on the <a href="region.html">regional map</a> use the Swiss
+      number. On 6 December we put both numbers on the same layers and asked one plain question: does the layer each
+      number calls the weakest match the layer that broke in the observer's pit test? The model ran the way the site runs
+      it, from the weather alone with no pit fed in, at 376 pits from 1999-2000 to 2022-23 where a test broke (Bow Summit
+      144, Goat's Eye 136, Parker Ridge 64, Simpson 32). A hit means the pick is within 10 cm of a layer that broke.</p>
+    <div class="tiles">
+      <div class="tile"><div class="k">Skier index</div><div class="v">58%</div>
+        <div class="d">of pits: its weakest layer is the one that broke</div></div>
+      <div class="tile"><div class="k">Instability graph (Swiss number)</div><div class="v">30%</div>
+        <div class="d">its most unstable layer is usually the top few centimetres of new snow</div></div>
+      <div class="tile"><div class="k">A random pick</div><div class="v">33%</div>
+        <div class="d">a layer picked at random from the model's profile</div></div>
+    </div>
+    <figure class="chart" id="ch-skier" aria-label="How often each number finds the layer that broke, by plot"></figure>
+    <div class="legend">
+      <span class="key"><span class="dot" style="background:var(--series-1)"></span>Skier index</span>
+      <span class="key"><span class="dot" style="background:var(--series-2)"></span>Instability graph (Swiss number)</span>
+      <span class="key"><span class="dot" style="background:var(--text-muted)"></span>Depth alone (no layers)</span>
+      <span class="key"><span class="dot" style="background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--text-muted)"></span>Random pick</span>
+    </div>
+    <div class="table-wrap"><table id="tb-skier">
+      <thead><tr><th class="l">Plot (pits)</th><th class="n">Skier index</th><th class="n">Instability graph</th><th class="n">Depth alone</th><th class="n">Random pick</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p><b>How to read it.</b> The skier index compares how strong a layer is with the extra weight of a skier on a 38°
+      slope; the lower it is, the weaker the layer. It finds the layer that broke about twice as often as the instability
+      graph, and beats chance at every plot. The graph does worse than a random pick because its top choice is
+      soft, fresh snow at the surface in most pits. Ignoring the top 15 cm lifts it only to 44%.</p>
+    <ul>
+      <li><b>Where it will break:</b> look at the skier index. It is the best guide these profiles give; adding the
+        model's buried facets, depth hoar and crusts to it found the broken layer no more often (58% again).</li>
+      <li><b>The instability bars:</b> read them as "the new snow is soft", not "this buried layer is the problem".
+        They almost never turn red: 3% of pits, against easy test results in about three quarters of them.</li>
+      <li><b>Be careful:</b> the skier index is only a little better than depth alone (58% against 54%; better in 13
+        of 24 winters), because tests mostly break 20 to 40 cm down. Neither number tells a touchy pit from a quiet one
+        (both close to a coin toss).</li>
+      <li><b>Locked winters, looked at once</b> (2023-24 to 2025-26, 44 pits): skier index 40%, depth alone 32%,
+        random pick 31%, instability graph 16%. The same order.</li>
+    </ul>
+    <h3>Finding the layer that broke in a pit test (earlier check, 5 December)</h3>
     <p>We used 698 pits from 1999-2000 to 2022-23 (590 at the Banff plots, 108 at Parker Ridge) with a compression,
       extended column or propagation saw test that broke. A hit means the layer a number calls weakest is within 10 cm
       of a layer that broke. A random pick would hit 33% of the time.</p>

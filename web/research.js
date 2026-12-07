@@ -134,6 +134,38 @@
     return g;
   }, 0.34, 300);
 
+  // ---- instability graph vs skier index at pits (2026-12-06 check, 376 open-winter pits with a break) ----
+  const SKS = [["sk", "Skier index", "var(--series-1)"], ["gr", "Instability graph (Swiss number)", "var(--series-2)"],
+    ["dp", "Depth alone", "var(--text-muted)"], ["ch", "Random pick", null]];
+  const SK = [ // plot, pits, skier index, graph, depth alone, chance
+    ["Bow Summit", 144, 52.8, 27.2, 47.6, 34.9], ["Goat's Eye", 136, 62.7, 28.9, 60.8, 33.1],
+    ["Parker Ridge", 64, 56.2, 47.4, 55.5, 30.0], ["Simpson", 32, 62.5, 13.5, 50.0, 27.8], ["All plots", 376, 57.8, 30.1, 53.9, 32.8]];
+  document.querySelector("#tb-skier tbody").innerHTML = SK.map((r) => {
+    const t = (v, b) => `<td class="n">${b ? "<b>" : ""}${Math.round(v)}%${b ? "</b>" : ""}</td>`;
+    return `<tr><td class="l">${r[0]} (${r[1]})</td>${t(r[2], true)}${t(r[3])}${t(r[4])}${t(r[5])}</tr>`;
+  }).join("");
+  draw("ch-skier", (W, H) => {
+    const m = { l: W < 520 ? 96 : 120, r: 20, t: 8, b: 26 };
+    const rh = (H - m.t - m.b) / SK.length, x = (v) => m.l + v / 70 * (W - m.l - m.r);
+    let g = "";
+    [0, 20, 40, 60].forEach((v) => { g += `<line class="${v ? "gridline" : "baseline"}" x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H - m.b}"/><text x="${x(v)}" y="${H - 8}" text-anchor="middle">${v}%</text>`; });
+    SK.forEach((r, i) => {
+      const cy = m.t + (i + 0.5) * rh, all = i === SK.length - 1;
+      if (all) g += `<line class="gridline" x1="8" x2="${W - m.r}" y1="${m.t + i * rh}" y2="${m.t + i * rh}"/>`;
+      g += `<text class="${all ? "lab" : "ink"}" x="${m.l - 10}" y="${cy + 4}" text-anchor="end">${esc(r[0])}</text>`;
+      const vals = r.slice(2);
+      g += `<line x1="${x(Math.min(...vals))}" x2="${x(Math.max(...vals))}" y1="${cy}" y2="${cy}" stroke="var(--grid)" stroke-width="2"/>`;
+      [3, 2, 0, 1].forEach((k) => { // draw order: chance, depth, skier, graph
+        const v = vals[k], s = SKS[k], cx = x(v);
+        g += s[2] ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${s[2]}" stroke="var(--surface-1)" stroke-width="2"/>`
+          : `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--surface-1)" stroke="var(--text-muted)" stroke-width="2"/>`;
+        g += `<circle cx="${cx}" cy="${cy}" r="11" fill="transparent" data-tip="${esc(`<div class="tv">${Math.round(v)}%</div><div>${s[1]}, ${r[0]} (${r[1]} pits)</div>`)}"/>`;
+        if (all && k < 2) g += `<text class="lab" x="${cx}" y="${cy - 11}" text-anchor="middle">${Math.round(v)}%</text>`;
+      });
+    });
+    return g;
+  }, 0.3, 260);
+
   // ---- score weights ----
   const PARTS = [["Snow depth", "var(--series-5)"], ["Layering", "var(--series-1)"], ["Weak layers", "var(--series-2)"], ["Honest confidence", "var(--series-4)"], ["Steadiness", "var(--series-3)"]];
   const WT = [["Until 19 Nov", [20, 30, 25, 15, 10]], ["From 19 Nov", [10, 35, 30, 15, 10]]];

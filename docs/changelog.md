@@ -747,3 +747,9 @@
 - New colour-by on the regional map for treeline and alpine spots: a persistent-slab signal from buried weak layers,
   the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
   number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
+
+## Research page: skier index beside the instability graph — 2026-12-07
+- New part of the research page's Instability section: the skier index and the instability graph (Swiss number)
+  compared on the same layers at 376 open-winter pits (6 December check): the skier index finds the layer that broke
+  58% of the time, the graph 30%, depth alone 54%, a random pick 33%; locked winters once 40/16/32/31. Chart by plot,
+  table and a plain-words guide. Page only: no model, data or weather explorer change.
