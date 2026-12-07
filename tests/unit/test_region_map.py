@@ -6,6 +6,7 @@ import json
 import tarfile
 from pathlib import Path
 
+from snowagent.web import region_map as rm
 from snowagent.web.region_map import build, daily_series, merge_layers, season_numbers
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,9 +71,9 @@ def test_build_writes_index_and_gzipped_spot_files(tmp_path):
 def test_region_page_is_linked_and_its_data_is_committed():
     assert 'href="region.html"' in (ROOT / "web" / "research.html").read_text()
     html = (ROOT / "web" / "region.html").read_text()
-    assert "Not yet checked" in html and "region.js" in html and "not an avalanche forecast" in html
+    assert "Checked once on held-back winters" in html and "experimental" in html and "region.js" in html and "not an avalanche forecast" in html
     idx = json.loads((ROOT / "web" / "research-data" / "region" / "index.json").read_text())
-    assert idx["format"] == "region-map-1" and "Not yet checked" in idx["label"]
+    assert idx["format"] == "region-map-1" and "Checked once" in idx["label"] and "not instability" in idx["label"]
     for v in idx["variants"]:
         for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()
@@ -94,3 +95,16 @@ def test_page_reads_this_winter_files_when_present() -> None:
     assert "live/index.json" in js and "live/spots.json.gz" in js
     assert 'id="live-label"' in (root / "web" / "region.html").read_text()
     assert "web/research-data/region/live/" in (root / ".gitignore").read_text()
+
+
+def test_persistent_slab_signal_file_for_high_spots_only(tmp_path):
+    vdir = tmp_path / "spots" / "v"
+    vdir.mkdir(parents=True)
+    lay = [[20.0, "DH"], [30.0, "RG"], [5.0, "FC"], [60.0, "RG"]]
+    w = {"start": "2015-11-01", "hs": [100] * 40, "profiles": {"2015-11-29": lay, "2015-12-01": lay}}
+    blob = {"spots": {"hi": {"winters": {"2015-16": w}}, "lo": {"winters": {"2015-16": w}}}}
+    (vdir / "c.json.gz").write_bytes(gzip.compress(json.dumps(blob).encode()))
+    name = rm.ps_signal_file(tmp_path, "v", {"hi": {"elev": 2400}, "lo": {"elev": 1800}})
+    d = json.loads(gzip.decompress((tmp_path / name).read_bytes()))
+    assert d["weeks"] == [28] and set(d["spots"]) == {"hi"}  # 29 Nov only (a whole week from 1 Nov); high spot only
+    assert 0 <= d["spots"]["hi"]["2015-16"][0] <= 100

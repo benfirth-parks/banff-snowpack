@@ -44,9 +44,10 @@ def file_url(base: str, run: datetime, lead: int, token: str) -> str:
             f"{ymd}T{hh}Z_MSC_HRDPS_{token}_RLatLon0.0225_PT{lead:03d}H.grib2")
 
 
-def _get(run: datetime, lead: int, token: str, session: requests.Session) -> tuple[str, bytes] | None:
+def _get(run: datetime, lead: int, token: str, session: requests.Session, url_fn=None
+         ) -> tuple[str, bytes] | None:
     for base in BASES:
-        url = file_url(base, run, lead, token)
+        url = (url_fn or file_url)(base, run, lead, token)
         for attempt in range(3):
             try:
                 r = session.get(url, timeout=120)
@@ -83,21 +84,25 @@ def _point_values(data: bytes, points: dict[str, tuple[float, float]]) -> dict[s
 
 
 def extract_run(run: datetime, points: dict[str, tuple[float, float]], max_lead: int = MAX_LEAD,
-                workers: int = WORKERS) -> tuple[list[dict], list[dict]]:
-    """Return (rows, provenance) for one HRDPS cycle; a file not published leaves its value out (null)."""
-    jobs = [(lead, tok, col) for lead in range(0, max_lead + 1) for tok, col in FIELDS.items()
-            if not (lead == 0 and col in ACCUM)] + [(0, "HGT_Sfc", "model_elev_m")]
+                workers: int = WORKERS, *, url_fn=None, fields: dict[str, str] | None = None,
+                elev_token: str = "HGT_Sfc", leads: list[int] | None = None) -> tuple[list[dict], list[dict]]:
+    """Return (rows, provenance) for one cycle; a file not published leaves its value out (null). ``url_fn``,
+    ``fields`` and ``elev_token`` default to HRDPS; ``ops.rdps`` passes the RDPS ones (same layout, ADR-205).
+    ``leads`` (default every hour to ``max_lead``) must start at 0."""
+    leads = list(range(max_lead + 1)) if leads is None else sorted(leads)
+    jobs = [(lead, tok, col) for lead in leads for tok, col in (fields or FIELDS).items()
+            if not (lead == 0 and col in ACCUM)] + [(0, elev_token, "model_elev_m")]
     session = requests.Session()
 
     def one(job):
         lead, tok, col = job
-        got = _get(run, lead, tok, session)
+        got = _get(run, lead, tok, session, url_fn)
         if got is None:
             return job, None, None
         url, data = got
         return job, _point_values(data, points), {"url": url, "sha256": hashlib.sha256(data).hexdigest()}
 
-    vals: dict[int, dict[str, dict[str, float]]] = {lead: {k: {} for k in points} for lead in range(max_lead + 1)}
+    vals: dict[int, dict[str, dict[str, float]]] = {lead: {k: {} for k in points} for lead in leads}
     elev: dict[str, float] = {}
     prov = []
     with ThreadPoolExecutor(workers) as ex:
@@ -111,7 +116,7 @@ def extract_run(run: datetime, points: dict[str, tuple[float, float]], max_lead:
                 else:
                     vals[lead][k][col] = x
     rows = []
-    for lead in range(max_lead + 1):
+    for lead in leads:
         for k in points:
             if lead == 0:  # accumulations start at zero
                 vals[0][k].update({c: 0.0 for c in ACCUM})
@@ -136,11 +141,11 @@ def run_complete(path: Path, points: Iterable[str], max_lead: int = MAX_LEAD) ->
     return bool(d[["tmp2m_k", "apcp_kgm2"]].notna().all().all()) if {"tmp2m_k", "apcp_kgm2"} <= set(d) else False
 
 
-def write_run(rows: list[dict], prov: list[dict], out_dir: Path, run: datetime) -> Path:
+def write_run(rows: list[dict], prov: list[dict], out_dir: Path, run: datetime, prefix: str = "hrdps") -> Path:
     import pandas as pd
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = f"hrdps_{run.strftime('%Y%m%d%H')}"
+    stem = f"{prefix}_{run.strftime('%Y%m%d%H')}"
     pd.DataFrame(rows).to_csv(out_dir / f"{stem}.csv", index=False)
     (out_dir / f"{stem}.provenance.json").write_text(json.dumps(
         {"retrieved_utc": datetime.now(UTC).isoformat(timespec="seconds"), "files": prov}, indent=0))

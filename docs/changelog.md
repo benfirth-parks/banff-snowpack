@@ -609,6 +609,10 @@
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
 
+## Lab results: seed-10 full-strength PASS and reduced PASS — 2026-12-06 (ADR-161, ADR-148)
+- Seed-10 10x10 winner (`r10-m03-process`, training composite 0.6406), full-strength check (10 rounds of 10) on the fixed winters 2020-21 to 2022-23: PASS, pooled 0.6347 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-10 winner, reduced check (5 rounds of 6) on the same winters: PASS, pooled 0.6288 vs SNOWPACK 0.5496 (+0.079, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model behaviour change; verification numbers unchanged. A seed 11 is not queued; the question is with the owner.
 ## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
 - Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
@@ -710,6 +714,20 @@
 ## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
 - The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
   winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+## Region terrain layers for extending Carver — 2026-12-05
+- `scripts/region_terrain/`: elevation, slope, aspect, position, wind shelter, horizon, sky view, winter/spring sun and
+  ground cover for Banff, Yoho, Kootenay and Parker Ridge (30 m / 90 m). Exploratory; no model or site change.
+- Verification: plot sun hours match the 2026-11-18 study within 0.5 h; 4% of the region is like the four plots.
+
+## Regional spots this winter, daily (ADR-201, ADR-202) — 2026-12-06
+- `snowagent.ops.region_live`: GFS at the 150 named regional spots in the daily fetch (interim only), and a daily
+  main-model run per spot for the live season with a 72 h forecast and P(unstable) per layer, written to
+  web/research-data/region/live/ (git-ignored). Settings in config/region_live.yaml; spots' forest share and station
+  heights filled in config/region_named_columns.json. Not yet checked.
+- Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
+- Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
+  the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
+
 
 ## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
 - Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
@@ -717,3 +735,35 @@
   once the runs carry instability. No model change; not yet checked.
 - "This winter" on the regional map: today's modelled snowpack and the forecast at the named places and snow stations,
   from the daily run's live files when present, with the station model-against-sensor table. Not yet checked.
+- Regional map default is now the melt-fix setting (combined_v2, ADR-202) with instability; plain combined kept to
+  compare. Melt-out on steep slopes about 10 days earlier; sunny-shady gap 11 -> 14 days. Not yet checked.
+
+## Regional spots: RDPS weather — 2026-12-06 (ADR-205)
+- The daily run at the named regional spots takes ECCC RDPS (10 km) for the season so far and the forecast; GFS
+  fills the days before the oldest RDPS run kept on the Datamart and any missing day. Interim RDPS snowfall factor
+  from RDPS vs GFS (no observations). Not yet checked.
+
+## Regional map: persistent-slab signal, experimental — 2026-12-06 (ADR-206)
+- New colour-by on the regional map for treeline and alpine spots: a persistent-slab signal from buried weak layers,
+  the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
+  number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
+
+## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
+- One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
+  simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
+  Instability and the persistent-slab signal did not hold up and stay experimental.
+
+## Regional snowfall at wetter spots (2026-12-07): ghcn_check.py, precip_clim.py, region_rules.py, rule_pits.py, rule_stations.py, parker_pits.py
+ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region), CaSR/ERA5 winter-precipitation
+climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
+boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
+in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.
+
+## Seed-10 winner's random-winter checks (2026-12-07): draws 5731 and 8610
+Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PASS, pooled 0.6524 vs SNOWPACK 0.6148
+(+0.038, 3 wins of 3); draw 8610 PASS, pooled 0.6533 vs 0.5608 (+0.093, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Regional valley floors (2026-12-07): region_rules.valley_cut, variant combined_v4
+ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
+34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
+only the columns it changes.

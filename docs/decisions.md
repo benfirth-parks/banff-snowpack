@@ -5153,6 +5153,35 @@ to +0.02).
 **Consequences.** Profiles change only in runs without a start pit, low in the pack, after the next `update build` +
 `main-model` backfill. Switching back is removing the gene and restoring the previous hardness_fix.json.
 
+## ADR-201 Daily run of the main model at the named regional spots, from GFS (owner, 2026-12-06)
+Context: the owner asked (2026-12-06, "let's do all this") for the regional page to show this winter at the 150
+named spots (ADR-198), updated daily with the days ahead. ERA5 arrives months late; the site's own live fill is the
+GFS day-1 composite (ADR-033).
+Decision: `snowagent.ops.region_live`. The daily fetch extracts GFS 0.25 deg at the spots for each missing 00 UTC
+run of the live season (leads 0-24 h, the newest runs to 72 h) into data/interim/forecasts/region/gfs, not into the
+tracked archive (150 points would grow it by ~1 MB a day; the AWS archive keeps every run, so a fresh container
+re-extracts the season in ~20 min). The daily build reruns each spot from the season start: GFS day-1 composite to
+the newest hour, then the newest run's forecast to 72 h, moved to the spot's height and tilted onto its stored 30 m
+slope with its horizon; the main model with the region settings of config/region_live.yaml (snowfall: the nearest
+station's ERA5 depth-matching boost times that station's ERA5/GFS precipitation ratio of 2021-23, plus 0.14 per
+100 m above the station; slower faceting under half forest; ADR-202's 5 mm albedo refresh). Output
+web/research-data/region/live/{index.json, spots.json.gz} (git-ignored like web/data): daily depth, a profile every
+7 days and at the newest hour, forecast profiles at +24/48/72 h with P(unstable) per layer. HRDPS is not used at the
+spots yet (its per-variable files would double the day's 1.3 GB download unless taken from the Banff extraction).
+Five snow-depth stations run as extra flat check spots, and index.json's `station_check` sets their daily model depth
+beside the sensor (first run 2026-12-06: season mean differences -5..+6 cm). That is a running check only: the live
+season is the blind-test winter, so nothing is tuned on it. Labelled not yet checked; no pits scored.
+
+## ADR-202 Snowfall needed to refresh the surface albedo (`col_albedo_refresh_mm`), region runs only (2026-12-06)
+Context: in the column model any snowfall reset the age of the surface to fresh (albedo 0.88). Reanalysis and
+forecast weather drizzle often, so sunny slopes in the region runs stayed bright and melted out 18-21 days after
+Sentinel-2 showed them bare (192 spots below 2200 m, springs 2017-2023; check only, ADR-122).
+Decision: new gene `col_albedo_refresh_mm` (snowfall in mm water, summed within a storm, that refreshes the surface;
+default 0 = the old behaviour, so the site's main model and every stored genome are unchanged). The region runs use
+5 mm: melt-out error 21 -> 14 days, the sunny/shady difference 4 -> ~12 days (satellite 9); Parks field pits
+unchanged (plots 13.0 vs 13.8 cm depth error, away 25.8 vs 25.1 cm). Not tried on the main model at the plots; that
+needs the random-winter promotion check (ADR-166).
+
 ## ADR-203 Instability (punstable) and a heat map on the regional map (owner, 2026-12-06)
 **Context.** Owner (2026-12-06 11:12 UTC): "for the regional map ... also use punstable instability. And then create a
 heat map around that." punstable (ADR-192) needs the column's live state, so it must be computed in the region runs.
@@ -5173,3 +5202,97 @@ season with the forecast dashed, the station sensor where there is one, the usua
 weekly, current and forecast profiles, and a forecast table. Not yet checked; the page reads the files as written and
 falls back to past winters when they are missing. (ADR numbers 201 and 202 are the region work's daily run and
 albedo refresh.)
+**Melt-fix default (added 2026-12-06).** The region work's preferred setting is now `combined_v2` (combined plus
+ADR-202's 5 mm albedo refresh); its runs with instability (claude/region-columns-results fc7c05d, code e301ec0) are
+the map's default, with the plain combined runs kept as a comparison. Steep slopes, all training winters: melt-out
+north day 156 / south day 142 (combined 165 / 154), so the sunny-shady gap widens from about 11 to 14 days.
+
+## ADR-205 RDPS for the daily regional spot runs (owner, 2026-12-06)
+**Context.** Owner (2026-12-06 13:00 UTC): "Use rdps" for the daily run at the named regional spots (ADR-201), which
+used GFS 0.25 deg. RDPS (ECCC, 10 km, 84 h) is a README §6 source (MSC Datamart); the Datamart keeps about 7 weeks,
+so runs must be extracted while published, and the oldest kept run this season was 16 October.
+**Decision.** `ops.rdps` extracts RDPS at the spots in the HRDPS way (`ops.hrdps`, now taking the file-name pattern,
+fields and leads as arguments): leads 0-24 h every 3 h for each 00 UTC run, the newest three to the forecast length,
+into `rdps_dir` (data/interim, not archived; provenance URL + sha256 per file). The daily fetch adds step
+`region:rdps`. The spot run takes RDPS's day-1 composite wherever it has the hour and GFS (ADR-201) before the oldest
+RDPS run and for any missing day; the forecast comes from the newest RDPS run when it is at least as new as GFS.
+Snowfall factor per source: station boost x `rdps_ratio` (ERA5/RDPS), else as ADR-201. Interim `rdps_ratio` =
+ERA5/GFS x GFS/RDPS day-1 at the same spot, 17 Oct - 5 Dec 2026 (forecast against forecast, no observations; RDPS
+gave 1.47x GFS at Bow, 1.02x Simpson, 1.33x Sunshine): Bow 0.65, Simpson 0.75, Sunshine 0.65. To be replaced by
+RDPS/GEM against ERA5 on training winters (Open-Meteo historical forecasts, README §6) when reachable. Nothing is
+tuned against 2026-27 observations; the station depth check stays a display only.
+**Consequences.** Per spot the output adds `weather_hours` (RDPS/GFS hours), `forecast_source` and
+`boost_by_source`; format unchanged otherwise. About 80 RDPS files a day (~80 MB) plus 225 for the forecast runs.
+
+## ADR-206 Persistent-slab signal on the regional map, experimental (owner, 2026-12-06)
+**Context.** The region's instability number (punstable, ADR-192/203) did not follow Avalanche Canada's
+persistent / deep persistent slab days at treeline and alpine (archived bulletins 2014-15..2021-22, band x aspect:
+AUC 0.52). Owner approved work on it (2026-12-06 14:33 UTC) and, after the checks below, chose "Add it, labelled
+experimental" (14:48 UTC).
+**Decision.** `web.ps_signal`: buried facets / depth hoar / surface hoar 15-150 cm down (cm), the slab above the
+shallowest, and the longest dry spell (>= 10 days) of the last 75 days with >= 40 cm of snow onto it since, each a
+z-score against the combined_v2 region runs (treeline and alpine, Dec-Apr weekly profiles, 2014-15..2021-22), summed
+and shown as a 0-100 rank. Treeline and alpine spots only (2200 m and up). The map build writes
+`ps_signal_<setting>.json.gz` (instability file layout) for the settings with instability; the page offers it as a
+weekly colour-by and heat map, and the daily spot run (ADR-201) stores it at the nowcast and forecast profiles.
+**Checks.** Bulletins, leave-one-winter-out with the terms and dry-spell setting chosen without the test winter:
+0.64 (alpine 0.65, treeline 0.63; 7 of 8 winters above 0.5). Parks field pits at 2200 m and up with stability tests
+(83; easy result on facets, depth hoar or surface hoar): 0.52 (instability number 0.41). The bulletin gain is not
+confirmed by pits, so the page labels it experimental. No locked or blind winter used. Not a model change.
+
+## ADR-208 Regional set-up: the one check on the locked winters (owner, 2026-12-07)
+**Context.** Owner approved (2026-12-05 "Ok, let's do all this"; 2026-12-07 "Yes, move ahead") one check of the
+regional set-up (ADR-197/201/202/206: nearest-station snowfall boost + 0.14 per 100 m above the station, slower
+faceting on open slopes, 5 mm albedo refresh) on the locked winters 2023-24..2025-26, after which "not yet checked"
+could go. Run once (scripts/region_terrain/locked_check.py, ~30 min cloud); nothing was tuned on it.
+**Results.** 83 Parks field pits (48 away from the plots): depth error away 37 cm (one shared ERA5 boost 52, nearest
+station only 44), facet-share error 0.29 (0.48 / 0.46); combined_v2 better than shared at 39 of 48 away pits; plots
+16 cm (nearest 13, shared 23). Away depth still 28 cm too shallow. Snow stations (flat spots): 5 Parks stations
+(boosts fitted on training winters) 12 cm (shared 20); 4 Avalanche Canada stations never used for fitting 28 cm
+(shared 38, nearest only 25; the height term overshoots at Big Bend and Coleman); Boulder Creek (stuck sensor) and
+East End of Rundle (sensor near bare, model 75-100 cm) left out. Melt-out vs Sentinel-2 at columns below 2200 m,
+springs 2024-2025 (256): combined_v2 17 days off, 3 days early on average; combined 22 days, 20 days late.
+Persistent-slab signal vs high-pit stability tests (34): 0.35, instability 0.49, i.e. no skill.
+**Decision.** The map's label changes from "Not yet checked" to "Checked once on held-back winters" for snow depth,
+facets and melt-out; instability and the persistent-slab signal stay experimental/unchecked, alpine stays "less
+certain", this winter's forecast run stays unchecked. The locked winters are now used; no further regional rule may
+be judged on them. No Banff-Yoho-Kootenay bulletins exist in Avalanche Canada's archive after 2022-23.
+
+## ADR-209 Regional snowfall raised at spots wetter than their station (CaSR wetness, owner go 2026-12-07)
+**Context.** The one locked-winter check (ADR-208) left regional depth away from the plots ~28 cm too shallow and an
+overshoot north of Bow Summit (Big Bend, Coleman). The locked winters are spent, so this was worked on training
+winters only (owner "yes, work on that", 2026-12-07).
+**Diagnosis.** Training-winter Parks pits away from the plots (78, 2015-16..2022-23): short by 19 cm below 2250 m,
+unbiased above; the short ones sit in places wetter than their nearest station (Takakkaw/Mt Field/Emerald, Crowfoot
+and Dolomite). Ten GHCN-Daily snow-depth sites in the box (1997-2022, never used for fitting; Emerald Lake's record
+is empty and was dropped) agree: Mistaya Lodge (11 km W of Bow Summit) 33 cm short with Bow's boost.
+**Rule (`combined_v3`).** Station boost x wetness + 0.14 per 100 m above the station, where wetness = (CaSR v3.2 /
+ERA5 Oct-Mar precipitation 2012-23 at the spot) / (same at the station), only when > 1 (never lowered) and at most
+1.5 (the largest ratio among the test pits). CaSR is README §6. Letting CaSR also lower snowfall helped valleys but
+made Parker Ridge 3x worse (129 study-plot pits 2001-02..2022-23: 12 -> 36 cm; GHCN Parker Ridge 7 -> 34 cm), so
+it is one-sided. The exponent (1.0) was the pick in every leave-one-winter-out fold.
+**Results (training winters, held out by winter).** Away pits depth error 25.6 -> 20.4 cm (better in 6 of 7
+winters), bias -12.9 -> -4.6 cm, facet error 0.27 -> 0.26; plots 12.8 cm unchanged; Parker pits unchanged; Parks
+stations treated as unknown one at a time 38 -> 36 cm; GHCN Mistaya 33 -> ~10 cm, others unchanged; Sentinel-2
+melt-out at the 39 changed slopes below 2200 m, springs 2017-23: 13.4 -> 12.0 days, early bias ~6 days -> ~0.
+Not fixed: the Big Bend/Coleman overshoot (training-winter evidence at Parker says the station boost fits there);
+valley floors below ~1700 m stay too deep (Banff, Lake Louise, Field), outside the map's spots.
+**Decision.** Map default and daily spot runs use `combined_v3` (spot files carry `wetness`; region_live.spot_boost
+multiplies the station boost). The map replaces the superseded `combined` setting with it (data size unchanged).
+Not checked on the locked winters; the page says so.
+
+## ADR-210 Less snowfall on regional valley floors near a station (owner go 2026-12-07)
+**Context.** After ADR-209 the map was still far too deep on valley floors (GHCN-Daily snow depth, training winters:
+Banff CS +40 cm, Lake Louise +44, Yoho Park/Field +35, Castle Mountain +15): the station boosts are fitted at
+1930-2210 m and were carried unchanged to spots 400-800 m lower. Owner: "yes, work on that" (2026-12-07).
+**Rule (`combined_v4`).** combined_v3 minus 0.20 of boost per 100 m below 1800 m, only within 40 km of the spot's
+station, boost at least 0.3. (Taking off per 100 m below the *station* instead hurt the away pits in Yoho side
+valleys: 20.4 -> 24-35 cm.) (0.20, 1800 m) picked leave-one-site-out on the four parks valley records from a grid of
+0-0.3 x 1700/1800/1900 m with the away-pit error kept within 2%: held-out 34.9 -> 13.4 cm. Bobbie Burns (Purcells,
+64 km from a station, outside the parks) gets worse with any cut (15 -> 68 cm), hence the 40 km limit.
+**Results (real runs, training winters).** GHCN: Banff 40 -> 6, Castle 19 -> 13, Lake Louise 44 -> 11, Field 35 -> 11
+cm; mountain sites unchanged. Field pits away 20.4 -> 20.7, plots 12.8 same. Sentinel-2 melt-out at the 46 changed
+grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13.7 -> 12.2 days, late bias 8 -> 3.
+**Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
+stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
+Not checked on the locked winters.
