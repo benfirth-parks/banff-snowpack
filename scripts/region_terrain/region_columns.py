@@ -165,7 +165,8 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     if variant == "v4_wind":
         from region_rules import wind_factor
         boost *= wind_factor(c, float(os.environ.get("REGION_WIND_K", "0")), os.environ.get("REGION_WIND_INDEX", "tpi"),
-                             open_only=bool(os.environ.get("REGION_WIND_OPEN")))
+                             open_only=bool(os.environ.get("REGION_WIND_OPEN")),
+                             relative=bool(os.environ.get("REGION_WIND_REL")))
     if isinstance(genes, str) and genes.startswith("open only"):
         import re
         m = re.search(r"albedo (\d+)", genes)

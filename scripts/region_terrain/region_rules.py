@@ -92,12 +92,60 @@ def wind_exposure(c: dict, index: str) -> float:
     return min(max(x, -WIND_CLIP), WIND_CLIP)
 
 
-def wind_factor(c: dict, k: float, index: str = "tpi", open_only: bool = False) -> float:
+# the same terrain numbers at the five Parks snow stations whose depth sets each spot's boost (90 m layers)
+STATION_WIND = {"bow_summit": {"tpi_500m": -13.48, "sx_300m": 1.01, "sx_2km_wsw": 10.39},
+                "bosworth_lower": {"tpi_500m": -82.33, "sx_300m": 5.65, "sx_2km_wsw": 26.97},
+                "stanley_lower": {"tpi_500m": 2.1, "sx_300m": 4.98, "sx_2km_wsw": -1.53},
+                "simpson_lower": {"tpi_500m": 50.33, "sx_300m": -0.28, "sx_2km_wsw": -0.27},
+                "sunshine_village_ab_env": {"tpi_500m": -42.39, "sx_300m": 5.41, "sx_2km_wsw": 11.86}}
+
+
+def wind_factor(c: dict, k: float, index: str = "tpi", open_only: bool = False, relative: bool = False) -> float:
     """Snowfall multiplier for wind: 1 - k x exposure (exposed spots lose snow, sheltered ones gain it), never
-    below 0.3. open_only: forest spots (tree_share >= 0.5) keep 1. Exploratory, 2026-12-07."""
+    below 0.3. open_only: forest spots (tree_share >= 0.5) keep 1. relative: divided by the same at the spot's
+    station (c["station"]), since that station's depth-matching boost already carries its own site's exposure.
+    Exploratory, 2026-12-07."""
     if k == 0 or (open_only and c.get("tree_share", 0.0) >= 0.5):
         return 1.0
-    return max(1.0 - k * wind_exposure(c, index), WIND_MIN)
+    f = max(1.0 - k * wind_exposure(c, index), WIND_MIN)
+    if relative:
+        f /= max(1.0 - k * wind_exposure(STATION_WIND[c["station"]], index), WIND_MIN)
+    return f
+
+
+def wind_terrain(lat: float, lon: float) -> dict:
+    """tpi_500m, sx_300m (mean of 8 directions) and sx_2km_wsw at a point, from data/raw/region_terrain/*_90m.tif."""
+    import rasterio
+    from rasterio.warp import transform
+
+    def at(name):
+        with rasterio.open(f"data/raw/region_terrain/{name}_90m.tif") as s:
+            x, y = transform("EPSG:4326", s.crs, [lon], [lat])
+            return float(next(s.sample(zip(x, y)))[0])
+    return {"tpi_500m": at("tpi_500m"),
+            "sx_300m": sum(at(f"sx_300m_{a}") for a in ("N", "NE", "E", "SE", "S", "SW", "W", "NW")) / 8,
+            "sx_2km_wsw": sum(at(f"sx_2km_{a}") for a in ("SW", "W", "NW")) / 3}
+
+
+def wind_rule(k: float, index: str = "tpi", open_only: bool = False, relative: bool = False):
+    """combined_v4 snowfall (casr_valley) x wind_factor at the point."""
+    from spot_snow_test import near
+
+    def f(lat, lon, z, ez):
+        c = wind_terrain(lat, lon) | {"tree_share": tree_share(lat, lon), "station": near(lat, lon)[0][1]}
+        return max(_v4(lat, lon, z, ez) * wind_factor(c, k, index, open_only, relative), MIN_BOOST)
+    return f
+
+
+def wind_name(index: str, k: float, open_only: bool = False, relative: bool = False) -> str:
+    return f"wind_{index}_{k:g}" + ("_open" if open_only else "") + ("_rel" if relative else "")
+
+
+for _i in ("tpi", "sx", "sx2k"):
+    for _k in (0.15, 0.3, 0.45):
+        for _o in (False, True):
+            for _r in (False, True):
+                RULES[wind_name(_i, _k, _o, _r)] = wind_rule(_k, _i, _o, _r)
 
 
 def genes_v2(lat, lon):
