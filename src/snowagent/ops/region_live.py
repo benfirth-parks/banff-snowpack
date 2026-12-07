@@ -35,7 +35,8 @@ import yaml
 
 CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
-LABEL = ("Not yet checked. Research preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
+LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
+         "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
          "from RDPS forecast weather. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 NOWCAST_LEADS = list(range(0, 25, 3))

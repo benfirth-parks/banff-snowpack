@@ -5239,3 +5239,21 @@ weekly colour-by and heat map, and the daily spot run (ADR-201) stores it at the
 0.64 (alpine 0.65, treeline 0.63; 7 of 8 winters above 0.5). Parks field pits at 2200 m and up with stability tests
 (83; easy result on facets, depth hoar or surface hoar): 0.52 (instability number 0.41). The bulletin gain is not
 confirmed by pits, so the page labels it experimental. No locked or blind winter used. Not a model change.
+
+## ADR-208 Regional set-up: the one check on the locked winters (owner, 2026-12-07)
+**Context.** Owner approved (2026-12-05 "Ok, let's do all this"; 2026-12-07 "Yes, move ahead") one check of the
+regional set-up (ADR-197/201/202/206: nearest-station snowfall boost + 0.14 per 100 m above the station, slower
+faceting on open slopes, 5 mm albedo refresh) on the locked winters 2023-24..2025-26, after which "not yet checked"
+could go. Run once (scripts/region_terrain/locked_check.py, ~30 min cloud); nothing was tuned on it.
+**Results.** 83 Parks field pits (48 away from the plots): depth error away 37 cm (one shared ERA5 boost 52, nearest
+station only 44), facet-share error 0.29 (0.48 / 0.46); combined_v2 better than shared at 39 of 48 away pits; plots
+16 cm (nearest 13, shared 23). Away depth still 28 cm too shallow. Snow stations (flat spots): 5 Parks stations
+(boosts fitted on training winters) 12 cm (shared 20); 4 Avalanche Canada stations never used for fitting 28 cm
+(shared 38, nearest only 25; the height term overshoots at Big Bend and Coleman); Boulder Creek (stuck sensor) and
+East End of Rundle (sensor near bare, model 75-100 cm) left out. Melt-out vs Sentinel-2 at columns below 2200 m,
+springs 2024-2025 (256): combined_v2 17 days off, 3 days early on average; combined 22 days, 20 days late.
+Persistent-slab signal vs high-pit stability tests (34): 0.35, instability 0.49, i.e. no skill.
+**Decision.** The map's label changes from "Not yet checked" to "Checked once on held-back winters" for snow depth,
+facets and melt-out; instability and the persistent-slab signal stay experimental/unchecked, alpine stays "less
+certain", this winter's forecast run stays unchecked. The locked winters are now used; no further regional rule may
+be judged on them. No Banff-Yoho-Kootenay bulletins exist in Avalanche Canada's archive after 2022-23.

@@ -69,7 +69,7 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     res = rl.build_region_live(2026, now, cfg, workers=1, only=ids)
     assert res["spots"] == 2 and not res["failed"]
     idx = json.loads((tmp_path / "out" / "index.json").read_text())
-    assert idx["format"] == rl.FORMAT and "Not yet checked" in idx["label"]
+    assert idx["format"] == rl.FORMAT and "not checked" in idx["label"]
     recs = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
     assert [r["id"] for r in recs] == ids
 

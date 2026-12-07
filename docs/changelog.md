@@ -743,3 +743,8 @@
 - New colour-by on the regional map for treeline and alpine spots: a persistent-slab signal from buried weak layers,
   the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
   number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
+
+## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
+- One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
+  simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
+  Instability and the persistent-slab signal did not hold up and stay experimental.

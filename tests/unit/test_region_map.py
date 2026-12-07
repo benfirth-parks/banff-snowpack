@@ -71,9 +71,9 @@ def test_build_writes_index_and_gzipped_spot_files(tmp_path):
 def test_region_page_is_linked_and_its_data_is_committed():
     assert 'href="region.html"' in (ROOT / "web" / "research.html").read_text()
     html = (ROOT / "web" / "region.html").read_text()
-    assert "Not yet checked" in html and "region.js" in html and "not an avalanche forecast" in html
+    assert "Checked once on held-back winters" in html and "experimental" in html and "region.js" in html and "not an avalanche forecast" in html
     idx = json.loads((ROOT / "web" / "research-data" / "region" / "index.json").read_text())
-    assert idx["format"] == "region-map-1" and "Not yet checked" in idx["label"]
+    assert idx["format"] == "region-map-1" and "Checked once" in idx["label"] and "not instability" in idx["label"]
     for v in idx["variants"]:
         for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()

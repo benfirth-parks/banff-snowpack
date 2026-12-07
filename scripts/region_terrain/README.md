@@ -103,3 +103,7 @@ z-scores. Nested leave-one-winter-out (features and dry-spell setting chosen wit
 (alpine 0.65, treeline 0.63; 7 of 8 winters > 0.5). Field pits >= 2200 m with stability tests (83, 2014-15..2022-23):
 easy result on facets/DH/SH vs model: punstable 0.41, index 0.52, weak-layer thickness 0.54 (away pits 0.63).
 Bulletin gain not confirmed by pits (small sample). Not adopted; no locked winter used.
+
+## Locked-winter check, once (2026-12-07): locked_check.py
+`pits`, `stations`, `columns`, `s2`, `signal`; results in ADR-208 and the project folder (locked_*.csv). The locked
+winters 2023-24..2025-26 are now spent for the regional work.

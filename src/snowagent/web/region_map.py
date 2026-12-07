@@ -29,8 +29,9 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-LABEL = ("Not yet checked. Research preview of the main snowpack model run at sample spots across Banff, Yoho and "
-         "Kootenay from reanalysis weather. Decision support only, not an avalanche forecast.")
+LABEL = ("Checked once on three held-back winters (snow depth, facets, melt-out; not instability). Research preview of "
+         "the main snowpack model run at sample spots across Banff, Yoho and Kootenay from reanalysis weather. "
+         "Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
 PS_LABEL = ("Persistent-slab signal, treeline and alpine only. EXPERIMENTAL: follows the archived bulletins' persistent-slab "
             "days better than the instability number (0.64 vs 0.52 held out by winter) but not checked against field "
