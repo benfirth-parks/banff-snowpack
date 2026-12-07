@@ -93,8 +93,13 @@ def spot_boost(spot: dict, cfg: dict, source: str = "gfs") -> float:
     ratio_st = st if st in ratios else min(
         ratios, key=lambda k: _km(cfg["station_location"][st], cfg["station_location"][k]))
     up = max(float(spot["elev_m"]) - float(cfg["station_elevation_m"][st]), 0.0)
-    return (float(cfg["station_boost"][st]) * float(spot.get("wetness", 1.0)) * float(ratios[ratio_st])
-            + float(cfg["boost_per_100m_above_station"]) * up / 100.0)
+    r = float(ratios[ratio_st])
+    b = float(cfg["station_boost"][st]) * float(spot.get("wetness", 1.0)) * r
+    v = cfg.get("valley") or {}  # ADR-210: less snowfall on valley floors near a station (an ERA5-boost amount)
+    if v and float(spot.get("station_km", 0.0)) <= float(v["max_station_km"]):
+        cut = float(v["per_100m"]) * max(float(v["below_m"]) - float(spot["elev_m"]), 0.0) / 100.0
+        b = max(b - cut * r, float(v["min_boost"]) * r)
+    return b + float(cfg["boost_per_100m_above_station"]) * up / 100.0
 
 
 def spot_genes(spot: dict, cfg: dict) -> dict:

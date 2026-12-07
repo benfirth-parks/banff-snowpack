@@ -58,6 +58,24 @@ def casr_transfer(alpha: float, exclude: str | None = None, fade_km: float = 0.0
 for _a in (0.5, 1.0):
     RULES[f"casr{_a:g}"] = casr_transfer(_a)
 RULES["casr_wet"] = casr_transfer(1.0, wet_only=True, cap=1.5)  # picked 1.0 in every leave-one-winter-out fold (training pits)
+VALLEY_Z0, VALLEY_PER_100M, VALLEY_MAX_KM, MIN_BOOST = 1800.0, 0.20, 40.0, 0.3
+
+
+def valley_cut(z: float, station_km: float) -> float:
+    """Boost taken off below 1800 m (0.20 per 100 m), only within 40 km of the station (2026-12-07; picked leave-one-
+    site-out on 4 GHCN valley-floor depth records in the parks; Bobbie Burns, 64 km from a station, wants none)."""
+    if station_km > VALLEY_MAX_KM:
+        return 0.0
+    return VALLEY_PER_100M * max(VALLEY_Z0 - z, 0.0) / 100.0
+
+
+def _v4(lat, lon, z, ez):
+    from spot_snow_test import near
+    dk, _ = near(lat, lon)[0]
+    return max(RULES["casr_wet"](lat, lon, z, ez) - valley_cut(z, dk), MIN_BOOST)
+
+
+RULES["casr_valley"] = _v4
 RULES["casr_fade"] = casr_transfer(0.75, fade_km=5.0)  # picked offline, leave-one-winter-out on training pits
 
 

@@ -37,6 +37,11 @@ station_location:
   sunshine_village_ab_env: [51.078358, -115.782455]
   simpson_lower: [50.98516, -115.98430]
 boost_per_100m_above_station: 0.14
+valley:                   # ADR-210: 0.20 off the boost per 100 m below 1800 m, within 40 km of the station
+  below_m: 1800
+  per_100m: 0.20
+  max_station_km: 40
+  min_boost: 0.3
 open_slope_tree_share: 0.5
 open_slope_genes:
   col_facet_gradient_k_m: 29.94831607137569   # 2.5 x the main model's 11.98

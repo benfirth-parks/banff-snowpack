@@ -758,3 +758,8 @@ ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region),
 climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
 boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
 in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.
+
+## Regional valley floors (2026-12-07): region_rules.valley_cut, variant combined_v4
+ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
+34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
+only the columns it changes.
