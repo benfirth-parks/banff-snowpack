@@ -118,3 +118,9 @@ winters 2023-24..2025-26 are now spent for the regional work.
   `snowagent obs profiles`).
 - `region_columns.py --variant combined_v3` reads `wetness` from the columns file; `REGION_WET_ONLY=1` runs only the
   columns where it is above 1 (the rest equal combined_v2).
+
+## North end (2026-12-07): north_check.py, parker_pits.py with REGION_ERA5_DIR
+Big Bend's FTS360 sensor (training winters 2018-19..2022-23) wants an ERA5 boost of ~0.8 (Bow's 1.09: +33 cm),
+while the Parker Ridge plot pits 3 km away, same winters and same ERA5 square, are 2-10 cm short at 1.09; pits hold
+120-164 cm where the sensor reads 85-120 cm (the ~1.3x of ADR-181). The map aims at pit-like snow, so no rule change.
+The Jasper lab's north-west ERA5 box (52.25 N square) makes Parker 48 cm short at 1.09: not used.

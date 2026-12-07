@@ -142,7 +142,8 @@ HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square
 
 def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                      snap: pd.Timestamp | None = None, genes: dict | None = None, temps: str = "era5",
-                     boost_fn=None, end_date: str | None = None) -> dict:
+                     boost_fn=None, end_date: str | None = None,
+                     era5_dir: Path = Path("data/interim/era5")) -> dict:
     """One winter at a real point with the height snowfall rule (or boost_fn(lat, lon, z, era5_z)): sun received, melt-out, and the 1 March layers."""
     import sys
 
@@ -159,7 +160,8 @@ def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                              Path("data/interim/era5"))
     boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0 if boost_fn is None else boost_fn(lat, lon, z, ez)
     out = {}
-    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps, end_date=end_date)
+    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps, end_date=end_date,
+              era5_dir=era5_dir)
     out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
             "boost": round(boost, 2)}
     return out
