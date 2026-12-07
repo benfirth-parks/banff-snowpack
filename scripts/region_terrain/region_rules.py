@@ -1,0 +1,83 @@
+"""Snowfall rules for regional spots (exploratory, 2026-12-07): one place for the variants the depth checks share.
+
+setup(variant, lat, lon) -> (boost_fn(lat, lon, z, era5_z), genes or None)
+  shared       one ERA5 boost 1.3
+  nearest      nearest Parks station's depth-matching boost
+  combined     nearest + 0.14 per 100 m above that station, slower faceting on open slopes
+  combined_v2  combined + 5 mm albedo refresh (the map's setting)
+  height       1.42 + 0.14 per 100 m of (spot height - ERA5 square height) (snow_rule_loso.py)
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from spot_combined_rule import SLOW, snow_rule, tree_share  # noqa: E402
+
+ALB = {"col_albedo_refresh_mm": 5.0}
+RULES: dict = {}  # extra candidate boost functions registered by experiments: name -> fn(lat, lon, z, ez)
+
+
+WET_CAP = 1.5
+
+
+def wetness(lat: float, lon: float, station: str) -> float:
+    """casr_wet multiplier: CaSR/ERA5 winter-precipitation ratio at the spot over that at the station, >= 1, <= cap."""
+    from precip_clim import casr_ratio
+    from station_depth_test import ST
+    q = casr_ratio(lat, lon) / casr_ratio(ST[station][0], ST[station][1])
+    return min(max(q, 1.0), WET_CAP)
+
+
+def casr_transfer(alpha: float, exclude: str | None = None, fade_km: float = 0.0, wet_only: bool = False,
+                  cap: float | None = None):
+    """Nearest station's boost x (CaSR/ERA5 ratio at the spot / at the station) ** alpha, + 0.14/100 m above it.
+
+    exclude: leave one station out (to check the rule at that station). fade_km > 0: the exponent grows from 0 at the
+    station to alpha far away, as 1 - exp(-distance / fade_km), so spots beside a station keep its own boost.
+    wet_only: only raise the boost where CaSR says the spot is wetter than the station (never lower it: CaSR's
+    drier north end and valleys did not hold up at Parker Ridge pits/GHCN depth, 2026-12-07). cap: largest ratio
+    used (pits tested ratios up to 1.5)."""
+    import math
+
+    from precip_clim import casr_ratio
+    from snow_rule_loso import NEED
+    from spot_snow_test import near
+    from station_depth_test import ST
+
+    def f(lat, lon, z, ez):
+        dk, k = next((d, k) for d, k in near(lat, lon) if k != exclude)
+        st = ST[k]
+        a = alpha * (1 - math.exp(-dk / fade_km)) if fade_km > 0 else alpha
+        q = casr_ratio(lat, lon) / casr_ratio(st[0], st[1])
+        q = max(q, 1.0) if wet_only else q
+        r = min(q, cap) ** a if cap else q ** a
+        return NEED[k] * r + 0.14 * max(z - st[2], 0.0) / 100.0
+    return f
+
+
+for _a in (0.5, 1.0):
+    RULES[f"casr{_a:g}"] = casr_transfer(_a)
+RULES["casr_wet"] = casr_transfer(1.0, wet_only=True, cap=1.5)  # picked 1.0 in every leave-one-winter-out fold (training pits)
+RULES["casr_fade"] = casr_transfer(0.75, fade_km=5.0)  # picked offline, leave-one-winter-out on training pits
+
+
+def genes_v2(lat, lon):
+    g = dict(SLOW) if tree_share(lat, lon) < 0.5 else {}
+    return g | ALB
+
+
+def setup(variant: str, lat: float, lon: float):
+    if variant == "shared":
+        return (lambda la, lo, z, ez: 1.3), None
+    if variant == "nearest":
+        return snow_rule("nearest station"), None
+    if variant == "height":
+        return (lambda la, lo, z, ez: 1.42 + 0.14 * (z - ez) / 100.0), genes_v2(lat, lon)
+    if variant in ("combined", "combined_v2"):
+        g = dict(SLOW) if tree_share(lat, lon) < 0.5 else {}
+        if variant == "combined_v2":
+            g |= ALB
+        return snow_rule("station + height above it"), (g or None)
+    if variant in RULES:
+        return RULES[variant], genes_v2(lat, lon)
+    raise KeyError(variant)

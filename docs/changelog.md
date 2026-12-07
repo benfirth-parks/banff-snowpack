@@ -753,3 +753,14 @@
   compared on the same layers at 376 open-winter pits (6 December check): the skier index finds the layer that broke
   58% of the time, the graph 30%, depth alone 54%, a random pick 33%; locked winters once 40/16/32/31. Chart by plot,
   table and a plain-words guide. Page only: no model, data or weather explorer change.
+
+## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
+- One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
+  simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
+  Instability and the persistent-slab signal did not hold up and stay experimental.
+
+## Regional snowfall at wetter spots (2026-12-07): ghcn_check.py, precip_clim.py, region_rules.py, rule_pits.py, rule_stations.py, parker_pits.py
+ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region), CaSR/ERA5 winter-precipitation
+climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
+boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
+in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.

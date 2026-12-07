@@ -37,6 +37,9 @@ def test_spot_boost_and_genes():
     # Bosworth's ERA5 boost x the nearest GFS ratio (Bow's), + 0.14 per 100 m above the station
     assert rl.spot_boost(s, cfg) == pytest.approx(1.54 * 0.96 + 0.14 * 2.0)
     assert rl.spot_boost(s | {"elev_m": 2000.0}, cfg) == pytest.approx(1.54 * 0.96)  # never less below the station
+    # ADR-209: a spot wetter than its station (CaSR/ERA5) scales the station's boost
+    assert rl.spot_boost(s | {"elev_m": 2000.0, "wetness": 1.3}, cfg) == pytest.approx(1.54 * 1.3 * 0.96)
+    assert all(1.0 <= sp.get("wetness", 1.0) <= 1.5 for sp in rl.spots())
     assert "col_facet_gradient_k_m" in rl.spot_genes(s, cfg)
     assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, cfg)
     assert rl.spot_genes(s, cfg)["col_albedo_refresh_mm"] == 5.0
@@ -69,7 +72,7 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     res = rl.build_region_live(2026, now, cfg, workers=1, only=ids)
     assert res["spots"] == 2 and not res["failed"]
     idx = json.loads((tmp_path / "out" / "index.json").read_text())
-    assert idx["format"] == rl.FORMAT and "Not yet checked" in idx["label"]
+    assert idx["format"] == rl.FORMAT and "not checked" in idx["label"]
     recs = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
     assert [r["id"] for r in recs] == ids
 
