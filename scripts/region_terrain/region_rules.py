@@ -79,6 +79,27 @@ RULES["casr_valley"] = _v4
 RULES["casr_fade"] = casr_transfer(0.75, fade_km=5.0)  # picked offline, leave-one-winter-out on training pits
 
 
+WIND_SCALE = {"tpi": 100.0, "sx": 20.0, "sx2k": 20.0}  # metres of height above the ground within 250 m; degrees
+WIND_CLIP, WIND_MIN = 1.5, 0.3
+
+
+def wind_exposure(c: dict, index: str) -> float:
+    """Wind exposure of a spot, about -1.5 (sheltered hollow) .. +1.5 (exposed ridge), from the 90 m terrain layers.
+    tpi: height above the mean ground within 500 m (tpi_500m) / 100 m. sx: minus the Winstral shelter angle
+    averaged over all 8 directions within 300 m (sx_300m) / 20 deg. sx2k: same from the W, SW and NW (prevailing
+    winds) within 2 km (sx_2km_wsw)."""
+    x = {"tpi": c["tpi_500m"], "sx": -c["sx_300m"], "sx2k": -c["sx_2km_wsw"]}[index] / WIND_SCALE[index]
+    return min(max(x, -WIND_CLIP), WIND_CLIP)
+
+
+def wind_factor(c: dict, k: float, index: str = "tpi", open_only: bool = False) -> float:
+    """Snowfall multiplier for wind: 1 - k x exposure (exposed spots lose snow, sheltered ones gain it), never
+    below 0.3. open_only: forest spots (tree_share >= 0.5) keep 1. Exploratory, 2026-12-07."""
+    if k == 0 or (open_only and c.get("tree_share", 0.0) >= 0.5):
+        return 1.0
+    return max(1.0 - k * wind_exposure(c, index), WIND_MIN)
+
+
 def genes_v2(lat, lon):
     g = dict(SLOW) if tree_share(lat, lon) < 0.5 else {}
     return g | ALB

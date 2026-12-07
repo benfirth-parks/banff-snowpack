@@ -129,6 +129,10 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     "v4_alb12": ("station x CaSR wetness + height above it - valley", "open only + albedo 12"),
     "v4_canopy": ("station x CaSR wetness + height above it - valley", "open only + albedo 5 + canopy"),
     "v4_canopy_alb8": ("station x CaSR wetness + height above it - valley", "open only + albedo 8 + canopy"),
+    # wind exposure (2026-12-07): combined_v4 snowfall x wind_factor (region_rules.wind_factor): exposed ridges
+    # (ground above its surroundings, or open to the wind) keep less snow, hollows more. Strength and which terrain
+    # number come from REGION_WIND_K / REGION_WIND_INDEX / REGION_WIND_OPEN (picked on unlocked springs only).
+    "v4_wind": ("station x CaSR wetness + height above it - valley", "open only + albedo 5"),
 }
 OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
               "wind": {"new_snow_density_wind_coeff": 12.0},
@@ -158,6 +162,10 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
             + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
     else:
         boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
+    if variant == "v4_wind":
+        from region_rules import wind_factor
+        boost *= wind_factor(c, float(os.environ.get("REGION_WIND_K", "0")), os.environ.get("REGION_WIND_INDEX", "tpi"),
+                             open_only=bool(os.environ.get("REGION_WIND_OPEN")))
     if isinstance(genes, str) and genes.startswith("open only"):
         import re
         m = re.search(r"albedo (\d+)", genes)
@@ -212,7 +220,11 @@ def run(outdir: str, workers: int, limit: int | None, variant: str = "base", wee
         a, b = map(int, os.environ["REGION_WINTERS"].split("-"))
         ok = [y for y in ok if a <= y <= b]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
-    jobs = [(c, y, outdir, variant, weekly, pu) for y in ok for c in cols][:limit]
+    jobs = [(c, y, outdir, variant, weekly, pu) for y in ok for c in cols]
+    if os.environ.get("REGION_CASES"):  # file of "<column id> <first year>" lines: only those column-winters
+        want = {tuple(ln.split()) for ln in Path(os.environ["REGION_CASES"]).read_text().splitlines() if ln.strip()}
+        jobs = [j for j in jobs if (j[0]["id"], str(j[1])) in want]
+    jobs = jobs[:limit]
     t0 = time.time()
     n = 0
     with ProcessPoolExecutor(workers) as ex:
