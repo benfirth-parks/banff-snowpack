@@ -28,3 +28,4 @@ def test_research_page_is_linked_and_keeps_the_instability_section():
     html = (ROOT / "web" / "research.html").read_text()
     assert 'id="instability"' in html and "research-genome.js" in html and "research.js" in html
     assert 'href="research.html"' in (ROOT / "web" / "index.html").read_text()
+    assert 'id="ch-skier"' in html and 'id="tb-skier"' in html
