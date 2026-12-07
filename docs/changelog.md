@@ -747,3 +747,14 @@
 - New colour-by on the regional map for treeline and alpine spots: a persistent-slab signal from buried weak layers,
   the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
   number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
+
+## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
+- One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
+  simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
+  Instability and the persistent-slab signal did not hold up and stay experimental.
+
+## Regional snowfall at wetter spots (2026-12-07): ghcn_check.py, precip_clim.py, region_rules.py, rule_pits.py, rule_stations.py, parker_pits.py
+ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region), CaSR/ERA5 winter-precipitation
+climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
+boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
+in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.
