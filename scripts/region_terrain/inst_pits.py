@@ -22,14 +22,14 @@ from spot_combined_rule import SLOW, snow_rule, tree_share  # noqa: E402
 PWL = ("FC", "DH", "SH")
 
 
-def pit_rows():
+def pit_rows(years=range(2014, 2023)):
     out = []
     for f in sorted(glob.glob("observations/transcriptions/*/*.json")):
         season = f.split("/")[2]
         if not season[:4].isdigit():
             continue
         y0 = int(season[:4])
-        if not 2014 <= y0 <= 2022:
+        if y0 not in years:
             continue
         d = json.load(open(f))
         h = d.get("header") or {}
@@ -103,8 +103,9 @@ def one(p):
     snap = pd.Timestamp(p["t"].date()).tz_localize("UTC") + pd.Timedelta(hours=18)
     det: dict = {}
     try:
+        from region_columns import winter_end
         hs = run_point(p["lat"], p["lon"], z, p["season0"], boost, unit=unit, detail=det, snaps=[snap], genes=genes,
-                       pu=True)
+                       pu=True, end_date=winter_end(p["season0"]))
     except Exception as exc:  # noqa: BLE001
         return p | {"error": str(exc)[:80]}
     prof = det.get("profiles", {})

@@ -609,6 +609,10 @@
 - Seed-8 10x10 winner (`r10-x01-process`, training composite 0.6382), reduced check on the three fixed winters 2020-21 to 2022-23: PASS, pooled 0.6348 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
 
+## Lab results: seed-10 full-strength PASS and reduced PASS — 2026-12-06 (ADR-161, ADR-148)
+- Seed-10 10x10 winner (`r10-m03-process`, training composite 0.6406), full-strength check (10 rounds of 10) on the fixed winters 2020-21 to 2022-23: PASS, pooled 0.6347 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-10 winner, reduced check (5 rounds of 6) on the same winters: PASS, pooled 0.6288 vs SNOWPACK 0.5496 (+0.079, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- No model behaviour change; verification numbers unchanged. A seed 11 is not queued; the question is with the owner.
 ## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
 - Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
@@ -749,3 +753,14 @@
   Summit, 1997-2007) where the plots had no sensor; gene `col_standin_depth` lets Carver take snowfall from it.
 - Banff old winters, site main model: weather-only +3.2 on the 105 forecasts it reaches (depth error 12.4 -> 8.6 cm),
   +0.5 over all 636; pit-started +1.65 on 48. No effect on sensor winters, locked winters or the site.
+
+## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
+- One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
+  simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
+  Instability and the persistent-slab signal did not hold up and stay experimental.
+
+## Regional snowfall at wetter spots (2026-12-07): ghcn_check.py, precip_clim.py, region_rules.py, rule_pits.py, rule_stations.py, parker_pits.py
+ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region), CaSR/ERA5 winter-precipitation
+climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
+boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
+in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.

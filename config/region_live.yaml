@@ -3,7 +3,9 @@
 # Snowfall: the nearest station's depth-matching ERA5 boost (scripts/region_terrain, 2015-16..2022-23, training
 # winters only) times the station's ERA5/GFS precipitation ratio (2021-22, 2022-23), plus 0.14 per 100 m that the
 # spot sits above that station. Slower faceting where the spot is under half forest, and new snow must reach 5 mm
-# water to refresh the surface brightness (melt fix): the region page's "combined_v2" setting.
+# water to refresh the surface brightness (melt fix): the region page's "combined_v2" setting. ADR-209: the station's
+# boost is scaled by each spot's "wetness" (spot file; CaSR/ERA5 winter precipitation at the spot over that at the
+# station, only when wetter, at most 1.5): the "combined_v3" setting.
 gfs_dir: data/interim/forecasts/region/gfs   # GFS 0.25 deg at the spots; not archived (AWS keeps every run)
 rdps_dir: data/interim/forecasts/region/rdps # RDPS 10 km at the spots (ADR-205); the Datamart keeps ~7 weeks
 out_dir: web/research-data/region/live

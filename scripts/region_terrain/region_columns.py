@@ -116,6 +116,10 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     "v2_wind": ("station + height above it", "open only + albedo 5 + wind"),
     "v2_slow4": ("station + height above it", "open only + albedo 5 + slow4"),
     "v2_heal_wind": ("station + height above it", "open only + albedo 5 + heal + wind"),
+    # snowfall carried from the station to wetter places (region_rules.py casr_wet, 2026-12-07): the station's boost
+    # x CaSR/ERA5 winter-precipitation ratio at the spot over that at the station, only when wetter, at most 1.5x;
+    # training pits away from plots: depth error 25.6 -> 20.4 cm, short bias 13 -> 5 cm; plots, Parker unchanged
+    "combined_v3": ("station x CaSR wetness + height above it", "open only + albedo 5"),
 }
 OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
               "wind": {"new_snow_density_wind_coeff": 12.0},
@@ -135,6 +139,9 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
         boost = c["boost"]
     elif how == "station + height above it":
         boost = c["boost"] + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
+    elif how == "station x CaSR wetness + height above it":
+        boost = c["boost"] * float(c.get("wetness", 1.0)) \
+            + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
     else:
         boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
     if isinstance(genes, str) and genes.startswith("open only"):
@@ -176,6 +183,8 @@ def run(outdir: str, workers: int, limit: int | None, variant: str = "base", wee
     cols = json.loads(Path(columns).read_text())
     if open_only:  # the columns the open-slope settings touch (tree_share < 0.5)
         cols = [c for c in cols if c["tree_share"] < 0.5]
+    if os.environ.get("REGION_WET_ONLY"):  # combined_v3 differs from combined_v2 only where wetness > 1
+        cols = [c for c in cols if float(c.get("wetness", 1.0)) > 1.0]
     Path(outdir).mkdir(parents=True, exist_ok=True)
     ok = [y for y in WINTERS if winter_end(y)]
     if os.environ.get("REGION_WINTERS"):  # e.g. "2016-2022" (first years)
