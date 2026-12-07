@@ -758,3 +758,7 @@ ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region),
 climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
 boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
 in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.
+
+## Seed-10 winner's random-winter checks (2026-12-07): draws 5731 and 8610
+Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PASS, pooled 0.6524 vs SNOWPACK 0.6148
+(+0.038, 3 wins of 3); draw 8610 PASS, pooled 0.6533 vs 0.5608 (+0.093, 3 wins of 3). Recorded in `docs/lab/training.md`.
