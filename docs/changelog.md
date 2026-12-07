@@ -767,3 +767,6 @@ Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PA
 ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
 34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
 only the columns it changes.
+
+## Random-winter checks of the seed-10 and seed-6 winners (2026-12-07): draws 4417 and 2903
+Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.6395 vs SNOWPACK 0.5626 (+0.077, 3 wins of 3); seed-6 winner draw 2903 PASS, pooled 0.6490 vs 0.5992 (+0.050, 3 wins of 3). Recorded in `docs/lab/training.md`.
