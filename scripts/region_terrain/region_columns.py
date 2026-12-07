@@ -123,6 +123,12 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     # + valley floors (region_rules.valley_cut, 2026-12-07): 0.20 off the boost per 100 m below 1800 m, within 40 km
     # of the station; GHCN valley-floor depth (Banff, Castle, Lake Louise, Field) held out one site at a time 35 -> 13 cm
     "combined_v4": ("station x CaSR wetness + height above it - valley", "open only + albedo 5"),
+    # melt-out timing tests (2026-12-07): albedo refresh threshold 8 / 12 mm; canopy = under forest (tree_share >= 0.5)
+    # sky radiation x0.4 and the rest longwave from trees at air temperature (gene col_canopy_trans)
+    "v4_alb8": ("station x CaSR wetness + height above it - valley", "open only + albedo 8"),
+    "v4_alb12": ("station x CaSR wetness + height above it - valley", "open only + albedo 12"),
+    "v4_canopy": ("station x CaSR wetness + height above it - valley", "open only + albedo 5 + canopy"),
+    "v4_canopy_alb8": ("station x CaSR wetness + height above it - valley", "open only + albedo 8 + canopy"),
 }
 OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
               "wind": {"new_snow_density_wind_coeff": 12.0},
@@ -153,7 +159,11 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     else:
         boost = rule(how)(c["lat"], c["lon"], c["elev_m"], c["era5_elev_m"])
     if isinstance(genes, str) and genes.startswith("open only"):
-        alb = {"col_albedo_refresh_mm": 5.0} if "albedo 5" in genes else {}
+        import re
+        m = re.search(r"albedo (\d+)", genes)
+        alb = {"col_albedo_refresh_mm": float(m.group(1))} if m else {}
+        if "+ canopy" in genes and c["tree_share"] >= 0.5:
+            alb |= {"col_canopy_trans": float(os.environ.get("REGION_CANOPY_TRANS", "0.4"))}
         extra = {}
         for k, v in OPEN_EXTRA.items():
             if f"+ {k}" in genes:

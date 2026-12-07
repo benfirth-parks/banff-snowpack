@@ -720,6 +720,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    canopy = float(g.get("col_canopy_trans", 1.0))  # ADR-211 region only: sky-radiation transmission under forest
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -778,7 +779,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        sw_i, lw_i = float(wx.sw[i]), float(wx.lw[i])
+        if canopy < 1.0:  # region runs under forest: canopy passes this share of sky radiation, the rest is
+            sw_i *= canopy  # replaced by longwave from trees at air temperature (default 1 = open, main model)
+            lw_i = canopy * lw_i + (1.0 - canopy) * SIGMA * (ta + 273.15) ** 4
+        ts, q_melt = _surface_temperature(g, col, ta, vw, sw_i, lw_i, albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt
