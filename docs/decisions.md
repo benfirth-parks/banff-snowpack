@@ -5303,3 +5303,19 @@ valley floors below ~1700 m stay too deep (Banff, Lake Louise, Field), outside t
 **Decision.** Map default and daily spot runs use `combined_v3` (spot files carry `wetness`; region_live.spot_boost
 multiplies the station boost). The map replaces the superseded `combined` setting with it (data size unchanged).
 Not checked on the locked winters; the page says so.
+
+## ADR-210 Less snowfall on regional valley floors near a station (owner go 2026-12-07)
+**Context.** After ADR-209 the map was still far too deep on valley floors (GHCN-Daily snow depth, training winters:
+Banff CS +40 cm, Lake Louise +44, Yoho Park/Field +35, Castle Mountain +15): the station boosts are fitted at
+1930-2210 m and were carried unchanged to spots 400-800 m lower. Owner: "yes, work on that" (2026-12-07).
+**Rule (`combined_v4`).** combined_v3 minus 0.20 of boost per 100 m below 1800 m, only within 40 km of the spot's
+station, boost at least 0.3. (Taking off per 100 m below the *station* instead hurt the away pits in Yoho side
+valleys: 20.4 -> 24-35 cm.) (0.20, 1800 m) picked leave-one-site-out on the four parks valley records from a grid of
+0-0.3 x 1700/1800/1900 m with the away-pit error kept within 2%: held-out 34.9 -> 13.4 cm. Bobbie Burns (Purcells,
+64 km from a station, outside the parks) gets worse with any cut (15 -> 68 cm), hence the 40 km limit.
+**Results (real runs, training winters).** GHCN: Banff 40 -> 6, Castle 19 -> 13, Lake Louise 44 -> 11, Field 35 -> 11
+cm; mountain sites unchanged. Field pits away 20.4 -> 20.7, plots 12.8 same. Sentinel-2 melt-out at the 46 changed
+grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13.7 -> 12.2 days, late bias 8 -> 3.
+**Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
+stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
+Not checked on the locked winters.

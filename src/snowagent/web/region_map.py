@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 LABEL = ("Checked once on three held-back winters (snow depth, facets, melt-out; not instability; the 7 Dec snowfall "
-         "change for wetter spots was tested on training winters only). Research preview of "
+         "changes for wetter spots and valley floors were tested on training winters only). Research preview of "
          "the main snowpack model run at sample spots across Banff, Yoho and Kootenay from reanalysis weather. "
          "Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
@@ -38,6 +38,8 @@ PS_LABEL = ("Persistent-slab signal, treeline and alpine only. EXPERIMENTAL: fol
             "days better than the instability number (0.64 vs 0.52 held out by winter) but not checked against field "
             "pits (0.52 on 83 high pits). 0-100 = rank among past winters' high-terrain profiles.")
 VARIANT_NAMES = {
+    "combined_v4": ("Wetter-spot snowfall with less on valley floors (below 1,800 m near a station), plus the melt "
+                    "fix"),
     "combined_v3": ("Wetter-spot snowfall: the station's snowfall raised where the 10 km Canadian reanalysis is wetter "
                     "than at the station (up to 1.5x), plus the melt fix"),
     "combined_v2": "Combined with the melt fix: surface brightens only after 5 mm of new snow (water equivalent)",
@@ -46,7 +48,7 @@ VARIANT_NAMES = {
     "height_station": "Snowfall from height plus nearby stations",
     "facet_open": "Slower faceting on all slopes",
 }
-DEFAULT_ORDER = ("combined_v3", "combined_v2", "combined", "base")  # the region work's preferred setting first (combined_v3 from 2026-12-07, ADR-209), then older ones
+DEFAULT_ORDER = ("combined_v4", "combined_v3", "combined_v2", "combined", "base")  # the region work's preferred setting first (combined_v4 from 2026-12-07, ADR-210), then older ones
 ZONE_NAMES = {"east": "Front Ranges (east)", "middle": "Divide (middle)", "west": "Western ranges (west)"}
 ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 FACETS = ("FC", "DH", "FCxr")

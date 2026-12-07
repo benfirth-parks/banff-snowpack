@@ -40,6 +40,10 @@ def test_spot_boost_and_genes():
     # ADR-209: a spot wetter than its station (CaSR/ERA5) scales the station's boost
     assert rl.spot_boost(s | {"elev_m": 2000.0, "wetness": 1.3}, cfg) == pytest.approx(1.54 * 1.3 * 0.96)
     assert all(1.0 <= sp.get("wetness", 1.0) <= 1.5 for sp in rl.spots())
+    # ADR-210: valley floor near the station gets less, far from any station no change
+    low = s | {"elev_m": 1600.0, "station_km": 10.0}
+    assert rl.spot_boost(low, cfg) == pytest.approx((1.54 - 0.4) * 0.96)
+    assert rl.spot_boost(low | {"station_km": 60.0}, cfg) == pytest.approx(1.54 * 0.96)
     assert "col_facet_gradient_k_m" in rl.spot_genes(s, cfg)
     assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, cfg)
     assert rl.spot_genes(s, cfg)["col_albedo_refresh_mm"] == 5.0

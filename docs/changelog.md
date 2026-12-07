@@ -754,6 +754,12 @@
 - Banff old winters, site main model: weather-only +3.2 on the 105 forecasts it reaches (depth error 12.4 -> 8.6 cm),
   +0.5 over all 636; pit-started +1.65 on 48. No effect on sensor winters, locked winters or the site.
 
+## Research page: skier index beside the instability graph — 2026-12-07
+- New part of the research page's Instability section: the skier index and the instability graph (Swiss number)
+  compared on the same layers at 376 open-winter pits (6 December check): the skier index finds the layer that broke
+  58% of the time, the graph 30%, depth alone 54%, a random pick 33%; locked winters once 40/16/32/31. Chart by plot,
+  table and a plain-words guide. Page only: no model, data or weather explorer change.
+
 ## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
 - One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
   simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
@@ -764,3 +770,15 @@ ADR-209. GHCN-Daily snow depth at 10 sites in the region (data/raw/ghcn_region),
 climatology (precip_clim.npz), candidate rules in one place (region_rules.setup). New variant `combined_v3` (station
 boost x CaSR wetness, 1-1.5, + height above station) is the map default and the daily spot runs' rule (`wetness`
 in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on training winters held out by winter.
+
+## Seed-10 winner's random-winter checks (2026-12-07): draws 5731 and 8610
+Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PASS, pooled 0.6524 vs SNOWPACK 0.6148
+(+0.038, 3 wins of 3); draw 8610 PASS, pooled 0.6533 vs 0.5608 (+0.093, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Regional valley floors (2026-12-07): region_rules.valley_cut, variant combined_v4
+ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
+34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
+only the columns it changes.
+
+## Random-winter checks of the seed-10 and seed-6 winners (2026-12-07): draws 4417 and 2903
+Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.6395 vs SNOWPACK 0.5626 (+0.077, 3 wins of 3); seed-6 winner draw 2903 PASS, pooled 0.6490 vs 0.5992 (+0.050, 3 wins of 3). Recorded in `docs/lab/training.md`.
