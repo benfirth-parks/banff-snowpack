@@ -762,3 +762,8 @@ in config/region_named_columns.json). Away-pit depth error 25.6 -> 20.4 cm on tr
 ## Seed-10 winner's random-winter checks (2026-12-07): draws 5731 and 8610
 Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PASS, pooled 0.6524 vs SNOWPACK 0.6148
 (+0.038, 3 wins of 3); draw 8610 PASS, pooled 0.6533 vs 0.5608 (+0.093, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Regional valley floors (2026-12-07): region_rules.valley_cut, variant combined_v4
+ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
+34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
+only the columns it changes.
