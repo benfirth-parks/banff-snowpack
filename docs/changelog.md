@@ -779,3 +779,6 @@ Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.
 
 ## Random-winter checks of the seed-7 and seed-8 winners (2026-12-07): draws 3307 and 6218
 Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6422 vs SNOWPACK 0.5835 (+0.059, 3 wins of 3); seed-8 winner draw 6218 PASS, pooled 0.6245 vs 0.5787 (+0.046, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
+Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
