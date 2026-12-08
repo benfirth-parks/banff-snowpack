@@ -777,6 +777,9 @@ only the columns it changes.
 ## Random-winter checks of the seed-10 and seed-6 winners (2026-12-07): draws 4417 and 2903
 Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.6395 vs SNOWPACK 0.5626 (+0.077, 3 wins of 3); seed-6 winner draw 2903 PASS, pooled 0.6490 vs 0.5992 (+0.050, 3 wins of 3). Recorded in `docs/lab/training.md`.
 
+## 2026-12-08 — Seed 11 and random-winter checks (docs only)
+Lab docs: seed-11 10x10 training run (winner `r05-x02-process`, training composite 0.6343) and its reduced fixed-winter check (PASS, +0.081); random-winter draws 6548 (seed 2, PASS, +0.035) and 9317 (seed 1, PASS, +0.036). Full-strength check and draw 2736 for seed 11 queued on the Mac. Recorded in `docs/lab/training.md`. No model, score or site change.
+
 ## Random-winter checks of the seed-7 and seed-8 winners (2026-12-07): draws 3307 and 6218
 Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6422 vs SNOWPACK 0.5835 (+0.059, 3 wins of 3); seed-8 winner draw 6218 PASS, pooled 0.6245 vs 0.5787 (+0.046, 3 wins of 3). Recorded in `docs/lab/training.md`.
 
