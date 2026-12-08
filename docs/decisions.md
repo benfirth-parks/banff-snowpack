@@ -5296,3 +5296,22 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 **Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
+
+## ADR-213 Deep-pack faceting and warm facet rounding: tried, not adopted (owner go 2026-12-08)
+**Context.** Owner asked to find the worst false weak-layer alarms left in today's main model (weather-only, all
+December rules) and fix the biggest cause. Diagnosis on the open winters (Banff 877 pits, Parker 203), tagging when
+and how each element turned to facets: at Banff, facets that start forming once the snow is already over 1.2 m deep
+were the largest group (166 false vs 62 found, a third of all false; April 55 vs 3; the pits mostly call them rounded
+grains). At Parker the same group is mostly right (Feb-Mar more found than false). Facets that stay facets after a
+warm spell (14-day mean air temperature above about -7 degC) were more false than found at both areas.
+**Genes (fixed, off by default, process families).** `col_deep_facet_hs` / `_mult` / `_where`: once the snow is at
+least this deep, snow that is not yet facets facets this many times as fast (all, or upper half only).
+`col_warm_round_c` / `_mult`: dry facets at or above this temperature under a gradient below the faceting threshold
+round this many times faster and are not held by `col_facet_persist`.
+**Results (open winters, weather-only, change vs main; winters better).** Deep pack (1.0-1.6 m, x0 or x0.3):
+Banff -1.00 to +0.27 (8-12/25), Parker -4.13 to -0.29 (2-5/17); false facets fall up to 40% but found ones fall too.
+Warm rounding (-5/-3/-1.5 degC, x3-x10): Banff -2.02 to -0.92 (1-4/25), Parker -2.02 to -0.75 (1-3/17). Flag-only
+what-ifs on stored predictions (deep-born, weak gradient, barely faceted, April, warm snow) gave no rule that helps
+both areas. Random-winter picking (draw seeds 9209 2834 4446, fixed before scoring) was not run since every version
+loses on the open winters at Parker; locked and blind winters not touched.
+**Decision.** Not adopted; the site's main model is unchanged. The genes stay in the code, off.

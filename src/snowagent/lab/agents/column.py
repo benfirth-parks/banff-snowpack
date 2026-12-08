@@ -537,6 +537,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     """Each element's grain form from its progress counters (crusts and melt forms from its water history)."""
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
+    wr_c = float(g.get("col_warm_round_c", 1.0))  # ADR-213: warm facets under a weak gradient may round back
     dh_ok = dh_allowed(g, col)
     for i in range(len(col)):
         c = col.cls[i]
@@ -558,7 +559,8 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             continue
         if c == "FC" and old_facets and not col.new[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
-        if c == "FC" and persist:
+        if c == "FC" and persist and not (wr_c < 0.5 and col.T[i] >= wr_c
+                                          and abs(col.gbar[i]) < g["col_facet_gradient_k_m"]):
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= 1.0:
             _set(col, i, "FC")

@@ -281,6 +281,7 @@ class ProcessExt(ColumnExt):
                 room = np.where(melt, np.clip((dmax - rho) / max(dmax - 150.0, 1.0), 0.0, 1.0), room)
         g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
         col.age += 1.0
+        fac0 = col.fac.copy()
         strong = dry & (grad >= g0)
         excess = (grad - g0) / g0
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
@@ -296,6 +297,12 @@ class ProcessExt(ColumnExt):
                 mid &= z <= 0.5 * col.hs
             col.fac = np.where(mid, col.fac + tf * room * rate / (g["col_facet_hours"] * g.get("col_slow_facet_mult", 10.0)),
                                col.fac)
+        deep_hs = float(g.get("col_deep_facet_hs", 0.0))
+        if deep_hs > 0.0 and col.hs >= deep_hs:  # ADR-213: in a deep pack, snow that is not yet faceted facets slower
+            young = ~np.isin(col.cls, ["FC", "DH", "SH"])
+            if str(g.get("col_deep_facet_where", "all")) == "upper":
+                young &= z > 0.5 * col.hs
+            col.fac = np.where(young, fac0 + (col.fac - fac0) * float(g.get("col_deep_facet_mult", 0.0)), col.fac)
         if self.on["surface"]:
             depth = col.hs - z  # mid depth below the surface
             loose = np.array([c in ("PP", "DF", "RG") for c in col.cls], dtype=bool)
@@ -307,6 +314,11 @@ class ProcessExt(ColumnExt):
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
         col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
+        wr_c = float(g.get("col_warm_round_c", 1.0))
+        if wr_c < 0.5:  # ADR-213: facets in warm snow under a weak gradient round back faster
+            warm = dry & ~strong & (col.T >= wr_c) & np.array([c == "FC" for c in col.cls], dtype=bool)
+            col.rnd = np.where(warm, col.rnd + (float(g.get("col_warm_round_mult", 5.0)) - 1.0) * tf_round * weak
+                               / g["col_round_hours"], col.rnd)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
         if self.on["crustgate"]:
             self.spell.update(g, hr)
