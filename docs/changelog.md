@@ -785,3 +785,8 @@ Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6
 
 ## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
 Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Just-buried faceting (2026-12-08): genes col_bury_facet_*, tested, off
+ADR-211. An old snow surface buried under thin new snow can facet faster for a while after burial (process families,
+fixed genes, off by default; main model unchanged). Open winters, weather only: worse or tied at every setting (Banff
+-0.23 to -3.74, false facet layers up to 2.5x); not adopted.

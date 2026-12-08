@@ -5296,3 +5296,24 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 **Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
+
+## ADR-211 Faster faceting of an old surface just after burial (`col_bury_facet_*`), tested, off (2026-12-08)
+**Context.** Following the bulletin's named weak layers by burial date, the main model (weather only) holds them weak
+once formed but is about two weeks late: in the first week after burial it has them as facets or hoar 10% of the
+time (mostly decomposing new snow). Faceting before burial (near-surface facets, tried earlier the same day) lost at
+every strength. Owner chose this test (2026-12-08): faster faceting of the old surface under thin new snow.
+**Rule (process families, fixed genes, off).** An old surface is an element at least `col_bury_facet_gap_h` (48 h)
+older than the snow directly on it. For `col_bury_facet_days` (14) after burial, while at most
+`col_bury_facet_depth_m` (0.5 m) of snow lies on it, the old surface and the snow down to `col_bury_facet_below_m`
+(5 cm) under it facet `col_bury_facet_mult` times faster, from `col_bury_facet_frac` x the faceting gradient;
+`col_bury_facet_inst` on uses the hour's gradient where stronger than the day mean. Crusts and hoar are left out.
+`col_bury_facet_mult` 1 (default) is off; the main model's genome hash is unchanged.
+**Results (today's main model, open winters, weather only).** Round 1 (x3, x6, x3 from half the gradient, x3 hourly
+gradient in the top 30 cm, x6 from half the gradient): Banff -1.90 to -3.74, Parker -1.09 to -2.99; Banff facet
+layers found 650 -> 703-719 but false 441 -> 839-1,104. Round 2 (x1.5; x2 or x4 only for surfaces 7+ days old):
+Banff -0.23 to -0.35, Parker -0.27 to +0.37 (x1.5). Random-winter picking (draws 7468/5679/7982 fixed before
+scoring): today's model kept in 2 of 3; the third picked x1.5 (+0.06) and lost on its held-out winters (Banff -0.60,
+Parker -1.38). Pit runs skipped. Locked and blind winters not used.
+**Decision.** Not adopted; genes stay off. As with near-surface facets, the plot pits rarely show facets at a freshly
+buried surface, so making them sooner costs more false facets than it finds. The two-week lag behind the bulletin
+looks like plot versus region (sheltered study plots against the open slopes the bulletin describes).

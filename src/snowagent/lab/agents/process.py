@@ -54,6 +54,12 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
   progress counts from the hour it became a crust; once it reaches ``proc_crust_facet_mult`` (in units of the
   progress that turns snow to facets) the crust, dry and below 0 degC, becomes facets. 0 (the default) never.
   ``proc_crust_facet_where`` ``lower``: only in the lower half of the snowpack.
+- ``col_bury_facet_mult`` (ADR-211): an old snow surface just buried under thin new snow facets faster. For
+  ``col_bury_facet_days`` after burial, while at most ``col_bury_facet_depth_m`` of snow lies on it, the old surface
+  (an element at least ``col_bury_facet_gap_h`` older than the snow on it) and the snow down to
+  ``col_bury_facet_below_m`` under it facet ``col_bury_facet_mult`` times faster, from ``col_bury_facet_frac`` x the
+  faceting gradient; ``col_bury_facet_inst`` ``on`` uses the hour's gradient where it is stronger than the day mean
+  (near-surface diurnal swings). 1 (the default) is off.
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
@@ -296,6 +302,21 @@ class ProcessExt(ColumnExt):
                 mid &= z <= 0.5 * col.hs
             col.fac = np.where(mid, col.fac + tf * room * rate / (g["col_facet_hours"] * g.get("col_slow_facet_mult", 10.0)),
                                col.fac)
+        sb = np.zeros(n, dtype=bool)
+        bury_mult = float(g.get("col_bury_facet_mult", 1.0))
+        if bury_mult > 1.0 and n > 1:  # ADR-211: an old surface just buried under thin new snow facets faster
+            bur = self.just_buried(g, col)
+            if bur.any():
+                inst = str(g.get("col_bury_facet_inst", "off")) == "on"
+                gb = np.maximum(grad, np.abs(g_now)) if inst else grad
+                thr = float(g.get("col_bury_facet_frac", 1.0)) * g0
+                sb = dry & bur & (gb >= thr)
+                ex_b = np.maximum(gb - thr, 0.0) / g0
+                if self.on["duration"]:
+                    ex_b = np.minimum(ex_b, g["proc_facet_excess_cap"])
+                base = np.where(strong, excess, 0.0)
+                extra = np.maximum(bury_mult * ex_b - base, 0.0) * tf * room * rate / g["col_facet_hours"]
+                col.fac = np.where(sb, col.fac + extra, col.fac)
         if self.on["surface"]:
             depth = col.hs - z  # mid depth below the surface
             loose = np.array([c in ("PP", "DF", "RG") for c in col.cls], dtype=bool)
@@ -304,7 +325,7 @@ class ProcessExt(ColumnExt):
             col.fac = np.where(near, col.fac + np.abs(g_now) / g["proc_nsf_gradient_k_m"] / g["proc_nsf_hours"],
                                col.fac)
         weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0) if self.on["round"] else np.ones(n)
-        col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
+        col.rnd = np.where(strong | sb, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
         col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
@@ -316,6 +337,28 @@ class ProcessExt(ColumnExt):
         cm.grain_changes(g, col, dry, tf_round)
         self.crust_facets(g, col, crust, z)
         return True
+
+    @staticmethod
+    def just_buried(g: dict, col: Column) -> np.ndarray:
+        """ADR-211: elements of an old snow surface buried in the last ``col_bury_facet_days`` under at most
+        ``col_bury_facet_depth_m`` of new snow, down to ``col_bury_facet_below_m`` under that surface. An old surface is
+        an element at least ``col_bury_facet_gap_h`` older than the snow directly on it. Crusts and hoar are left out."""
+        n = len(col)
+        win = 24.0 * float(g.get("col_bury_facet_days", 14.0))
+        gap = float(g.get("col_bury_facet_gap_h", 48.0))
+        over = float(g.get("col_bury_facet_depth_m", 0.5))
+        below = float(g.get("col_bury_facet_below_m", 0.05))
+        top = np.cumsum(col.dz)
+        age = col.age
+        iface = np.zeros(n, dtype=bool)
+        iface[:-1] = (age[1:] <= win) & (age[:-1] - age[1:] >= gap) & (col.hs - top[:-1] <= over)
+        out = np.zeros(n, dtype=bool)
+        idx = np.arange(n)
+        for k in np.flatnonzero(iface):
+            out |= (idx <= k) & (top > top[k] - col.dz[k] - below + 1e-9)
+        if out.any():
+            out &= np.array([c not in ("MFcr", "SH", "IF") for c in col.cls], dtype=bool)
+        return out
 
     @staticmethod
     def crust_facets(g: dict, col: Column, was: np.ndarray, z: np.ndarray) -> None:
