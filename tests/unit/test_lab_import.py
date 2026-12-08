@@ -180,3 +180,76 @@ def test_era5_backfill_fills_only_what_no_station_supplied(source, tmp_path):
     assert pf.sum() == 2 and w.loc[pf, "precipitation_mm"].sub(0.2).abs().max() < 1e-9
     assert (w["snow_depth_m_qc"] != "filled").all()  # ERA5 has no snow depth: gaps stay missing
     assert set(w["quality_flag"]) <= {"ok", "filled", "suspect", "bad"}
+
+
+def _write_casr(root: Path, months: list[str], elev: float = 2300.0) -> None:
+    """A 3x3 CaSR grid around the Bow plot and hourly cell files over the given months (ADR-215)."""
+    import numpy as np
+    import pandas as pd
+
+    d = root / "data/interim/casr_lab"
+    d.mkdir(parents=True)
+    lat, lon = np.meshgrid([51.6, 51.7, 51.8], [-116.6, -116.5, -116.4], indexing="ij")
+    np.savez(d / "grid.npz", lat=lat, lon=lon, elev=np.full(lat.shape, elev))
+    idx = pd.date_range(f"{months[0]}-01", pd.Timestamp(f"{months[-1]}-01") + pd.offsets.MonthEnd(1)
+                        + pd.Timedelta(hours=23), freq="h", tz="UTC", name="time_utc")
+    df = pd.DataFrame({"air_temperature_k": 265.0, "relative_humidity_frac": 0.7, "precipitation_mm": 0.3,
+                       "wind_speed_ms": 3.0, "wind_direction_deg": 270.0, "shortwave_radiation_wm2": 120.0,
+                       "longwave_radiation_wm2": 250.0, "station_pressure_pa": 78000.0}, index=idx)
+    for i in range(3):
+        for j in range(3):
+            df.to_parquet(d / f"cell_{i}_{j}.parquet")
+
+
+def test_casr_backfill_is_named_and_counts_as_reanalysis(source, tmp_path):
+    """ADR-215: with weather.backfill_source casr, gaps take the nearest CaSR cell, sourced casr_cell_<h>m, and
+    the case builder and agents treat those hours as reanalysis hours, like ERA5's."""
+    pytest.importorskip("pyarrow")
+    import pandas as pd
+
+    from snowagent.lab.ingest.era5 import REANALYSIS
+    from snowagent.lab.services.data import import_data, load_weather
+
+    _write_casr(source, ["2024-01"])
+    cfg = load_lab_config(REPO / "config/lab.yaml")
+    cfg = cfg.model_copy(update={"weather": cfg.weather.model_copy(update={"backfill_source": "casr"})})
+    before = _snapshot(source)
+    paths = LabPaths(tmp_path / "lab")
+    report = import_data(source, paths, cfg, ("weather",))
+    assert _snapshot(source) == before
+    assert report["sites"]["BOW"]["weather_backfill"] == "casr_cell_2300m"
+    w = load_weather(paths, "BOW").set_index("observed_at")
+    assert (w["shortwave_radiation_wm2_qc"] == "filled").all() and (w["shortwave_radiation_wm2"] == 120.0).all()
+    assert (w["station_pressure_pa_source"] == "casr_cell_2300m").all()
+    assert (w["air_temperature_k_qc"] == "ok").all()  # station values are never replaced
+    assert pd.Series(["casr_cell_2300m", "era5_cell_2100m", "bow_summit"]).str.startswith(REANALYSIS).tolist() \
+        == [True, True, False]
+
+
+def test_casr_precipitation_factor_defaults_to_era5s_and_can_be_overridden(monkeypatch):
+    from snowagent.lab.agents.column import _plot_factors
+    from snowagent.lab.agents.snowpack import ERA5_SOURCE
+
+    gauge, era5, casr = _plot_factors("goats_eye")
+    assert casr == era5
+    monkeypatch.setenv("SNOWAGENT_CASR_PSUM", '{"goats_eye": 2.4}')
+    assert _plot_factors("goats_eye") == (gauge, era5, 2.4)
+    assert ERA5_SOURCE.match("casr_cell_1944m")[1] == "1944"  # temperature is moved from the cell's height
+
+
+def test_casr_for_some_variables_keeps_era5_for_the_rest(source, tmp_path):
+    """ADR-215: casr_variables takes only the named variables from CaSR, each value labelled by its own source."""
+    pytest.importorskip("pyarrow")
+    from snowagent.lab.services.data import import_data, load_weather
+    from tests.unit.lab_fixtures import write_era5
+
+    write_era5(source, ["2024-01"])
+    _write_casr(source, ["2024-01"])
+    cfg = load_lab_config(REPO / "config/lab.yaml")
+    cfg = cfg.model_copy(update={"weather": cfg.weather.model_copy(
+        update={"backfill_source": "casr", "casr_variables": ["shortwave_radiation_wm2"]})})
+    paths = LabPaths(tmp_path / "lab")
+    import_data(source, paths, cfg, ("weather",))
+    w = load_weather(paths, "BOW").set_index("observed_at")
+    assert (w["shortwave_radiation_wm2_source"] == "casr_cell_2300m").all() and (w["shortwave_radiation_wm2"] == 120.0).all()
+    assert (w["station_pressure_pa_source"] == "era5_cell_2100m").all()

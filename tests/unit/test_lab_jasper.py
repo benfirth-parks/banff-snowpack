@@ -128,4 +128,5 @@ def test_plot_record_falls_back_to_new_sites():
     goat = next(k for k, v in banff.items() if v.get("era5_psum_factor") == 1.3)
     assert plot_record(goat) == banff[goat]
     assert plot_record("nowhere") == {}
-    assert cm._plot_factors("parker_ridge") == (float(parker["psum_factor"]), float(parker["era5_psum_factor"]))
+    e5 = float(parker["era5_psum_factor"])
+    assert cm._plot_factors("parker_ridge") == (float(parker["psum_factor"]), e5, e5)  # CaSR defaults to ERA5 (ADR-215)

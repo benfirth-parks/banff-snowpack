@@ -11,6 +11,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+# source-label prefixes of reanalysis values: ERA5 and, with weather.backfill_source casr, CaSR (ADR-215)
+REANALYSIS = ("era5", "casr")
+
 # era5_cell_series column -> canonical variable
 VARIABLES = {"ta": "air_temperature_k", "rh": "relative_humidity_frac", "psum": "precipitation_mm",
              "vw": "wind_speed_ms", "dw": "wind_direction_deg", "iswr": "shortwave_radiation_wm2",

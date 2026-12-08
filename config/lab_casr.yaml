@@ -1,0 +1,480 @@
+# Snowpack Agent Lab (ADR-055): research benchmark of snowpack-prediction agents at three study plots.
+# Decision support and research only, not an avalanche forecast. The daily run and the public site do not read this.
+#
+# Site coordinates and elevations are NOT repeated here: each site names its plot in plot_forcing.yaml, and the
+# loader (snowagent.lab.settings.load_lab_config) reads lat, lon and elevation_m from there. The season start
+# (15 Sep, snow-free plots) is read from the same file.
+plot_forcing_config: plot_forcing.yaml     # relative to this file
+display_timezone: America/Edmonton          # the UI shows local time; everything is stored in UTC
+sites:
+  BOW:
+    plot_id: bow_summit
+    display_name: Bow Summit
+    # Wind for the lab's measured-weather table (ADR-056). The plot recipes list no wind station (the site runs take
+    # wind from ERA5), so the station is named here: Bow Summit station, at the plot.
+    wind: [bow_summit]
+    reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
+  GOAT:
+    plot_id: goats_eye
+    display_name: Sunshine / Goat's Eye
+    wind: [lookout]                          # Lookout, 2.6 km away on a ridge at 2640 m (already the plot's RH source)
+    reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
+  SIMP:
+    plot_id: simpson
+    display_name: Simpson
+    wind: [simpson_upper]                    # Simpson Upper, ridge crest 205 m above the plot
+    reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
+# Composite score weights (build guide). Frozen into every run manifest; the evolution loop may never change them.
+scoring:
+  weights:
+    snow_depth: 0.10
+    layer_structure: 0.35
+    critical_layers: 0.30
+    uncertainty: 0.15
+    robustness: 0.10
+# Weather import (`snowagent lab import`): station values first ("FTS360, else ERA5 backfill", owner 2026-10-05).
+# An hour/variable no station supplied takes the ERA5 nearest-cell value, flagged `filled`, source `era5` (named,
+# never silent); values stay at the station or the ERA5 cell height. ERA5 values count as available 5 days after
+# their hour (benchmark.availability.era5_latency_h).
+weather:
+  era5_backfill: true
+  era5_dir: data/interim/era5      # relative to the source checkout (read only)
+  backfill_source: casr            # ADR-215 experiment: CaSR v3.2 instead of ERA5
+  casr_dir: data/interim/casr_lab
+# Season splits (keys "YYYY-YYYY", season starting 15 Sep; ADR-059). `mode`:
+#   all   - every season in all_seasons is training data, nothing sealed (owner's default, 2026-10-05: "evolve the
+#           agents on all season, and pits")
+#   loso  - leave one season out: loso_holdout (or `--holdout` at build time) is held out, the rest train. Required
+#           before an evolved agent can reach site output (CLAUDE.md principle 3).
+#   split - development / validation / sealed test below. Provisional, owner to confirm; a season may be in one
+#           split only (checked when the config loads); sealed-test truth is never read back without an unseal.
+# Seasons before the plot stations (ADR-076; owner, 2026-10-05 23:47 UTC: "yes, with those pits"): with
+# include_reanalysis_seasons on, reanalysis_seasons join all_seasons (modes all, loso) and development_seasons (mode
+# split), so their pits become targets. No hourly station record exists at the plots before Dec 2014, so these cases
+# run on ERA5 weather (each manifest says which: weather_source station | mixed | era5_only). Off: those pits are
+# visible history only, as before.
+splits:
+  mode: all
+  all_seasons: [2015-2016, 2016-2017, 2017-2018, 2018-2019, 2019-2020, 2020-2021, 2021-2022, 2022-2023, 2023-2024,
+                2024-2025, 2025-2026]
+  include_reanalysis_seasons: true
+  reanalysis_seasons: [1997-1998, 1998-1999, 1999-2000, 2000-2001, 2001-2002, 2002-2003, 2003-2004, 2004-2005,
+                       2005-2006, 2006-2007, 2007-2008, 2008-2009, 2009-2010, 2010-2011, 2011-2012, 2012-2013,
+                       2013-2014, 2014-2015]
+  loso_holdout: null
+  provisional: true                # applies to mode split
+  development_seasons: [2015-2016, 2016-2017, 2017-2018, 2018-2019, 2019-2020, 2020-2021, 2021-2022, 2022-2023]
+  validation_seasons: [2023-2024, 2024-2025]
+  sealed_test_seasons: [2025-2026, 2026-2027]
+# Benchmark cases (ADR-059, docs/lab/benchmark_protocol.md). A record is visible to a case only when it was
+# available at the case's as-of time. No source records a publication time, so availability = observation (or issue)
+# time + the delay below; every manifest records the assumption.
+benchmark:
+  availability:
+    profile_delay_h: 24            # pit observed -> available. PROVISIONAL pending the owner's answer
+    profile_delay_provisional: true
+    weather_latency_h: 1           # station hour observed -> available
+    gfs_latency_h: 5               # GFS 00 UTC run complete ~04:30 UTC (as weather.sources.GFS_LATENCY_H)
+    era5_latency_h: 120            # ERA5T ~5 days behind real time (ADR-033): backfilled values
+  forecast_h72:
+    # ADR-060 (milestone 3): as_of = availability time (issue + gfs_latency_h) of the archived run whose leads reach
+    # the pit, so the forecast covers the whole horizon. The archive's 00 UTC runs reach 72 h, so with the earliest
+    # such run (longest_lead) the lead to the pit is 48-72 h and the horizon (as_of to pit) 43-67 h. `latest` takes
+    # the last run before the pit instead. fixed_horizon = milestone 2 (as_of = pit - 72 h, run may end early).
+    as_of_rule: run_reaches_valid
+    run_choice: longest_lead
+    search_window_h: 240           # runs issued at most this long before the pit are considered
+    horizon_h: 72                  # stand-in cases (no reaching run) and fixed_horizon: as_of = pit time - 72 h
+    max_run_age_h: 24              # fixed_horizon only: the run must be issued within 24 h before as_of
+    gfs_dir: archive/forecasts/gfs # relative to the source checkout (read only)
+  standin:                         # measured weather given as a forecast issued at as_of ("measured_standin"):
+                                   # next_pit cases, and forecast cases with no archived run
+    min_coverage: 0.5              # share of hours as_of..valid with temperature and precipitation
+    withheld: [snow_depth_m, swe_mm]   # snowpack measurements, not weather: never in the stand-in
+# Agent genome (milestone 3, ADR-061). A genome is an agent family plus that family's genes, nothing else: no profile,
+# layer, date, case or pit data (owner, 2026-10-05: "each agent needs a 'genome'" and "we need to ensure agents just
+# dont memorize these snowpacks"). Every gene is listed here with its range, unit and default; a genome naming a gene
+# its family does not list, missing one, or holding a value outside the range is rejected. Genes are grouped in
+# blocks: crossover swaps whole blocks, and two families can exchange only the blocks they share. Units are SI
+# except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
+# Changing a range changes the config hash (frozen into every run manifest).
+genome:
+  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
+  blocks:
+    forcing:                    # how an agent reads the visible weather
+      precipitation_factor: {min: 0.5, max: 2.0, default: 1.0, unit: "1", doc: "multiplies precipitation (gauge undercatch, forecast bias)"}
+      temperature_offset_k: {min: -3.0, max: 3.0, default: 0.0, unit: K, doc: "added to air temperature"}
+      rain_snow_threshold_c: {min: -1.0, max: 3.0, default: 1.0, unit: degC, doc: "air temperature of a 50/50 rain-snow mix"}
+      rain_snow_range_k: {min: 0.5, max: 4.0, default: 2.0, unit: K, doc: "width of the linear rain-snow transition"}
+    new_snow:
+      new_snow_density_kg_m3: {min: 40.0, max: 200.0, default: 80.0, unit: kg m-3, doc: "new-snow density at -10 degC and calm"}
+      new_snow_density_temp_coeff: {min: 0.0, max: 10.0, default: 4.0, unit: kg m-3 K-1, doc: "density increase per K above -10 degC"}
+      new_snow_density_wind_coeff: {min: 0.0, max: 20.0, default: 4.0, unit: kg m-3 per m s-1, doc: "density increase per m/s of wind"}
+      storm_gap_h: {min: 3.0, max: 72.0, default: 12.0, unit: h, doc: "a dry spell longer than this starts a new layer"}
+    settlement:
+      settlement_rate_per_day: {min: 0.0, max: 0.2, default: 0.06, unit: d-1, doc: "fractional compaction per day of light snow near 0 degC"}
+      settlement_temp_coeff: {min: 0.0, max: 0.15, default: 0.06, unit: K-1, doc: "compaction slows by exp(coeff x T) below 0 degC"}
+      max_density_kg_m3: {min: 300.0, max: 550.0, default: 450.0, unit: kg m-3, doc: "density at which settlement stops"}
+      melt_factor_mm_per_k_day: {min: 0.5, max: 8.0, default: 3.0, unit: mm K-1 d-1, doc: "degree-day melt of the top layers"}
+    crust:
+      melt_temp_threshold_c: {min: -2.0, max: 2.0, default: 0.0, unit: degC, doc: "air temperature above which the surface melts"}
+      melt_hours_for_crust: {min: 1.0, max: 24.0, default: 3.0, unit: h, doc: "melt hours that make a crust once refrozen"}
+      refreeze_temp_c: {min: -6.0, max: 0.0, default: -1.0, unit: degC, doc: "air temperature at which wet snow refreezes"}
+      rain_crust_min_mm: {min: 0.5, max: 10.0, default: 2.0, unit: mm, doc: "rain on snow that makes a rain crust"}
+    facets:
+      facet_gradient_k_per_m: {min: 5.0, max: 30.0, default: 10.0, unit: K m-1, doc: "temperature gradient above which layers facet"}
+      facet_hours: {min: 12.0, max: 240.0, default: 72.0, unit: h, doc: "hours above the gradient that turn a layer to facets"}
+      near_surface_depth_m: {min: 0.05, max: 0.6, default: 0.2, unit: m, doc: "depth reached by the diurnal near-surface gradient"}
+      depth_hoar_hs_max_m: {min: 0.3, max: 2.0, default: 1.0, unit: m, doc: "basal facets grow to depth hoar only below this snow depth"}
+      depth_hoar_hours: {min: 48.0, max: 960.0, default: 336.0, unit: h, doc: "strong-gradient hours that turn basal facets to depth hoar"}
+    surface_hoar:
+      sh_max_wind_ms: {min: 0.5, max: 5.0, default: 2.0, unit: m s-1, doc: "calm: wind at most this"}
+      sh_max_air_temp_c: {min: -25.0, max: 0.0, default: -2.0, unit: degC, doc: "cold: air temperature at most this"}
+      sh_min_rh: {min: 0.5, max: 1.0, default: 0.8, unit: "1", doc: "humid: relative humidity at least this"}
+      sh_max_emissivity: {min: 0.6, max: 0.95, default: 0.8, unit: "1", doc: "clear: longwave / (sigma T^4) at most this"}
+      sh_min_hours: {min: 2.0, max: 12.0, default: 4.0, unit: h, doc: "clear calm cold humid night hours that grow a layer"}
+    rule_pit:
+      pit_depth_nudge: {min: 0.0, max: 1.0, default: 0.5, unit: "1", doc: "weight of the latest season pit's depth on the rule snowpack (0 = weather only)"}
+    pit:
+      pit_trust: {min: 0.0, max: 1.0, default: 0.7, unit: "1", doc: "trust in the last available pit (depth vs measured depth; hybrid: insert its layers)"}
+      depth_change_weight: {min: 0.0, max: 1.0, default: 0.8, unit: "1", doc: "share of the measured snow-depth change since the pit applied"}
+      forecast_snow_weight: {min: 0.0, max: 1.0, default: 0.8, unit: "1", doc: "share of the forecast snowfall added after as-of"}
+      pit_age_half_life_days: {min: 3.0, max: 60.0, default: 20.0, unit: d, doc: "layer confidence halves with this pit age"}
+    analogue:
+      window_days: {kind: int, min: 1, max: 21, default: 7, unit: d, doc: "weather window before as-of used as features"}
+      k: {kind: int, min: 1, max: 15, default: 5, unit: "1", doc: "number of analogue cases"}
+      weight_precip: {min: 0.0, max: 1.0, default: 1.0, unit: "1", doc: "feature weight: precipitation (window and horizon)"}
+      weight_temp: {min: 0.0, max: 1.0, default: 0.5, unit: "1", doc: "feature weight: air temperature"}
+      weight_wind: {min: 0.0, max: 1.0, default: 0.2, unit: "1", doc: "feature weight: wind"}
+      weight_depth: {min: 0.0, max: 1.0, default: 1.0, unit: "1", doc: "feature weight: current snow depth"}
+      kernel: {kind: choice, choices: [uniform, inverse_distance], default: inverse_distance, unit: "-", doc: "neighbour weighting"}
+      same_site_only: {kind: choice, choices: ["yes", "no"], default: "yes", unit: "-", doc: "analogues from the same plot only"}
+      depth_mode: {kind: choice, choices: [change, absolute], default: change, unit: "-", doc: "carry the analogues' depth change or their depth"}
+    # SNOWPACK physics genes (milestone 5, ADR-070): settings of the engine run itself, so evolution can change the
+    # simulated snowpack, not only how its output is reported. Defaults are exactly what the incumbent runs with
+    # (config/snowpack/terrain_column.ini, the engine's own defaults in SnowpackConfig.cc, the forcing builder's
+    # ForcingConfig): a gene at its default writes nothing, so the default genome reproduces milestones 3/4.
+    # Engine keys verified in the installed source (SNOWPACK 20261002.b324cbd, /opt/snowpack-src); the gene -> key
+    # map is the allow-list in snowagent.lab.agents.physics (an engine gene not mapped there is refused).
+    snowpack_physics:
+      sp_precip_mult_bow: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Bow Summit: multiplies the adopted gauge factor 1.15 (ADR-024) on measured hours (forcing, not an ini key)"}
+      sp_precip_mult_goat: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Goat's Eye: multiplies the adopted gauge factor 0.9 (ADR-038) on measured hours"}
+      sp_precip_mult_simp: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Simpson: multiplies the adopted gauge factor 1.15 (ADR-024) on measured hours"}
+      sp_rain_snow_mid_c: {min: -0.5, max: 3.0, default: 1.2, unit: degC, doc: "air temperature of a 50/50 rain-snow mix in the PSUM_PH ramp given to the engine (its THRESH_RAIN is then unused)"}
+      sp_rain_snow_width_k: {min: 0.5, max: 4.0, default: 2.0, unit: K, doc: "width of the PSUM_PH ramp (all snow below mid - width/2, all rain above mid + width/2)"}
+      sp_wind_mult: {min: 0.5, max: 1.5, default: 1.0, unit: "1", doc: "multiplies measured wind speed given to the engine (station exposure; WIND_SCALING_FACTOR only scales drift)"}
+      sp_hn_density: {kind: choice, choices: [PARAMETERIZED, FIXED], default: PARAMETERIZED, unit: "-", doc: "HN_DENSITY: new-snow density from a parameterisation or fixed"}
+      sp_hn_density_parameterization: {kind: choice, choices: [LEHNING_NEW, LEHNING_OLD, JORDY, BELLAIRE, ZWART, PAHAUT, NIED], default: LEHNING_NEW, unit: "-", doc: "HN_DENSITY_PARAMETERIZATION (used when PARAMETERIZED)"}
+      sp_hn_density_fixed_kg_m3: {min: 50.0, max: 250.0, default: 100.0, unit: kg m-3, doc: "HN_DENSITY_FIXEDVALUE (used when FIXED)"}
+      sp_viscosity_model: {kind: choice, choices: [DEFAULT, KOJIMA], default: DEFAULT, unit: "-", doc: "VISCOSITY_MODEL: settlement (snow viscosity); CALIBRATION excluded (ADR-070)"}
+      sp_roughness_length_m: {min: 0.0001, max: 0.02, default: 0.002, unit: m, doc: "ROUGHNESS_LENGTH: snow-surface aerodynamic roughness (turbulent fluxes, surface hoar)"}
+      sp_hoar_thresh_ta_c: {min: -2.0, max: 3.0, default: 1.2, unit: degC, doc: "HOAR_THRESH_TA: no surface hoar forms at or above this air temperature"}
+      sp_hoar_thresh_rh: {min: 0.85, max: 1.0, default: 0.97, unit: "1", doc: "HOAR_THRESH_RH: no surface hoar forms above this relative humidity"}
+      sp_hoar_thresh_vw_ms: {min: 1.0, max: 6.0, default: 3.5, unit: m s-1, doc: "HOAR_THRESH_VW: no surface hoar forms above this wind speed"}
+      sp_hoar_density_buried_kg_m3: {min: 80.0, max: 250.0, default: 125.0, unit: kg m-3, doc: "HOAR_DENSITY_BURIED: density of buried surface hoar"}
+      sp_hoar_min_size_buried_mm: {min: 0.5, max: 5.0, default: 2.0, unit: mm, doc: "HOAR_MIN_SIZE_BURIED: smallest surface hoar kept as a layer when buried"}
+    # Weak-layer genes (ADR-092, genome schema 4; owner 2026-10-09: "the weak layer score is the most critical
+    # thing"): what drives faceting and surface hoar in the engine. Forcing genes: air temperature offset per plot
+    # and an incoming-longwave offset (measured and reanalysis hours, as the precipitation factor), the TSG lower
+    # boundary. Engine keys verified in the installed source (SNOWPACK 20261002.b324cbd): HOAR_DENSITY_SURF and
+    # HOAR_MIN_SIZE_SURF (SnowpackConfig.cc advanced defaults 100 and 0.5), ATMOSPHERIC_STABILITY ([Snowpack], Meteo.cc,
+    # template MO_SCHLOEGL_MULTI_OFFSET), ENABLE_VAPOUR_TRANSPORT (VapourTransport.cc, default false). LAB_FACET_DPDZ,
+    # LAB_FACET_RATE and LAB_CRUST_FACET exist only in the engine built with scripts/snowpack-patches (Metamorphism.cc;
+    # their defaults are the unpatched engine's constants, so the default genome is unchanged).
+    snowpack_weak_layers:
+      sp_ta_offset_bow_k: {min: -3.0, max: 3.0, default: 0.0, unit: K, doc: "Bow Summit: added to measured air temperature (not GFS hours)"}
+      sp_ta_offset_goat_k: {min: -3.0, max: 3.0, default: 0.0, unit: K, doc: "Goat's Eye: added to measured air temperature (not GFS hours)"}
+      sp_ta_offset_simp_k: {min: -3.0, max: 3.0, default: 0.0, unit: K, doc: "Simpson: added to measured air temperature (not GFS hours)"}
+      sp_ilwr_offset_wm2: {min: -40.0, max: 40.0, default: 0.0, unit: W m-2, doc: "added to incoming longwave from the sky, measured or estimated (not GFS hours): night-time surface cooling"}
+      sp_ground_temp_c: {min: -3.0, max: 1.0, default: 0.0, unit: degC, doc: "TSG: temperature of the ground under the snowpack (lower boundary)"}
+      sp_atmospheric_stability: {kind: choice, choices: [MO_SCHLOEGL_MULTI_OFFSET, MO_SCHLOEGL_MULTI, MO_SCHLOEGL_UNI, MO_MICHLMAYR, MO_STEARNS, MO_HOLTSLAG, MO_LOG_LINEAR, NEUTRAL], default: MO_SCHLOEGL_MULTI_OFFSET, unit: "-", doc: "ATMOSPHERIC_STABILITY: how calm, cold air above the snow damps the heat and vapour exchange"}
+      sp_vapour_transport: {kind: choice, choices: ["false", "true"], default: "false", unit: "-", doc: "ENABLE_VAPOUR_TRANSPORT: water vapour moves between layers (crusts slow it)"}
+      sp_hoar_density_surf_kg_m3: {min: 50.0, max: 200.0, default: 100.0, unit: kg m-3, doc: "HOAR_DENSITY_SURF: density of surface hoar while on the surface"}
+      sp_hoar_min_size_surf_mm: {min: 0.1, max: 3.0, default: 0.5, unit: mm, doc: "HOAR_MIN_SIZE_SURF: smallest surface hoar recorded on the surface"}
+      sp_facet_dpdz_hpa_m: {min: 2.0, max: 15.0, default: 5.0, unit: hPa m-1, doc: "LAB_FACET_DPDZ (patched engine): vapour pressure gradient above which faceting runs at full speed (5 is about 10 to 20 K/m)"}
+      sp_facet_rate: {min: 0.5, max: 3.0, default: 1.0, unit: "1", doc: "LAB_FACET_RATE (patched engine): multiplies how fast dry snow facets (grain growth and loss of roundness)"}
+      sp_crust_facet: {min: 0.25, max: 8.0, default: 1.0, unit: "1", doc: "LAB_CRUST_FACET (patched engine): further multiplies faceting in dry snow directly above or below a crust or ice layer"}
+    # Depth hoar genes (ADR-096, genome schema 5; owner 2026-10-19: the third run found depth hoar in 6% of the locked
+    # winters' pits). Both keys exist only in the engine built with scripts/snowpack-patches/lab-grain-size.patch; their
+    # defaults are the unpatched engine's behaviour. LAB_DH_GROWTH multiplies the grain growth (rg) of dry old faceted
+    # snow (sphericity < 0.5) in Metamorphism::metamorphismDEFAULT; LAB_DH_SIZE is the grain size (2 rg, mm) from which
+    # dry faceted snow is classed depth hoar in ElementData::snowType (the engine's constant is 1.5 mm).
+    snowpack_depth_hoar:
+      sp_dh_growth: {min: 0.5, max: 3.0, default: 1.0, unit: "1", doc: "LAB_DH_GROWTH (patched engine): multiplies how fast faceted grains grow in size (depth hoar needs large grains)"}
+      sp_dh_size_mm: {min: 0.8, max: 2.5, default: 1.5, unit: mm, doc: "LAB_DH_SIZE (patched engine): grain size from which dry faceted snow counts as depth hoar"}
+    # Snowfall source (ADR-100, genome schema 6; owner 2026-10-24): snow_depth runs SNOWPACK driven by the plot's
+    # snow depth sensor (ENFORCE_MEASURED_SNOW_HEIGHTS) up to 00 UTC before the forecast starts, then by precipitation
+    # for the forecast hours. Cases without enough sensor readings run on precipitation throughout.
+    snowpack_snowfall:
+      sp_snowfall_source: {kind: choice, choices: [precipitation, snow_depth], default: precipitation, unit: "-", doc: "where new snow comes from until the forecast starts: the precipitation gauge, or rises in the plot's snow depth sensor"}
+    # Weak layers in new snow (ADR-103, genome schema 7): SNOWPACK forms facets, depth hoar and surface hoar in snow
+    # that fell since the last pit far more often than the pits show them (945 pits: 56 such layers matched a pit weak
+    # layer, 763 had none of their kind near them). Their presence probability is multiplied by this gene; 1 keeps
+    # SNOWPACK's.
+    snowpack_new_weak:
+      sp_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit (1 = as SNOWPACK draws them)"}
+    # Depth hoar at the base (ADR-154, owner rule 2026-11-24): fixed, off unless a run or a check turns it on.
+    snowpack_dh_base:
+      sp_dh_base: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "depth hoar only at the base of the snowpack (owner rule): an element SNOWPACK calls depth hoar more than sp_dh_base_m above the ground or above the lowest sp_dh_base_frac of the snow depth is reported as facets (ADR-154)"}
+      sp_dh_base_m: {min: 0.1, max: 2.0, default: 0.5, fixed: true, unit: m, doc: "base: how close to the ground depth hoar may be when sp_dh_base is on (ADR-154)"}
+      sp_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar only in this lowest share of the snow depth when sp_dh_base is on (ADR-154)"}
+    # Reanalysis precipitation (ADR-106, genome schema 8): a plot's psum_factor corrects its gauge, but hours whose
+    # precipitation comes from ERA5 (Goat's Eye until 2014-15, Bow until its gauge record, gaps) took it too.
+    # era5_factor gives those hours the plot's era5_psum_factor (config/plot_forcing.yaml) instead.
+    snowpack_era5_precip:
+      sp_era5_precip: {kind: choice, choices: [gauge_factor, era5_factor], default: gauge_factor, unit: "-", doc: "the correction reanalysis (ERA5) precipitation hours get: the plot gauge's factor, or the plot's own ERA5 factor"}
+    # Column model genes (ADR-118, owner 2026-11-18): the lab's own layered snowpack model with no SNOWPACK in it
+    # (snowagent.lab.agents.column). Defaults are textbook values chosen before any scoring; physics is shared by the
+    # plots, only the precipitation factor is per plot (the overfitting guard agreed with the owner).
+    col_forcing:
+      col_precip_mult_bow: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Bow Summit: multiplies the plot's adopted precipitation factor (gauge 1.15, ERA5 1.15) on measured hours"}
+      col_precip_mult_goat: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Goat's Eye: multiplies the plot's adopted precipitation factor (gauge 0.9, ERA5 1.3) on measured hours"}
+      col_precip_mult_simp: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Simpson: multiplies the plot's adopted precipitation factor (gauge 1.15, ERA5 1.15) on measured hours"}
+      col_rain_snow_mid_c: {min: -0.5, max: 3.0, default: 1.2, unit: degC, doc: "air temperature of a 50/50 rain-snow mix"}
+      col_rain_snow_width_k: {min: 0.5, max: 4.0, default: 2.0, unit: K, doc: "width of the linear rain-snow ramp"}
+      col_sensor_add_m: {min: 0.005, max: 0.08, default: 0.02, unit: m, doc: "new snow is added when the snow depth sensor reads this much above the model"}
+      col_sensor_offset_weight: {min: 0.0, max: 1.0, default: 1.0, unit: "1", doc: "share of the sensor's offset from the start pit's depth removed (0 = the sensor's own depth)"}
+    col_energy:
+      col_albedo_fresh: {min: 0.75, max: 0.95, default: 0.88, unit: "1", doc: "albedo of fresh snow"}
+      col_albedo_old: {min: 0.45, max: 0.8, default: 0.65, unit: "1", doc: "albedo of old snow"}
+      col_albedo_decay_days: {min: 1.0, max: 20.0, default: 5.0, unit: d, doc: "e-folding time of the albedo from fresh to old after snowfall"}
+      col_turb_base: {min: 0.0, max: 8.0, default: 2.0, unit: W m-2 K-1, doc: "turbulent heat exchange between air and snow surface in calm air"}
+      col_turb_wind: {min: 0.5, max: 6.0, default: 2.5, unit: W m-2 K-1 per m s-1, doc: "turbulent heat exchange added per m/s of wind"}
+      col_lw_offset_wm2: {min: -40.0, max: 40.0, default: 0.0, unit: W m-2, doc: "added to incoming longwave from the sky (measured or estimated)"}
+      col_ground_temp_c: {min: -3.0, max: 0.5, default: 0.0, unit: degC, doc: "temperature of the ground under the snow"}
+      col_conductivity_mult: {min: 0.5, max: 2.0, default: 1.0, unit: "1", doc: "multiplies the snow's thermal conductivity (Sturm et al. 1997)"}
+    col_settlement:
+      col_viscosity_mult: {min: 0.3, max: 3.0, default: 1.0, unit: "1", doc: "multiplies snow viscosity (Anderson 1976): higher settles slower under load"}
+      col_destructive_mult: {min: 0.3, max: 3.0, default: 1.0, unit: "1", doc: "multiplies the early settling of new snow as its crystals break down"}
+      col_max_density_kg_m3: {min: 400.0, max: 650.0, default: 550.0, unit: kg m-3, doc: "density at which settlement stops"}
+      col_facet_visc_mult: {min: 1.0, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of faceted grains (FC, DH): facets settle more slowly under load than other old snow (ADR-179)"}
+      col_facet_visc_cold: {min: 0.0, max: 0.15, default: 0.0, fixed: true, unit: K-1, doc: "faceted grains get stiffer still by exp(this x degrees below 0 degC), so cold facets settle slowest (ADR-179)"}
+      col_facet_visc_scope: {kind: choice, choices: ["all", "pit"], default: "all", fixed: true, unit: "-", doc: "which faceted grains the facet settling genes stiffen: all, or only those from the start pit (ADR-180), which leaves a weather-only run unchanged"}
+      col_pit_visc_mult: {min: 0.5, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of snow taken from the start pit (not new in this run): pit layers are older and better bonded than their hand hardness suggests (ADR-180); a weather-only run has no pit snow"}
+      col_pit_destructive_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the early settling of new and decomposing snow (PP, DF) taken from the start pit, which is at least hours old (ADR-180)"}
+    col_water:
+      col_water_hold_frac: {min: 0.02, max: 0.2, default: 0.08, unit: "1", doc: "liquid water an element holds before passing it down, as a share of its ice mass"}
+      col_crust_water_frac: {min: 0.02, max: 0.4, default: 0.1, unit: "1", doc: "refrozen water, as a share of the element's ice mass, that makes a melt-freeze crust"}
+    col_metamorphism:
+      col_facet_gradient_k_m: {min: 5.0, max: 30.0, default: 10.0, unit: K m-1, doc: "temperature gradient above which dry snow facets"}
+      col_facet_hours: {min: 12.0, max: 480.0, default: 72.0, unit: h, doc: "hours at twice the faceting gradient near 0 degC that turn snow to facets"}
+      col_dh_gradient_k_m: {min: 10.0, max: 60.0, default: 20.0, unit: K m-1, doc: "gradient that grows facets into depth hoar"}
+      col_dh_hours: {min: 48.0, max: 1500.0, default: 400.0, unit: h, doc: "hours above the depth hoar gradient that turn facets to depth hoar"}
+      col_round_hours: {min: 120.0, max: 2400.0, default: 720.0, unit: h, doc: "hours under a weak gradient that round facets back to rounded grains (facets round slowly, weeks to months)"}
+      col_pp_hours: {min: 6.0, max: 120.0, default: 24.0, unit: h, doc: "hours for new snow (PP) to decompose to DF near 0 degC"}
+      col_df_hours: {min: 24.0, max: 480.0, default: 120.0, unit: h, doc: "hours under a weak gradient for DF to become rounded grains"}
+      col_temp_coeff: {min: 0.0, max: 0.15, default: 0.05, unit: K-1, doc: "grain changes slow by exp(coeff x T) below 0 degC"}
+    col_surface_hoar:
+      col_sh_max_wind_ms: {min: 0.5, max: 6.0, default: 3.0, unit: m s-1, doc: "surface hoar grows only at this wind or less"}
+      col_sh_destroy_wind_ms: {min: 3.0, max: 15.0, default: 6.0, unit: m s-1, doc: "wind above this removes surface hoar on the surface"}
+      col_sh_growth_m_h: {min: 0.00005, max: 0.002, default: 0.0002, unit: m h-1, doc: "surface hoar growth per hour with the surface below the air's dew point"}
+    col_switches:   # ADR-128: run-level switches (fixed: never evolved; at "off" left out of the genome hash)
+      col_old_facets: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "the last pit's faceted and depth hoar layers keep the observer's hardness (no hardening as they settle) and do not round back to rounded grains in dry snow"}
+      col_dh_base: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "depth hoar forms only at the base of the snowpack (owner rule): facets turn into depth hoar only within col_dh_base_m of the ground and the lowest col_dh_base_frac of the snow depth, higher up they stay facets (ADR-154)"}
+      col_dh_base_m: {min: 0.1, max: 2.0, default: 0.5, fixed: true, unit: m, doc: "base: how close to the ground depth hoar may form when col_dh_base is on (ADR-154)"}
+      col_facet_persist: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "facets the model made do not round back to rounded grains in dry snow, as the start pit's do under col_old_facets (ADR-188)"}
+      col_slow_facet_frac: {min: 0.2, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "slow faceting: under a gradient between this share of col_facet_gradient_k_m and the full threshold, dry snow still facets, col_slow_facet_mult times slower than at the threshold excess cap; 1 = off (ADR-188)"}
+      col_slow_facet_mult: {min: 2.0, max: 40.0, default: 10.0, fixed: true, unit: "1", doc: "how many times slower slow faceting is than col_facet_hours (ADR-188)"}
+      col_slow_facet_where: {kind: choice, choices: ["all", "rounded", "lower"], default: "all", fixed: true, unit: "-", doc: "where slow faceting acts: all dry snow, only rounded grains, or only the lower half of the snowpack (ADR-188)"}
+      col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
+      proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
+      col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
+      col_thin_merge_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "thin layers: a reported layer thinner than this joins the neighbour nearest in hardness (same grain class first), thinnest first, as observers rarely draw layers of a centimetre or two; 0 = off (ADR-199)"}
+      col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}
+      col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
+      col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
+      col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
+    col_output:
+      col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
+      col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}
+    # Other genome structures on the column model (ADR-120, owner 2026-11-19). Defaults are published or textbook
+    # values written down before any scoring. plot_snowfall is the only per-plot block (as col_forcing's is).
+    plot_snowfall:
+      snow_mult_bow: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Bow Summit: multiplies the plot's adopted precipitation factor on measured hours"}
+      snow_mult_goat: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Goat's Eye: multiplies the plot's adopted precipitation factor on measured hours"}
+      snow_mult_simp: {min: 0.6, max: 1.6, default: 1.0, unit: "1", doc: "Simpson: multiplies the plot's adopted precipitation factor on measured hours"}
+      # ADR-172: Parker Ridge's own snowfall (before it, Parker took Bow Summit's). Fixed unless a run trains on
+      # Parker (--train-area jasper) and names it in --genes, so Banff-only runs never move it at random.
+      snow_mult_park: {min: 0.6, max: 1.6, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the plot's adopted precipitation factor (ERA5 1.3, ADR-170)"}
+      sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
+      sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
+      sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
+    # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
+    proc_switches:
+      proc_sw_kinetics: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faceting depends on snow temperature and density (Marbouty 1980)"}
+      proc_sw_crust: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faster faceting next to a crust (Hammonds et al. 2015)"}
+      proc_sw_wet: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "dry snow on wet snow facets within hours (Jamieson and Fierz 2004)"}
+      proc_sw_surface: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "near-surface faceting in clear cold spells (Birkeland 1998)"}
+      proc_sw_hoar: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "surface hoar growth depends on a light breeze and the vapour excess (Stoessel et al. 2010)"}
+      proc_sw_wind: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "drifting wind packs loose surface snow (Sommer et al. 2018)"}
+      proc_sw_ground: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "the ground under thin snow is colder than under deep snow"}
+      proc_sw_round: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "rounding is faster the weaker the gradient"}
+      proc_sw_crustgate: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "a refreeze makes a crust only after a warm spell of the kind that left crusts in the training pits (ADR-141)"}
+      proc_sw_duration: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "faceting grows with the hours above the faceting gradient, not with how far above it the gradient is: the excess counts at most proc_facet_excess_cap (ADR-143)"}
+    proc_strengths:
+      proc_facet_density_max: {min: 250.0, max: 450.0, default: 350.0, unit: kg m-3, doc: "kinetics: no faceting or depth hoar growth at this density or more (Marbouty 1980)"}
+      proc_facet_peak_c: {min: -10.0, max: -2.0, default: -5.0, unit: degC, doc: "kinetics: snow temperature of the fastest faceting"}
+      proc_facet_peak_width_k: {min: 3.0, max: 15.0, default: 8.0, unit: K, doc: "kinetics: faceting is half as fast this far from the peak temperature"}
+      proc_crust_boost_below: {min: 1.0, max: 6.0, default: 2.5, unit: "1", doc: "crust: multiplies the faceting gradient in the snow under a crust"}
+      proc_crust_boost_above: {min: 1.0, max: 6.0, default: 1.5, unit: "1", doc: "crust: multiplies the faceting gradient in the snow on a crust"}
+      proc_wet_facet_mult: {min: 0.25, max: 4.0, default: 1.0, unit: "1", doc: "wet: multiplies faceting of dry snow lying on wet or refreezing snow"}
+      proc_nsf_depth_m: {min: 0.05, max: 0.25, default: 0.15, unit: m, doc: "surface: near-surface faceting reaches this deep"}
+      proc_nsf_gradient_k_m: {min: 30.0, max: 300.0, default: 100.0, unit: K m-1, doc: "surface: hourly gradient above which near-surface snow facets"}
+      proc_nsf_hours: {min: 12.0, max: 120.0, default: 36.0, unit: h, doc: "surface: hours at that gradient that make near-surface facets"}
+      proc_nsf_max_density: {min: 100.0, max: 300.0, default: 200.0, unit: kg m-3, doc: "surface: only snow lighter than this facets near the surface"}
+      proc_sh_best_wind_ms: {min: 0.5, max: 3.0, default: 1.5, unit: m s-1, doc: "hoar: wind of the fastest surface hoar growth"}
+      proc_sh_calm_frac: {min: 0.0, max: 1.0, default: 0.5, unit: "1", doc: "hoar: growth in calm air as a share of the fastest"}
+      proc_sh_vapour_ref_hpa: {min: 0.3, max: 3.0, default: 2.0, unit: hPa, doc: "hoar: vapour pressure excess of the air over the surface at which growth is the column model's rate (set on training winters so the default makes about as many hoar layers as the column model)"}
+      proc_drift_wind_ms: {min: 4.0, max: 12.0, default: 7.7, unit: m s-1, doc: "wind: speed above which dry surface snow drifts and packs (Li and Pomeroy 1997)"}
+      proc_slab_density_kg_m3: {min: 200.0, max: 400.0, default: 280.0, unit: kg m-3, doc: "wind: density wind-packed snow approaches"}
+      proc_ground_cool_frac: {min: 0.0, max: 0.6, default: 0.2, unit: "1", doc: "ground: share of the ten-day air temperature (below 0 degC) the ground takes under no snow, fading with depth"}
+      proc_cg_rain_mm: {min: 0.5, max: 30.0, default: 5.0, fixed: true, unit: mm, doc: "crust gate: rain in a warm spell that makes a crust (learned on training winters)"}
+      proc_cg_warm_h: {min: 2.0, max: 96.0, default: 24.0, fixed: true, unit: h, doc: "crust gate: hours above 0 degC in a warm spell that make a crust (learned on training winters)"}
+      proc_cg_sun_wm2: {min: 100.0, max: 400.0, default: 200.0, fixed: true, unit: W m-2, doc: "crust gate: day-mean sunlight of a strong-sun day"}
+      proc_cg_sun_days: {min: 1.0, max: 10.0, default: 3.0, fixed: true, unit: d, doc: "crust gate: strong-sun days in a row that make a crust"}
+      proc_facet_excess_cap: {min: 0.1, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "duration: the faceting gradient's excess over its threshold (as a share of the threshold) counts at most this much per hour (ADR-143)"}
+    # ADR-152 weather switches of the process agent (process family only; published numbers, fixed, off)
+    proc_weather:
+      proc_sw_phase: {kind: choice, choices: ["off", "on", "cut"], default: "off", fixed: true, unit: "-", doc: "rain or snow from air temperature and humidity (Jennings and Molotch 2019): on a smooth band, cut all snow or all rain at 50 % (ADR-152)"}
+      proc_sw_catch: {kind: choice, choices: ["off", "on", "norm"], default: "off", fixed: true, unit: "-", doc: "snow gauge catch falls with wind (Kochendorfer et al. 2017, single-Alter): on replaces the plot's fixed gauge factor, norm keeps the visible gauge total (ADR-152)"}
+      proc_sw_newsnow: {kind: choice, choices: ["off", "hedstrom", "pahaut"], default: "off", fixed: true, unit: "-", doc: "density of falling snow from a published formula: hedstrom (Hedstrom and Pomeroy 1998, air temperature) or pahaut (Pahaut 1976 as Crocus uses it, temperature and wind); off keeps the column model's line (ADR-153)"}
+      proc_phase_shift_k: {min: -2.0, max: 3.0, default: 0.0, fixed: true, unit: K, doc: "phase: snow persists this much warmer than the published rain-snow band (ADR-152)"}
+      proc_sw_meltkeep: {kind: choice, choices: ["off", "brake", "crust", "both", "refreeze"], default: "off", fixed: true, unit: "-", doc: "melt forms resist faceting (ADR-156): brake keeps the density brake of the faceting kinetics (proc_facet_density_max) on melt forms only; crust starts a pit melt form of pencil hardness or harder as a melt-freeze crust; both does both; refreeze (ADR-167) is crust plus any refrozen melt form dense enough for pencil hardness becomes a melt-freeze crust"}
+      proc_sw_pitsh: {kind: choice, choices: ["off", "facets"], default: "off", fixed: true, unit: "-", doc: "surface hoar the observer drew in the start pit with grains smaller than proc_pitsh_min_mm starts as facets (ADR-171): small buried hoar is seldom found again in the next pit"}
+      proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
+      proc_crust_facet_mult: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "a crust that has gathered this many times the faceting progress that turns snow to facets, since it became a crust, breaks down into facets (0 = never; ADR-195). Strong temperature gradients facet crusts from within (Fierz 1998; Jamieson 2006); in weather-only runs most false crusts sat under strong gradients for weeks where the pits show facets or depth hoar"}
+      proc_crust_facet_where: {kind: choice, choices: ["all", "lower"], default: "all", fixed: true, unit: "-", doc: "where crusts break down into facets (ADR-195): anywhere, or only in the lower half of the snowpack"}
+      proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
+    # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
+    story_facets:
+      sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}
+      sty_w_grad: {min: 0.0, max: 3.0, default: 1.0, unit: "1", doc: "facets: weight of the temperature gradient above 10 K/m (72 h at twice that make facets at weight 1)"}
+      sty_w_near: {min: 0.0, max: 3.0, default: 1.0, unit: "1", doc: "facets: weight of hours near the surface under a gradient over 100 K/m (36 h, Birkeland 1998)"}
+      sty_w_crust: {min: 0.0, max: 3.0, default: 0.5, unit: "1", doc: "facets: weight of hours next to a crust (240 h)"}
+      sty_w_wet: {min: 0.0, max: 3.0, default: 0.5, unit: "1", doc: "facets: weight of hours lying dry on wet or refreezing snow (24 h)"}
+      sty_w_thin: {min: 0.0, max: 3.0, default: 0.0, unit: "1", doc: "facets: weight of hours with under 60 cm of snow on the ground (720 h)"}
+      sty_w_weak: {min: 0.0, max: 3.0, default: 0.5, unit: "1", doc: "facets: weight, against, of hours under a gradient below 5 K/m (720 h)"}
+      sty_w_warm: {min: 0.0, max: 3.0, default: 0.0, unit: "1", doc: "facets: weight, against, of hours warmer than -2 degC (720 h)"}
+      sty_w_dense: {min: 0.0, max: 3.0, default: 0.5, unit: "1", doc: "facets: weight, against, of hours denser than 350 kg/m3 (720 h, Marbouty 1980)"}
+      sty_w_prior: {min: 0.0, max: 6.0, default: 3.0, unit: "1", doc: "facets: weight of the start pit having reported facets (fades with the memory)"}
+      sty_hold: {min: 0.0, max: 2.0, default: 0.5, unit: "1", doc: "facets round again once their score falls this far below zero"}
+    story_depth_hoar:
+      sty_w_big: {min: 0.0, max: 3.0, default: 1.0, unit: "1", doc: "depth hoar: weight of hours under a gradient of 20 K/m or more (400 h)"}
+      sty_w_dh_thin: {min: 0.0, max: 3.0, default: 0.0, unit: "1", doc: "depth hoar: weight of hours with under 60 cm of snow on the ground (720 h)"}
+      sty_w_dh_dense: {min: 0.0, max: 3.0, default: 0.5, unit: "1", doc: "depth hoar: weight, against, of hours denser than 350 kg/m3 (720 h)"}
+    story_surface:
+      sty_sh_hours: {min: 2.0, max: 100.0, default: 60.0, unit: h, doc: "surface hoar: hours of hoar weather standing on the surface that leave a layer when buried (set on training winters; the column model's own rule finds fewer real hoar layers with fewer false ones)"}
+      sty_sh_max_wind_ms: {min: 0.5, max: 6.0, default: 3.0, unit: m s-1, doc: "surface hoar: hoar weather needs this wind or less"}
+      sty_sh_min_rh: {min: 0.3, max: 0.95, default: 0.6, unit: "1", doc: "surface hoar: hoar weather needs at least this relative humidity (Stoessel et al. 2010)"}
+      sty_sh_wind_loss_h: {min: 0.0, max: 60.0, default: 10.0, unit: h, doc: "surface hoar: hours of hoar weather a windy hour (over 6 m/s) removes"}
+      sty_sh_melt_loss_h: {min: 0.0, max: 60.0, default: 30.0, unit: h, doc: "surface hoar: hours of hoar weather a melting or rainy hour removes"}
+      sty_pp_hours: {min: 6.0, max: 120.0, default: 24.0, unit: h, doc: "hours for new snow (PP) to decompose to DF near 0 degC"}
+      sty_df_hours: {min: 24.0, max: 480.0, default: 120.0, unit: h, doc: "further hours for DF to become rounded grains"}
+    # Recipe agent (snowagent.lab.agents.recipe): weather recipes on the latest pit, no heat physics.
+    rcp_surface:
+      rcp_sh_hours: {min: 2.0, max: 100.0, default: 36.0, unit: h, doc: "surface hoar: clear, dark, humid, light-wind hours since snow last fell that leave a hoar layer when buried (set on training winters: about three clear nights)"}
+      rcp_sh_max_wind_ms: {min: 0.5, max: 6.0, default: 3.0, unit: m s-1, doc: "surface hoar: grows at this wind or less"}
+      rcp_sh_min_rh: {min: 0.3, max: 0.95, default: 0.6, unit: "1", doc: "surface hoar: grows at this relative humidity or more (Stoessel et al. 2010)"}
+      rcp_destroy_wind_ms: {min: 3.0, max: 15.0, default: 6.0, unit: m s-1, doc: "surface hoar: an hour of wind above this wipes the hoar hours"}
+      rcp_nsf_hours: {min: 12.0, max: 240.0, default: 36.0, unit: h, doc: "near-surface facets: clear cold hours since snow last fell (Birkeland 1998)"}
+      rcp_nsf_temp_c: {min: -25.0, max: -3.0, default: -10.0, unit: degC, doc: "near-surface facets: air at least this cold"}
+      rcp_nsf_depth_m: {min: 0.03, max: 0.25, default: 0.1, unit: m, doc: "near-surface facets: depth of snow turned to facets"}
+      rcp_nsf_max_density: {min: 100.0, max: 300.0, default: 200.0, unit: kg m-3, doc: "near-surface facets: only snow lighter than this"}
+      rcp_wind_ms: {min: 4.0, max: 14.0, default: 7.7, unit: m s-1, doc: "wind slab: wind that drifts dry new snow (Li and Pomeroy 1997)"}
+      rcp_wind_hours: {min: 1.0, max: 48.0, default: 6.0, unit: h, doc: "wind slab: hours of that wind on new snow"}
+      rcp_slab_density_kg_m3: {min: 180.0, max: 400.0, default: 280.0, unit: kg m-3, doc: "wind slab: density the top 20 cm of new snow is packed to"}
+    rcp_crust:
+      rcp_melt_mm_per_k_day: {min: 0.5, max: 8.0, default: 3.0, unit: mm K-1 d-1, doc: "melt per degree of air temperature above 0 degC per day"}
+      rcp_crust_thaw_h: {min: 1.0, max: 24.0, default: 3.0, unit: h, doc: "crust: thaw hours before a freeze"}
+      rcp_crust_rain_mm: {min: 0.5, max: 10.0, default: 2.0, unit: mm, doc: "crust: rain on snow before a freeze"}
+      rcp_crust_thick_m: {min: 0.005, max: 0.06, default: 0.02, unit: m, doc: "crust: thickness"}
+      rcp_cf_hours: {min: 3.0, max: 120.0, default: 24.0, unit: h, doc: "facets on a crust: cold hours after new snow buries a fresh crust (Jamieson and Fierz 2004)"}
+      rcp_cf_temp_c: {min: -20.0, max: -2.0, default: -8.0, unit: degC, doc: "facets on a crust: air at least this cold"}
+      rcp_cf_max_burial_m: {min: 0.05, max: 0.6, default: 0.3, unit: m, doc: "facets on a crust: only under this much new snow"}
+      rcp_cf_thick_m: {min: 0.005, max: 0.05, default: 0.02, unit: m, doc: "facets on a crust: thickness of the facet layer"}
+    rcp_pack:
+      rcp_pp_days: {min: 0.25, max: 5.0, default: 1.5, unit: d, doc: "days new snow stays PP"}
+      rcp_df_days: {min: 1.0, max: 20.0, default: 6.0, unit: d, doc: "further days it stays DF before it is rounded"}
+      rcp_facet_gradient_k_m: {min: 5.0, max: 30.0, default: 10.0, unit: K m-1, doc: "pack: ten-day mean air temperature over snow depth above which the lower pack facets"}
+      rcp_facet_height_m: {min: 0.1, max: 1.0, default: 0.4, unit: m, doc: "pack: height above the ground up to which it facets"}
+      rcp_facet_hours: {min: 24.0, max: 720.0, default: 168.0, unit: h, doc: "pack: hours above that gradient that make facets"}
+      rcp_dh_hours: {min: 72.0, max: 1500.0, default: 500.0, unit: h, doc: "pack: further hours that make depth hoar"}
+      rcp_round_hours: {min: 120.0, max: 2400.0, default: 720.0, unit: h, doc: "pack: hours under half that gradient that round facets"}
+    # Scorecard agent (snowagent.lab.agents.scorecard, ADR-122): weights of three fixed site indices
+    # (config/site_traits.yaml) on six dials of the column model. All start at 0: the default is the column model.
+    sc_dials:
+      sc_snow_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on precipitation"}
+      sc_snow_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on precipitation"}
+      sc_snow_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on precipitation"}
+      sc_wind_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on wind speed at the plot"}
+      sc_wind_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on wind speed at the plot"}
+      sc_wind_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on wind speed at the plot"}
+      sc_facet_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on faceting and depth hoar rates"}
+      sc_facet_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on faceting and depth hoar rates"}
+      sc_facet_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on faceting and depth hoar rates"}
+      sc_hoar_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on surface hoar growth"}
+      sc_hoar_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on surface hoar growth"}
+      sc_hoar_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on surface hoar growth"}
+      sc_crust_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on ease of crust formation"}
+      sc_crust_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on ease of crust formation"}
+      sc_crust_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on ease of crust formation"}
+      sc_ground_ground: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the ground index (damp ground, deadfall, cold air pooling) on ground temperature (2 K per unit)"}
+      sc_ground_exposure: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the exposure index (wind exposure and standing above the surroundings) on ground temperature (2 K per unit)"}
+      sc_ground_canopy: {min: -0.7, max: 0.7, default: 0.0, unit: "1", doc: "weight of the canopy index (trees closing in) on ground temperature (2 K per unit)"}
+    sc_shelter:
+      sc_shelter_wind: {min: 0.0, max: 1.0, default: 0.0, unit: "1", doc: "wind slows by exp(-this x shelter / 10 deg) from the direction it blows from (map shelter, Winstral Sx)"}
+      sc_lee_snow: {min: -0.5, max: 0.5, default: 0.0, unit: "1", doc: "extra snowfall per 10 deg of shelter from the wind's direction at 8 m/s or more (lee loading; negative: scouring)"}
+      sc_shelter_scale: {min: 0.0, max: 1.0, default: 0.5, unit: "1", doc: "blend of the shelter within 300 m (0) and within 2 km (1)"}
+    engine_output:
+      hardness_merge_tol: {min: 0.25, max: 1.5, default: 0.5, unit: hand-hardness index, doc: "engine elements of one grain class within this hardness are one layer"}
+    blend:
+      snowpack_weight: {min: 0.0, max: 1.0, default: 0.6, unit: "1", doc: "hybrid: weight of the SNOWPACK depth and structure"}
+      persistence_weight: {min: 0.0, max: 1.0, default: 0.3, unit: "1", doc: "hybrid: weight of the carried-forward pit"}
+      rule_weight: {min: 0.0, max: 1.0, default: 0.1, unit: "1", doc: "hybrid: weight of the weather-rule layers"}
+      boundary_match_m: {min: 0.02, max: 0.3, default: 0.08, unit: m, doc: "hybrid: a layer within this depth counts as already present"}
+    uncertainty:
+      depth_spread_frac: {min: 0.02, max: 0.5, default: 0.12, unit: "1", doc: "p10/p90 snow depth = p50 x (1 -/+ this) -/+ floor"}
+      depth_spread_floor_m: {min: 0.0, max: 0.3, default: 0.05, unit: m, doc: "minimum half-width of the depth interval"}
+      boundary_spread_m: {min: 0.0, max: 0.3, default: 0.05, unit: m, doc: "half-width of layer boundary intervals"}
+      presence_confidence: {min: 0.3, max: 1.0, default: 0.7, unit: "1", doc: "probability a predicted layer is present (scaled per agent)"}
+  families:                     # agent family -> its gene blocks (in this order)
+    persistence: [pit, forcing, new_snow, settlement, uncertainty]
+    weather_rule: [forcing, new_snow, settlement, crust, facets, surface_hoar, rule_pit, uncertainty]
+    analogue: [analogue, uncertainty]
+    snowpack: [engine_output, uncertainty, snowpack_physics, snowpack_weak_layers, snowpack_depth_hoar, snowpack_snowfall, snowpack_new_weak, snowpack_era5_precip, snowpack_dh_base]   # physics: ADR-070, ADR-092, ADR-096, ADR-100, ADR-106; output: ADR-103, ADR-154
+    column: [col_forcing, new_snow, col_energy, col_settlement, col_water, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, col_switches]   # ADR-118: no SNOWPACK; ADR-128: col_switches
+    process: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather]   # ADR-120: the column model with switchable processes; ADR-142: col_switches; ADR-152: proc_weather
+    process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement]   # ADR-169: process switches with the settling (compaction) settings free to evolve
+    process_melt: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_energy, col_water, col_switches]   # ADR-136: process switches with melt, refreeze and water free to evolve; ADR-142: col_switches
+    story: [plot_snowfall, story_facets, story_depth_hoar, story_surface, col_output, engine_output, uncertainty]   # ADR-120: grain forms from each layer's history
+    recipe: [plot_snowfall, col_settlement, rcp_surface, rcp_crust, rcp_pack, col_output, engine_output, uncertainty]   # ADR-120: weather recipes on the latest pit, no heat physics
+    scorecard: [col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, sc_dials, sc_shelter]   # ADR-122: fixed site traits steer the column model; no per-plot gene
+    hybrid: [blend, pit, forcing, new_snow, uncertainty, snowpack_physics, snowpack_weak_layers, snowpack_depth_hoar, snowpack_snowfall, snowpack_era5_precip]   # its engine member runs these
+  # ADR-123: family -> the genes a trimmed run (`lab train --trim`) evolves; every other gene keeps its starting
+  # value. From `snowagent lab sensitivity <family>` on 150 training-winter cases, 2026-11-19: the twelve genes
+  # that move the score most (the scorecard: two site genes and ten others). Dated before any trimmed run and
+  # not changed because of a locked-winter or Parker Ridge score.
+  trimmed:
+    column: [col_precip_mult_goat, new_snow_density_temp_coeff, col_albedo_fresh, col_lw_offset_wm2, col_destructive_mult, col_facet_gradient_k_m, col_facet_hours, col_temp_coeff, col_sh_growth_m_h, col_new_weak_factor, hardness_merge_tol, depth_spread_frac]
+    process: [snow_mult_goat, col_pp_hours, col_sh_growth_m_h, col_hard_facet_offset, col_new_weak_factor, hardness_merge_tol, depth_spread_frac, depth_spread_floor_m, proc_sw_surface, proc_facet_density_max, proc_nsf_gradient_k_m, proc_sh_vapour_ref_hpa]
+    recipe: [snow_mult_goat, col_viscosity_mult, rcp_sh_hours, rcp_sh_max_wind_ms, rcp_sh_min_rh, rcp_nsf_hours, rcp_facet_gradient_k_m, rcp_facet_height_m, rcp_dh_hours, col_new_weak_factor, hardness_merge_tol, depth_spread_frac]
+    story: [snow_mult_bow, snow_mult_goat, sty_w_grad, sty_w_big, sty_w_dh_thin, sty_sh_hours, sty_sh_max_wind_ms, sty_sh_min_rh, sty_pp_hours, col_new_weak_factor, depth_spread_frac, depth_spread_floor_m]
+    scorecard: [col_facet_gradient_k_m, col_facet_hours, col_dh_hours, col_temp_coeff, col_sh_growth_m_h, col_hard_facet_offset, col_new_weak_factor, hardness_merge_tol, depth_spread_frac, depth_spread_floor_m, sc_hoar_ground, sc_hoar_exposure]
+# Local training loop (`snowagent lab train`, ADR-066 to ADR-069, docs/lab/training.md): the defaults of its options;
+# each can be overridden on the command line. Not part of the config hash (a training run records the options it
+# used). The loop never changes the scoring weights above.
+training:
+  rounds: 10                    # competitions per run (round 1 scores the initial population)
+  population: 10                # agents per round from round 2
+  survivors: 2                  # top agents kept unchanged; they are the parents of the next round's children
+  mutation_strength: 0.2        # per-gene change probability and step size (ADR-061)
+  crossover_share: 0.25         # share of the children made by block crossover of the survivors
+  max_redraws: 100              # a child whose genome was already seen in the run is re-drawn up to this often
+  # Anti-memorisation monitor (ADR-067): each round logs the train-vs-held-out composite gap of the top two on this
+  # season. null = the most recent completed season of the case set with cases at every plot that has cases
+  # (2025-2026 on the data of 2026-10-05). In split mode `all` that season is ALSO training data, so the gap is a
+  # warning signal only; the proof is `snowagent lab check-loso` (ADR-068).
+  monitor_season: null
+  gap_flag_rounds: 3            # flag when the gap widens this many rounds in a row
+  gap_tolerance: 0.0            # a rise of more than this counts as widening

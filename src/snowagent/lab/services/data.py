@@ -15,6 +15,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+from snowagent.lab.ingest.casr import casr_files, casr_site_series
+from snowagent.lab.ingest.casr import source_label as casr_label
 from snowagent.lab.ingest.era5 import era5_files, era5_site_series, source_label
 from snowagent.lab.ingest.profiles import import_profiles
 from snowagent.lab.ingest.weather import FTS_RAW, site_weather, station_files, station_loader, validate_frame
@@ -147,10 +149,17 @@ def era5_start(config: LabConfig, efiles: list[Path]) -> pd.Timestamp | None:
     last reanalysis season (the table then starts at the stations' first hour, as before)."""
     s = config.splits
     old = sorted(s.reanalysis_seasons) if s.include_reanalysis_seasons else []
-    months = sorted(f.stem[len("era5_box_"):] for f in efiles if f.stem[len("era5_box_"):].isdigit())
-    if not old or not months:
+    months = sorted(f.stem[len("era5_box_"):] for f in efiles
+                    if f.stem.startswith("era5_box_") and f.stem[len("era5_box_"):].isdigit())
+    cells = [f for f in efiles if f.name.startswith("cell_") and f.suffix == ".parquet"]  # CaSR (ADR-215)
+    if not old or not (months or cells):
         return None
-    first = pd.Timestamp(f"{months[0][:4]}-{months[0][4:]}-01", tz="UTC")
+    if months:
+        first = pd.Timestamp(f"{months[0][:4]}-{months[0][4:]}-01", tz="UTC")
+    else:
+        t0 = pd.read_parquet(cells[0], columns=[]).index.min()
+        first = pd.Timestamp(t0).tz_localize("UTC") if pd.Timestamp(t0).tzinfo is None else pd.Timestamp(t0)
+        first = first.ceil("D")
     start = max(season_bounds(old[0], config.season_start)[0], first)
     return start if start < season_bounds(old[-1], config.season_start)[1] else None
 
@@ -188,11 +197,22 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
                             "`snowagent update bootstrap` in that checkout); weather not imported")
         inputs += wfiles
         era5_dir = source_root / config.weather.era5_dir
-        efiles = era5_files(era5_dir) if config.weather.era5_backfill else []
+        casr = config.weather.backfill_source == "casr"  # ADR-215
+        e5_dir = era5_dir
+        if casr:
+            era5_dir = source_root / config.weather.casr_dir
+            if config.weather.casr_variables is not None:  # ERA5 supplies the other variables
+                e5files = era5_files(e5_dir)
+                if not e5files:
+                    raise LabImportError(f"casr_variables set but no ERA5 cache at {e5_dir}")
+        efiles = ((casr_files(era5_dir) if casr else era5_files(era5_dir)) if config.weather.era5_backfill
+                  else [])
         if config.weather.era5_backfill and wfiles and not efiles:
             warnings.append(f"ERA5 backfill configured but no ERA5 cache at {era5_dir}; station values only")
         if efiles and wfiles:
-            inputs += efiles  # monthly files and the surface-height file (era5_box_z.npz)
+            inputs += efiles
+            if casr and config.weather.casr_variables is not None:
+                inputs += e5files  # monthly files and the surface-height file (era5_box_z.npz)
     before = input_files(inputs, source_root)
     profile_ids: list[str] = []
     outputs: list[str] = []
@@ -228,6 +248,15 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             fill = None
             if efiles:
                 def fill(idx, site=site):
+                    if casr:
+                        series, elev = casr_site_series(site.latitude, site.longitude, idx, era5_dir)
+                        only = config.weather.casr_variables
+                        if only is None:
+                            return series, casr_label(elev)
+                        e5, e5_elev = era5_site_series(site.latitude, site.longitude, idx, e5_dir)
+                        mixed = e5.copy()
+                        mixed[only] = series[only]
+                        return mixed, {v: casr_label(elev) if v in only else source_label(e5_elev) for v in mixed}
                     series, elev = era5_site_series(site.latitude, site.longitude, idx, era5_dir)
                     return series, source_label(elev)
             df, summary = site_weather(site, plots[site.plot_id], load, run_id, fill, start=first_season_start,

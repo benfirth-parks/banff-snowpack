@@ -5296,3 +5296,18 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 **Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
+
+## ADR-215 CaSR v3.2 as the lab's weather backfill at the plots (experiment, off)
+Owner 2026-12-08 ("try the finer weather input"). `weather.backfill_source: casr` (config/lab_casr.yaml,
+config/lab_jasper_casr.yaml) fills the hours and variables no plot station supplies from the nearest CaSR v3.2 cell
+(README §6) instead of ERA5, sourced `casr_cell_<height>m`; `casr_variables` limits CaSR to some variables (the rest
+ERA5, each value labelled by its own source). Cells are extracted by `scripts/casr_lab_cells.py` (one tile,
+rlon211-245_rlat421-455, holds all four plots). CaSR's temperature and dew-point analyses are 3-hourly, so the hourly
+model fields are nudged by the analysis increment. CaSR hours count as reanalysis hours everywhere ERA5 hours do
+(`REANALYSIS` prefixes: availability latency, weather-source class, cell-height temperature move, precipitation
+factor); their factor is `casr_psum_factor` in the plot record, else ERA5's, overridable by `SNOWAGENT_CASR_PSUM`.
+Result on the main model (2d8cea6ce4), open winters: full CaSR -3.4/-1.3 Banff (weather-only/with pits), -1.3/-1.1
+Parker; snowfall x0.85/x1.15 worse; one variable group at a time all lose or tie (snowfall -2.7/-1.0, temperature
+-0.8/-0.4, radiation -0.6/-0.3, wind -0.1/-0.3). CaSR precipitation correlates worse with the plot gauges than ERA5
+and CaSR ends 2024 (no live data). Not adopted; default stays era5. Report:
+lab/analysis/casr-plots-2026-12-08/report.md (project folder).

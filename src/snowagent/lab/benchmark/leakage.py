@@ -31,6 +31,7 @@ from pydantic import ValidationError
 
 from snowagent.lab.benchmark import package as pkg
 from snowagent.lab.benchmark.loader import CaseIntegrityError, load_visible_case, read_manifest, verify_hashes
+from snowagent.lab.ingest.era5 import REANALYSIS
 from snowagent.lab.schemas.benchmark import CaseManifest, ForecastSource, Split, SplitMode
 from snowagent.lab.schemas.weather import WEATHER_VARIABLES
 from snowagent.lab.settings import holdout_group
@@ -162,7 +163,7 @@ def check_case(case_dir: Path, era5_latency_h: float = 120.0, withheld: list[str
         if not wo["kind"].isin(["observed", "reanalysis"]).all():
             problems.append("weather_observed holds forecast or stand-in hours")
         for v in WEATHER_VARIABLES:
-            era5 = wo[f"{v}_source"].astype(str).str.startswith("era5") & (wo["t_rel_h"] + era5_latency_h > TOL_H)
+            era5 = wo[f"{v}_source"].astype(str).str.startswith(REANALYSIS) & (wo["t_rel_h"] + era5_latency_h > TOL_H)
             if era5.any():
                 problems.append(f"{int(era5.sum())} ERA5 {v} values within their {era5_latency_h:g} h latency")
     for label, df in (("pit", pits), ("test", obs)):

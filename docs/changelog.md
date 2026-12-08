@@ -785,3 +785,7 @@ Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6
 
 ## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
 Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## 2026-12-08 — CaSR backfill option for lab weather (ADR-215)
+- `weather.backfill_source: casr` (+ `casr_variables`), `snowagent.lab.ingest.casr`, `scripts/casr_lab_cells.py`; default unchanged (ERA5).
+- Verification: main model on CaSR loses at Banff and Parker (-1.1 to -3.4 on open winters); not adopted, no model behaviour change.

@@ -227,6 +227,12 @@ class WeatherImportSettings(LabModel):
 
     era5_backfill: bool = True
     era5_dir: str = "data/interim/era5"  # relative to the source checkout (read only)
+    # ADR-215: the backfill's reanalysis: "era5" (default, as before) or "casr" (CaSR v3.2 cells extracted by
+    # scripts/casr_lab_cells.py into casr_dir, sourced casr_cell_<height>m)
+    backfill_source: Literal["era5", "casr"] = "era5"
+    casr_dir: str = "data/interim/casr_lab"  # relative to the source checkout (read only)
+    # with casr: only these canonical variables come from CaSR, the rest from ERA5 (None = every variable)
+    casr_variables: list[str] | None = None
 
 
 class TrainingSettings(LabModel):

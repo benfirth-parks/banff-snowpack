@@ -52,6 +52,7 @@ from snowagent.lab.benchmark.gfs import (
     run_info,
 )
 from snowagent.lab.benchmark.leakage import DATE_LIKE, LeakageError, LeakageReport, check_case
+from snowagent.lab.ingest.era5 import REANALYSIS
 from snowagent.lab.schemas.benchmark import (
     CaseManifest,
     CaseType,
@@ -272,7 +273,7 @@ def weather_provenance(weather: pd.DataFrame | None, start: pd.Timestamp, end: p
         w = weather[(weather["observed_at"] >= start) & (weather["observed_at"] <= end)]
         valued = w[v].notna()
         src = w[f"{v}_source"]
-        station = valued & src.notna() & ~src.astype(str).str.startswith("era5")
+        station = valued & src.notna() & ~src.astype(str).str.startswith(REANALYSIS)
         shares[v] = round(float(station.sum()) / int(valued.sum()), 4) if valued.any() else 0.0
     if all(x >= STATION_SHARE_MIN for x in shares.values()):
         return WeatherSource.station, shares
@@ -294,7 +295,7 @@ def visible_weather(weather: pd.DataFrame, start: pd.Timestamp, as_of: pd.Timest
     recent = w["observed_at"] + pd.Timedelta(hours=era5_latency_h) > as_of
     withheld = 0
     for v in WEATHER_VARIABLES:
-        m = recent & w[f"{v}_source"].astype(str).str.startswith("era5")
+        m = recent & w[f"{v}_source"].astype(str).str.startswith(REANALYSIS)
         if m.any():
             withheld += int(m.sum())
             w.loc[m, v] = np.nan

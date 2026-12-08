@@ -117,7 +117,7 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
                  station_heights: dict[str, float] | None = None) -> tuple[pd.DataFrame, dict]:
     """Canonical hourly table of one site (one row per hour; columns as ``WeatherRecord``, with ``<var>_source`` and
     ``<var>_qc`` flattened) and a summary. ``fill(index)`` returns the backfill series (canonical variable columns)
-    and its source label; ``start`` (with a fill only) moves the first hour back to it.
+    and its source label (or a label per variable, when sources are mixed: ADR-215); ``start`` (with a fill only) moves the first hour back to it.
 
     ``station_heights`` (station key -> metres; the Jasper test set only, ADR-117): temperature and humidity of
     these stations are moved to the plot's height before they are used, each such value sourced
@@ -172,7 +172,7 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
         if filled is not None and var in filled:
             take = qc.isin([QualityFlag.missing.value, QualityFlag.bad.value]) & filled[var].notna()
             value[take] = filled[var][take]
-            source[take] = label
+            source[take] = label.get(var) if isinstance(label, dict) else label  # per variable (ADR-215)
             qc[take] = QualityFlag.filled.value
         out[var], out[f"{var}_source"], out[f"{var}_qc"] = value, source, qc
         if var in RECIPES or filled is not None:

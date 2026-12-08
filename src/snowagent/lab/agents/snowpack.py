@@ -59,6 +59,7 @@ from snowagent.lab.agents.physics import (
     set_ini_key,
 )
 from snowagent.lab.agents.segments import SEGMENT_VERSION, SegmentStore, pit_content, pit_hash, sha
+from snowagent.lab.ingest.era5 import REANALYSIS
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
 from snowagent.lab.schemas.common import LabModel
 from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
@@ -71,7 +72,7 @@ PLOT_FORCING = REPO / "config" / "plot_forcing.yaml"
 # ADR-170: plots outside Banff (Parker Ridge, Fidelity) keep their factors in config/new_sites.yaml (ADR-108)
 NEW_SITES = REPO / "config" / "new_sites.yaml"
 LAPSE_K_PER_M = -0.0065
-ERA5_SOURCE = re.compile(r"^era5_cell_(\d+(?:\.\d+)?)m$")
+ERA5_SOURCE = re.compile(r"^(?:era5|casr)_cell_(\d+(?:\.\d+)?)m$")  # reanalysis cell (CaSR: ADR-215)
 STEP_MIN = 15.0
 # ADR-103: snow higher above ground than this share of the last pit's depth fell after that pit (old snow settles)
 NEW_SNOW_FRAC = 0.9
@@ -244,7 +245,7 @@ def engine_forcing(case: VisibleBenchmarkCase, psum_factor: float, wind_mult: fl
     p = p.fillna(0.0).clip(lower=0.0).to_numpy()
     fac = np.full(len(w), float(psum_factor))
     if era5_psum_factor is not None:  # ADR-106: reanalysis hours are not the gauge's
-        era5 = w["psum_src"].astype(str).str.startswith("era5").to_numpy()
+        era5 = w["psum_src"].astype(str).str.startswith(REANALYSIS).to_numpy()
         fac = np.where(era5, float(era5_psum_factor), fac)
     out["psum"] = np.where(gfs, p, p * fac)  # the plot factor corrects the gauge (raw GFS, as the site)
     unit = plot_unit(site.plot_id, site.latitude, site.longitude, site.elevation_m)

@@ -248,12 +248,20 @@ class Forcing:
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
 
 
-def _plot_factors(plot_id: str) -> tuple[float, float]:
+def _plot_factors(plot_id: str) -> tuple[float, float, float]:
+    """The plot's gauge, ERA5 and CaSR precipitation factors. CaSR's (ADR-215) is ``casr_psum_factor`` in the plot
+    record, else the ERA5 one; the environment variable SNOWAGENT_CASR_PSUM (JSON plot_id -> factor) overrides it
+    for experiments."""
+    import json
+    import os
+
     from snowagent.lab.agents.snowpack import plot_record
 
     p = plot_record(plot_id)
     f = float(p.get("psum_factor", 1.0))
-    return f, float(p.get("era5_psum_factor", f))
+    e5 = float(p.get("era5_psum_factor", f))
+    ca = float(json.loads(os.environ.get("SNOWAGENT_CASR_PSUM") or "{}").get(plot_id, p.get("casr_psum_factor", e5)))
+    return f, e5, ca
 
 
 def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
@@ -270,15 +278,17 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
         reference_time,
     )
 
-    gauge, era5 = _plot_factors(case.site.plot_id)
+    gauge, era5, casr = _plot_factors(case.site.plot_id)
     f, _ = engine_forcing(case, 1.0)  # factors applied below, per hour
     ref = pd.Timestamp(reference_time(case.as_of_day_of_year))
     h = _hours_frame(case)
     h.index = pd.DatetimeIndex([ref + pd.Timedelta(hours=float(t)) for t in h.index]).round("h")
     h = h[~h.index.duplicated(keep="first")].reindex(f.index)
     gfs = h["gfs"].eq(True).to_numpy()
-    era5_h = h["psum_src"].astype(str).str.startswith("era5").to_numpy()
-    fac = np.where(gfs, 1.0, np.where(era5_h, era5, gauge))
+    src = h["psum_src"].astype(str)
+    casr_h = src.str.startswith("casr").to_numpy()  # ADR-215
+    era5_h = src.str.startswith("era5").to_numpy() | casr_h
+    fac = np.where(gfs, 1.0, np.where(casr_h, casr, np.where(era5_h, era5, gauge)))
     t = ((f.index - ref) / pd.Timedelta(hours=1)).to_numpy(dtype=float)
     start = ref + pd.Timedelta(hours=float(start_rel_h)) if math.isfinite(start_rel_h) else f.index[0]
     hs = None
