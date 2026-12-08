@@ -5296,3 +5296,17 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 **Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
+
+## ADR-212 Slow depth hoar: later start, thicker basal depth hoar (lab only, 2026-12-08)
+**Context.** Owner asked to check basal depth hoar against the pits in thin early winters. On today's main model
+(2d8cea6ce4), open winters, weather-only runs start depth hoar 2-3 weeks before the pits (Banff Nov-Dec: shown in
+53% of pits vs 34% observed; Parker 39% vs 11%) and draw it as thin slivers (Banff 6-9 cm vs 13-16 cm observed;
+Parker 3.5 vs 8.8 cm). Runs from a start pit are already close.
+**Rule (fixed genes, off by default).** `col_slow_dh_frac` / `col_slow_dh_mult`: facets under a gradient between
+that share of `col_dh_gradient_k_m` and the threshold still gain depth hoar progress, `mult` times slower;
+`col_slow_dh_hours` replaces `col_dh_hours` where the rule acts (0 = keep it); `col_slow_dh_scope` all/nopit.
+**Results (open winters, change vs main, winters better / all).** Best setting frac 0.5, mult 3, 600 h, weather-only
+runs only: weather-only Banff +0.19 (17/25), Parker +0.07 (10/17); with pits -0.01 / +0.05. Depth hoar thickness
+Banff ~9 -> ~11 cm, Parker 3.5 -> 7.5 cm, early-winter false depth hoar fewer, more found later. Random-winter
+picking (draws 4417/8263/1925, fixed before scoring): two picked it, held-out winters mixed (Banff weather-only
++0.12 / -0.12, Parker +0.37 / -0.18); the third picked 700 h, held-out Banff -0.52. A tie; not adopted, no locked look.

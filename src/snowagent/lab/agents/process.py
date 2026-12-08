@@ -199,8 +199,10 @@ class ProcessExt(ColumnExt):
         self.catch_k = 1.0
         self.ta_bar: float | None = None
         self.spell = Spell()
+        self.nopit = True
 
     def start(self, g: dict, col: Column, pit) -> None:
+        self.nopit = pit is None or not cm.pit_snow_depth(pit)
         if self.pit_sh == "facets" and pit is not None:
             small_hoar_to_facets(col, pit, self.pit_sh_min)
         if not self.melt_crust:
@@ -306,7 +308,15 @@ class ProcessExt(ColumnExt):
         weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0) if self.on["round"] else np.ones(n)
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
-        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
+        dh_scoped = self.nopit or str(g.get("col_slow_dh_scope", "all")) == "all"  # ADR-212
+        dh_h = g["col_dh_hours"]
+        if dh_scoped and float(g.get("col_slow_dh_hours", 0.0)) > 0.0:
+            dh_h = float(g["col_slow_dh_hours"])
+        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / dh_h, col.dhp)
+        slow_dh = float(g.get("col_slow_dh_frac", 1.0))
+        if slow_dh < 1.0 and dh_scoped:  # ADR-212: facets keep turning to depth hoar, slower, under a moderate gradient
+            mid_dh = dry & (grad >= slow_dh * gdh) & (grad < gdh) & (col.fac >= 1.0)
+            col.dhp = np.where(mid_dh, col.dhp + tf * room / (dh_h * g.get("col_slow_dh_mult", 3.0)), col.dhp)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
         if self.on["crustgate"]:
             self.spell.update(g, hr)

@@ -785,3 +785,7 @@ Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6
 
 ## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
 Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## 2026-12-08 — slow depth hoar genes (ADR-212)
+- Lab: fixed genes `col_slow_dh_frac`, `col_slow_dh_mult`, `col_slow_dh_hours`, `col_slow_dh_scope` for the process
+  column (off by default; main model unchanged). Tested on open winters: a tie, not adopted.
