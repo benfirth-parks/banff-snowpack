@@ -1,0 +1,30 @@
+{
+ "id": "train-allrules-main-wide-s94-2026-12-08",
+ "kind": "train",
+ "args": [
+  "--initial",
+  "/Users/benfirth/banff-snowpack/data/lab/outputs/retrain-all-rules/main-allrules.json",
+  "--genes",
+  "snow_mult_bow,snow_mult_goat,snow_mult_simp,snow_mult_park,col_facet_gradient_k_m,col_facet_hours,col_dh_gradient_k_m,col_dh_hours,col_round_hours,col_pp_hours,col_df_hours,col_temp_coeff,col_viscosity_mult,col_destructive_mult,proc_facet_density_max,proc_crust_boost_below,proc_crust_boost_above,depth_spread_frac,depth_spread_floor_m,col_new_weak_factor",
+  "--case-types",
+  "forecast_h72",
+  "--rounds",
+  "10",
+  "--population",
+  "12",
+  "--survivors",
+  "3",
+  "--mutation-strength",
+  "0.4",
+  "--seed",
+  "94",
+  "--train-area",
+  "jasper",
+  "--hide-pits",
+  "--stop-when-flat",
+  "0"
+ ],
+ "note": "Owner pre-approved 8 Dec (if seeds 91-93 tie, 3 more seeds from fresh starting points): same as 91-93 but mutation strength 0.4, so the first agents start further from the main model. Seed 94. About 3-3.5 h each. CANCELLED 2026-12-08 by the cloud run: not on the owner's dashboard approvals, and it took the pending heavy jobs above the cap of 2. Re-queue only if the owner approves on the dashboard.",
+ "created_at": "2026-12-08T19:10:00Z",
+ "cancel": true
+}
