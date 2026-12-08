@@ -537,6 +537,9 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     """Each element's grain form from its progress counters (crusts and melt forms from its water history)."""
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
+    df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
+    df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
+    df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
     for i in range(len(col)):
         c = col.cls[i]
@@ -560,7 +563,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= 1.0:
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
         elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
@@ -572,6 +575,14 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             _set(col, i, "DF")
         elif c == "DF" and col.rnd[i] >= g["col_df_hours"] / g["col_round_hours"]:
             _set(col, i, "RG")
+        elif c == "DF" and df_old_h > 0.0 and col.age[i] >= df_old_h:
+            # ADR-216: fragments this old are no longer drawn as fragments: facets if they faceted part way, else rounds
+            if col.fac[i] >= df_old_fac:
+                _set(col, i, "FC")
+                col.rnd[i] = 0.0
+            else:
+                _set(col, i, "RG")
+                col.rnd[i] = max(col.rnd[i], g["col_df_hours"] / g["col_round_hours"])
 
 
 def dh_allowed(g: dict, col: Column) -> np.ndarray:
@@ -896,7 +907,26 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
         out.append(lyr)
+    if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
+        mark_young_facets(col, out)
     return out
+
+
+def mark_young_facets(col: Column, layers: list[Lyr]) -> None:
+    """ADR-216: a reported facet layer at least half of whose thickness is young facets (snow that fell in the run and
+    turned to facets before its faceting progress reached 1, under ``col_df_facet_frac``) is marked
+    ``extra["young_facet"]``; the agent lowers its presence after the hardness fix."""
+    young = np.array([c == "FC" for c in col.cls], dtype=bool) & (col.fac < 1.0) & col.new.astype(bool)
+    if not young.any():
+        return
+    top = col.hs - np.cumsum(col.dz)  # depth below the surface of each element's top
+    els = list(zip(top, top + col.dz, young, strict=True))
+    for ly in layers:
+        if ly.critical != CriticalClass.facets or ly.thickness <= 0:
+            continue
+        yt = sum(max(0.0, min(ly.bottom, d1) - max(ly.top, d0)) for d0, d1, y in els if y)
+        if yt >= 0.5 * ly.thickness:
+            ly.extra = {**ly.extra, "young_facet": True}
 
 
 def _is_melt(grain: str | None) -> bool:
