@@ -1468,3 +1468,22 @@ Seed 10 now has three random-winter draws (5731 +0.038, 8610 +0.093, 4417 +0.077
 Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-train-facet-hours-r10-p10-s10-2026-12-05-draw4417-3w` and `check-loso-train-facet-hours-r10-p10-s6-2026-12-01-draw2903-3w`, under ADR-166: `snowagent lab check-loso --genome <winner> --engine auto --random-winters 3 --draw-seed <S> --rounds 5 --population 6 --source .`. Draw 4417 ran from 07:52 to 08:28 UTC on 7 December (about 36 min); draw 2903 ran from 08:28 to 09:07 UTC on 7 December (about 39 min). Both draw seeds were new.
 
 Queued next, by the cloud, under the random-winter step (ADR-166): a second reduced draw for the seed-8 winner (draw seed 6218, `check-loso-train-facet-hours-r10-p10-s8-2026-12-03-draw6218-3w`; its first draw 3519 passed +0.059) and for the seed-7 winner (draw seed 3307, `check-loso-train-facet-hours-r10-p10-s7-2026-12-02-draw3307-3w`; its first draw 6063 passed +0.072). The question of an 11th seed is with the owner and nothing is queued for it.
+
+## Seed 11 of the 10x10 facet-hours run, and two earlier draws (2026-12-08)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `train-facet-hours-r10-p10-s11-2026-12-08`, approved on the dashboard, with the settings of seeds 4 to 10 (10 rounds of 10). It ran from 03:04 to 03:44 UTC on 8 December (about 40 min; the rounds took 2356 s) on the `all` set of 877 cases. It stopped at round 9 of 10 under the early-stop rule (no locked-winter gain above 0.001 in 8 rounds; best locked 0.6211).
+
+- Summary winner: `r05-x02-process`, training composite 0.6343. Seed 10 was 0.6406 and seed 9 was 0.6313. Training composites are not comparable with the held-out pooled scores below.
+- Best per round rose from 0.6294 (round 1) to 0.6343 (round 4), then held.
+
+Promotion checks of the seed-11 winner (`r05-x02-process`):
+
+- Reduced fixed-winter check (`check-loso-train-facet-hours-r10-p10-s11-2026-12-08-reduced-3s`, 5 rounds of 6, winters 2020-21 to 2022-23): **PASS**, +0.081 (pooled 0.6305 against SNOWPACK 0.5496, 91 cases; 3 wins of 3). Per winter: +0.092, +0.096, +0.033.
+- Queued next, by the cloud, under the same rule as seeds 4 to 10: the full-strength check (`check-loso-train-facet-hours-r10-p10-s11-2026-12-08-full-3s`, 10 rounds of 10, about 2 h) and a reduced random-winter check with draw seed 2736 (`check-loso-train-facet-hours-r10-p10-s11-2026-12-08-draw2736-3w`, ADR-166, about 1 h). Neither has run; no pass or fail is claimed for them here.
+
+Two random-winter checks that finished on 8 December, on the winners of seeds 2 and 1. Both are reduced (5 rounds of 6) and both PASS:
+
+- Seed-2 winner (`train-facet-hours-r10-p10-s2-2026-11-27`), draw seed 6548 (`check-loso-train-facet-hours-r10-p10-s2-2026-11-27-draw6548-3w`): **PASS**, +0.035 (pooled 0.5756 against SNOWPACK 0.5403, 62 cases; 3 wins of 3). Per winter: 1997-98 +0.077, 1998-99 +0.014, 2014-15 +0.037.
+- Seed-1 winner (`train-facet-hours-r10-p10-s1-2026-11-27`), draw seed 9317 (`check-loso-train-facet-hours-r10-p10-s1-2026-11-27-draw9317-3w-b`, re-queued under the `-b` id): **PASS**, +0.036 (pooled 0.6120 against SNOWPACK 0.5765, 91 cases; 3 wins of 3). Per winter: 2001-02 +0.038, 2004-05 +0.061, 2014-15 +0.058.
+
+The site is unchanged. Research and decision support only, not an avalanche forecast.
