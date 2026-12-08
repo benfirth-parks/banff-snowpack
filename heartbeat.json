@@ -1,12 +1,12 @@
 {
- "at": "2026-12-08T02:17:48+00:00",
+ "at": "2026-12-08T03:45:12+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "check-loso-train-facet-hours-r10-p10-s2-2026-11-27-draw6548-3w: started",
- "idle": false,
- "idle_since": null,
+ "status": "queue empty",
+ "idle": true,
+ "idle_since": "2026-12-08T03:45:12+00:00",
  "workers": 6,
- "mains_power": false,
- "free_gb": 245.3,
+ "mains_power": true,
+ "free_gb": 243.2,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -729,12 +729,24 @@
    "published": true
   },
   "check-loso-train-facet-hours-r10-p10-s2-2026-11-27-draw6548-3w": {
-   "state": "running",
+   "state": "finished",
    "job_id": "job-check-loso-20261208T021748Z-4ffa4f",
    "attempts": 1,
    "workers": 6,
    "kind": "check-loso",
-   "started_at": "2026-12-08T02:17:48+00:00"
+   "started_at": "2026-12-08T02:17:48+00:00",
+   "ended_at": "2026-12-08T03:03:52+00:00",
+   "published": true
+  },
+  "train-facet-hours-r10-p10-s11-2026-12-08": {
+   "state": "finished",
+   "job_id": "job-train-20261208T030357Z-017af9",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-08T03:03:58+00:00",
+   "ended_at": "2026-12-08T03:44:56+00:00",
+   "published": true
   }
  }
 }
