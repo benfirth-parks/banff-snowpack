@@ -748,6 +748,12 @@
   the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
   number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
 
+## Research page: skier index beside the instability graph — 2026-12-07
+- New part of the research page's Instability section: the skier index and the instability graph (Swiss number)
+  compared on the same layers at 376 open-winter pits (6 December check): the skier index finds the layer that broke
+  58% of the time, the graph 30%, depth alone 54%, a random pick 33%; locked winters once 40/16/32/31. Chart by plot,
+  table and a plain-words guide. Page only: no model, data or weather explorer change.
+
 ## Regional map: checked once on the locked winters — 2026-12-07 (ADR-208)
 - One check of the regional set-up on 2023-24..2025-26 (field pits, snow stations, satellite melt-out): it beat the
   simpler set-ups on depth, facets and melt-out; the map label is now "Checked once on held-back winters".
@@ -767,3 +773,15 @@ Reduced random-winter checks (ADR-166) of the seed-10 10x10 winner: draw 5731 PA
 ADR-210. 0.20 boost off per 100 m below 1800 m within 40 km of a station; GHCN valley-floor depth held out by site
 34.9 -> 13.4 cm; pits unchanged; S2 melt-out at 46 changed columns 13.7 -> 12.2 days. `REGION_VALLEY_ONLY=1` runs
 only the columns it changes.
+
+## Random-winter checks of the seed-10 and seed-6 winners (2026-12-07): draws 4417 and 2903
+Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.6395 vs SNOWPACK 0.5626 (+0.077, 3 wins of 3); seed-6 winner draw 2903 PASS, pooled 0.6490 vs 0.5992 (+0.050, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## 2026-12-08 — Seed 11 and random-winter checks (docs only)
+Lab docs: seed-11 10x10 training run (winner `r05-x02-process`, training composite 0.6343) and its reduced fixed-winter check (PASS, +0.081); random-winter draws 6548 (seed 2, PASS, +0.035) and 9317 (seed 1, PASS, +0.036). Full-strength check and draw 2736 for seed 11 queued on the Mac. Recorded in `docs/lab/training.md`. No model, score or site change.
+
+## Random-winter checks of the seed-7 and seed-8 winners (2026-12-07): draws 3307 and 6218
+Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6422 vs SNOWPACK 0.5835 (+0.059, 3 wins of 3); seed-8 winner draw 6218 PASS, pooled 0.6245 vs 0.5787 (+0.046, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
+Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
