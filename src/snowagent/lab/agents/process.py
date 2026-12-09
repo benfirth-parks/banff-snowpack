@@ -294,6 +294,8 @@ class ProcessExt(ColumnExt):
                 mid &= np.array([c == "RG" for c in col.cls], dtype=bool)
             elif where == "lower":  # only the lower half of the snowpack
                 mid &= z <= 0.5 * col.hs
+            elif where == "lower_or_new":  # ADR-216: the lower half, plus new snow and its fragments anywhere
+                mid &= (z <= 0.5 * col.hs) | np.array([c in ("PP", "DF") for c in col.cls], dtype=bool)
             col.fac = np.where(mid, col.fac + tf * room * rate / (g["col_facet_hours"] * g.get("col_slow_facet_mult", 10.0)),
                                col.fac)
         if self.on["surface"]:
@@ -424,6 +426,11 @@ class ProcessAgent:
             hf.apply(layers, col.hs, wx, float(case.horizon_hours), pit, plot,
                      float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0)
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
+        yp = float(g.get("col_young_facet_prob", 1.0))
+        if yp < 1.0:  # ADR-216: young facets (from new snow, not yet fully faceted) drawn but less sure as weak layers
+            for ly in layers:
+                if ly.extra.get("young_facet"):
+                    ly.prob *= yp
         if case.forecast_source == ForecastSource.archived_gfs:
             limits.append("forecast hours are raw GFS at the plot (no correction)")
         notes["processes_on"] = ",".join(k for k, v in sorted(ext.on.items()) if v)

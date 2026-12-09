@@ -77,7 +77,7 @@ PLAIN = {
     "col_sh_destroy_wind_ms": "surface hoar: wind that blows it away", "col_sh_growth_m_h": "surface hoar: growth speed",
     "col_old_facets": "old facets from the pit kept soft",
     "col_facet_persist": "model facets stay facets", "col_slow_facet_frac": "slow faceting threshold",
-    "col_slow_facet_mult": "how slow slow faceting is", "col_slow_facet_where": "where slow faceting acts",
+    "col_slow_facet_mult": "how slow slow faceting is", "col_slow_facet_where": "where slow faceting acts", "col_facet_max_m": "facet layers split above this thickness", "col_facet_merge_tol": "facet layers merge within this hardness step", "col_df_facet_frac": "new snow turns to facets sooner", "col_young_facet_prob": "trust in young facets as weak layers", "col_df_max_days": "oldest fragments of new snow", "col_df_old_fac": "old fragments: faceting that makes them facets",
     "col_dh_base": "depth hoar only at the base", "col_dh_base_m": "depth hoar base: height above ground",
     "col_dh_base_frac": "depth hoar base: share of the snow depth", "proc_boost_pack_tmax_c": "warm snowpack: no extra faceting near crusts above this",
     "col_melt_merge_m": "thin melt layers drawn as one melt zone below this thickness", "col_thin_merge_m": "layers thinner than this drawn into a neighbour (weather-only runs)", "col_thin_merge_keep": "thin crusts kept when thin layers are drawn in", "col_thin_merge_scope": "runs where thin layers are drawn in", "col_thin_merge_frac": "share of the profile (from the ground up) where thin layers are drawn in", "col_base_merge_frac": "faceted base drawn as one layer in this lowest share (weather-only runs)", "col_hard_facet_offset": "hardness of facets it makes",
