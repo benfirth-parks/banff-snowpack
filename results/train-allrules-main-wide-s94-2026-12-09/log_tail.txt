@@ -1,0 +1,133 @@
+
+=== 2026-12-09T12:50:06+00:00 step 1/1: train
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab train --initial /Users/benfirth/banff-snowpack/data/lab/outputs/retrain-all-rules/main-allrules.json --genes snow_mult_bow,snow_mult_goat,snow_mult_simp,snow_mult_park,col_facet_gradient_k_m,col_facet_hours,col_dh_gradient_k_m,col_dh_hours,col_round_hours,col_pp_hours,col_df_hours,col_temp_coeff,col_viscosity_mult,col_destructive_mult,proc_facet_density_max,proc_crust_boost_below,proc_crust_boost_above,depth_spread_frac,depth_spread_floor_m,col_new_weak_factor --case-types forecast_h72 --rounds 10 --population 12 --survivors 3 --mutation-strength 0.4 --seed 94 --train-area jasper --hide-pits --stop-when-flat 0 --run-id train-allrules-main-wide-s94-2026-12-09 --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+estimate (measured timings, 6 workers): round 1 0 s (0 of 5616 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-10 about 12 min-12 min each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 1.8 h
+training run train-allrules-main-wide-s94-2026-12-09: 468 cases of case set all (seasons 1997-1998 to 2022-2023), 10 rounds, population 12, survivors 3, seed 94 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/train-allrules-main-wide-s94-2026-12-09  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+round 1/10: 12 agents (0 survivors), 0 of 5616 pairs to run, estimate 0 s
+round 1 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): main-allrules 0.5771, start-m01-process_settle 0.4536, start-m02-process_settle 0.5720, start-m03-process_settle 0.5880, start-m04-process_settle 0.5703, start-m05-process_settle 0.4553, start-m06-process_settle 0.5627, start-m07-process_settle 0.5854, start-m08-process_settle 0.5142, start-m09-process_settle 0.5559, start-m10-process_settle 0.5691, start-m11-process_settle 0.5812, snowpack-era5-fix 0.4958
+round 1 committed: best main-allrules composite 0.6405; next survivors main-allrules, start-m06-process_settle, start-m03-process_settle; gap -0.064 on 2022-2023; cache hit rate 100%, 0 engine runs, 84 s
+round 2/10: 12 agents (3 survivors), 0 of 5616 pairs to run, estimate 0 s
+round 2 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): main-allrules 0.5771, r02-m04-process_settle 0.5798, start-m06-process_settle 0.5627
+round 2 committed: best main-allrules composite 0.6405; next survivors main-allrules, r02-m04-process_settle, start-m06-process_settle; gap -0.061 on 2022-2023; cache hit rate 100%, 0 engine runs, 2 min
+round 3/10: 12 agents (3 survivors), 0 of 5616 pairs to run, estimate 0 s
+round 3 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r03-x02-process_settle 0.5761, r02-m04-process_settle 0.5798, main-allrules 0.5771
+round 3 committed: best r03-x02-process_settle composite 0.6394; next survivors r03-x02-process_settle, r02-m04-process_settle, main-allrules; gap -0.050 on 2022-2023; cache hit rate 100%, 0 engine runs, 82 s
+round 4/10: 12 agents (3 survivors), 0 of 5616 pairs to run, estimate 0 s
+round 4 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r03-x02-process_settle 0.5761, r02-m04-process_settle 0.5798, main-allrules 0.5771
+round 4 committed: best r03-x02-process_settle composite 0.6394; next survivors r03-x02-process_settle, r02-m04-process_settle, main-allrules; gap -0.050 on 2022-2023; cache hit rate 100%, 0 engine runs, 82 s
+round 5/10: 12 agents (3 survivors), 0 of 5616 pairs to run, estimate 0 s
+round 5 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r03-x02-process_settle 0.5761, r02-m04-process_settle 0.5798, main-allrules 0.5771
+round 5 committed: best r03-x02-process_settle composite 0.6394; next survivors r03-x02-process_settle, r02-m04-process_settle, main-allrules; gap -0.050 on 2022-2023; cache hit rate 100%, 0 engine runs, 2 min
+round 6/10: 12 agents (3 survivors), 4077 of 5616 pairs to run, estimate 12 min
+  50/453 cases
+  100/453 cases
+  150/453 cases
+  200/453 cases
+  250/453 cases
+  300/453 cases
+  350/453 cases
+  400/453 cases
+  450/453 cases
+  453/453 cases
+  50/203 cases
+  100/203 cases
+  150/203 cases
+  200/203 cases
+  203/203 cases
+round 6 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): main-allrules 0.5771, r03-x02-process_settle 0.5761, r02-m04-process_settle 0.5798
+round 6 committed: best main-allrules composite 0.6405; next survivors main-allrules, r03-x02-process_settle, r02-m04-process_settle; gap -0.063 on 2022-2023; cache hit rate 27%, 0 engine runs, 12 min
+round 7/10: 12 agents (3 survivors), 4212 of 5616 pairs to run, estimate 12 min
+  50/468 cases
+  100/468 cases
+  150/468 cases
+  200/468 cases
+  250/468 cases
+  300/468 cases
+  350/468 cases
+  400/468 cases
+  450/468 cases
+  468/468 cases
+  50/203 cases
+  100/203 cases
+  150/203 cases
+  200/203 cases
+  203/203 cases
+  38/38 cases
+  24/24 cases
+round 7 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r07-x01-process_settle 0.5765, main-allrules 0.5771, r03-x02-process_settle 0.5761
+round 7 committed: best r07-x01-process_settle composite 0.6384; next survivors r07-x01-process_settle, main-allrules, r03-x02-process_settle; gap -0.061 on 2022-2023; cache hit rate 25%, 0 engine runs, 16 min
+round 8/10: 12 agents (3 survivors), 4212 of 5616 pairs to run, estimate 12 min
+  50/468 cases
+  100/468 cases
+  150/468 cases
+  200/468 cases
+  250/468 cases
+  300/468 cases
+  350/468 cases
+  400/468 cases
+  450/468 cases
+  468/468 cases
+  50/203 cases
+  100/203 cases
+  150/203 cases
+  200/203 cases
+  203/203 cases
+  38/38 cases
+  24/24 cases
+round 8 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r08-x01-process_settle 0.5783, r07-x01-process_settle 0.5765, main-allrules 0.5771
+round 8 committed: best r08-x01-process_settle composite 0.6402; next survivors r08-x01-process_settle, r07-x01-process_settle, main-allrules; gap -0.053 on 2022-2023; cache hit rate 25%, 0 engine runs, 17 min
+round 9/10: 12 agents (3 survivors), 4212 of 5616 pairs to run, estimate 12 min
+  50/468 cases
+  100/468 cases
+  150/468 cases
+  200/468 cases
+  250/468 cases
+  300/468 cases
+  350/468 cases
+  400/468 cases
+  450/468 cases
+  468/468 cases
+  50/203 cases
+  100/203 cases
+  150/203 cases
+  200/203 cases
+  203/203 cases
+round 9 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): main-allrules 0.5771, r08-x01-process_settle 0.5783, r07-x01-process_settle 0.5765
+round 9 committed: best main-allrules composite 0.6405; next survivors main-allrules, r08-x01-process_settle, r07-x01-process_settle; gap -0.066 on 2022-2023; cache hit rate 25%, 0 engine runs, 16 min
+round 10/10: 12 agents (3 survivors), 4212 of 5616 pairs to run, estimate 12 min
+  50/468 cases
+  100/468 cases
+  150/468 cases
+  200/468 cases
+  250/468 cases
+  300/468 cases
+  350/468 cases
+  400/468 cases
+  450/468 cases
+  468/468 cases
+  50/203 cases
+  100/203 cases
+  150/203 cases
+  200/203 cases
+  203/203 cases
+round 10 locked test (2023-2024, 2024-2025, 2025-2026, 38 cases): r08-x01-process_settle 0.5783, main-allrules 0.5771, r07-x01-process_settle 0.5765
+round 10 committed: best r08-x01-process_settle composite 0.6402; next survivors r08-x01-process_settle, main-allrules, r07-x01-process_settle; gap -0.066 on 2022-2023; cache hit rate 25%, 0 engine runs, 16 min
+finished: winner r08-x01-process_settle (process_settle) composite 0.6402; cache hit rate 63%
+
+Best composite per round  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  round   1  0.6405  main-allrules                gap -0.0638
+  round   2  0.6405  main-allrules                gap -0.0609
+  round   3  0.6394  r03-x02-process_settle       gap -0.0504
+  round   4  0.6394  r03-x02-process_settle       gap -0.0504
+  round   5  0.6394  r03-x02-process_settle       gap -0.0504
+  round   6  0.6405  main-allrules                gap -0.0630
+  round   7  0.6384  r07-x01-process_settle       gap -0.0611
+  round   8  0.6402  r08-x01-process_settle       gap -0.0534
+  round   9  0.6405  main-allrules                gap -0.0658
+  round  10  0.6402  r08-x01-process_settle       gap -0.0658
+winner r08-x01-process_settle (process_settle-7fd72f7b2d, process_settle), composite 0.6402; reference train-allrules-main-wide-s94-2026-12-09/10/1
+changed genes vs default: snow_mult_bow 1.0 -> 0.9556284445243658, snow_mult_goat 1.0 -> 1.0906693236995633, snow_mult_simp 1.0 -> 1.130707309043553, snow_mult_park 1.0 -> 1.3, sensor_scale_park 1.0 -> 1.3, sensor_scale_scope all -> nopit, col_facet_gradient_k_m 10.0 -> 11.979326428550275, col_facet_hours 72.0 -> 33.24265777490195, col_dh_gradient_k_m 20.0 -> 24.508126532797228, col_round_hours 720.0 -> 1016.9683004752474, col_pp_hours 24.0 -> 14.992948826806582, col_sh_destroy_wind_ms 6.0 -> 4.647561693964848, col_sh_growth_m_h 0.0002 -> 9.108229071755507e-05, col_new_weak_factor 1.0 -> 0.9048783316118858, hardness_merge_tol 0.5 -> 0.47749865050698154, depth_spread_frac 0.12 -> 0.10023157460823945, depth_spread_floor_m 0.05 -> 0.08820953626128765, boundary_spread_m 0.05 -> 0.0638013086335021, presence_confidence 0.7 -> 0.551528123857962, proc_sw_kinetics on -> off, proc_sw_surface on -> off, proc_sw_crustgate off -> on, proc_sw_duration off -> on, proc_facet_density_max 350.0 -> 352.71977652619745, proc_facet_peak_c -5.0 -> -4.45229020207687, proc_facet_peak_width_k 8.0 -> 6.484668596343604, proc_crust_boost_below 2.5 -> 3.013575381963485, proc_crust_boost_above 1.5 -> 1.8149387103972883, proc_nsf_gradient_k_m 100.0 -> 78.14605866679061, proc_nsf_hours 36.0 -> 31.891100445616324, proc_sh_best_wind_ms 1.5 -> 1.0862956955977903, proc_sh_vapour_ref_hpa 2.0 -> 1.853082650228251, proc_drift_wind_ms 7.7 -> 8.879652017539328, proc_slab_density_kg_m3 280.0 -> 248.35426356562675, proc_cg_rain_mm 5.0 -> 1.0, proc_cg_sun_days 3.0 -> 2.0, proc_facet_excess_cap 1.0 -> 0.2, col_old_facets off -> on, col_dh_base off -> on, col_facet_persist off -> on, col_slow_facet_frac 1.0 -> 0.5, col_slow_facet_where all -> lower, proc_boost_pack_tmax_c 1.0 -> -5.0, col_melt_merge_m 0.0 -> 0.04, col_base_merge_frac 0.0 -> 0.15, proc_sw_phase off -> on, proc_phase_shift_k 0.0 -> 1.0, proc_sw_meltkeep off -> refreeze, proc_sw_pitsh off -> facets, proc_crust_facet_mult 0.0 -> 5.0, proc_sw_hardfix off -> on, col_viscosity_mult 1.0 -> 0.9184305840618208, col_destructive_mult 1.0 -> 0.5245125631058659, col_facet_visc_mult 1.0 -> 2.5, col_facet_visc_scope all -> pit, col_pit_visc_mult 1.0 -> 1.5, col_pit_destructive_mult 1.0 -> 0.2
+cache: 35235 of 56160 pairs (63%); 0 engine runs; rounds took 5096 s
+monitor season 2022-2023: warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`
+
+=== 2026-12-09T14:15:09+00:00 job finished
