@@ -790,3 +790,9 @@ Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6
 Every page of the snowpack site (profiles, research notes, regional map, weak layer tracker) now opens with the same
 top menu linking all four, with the current page underlined. On phones the links sit under the site name and wrap
 onto a second line if needed. No data or model change.
+
+## All-rules seeds 91 to 93 and reduced checks of seeds 91 and 92 (2026-12-09)
+Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composite) and reduced promotion checks of seeds 91 and 92 (both PASS, pooled +0.226 against SNOWPACK on 50 held-out cases). Recorded in `docs/lab/training.md`, with the case-set caveat noted there. No model, score or site change.
+
+## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
+Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
