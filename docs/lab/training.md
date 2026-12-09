@@ -1561,3 +1561,13 @@ Two caveats before reading these margins as comparable with seeds 4 to 11. First
 **Seed 94** (wide starts, mutation strength 0.4) was stopped at round 6 of 10 on 8 December when it was cancelled. It has no winner. A fresh run with the same settings, `train-allrules-main-wide-s94-2026-12-09`, is queued after the owner's dashboard approval (snowpack-104-p13, 9 December). Seeds 95 and 96 are not yet queued.
 
 Research and decision support only, not an avalanche forecast.
+
+## All-rules seed 94 (wide starts), reduced check of seed 93, and seeds 95 and 96 queued (2026-12-09)
+
+**Seed 94** is a fresh run from wider starts (`--mutation-strength 0.4`, the same settings as seeds 91 to 93 otherwise: 10 rounds of 12, 3 survivors, `forecast_h72` cases, pits hidden, 20 free settings). It ran on the Mac from 12:50 to 14:15 UTC on 9 December (`train-allrules-main-wide-s94-2026-12-09`, about 1 h 25 min, 85 min of rounds). Its winner is `r08-x01-process_settle` with a training composite of 0.6402, as the run's log names it at round 10. By composite alone, main-allrules (0.6405) was the best at rounds 1, 2, 6 and 9; at round 10, r08-x01 scored 0.5783 against main-allrules' 0.5771 on the locked 2023 to 2026 test. The seed-94 winner sits below the seed 91 to 93 winners (0.6407 to 0.6429). The monitor-season gap is -0.066, a warning signal only. The cache hit rate was 63%, with no engine runs. The events file (40 MB) was not published, as the guide allows.
+
+**Reduced check of the seed-93 winner** (`check-loso-train-allrules-main-s93-2026-12-08-reduced-3s`, the same 3 fixed winters and 5 rounds of 6 as the seed 91 and 92 checks): **PASS**. Pooled 0.6501 against SNOWPACK 0.4334 on 50 held-out cases, +0.217; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.217, 2022-23 +0.161). It finished 11:28 UTC on 9 December and was published at 12:33 UTC. The caveats above still apply: 50 held-out cases, not the 91 of the seed-11 check, and `forecast_h72` training cases only.
+
+**Seeds 95 and 96** use the same settings as seed 94 (wide starts, mutation strength 0.4, seeds 95 and 96). The owner approved them on the dashboard (snowpack-104-p13, 9 December). Their earlier entries were cancelled on 8 December, when they went over the two-job cap. They are queued again under new ids, `train-allrules-main-wide-s95-2026-12-09` and `train-allrules-main-wide-s96-2026-12-09`, and run after the slots free up. The reduced check of the seed-94 winner is next in the queue and is not queued yet.
+
+Research and decision support only, not an avalanche forecast.
