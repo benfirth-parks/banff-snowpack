@@ -5333,3 +5333,15 @@ model (which had trained on them) and the new genome itself 0.9 below; Banff's g
 code needs no change: the young-facet step only lowers weak-layer presence, which the site's layers do not carry.
 **Decision.** Adopted as the main model on the owner's "merge"; standard SNOWPACK and the previous genome stay one
 file away (git history).
+
+## ADR-218 Blind test scores each frozen entry with the hardness fix it was frozen with (2026-12-09)
+**Context.** The 2026-27 main-model entry (frozen 2026-12-03, ADR-086/090) switches on the learned hardness fix
+(ADR-177), which is data the code reads from `config/hardness_fix.json`. That file was refit twice after the freeze
+(2026-12-05, PR #197 on 2026-12-09), and the blind scoring read whatever file was current. On the first 2026-27 pit
+(Bow Summit, 2026-12-09) the frozen entry scores 62.8 with the fit saved at the freeze (identical to the file at
+the freeze commit 90d6d87) and 63.5 with today's: the test would score something that was never frozen.
+**Decision.** `ops.blind_test.frozen_fix`: an entry whose genome has `proc_sw_hardfix: on` is scored with
+`config/blind_test_hardfix/<season>/<agent_id>.json` (set through `SNOWAGENT_HARDFIX`, whose hash already joins the
+prediction cache key), in its own run apart from the other entries and standard SNOWPACK; scoring stops with an
+error rather than fall back to the current file when that file is missing. The 2026-12-03 entry's file is added.
+A later freeze of a model using the fix must commit its fit file there before that winter's pits are scored.
