@@ -1067,7 +1067,8 @@ def merge_facet_split(layers: list, tol: float, facet_tol: float, facet_max_m: f
             ok = False
         if ok:
             tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
-            wa = lambda a, b: a if b is None else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
+            def wa(a, b, tm=tm, tl=tl):
+                return a if b is None else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
             out[-1] = m.model_copy(update={"bottom_depth_m": ly.bottom_depth_m,
                                            "hardness_index": wa(m.hardness_index, ly.hardness_index),
                                            "density_kg_m3": wa(m.density_kg_m3, ly.density_kg_m3)})
