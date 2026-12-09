@@ -1,0 +1,30 @@
+{
+ "id": "train-allrules-main-wide-s95-2026-12-09",
+ "kind": "train",
+ "args": [
+  "--initial",
+  "/Users/benfirth/banff-snowpack/data/lab/outputs/retrain-all-rules/main-allrules.json",
+  "--genes",
+  "snow_mult_bow,snow_mult_goat,snow_mult_simp,snow_mult_park,col_facet_gradient_k_m,col_facet_hours,col_dh_gradient_k_m,col_dh_hours,col_round_hours,col_pp_hours,col_df_hours,col_temp_coeff,col_viscosity_mult,col_destructive_mult,proc_facet_density_max,proc_crust_boost_below,proc_crust_boost_above,depth_spread_frac,depth_spread_floor_m,col_new_weak_factor",
+  "--case-types",
+  "forecast_h72",
+  "--rounds",
+  "10",
+  "--population",
+  "12",
+  "--survivors",
+  "3",
+  "--mutation-strength",
+  "0.4",
+  "--seed",
+  "95",
+  "--train-area",
+  "jasper",
+  "--hide-pits",
+  "--stop-when-flat",
+  "0"
+ ],
+ "note": "Approved on the dashboard 9 Dec (snowpack-104-p13): seed 95 from wider starts (mutation strength 0.4), same settings as seed 94. Queued again under a new id because the 8 Dec entry was cancelled. About 1.5 h (seed 94 took 85 min).",
+ "created_at": "2026-12-09T16:00:00Z",
+ "cancel": false
+}
