@@ -1,12 +1,12 @@
 {
- "at": "2026-12-08T11:56:37+00:00",
+ "at": "2026-12-09T04:29:35+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "train-allrules-main-s91-2026-12-08: started",
- "idle": false,
- "idle_since": null,
+ "status": "queue empty",
+ "idle": true,
+ "idle_since": "2026-12-09T04:29:35+00:00",
  "workers": 6,
  "mains_power": true,
- "free_gb": 238.1,
+ "free_gb": 231.3,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -789,12 +789,65 @@
    "published": true
   },
   "train-allrules-main-s91-2026-12-08": {
-   "state": "running",
+   "state": "finished",
    "job_id": "job-train-20261208T115637Z-132733",
    "attempts": 1,
    "workers": 6,
    "kind": "train",
-   "started_at": "2026-12-08T11:56:37+00:00"
+   "started_at": "2026-12-08T11:56:37+00:00",
+   "ended_at": "2026-12-08T15:04:19+00:00",
+   "published": true
+  },
+  "train-allrules-main-s92-2026-12-08": {
+   "state": "finished",
+   "job_id": "job-train-20261208T150438Z-5a9549",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-08T15:04:38+00:00",
+   "ended_at": "2026-12-08T18:40:49+00:00",
+   "published": true
+  },
+  "train-allrules-main-s93-2026-12-08": {
+   "state": "finished",
+   "job_id": "job-train-20261208T184309Z-6c55cf",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-08T18:43:09+00:00",
+   "ended_at": "2026-12-08T22:02:38+00:00",
+   "published": true
+  },
+  "train-allrules-main-wide-s94-2026-12-08": {
+   "state": "stopped",
+   "job_id": "job-train-20261208T220258Z-1e933e",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-08T22:02:58+00:00",
+   "cancel_requested": true,
+   "ended_at": "2026-12-08T23:55:30+00:00",
+   "published": true
+  },
+  "check-loso-train-allrules-main-s91-2026-12-08-reduced-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261208T235542Z-4e78b5",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-12-08T23:55:42+00:00",
+   "ended_at": "2026-12-09T02:08:47+00:00",
+   "published": true
+  },
+  "check-loso-train-allrules-main-s92-2026-12-08-reduced-3s": {
+   "state": "finished",
+   "job_id": "job-check-loso-20261209T021056Z-915bac",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "check-loso",
+   "started_at": "2026-12-09T02:10:56+00:00",
+   "ended_at": "2026-12-09T04:29:31+00:00",
+   "published": true
   }
  }
 }
