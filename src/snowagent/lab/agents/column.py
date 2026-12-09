@@ -880,7 +880,11 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         hard = float(np.clip(hard, 1.0, 6.0))
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
-    merged = merge_engine_layers(els, g["hardness_merge_tol"])
+    if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
+        merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
+                                   g.get("col_facet_max_m", 0.0))
+    else:
+        merged = merge_engine_layers(els, g["hardness_merge_tol"])
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
         merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     nopit = pit is None or not pit_snow_depth(pit)
@@ -1044,3 +1048,29 @@ class ColumnAgent:
 
 __all__ = ["Column", "ColumnAgent", "ColumnExt", "Forcing", "Hour", "column_forcing", "column_layers",
            "layers_from_column", "run_hours", "simulate"]
+
+
+def merge_facet_split(layers: list, tol: float, facet_tol: float, facet_max_m: float) -> list:
+    """ADR-214: as ``merge_engine_layers``, but faceted elements (FC, DH) merge only within ``facet_tol`` hand
+    hardness (below 0: ``tol``) and a faceted layer stops growing once it is ``facet_max_m`` thick (0: no limit), so
+    runs of facets are drawn as several layers, as pits draw them."""
+    out: list = []
+    for ly in layers:
+        if ly.bottom_depth_m - ly.top_depth_m <= 0:
+            continue
+        m = out[-1] if out else None
+        fac = bool(ly.grain) and ly.grain[:2] in ("FC", "DH")
+        t = facet_tol if fac and facet_tol >= 0.0 else tol
+        ok = m is not None and m.grain == ly.grain and (m.hardness_index is None or ly.hardness_index is None
+                                                        or abs(m.hardness_index - ly.hardness_index) <= t)
+        if ok and fac and facet_max_m > 0.0 and m.bottom_depth_m - m.top_depth_m >= facet_max_m:
+            ok = False
+        if ok:
+            tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
+            wa = lambda a, b: a if b is None else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
+            out[-1] = m.model_copy(update={"bottom_depth_m": ly.bottom_depth_m,
+                                           "hardness_index": wa(m.hardness_index, ly.hardness_index),
+                                           "density_kg_m3": wa(m.density_kg_m3, ly.density_kg_m3)})
+        else:
+            out.append(ly)
+    return out
