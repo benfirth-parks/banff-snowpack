@@ -782,3 +782,30 @@ only the columns it changes.
 
 ## Random-winter checks of the seed-10 and seed-6 winners (2026-12-07): draws 4417 and 2903
 Reduced random-winter checks (ADR-166): seed-10 winner draw 4417 PASS, pooled 0.6395 vs SNOWPACK 0.5626 (+0.077, 3 wins of 3); seed-6 winner draw 2903 PASS, pooled 0.6490 vs 0.5992 (+0.050, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## 2026-12-08 — Seed 11 and random-winter checks (docs only)
+Lab docs: seed-11 10x10 training run (winner `r05-x02-process`, training composite 0.6343) and its reduced fixed-winter check (PASS, +0.081); random-winter draws 6548 (seed 2, PASS, +0.035) and 9317 (seed 1, PASS, +0.036). Full-strength check and draw 2736 for seed 11 queued on the Mac. Recorded in `docs/lab/training.md`. No model, score or site change.
+
+## Random-winter checks of the seed-7 and seed-8 winners (2026-12-07): draws 3307 and 6218
+Reduced random-winter checks (ADR-166): seed-7 winner draw 3307 PASS, pooled 0.6422 vs SNOWPACK 0.5835 (+0.059, 3 wins of 3); seed-8 winner draw 6218 PASS, pooled 0.6245 vs 0.5787 (+0.046, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Random-winter checks of the seed-4 and seed-5 winners (2026-12-08): draws 5150 and 7703
+Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6381 vs SNOWPACK 0.5944 (+0.044, 3 wins of 3); seed-5 winner draw 7703 PASS, pooled 0.6525 vs 0.6077 (+0.045, 3 wins of 3). Recorded in `docs/lab/training.md`.
+
+## Site top menu (2026-12-08)
+Every page of the snowpack site (profiles, research notes, regional map, weak layer tracker) now opens with the same
+top menu linking all four, with the current page underlined. On phones the links sit under the site name and wrap
+onto a second line if needed. No data or model change.
+
+## All-rules seeds 91 to 93 and reduced checks of seeds 91 and 92 (2026-12-09)
+Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composite) and reduced promotion checks of seeds 91 and 92 (both PASS, pooled +0.226 against SNOWPACK on 50 held-out cases). Recorded in `docs/lab/training.md`, with the case-set caveat noted there. No model, score or site change.
+
+## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
+Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
+
+## Main model learns the fragments rule and the facet split (2026-12-09)
+ADR-217: the site's main snowpack (still named Carver Daniels) now turns new-snow fragments into facets a little
+sooner (young facets less sure as weak layers) and draws long facet runs as layers of at most 20 cm, learned in a
+cloud retrain with the other settings; hardness fix refitted. Open winters vs the previous main model: Banff +0.07
+weather-only / +0.08 from a pit, Parker +1.11 / +1.67; locked winters +0.39 / +0.64 Banff, +0.79 / 0.00 Parker;
+reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (fragments), off by default.

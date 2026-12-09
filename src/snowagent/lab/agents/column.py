@@ -543,6 +543,9 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     """Each element's grain form from its progress counters (crusts and melt forms from its water history)."""
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
+    df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
+    df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
+    df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
     for i in range(len(col)):
         c = col.cls[i]
@@ -566,7 +569,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= 1.0:
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
         elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
@@ -578,6 +581,14 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             _set(col, i, "DF")
         elif c == "DF" and col.rnd[i] >= g["col_df_hours"] / g["col_round_hours"]:
             _set(col, i, "RG")
+        elif c == "DF" and df_old_h > 0.0 and col.age[i] >= df_old_h:
+            # ADR-216: fragments this old are no longer drawn as fragments: facets if they faceted part way, else rounds
+            if col.fac[i] >= df_old_fac:
+                _set(col, i, "FC")
+                col.rnd[i] = 0.0
+            else:
+                _set(col, i, "RG")
+                col.rnd[i] = max(col.rnd[i], g["col_df_hours"] / g["col_round_hours"])
 
 
 def dh_allowed(g: dict, col: Column) -> np.ndarray:
@@ -881,7 +892,11 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         hard = float(np.clip(hard, 1.0, 6.0))
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
-    merged = merge_engine_layers(els, g["hardness_merge_tol"])
+    if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
+        merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
+                                   g.get("col_facet_max_m", 0.0))
+    else:
+        merged = merge_engine_layers(els, g["hardness_merge_tol"])
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
         merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     nopit = pit is None or not pit_snow_depth(pit)
@@ -903,7 +918,26 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
         out.append(lyr)
+    if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
+        mark_young_facets(col, out)
     return out
+
+
+def mark_young_facets(col: Column, layers: list[Lyr]) -> None:
+    """ADR-216: a reported facet layer at least half of whose thickness is young facets (snow that fell in the run and
+    turned to facets before its faceting progress reached 1, under ``col_df_facet_frac``) is marked
+    ``extra["young_facet"]``; the agent lowers its presence after the hardness fix."""
+    young = np.array([c == "FC" for c in col.cls], dtype=bool) & (col.fac < 1.0) & col.new.astype(bool)
+    if not young.any():
+        return
+    top = col.hs - np.cumsum(col.dz)  # depth below the surface of each element's top
+    els = list(zip(top, top + col.dz, young, strict=True))
+    for ly in layers:
+        if ly.critical != CriticalClass.facets or ly.thickness <= 0:
+            continue
+        yt = sum(max(0.0, min(ly.bottom, d1) - max(ly.top, d0)) for d0, d1, y in els if y)
+        if yt >= 0.5 * ly.thickness:
+            ly.extra = {**ly.extra, "young_facet": True}
 
 
 def _is_melt(grain: str | None) -> bool:
@@ -1026,3 +1060,30 @@ class ColumnAgent:
 
 __all__ = ["Column", "ColumnAgent", "ColumnExt", "Forcing", "Hour", "column_forcing", "column_layers",
            "layers_from_column", "run_hours", "simulate"]
+
+
+def merge_facet_split(layers: list, tol: float, facet_tol: float, facet_max_m: float) -> list:
+    """ADR-214: as ``merge_engine_layers``, but faceted elements (FC, DH) merge only within ``facet_tol`` hand
+    hardness (below 0: ``tol``) and a faceted layer stops growing once it is ``facet_max_m`` thick (0: no limit), so
+    runs of facets are drawn as several layers, as pits draw them."""
+    out: list = []
+    for ly in layers:
+        if ly.bottom_depth_m - ly.top_depth_m <= 0:
+            continue
+        m = out[-1] if out else None
+        fac = bool(ly.grain) and ly.grain[:2] in ("FC", "DH")
+        t = facet_tol if fac and facet_tol >= 0.0 else tol
+        ok = m is not None and m.grain == ly.grain and (m.hardness_index is None or ly.hardness_index is None
+                                                        or abs(m.hardness_index - ly.hardness_index) <= t)
+        if ok and fac and facet_max_m > 0.0 and m.bottom_depth_m - m.top_depth_m >= facet_max_m:
+            ok = False
+        if ok:
+            tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
+            def wa(a, b, tm=tm, tl=tl):
+                return a if b is None else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
+            out[-1] = m.model_copy(update={"bottom_depth_m": ly.bottom_depth_m,
+                                           "hardness_index": wa(m.hardness_index, ly.hardness_index),
+                                           "density_kg_m3": wa(m.density_kg_m3, ly.density_kg_m3)})
+        else:
+            out.append(ly)
+    return out

@@ -113,7 +113,8 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
                                                                              "col_slow_facet_frac", "col_slow_facet_mult",
                                                                              "col_slow_facet_where", "proc_boost_pack_tmax_c",
                                                                              "col_melt_merge_m", "proc_crust_facet_mult",
-                                                                             "proc_crust_facet_where", "col_base_merge_frac")}})
+                                                                             "proc_crust_facet_where", "col_base_merge_frac",
+                                                                             "col_df_facet_frac", "col_young_facet_prob", "col_facet_max_m")}})
     assert off.genome_hash.startswith("8cd5c6f3b1")  # the pits-hidden Carver of ADR-174, unchanged
     assert genes_of(off)["proc_sw_hardfix"] == "off" and not hf.is_on(genes_of(off))
     on = AgentGenome.model_validate(raw | {"genes": raw["genes"] | {"proc_sw_hardfix": "on"}})

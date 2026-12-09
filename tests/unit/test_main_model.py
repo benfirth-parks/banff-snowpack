@@ -48,7 +48,10 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["proc_crust_facet_mult"] == 5.0 and g.genes["proc_crust_facet_where"] == "all"
     # and the faceted base is drawn as one layer in weather-only runs (ADR-199 rule, on the site by ADR-200)
     assert g.genes["col_base_merge_frac"] == 0.15
-    assert g.genome_hash.startswith("2d8cea6ce4")  # 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the retrain with the fragments rule and the 20 cm facet split (ADR-214/216 genes, ADR-217, owner 2026-12-09)
+    assert g.genes["col_facet_max_m"] == 0.2 and 0.85 < g.genes["col_df_facet_frac"] < 0.9
+    assert 0.8 < g.genes["col_young_facet_prob"] < 0.85
+    assert g.genome_hash.startswith("ce78241e6f")  # 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
