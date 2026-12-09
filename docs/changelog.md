@@ -796,3 +796,10 @@ Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composi
 
 ## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
 Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
+
+## Main model learns the fragments rule and the facet split (2026-12-09)
+ADR-217: the site's main snowpack (still named Carver Daniels) now turns new-snow fragments into facets a little
+sooner (young facets less sure as weak layers) and draws long facet runs as layers of at most 20 cm, learned in a
+cloud retrain with the other settings; hardness fix refitted. Open winters vs the previous main model: Banff +0.07
+weather-only / +0.08 from a pit, Parker +1.11 / +1.67; locked winters +0.39 / +0.64 Banff, +0.79 / 0.00 Parker;
+reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (fragments), off by default.
