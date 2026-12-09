@@ -1,0 +1,30 @@
+{
+ "id": "train-allrules-main-wide-s94-2026-12-09",
+ "kind": "train",
+ "args": [
+  "--initial",
+  "/Users/benfirth/banff-snowpack/data/lab/outputs/retrain-all-rules/main-allrules.json",
+  "--genes",
+  "snow_mult_bow,snow_mult_goat,snow_mult_simp,snow_mult_park,col_facet_gradient_k_m,col_facet_hours,col_dh_gradient_k_m,col_dh_hours,col_round_hours,col_pp_hours,col_df_hours,col_temp_coeff,col_viscosity_mult,col_destructive_mult,proc_facet_density_max,proc_crust_boost_below,proc_crust_boost_above,depth_spread_frac,depth_spread_floor_m,col_new_weak_factor",
+  "--case-types",
+  "forecast_h72",
+  "--rounds",
+  "10",
+  "--population",
+  "12",
+  "--survivors",
+  "3",
+  "--mutation-strength",
+  "0.4",
+  "--seed",
+  "94",
+  "--train-area",
+  "jasper",
+  "--hide-pits",
+  "--stop-when-flat",
+  "0"
+ ],
+ "note": "Approved by Ben on the dashboard (snowpack-104-p13, 9 Dec 01:36 UTC): seed 94 from wider starts, same as seeds 91-93 but mutation strength 0.4. The earlier seed-94 attempt (cancelled, then stopped at round 6) is not resumed; this is a fresh run. About 3-3.5 h.",
+ "created_at": "2026-12-09T07:49:29Z",
+ "cancel": false
+}
