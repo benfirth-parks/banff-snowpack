@@ -803,3 +803,7 @@ sooner (young facets less sure as weak layers) and draws long facet runs as laye
 cloud retrain with the other settings; hardness fix refitted. Open winters vs the previous main model: Banff +0.07
 weather-only / +0.08 from a pit, Parker +1.11 / +1.67; locked winters +0.39 / +0.64 Banff, +0.79 / 0.00 Parker;
 reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (fragments), off by default.
+
+## Blind test keeps each entry's frozen hardness fix (2026-12-09)
+ADR-218: the blind test scores an entry frozen with the hardness fix using the fit saved at its freeze
+(`config/blind_test_hardfix/`), not the current refit. First 2026-27 pit (Bow Summit, 2026-12-09): frozen main model 62.8 (63.5 under the current fit), standard SNOWPACK 61.3. No model behaviour change.
