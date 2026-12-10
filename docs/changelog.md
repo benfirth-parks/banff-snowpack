@@ -807,3 +807,8 @@ reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (f
 ## Blind test keeps each entry's frozen hardness fix (2026-12-09)
 ADR-218: the blind test scores an entry frozen with the hardness fix using the fit saved at its freeze
 (`config/blind_test_hardfix/`), not the current refit. First 2026-27 pit (Bow Summit, 2026-12-09): frozen main model 62.8 (63.5 under the current fit), standard SNOWPACK 61.3. No model behaviour change.
+
+## Basal merge rule retested (2026-12-10)
+ADR-219: lab genes `col_base_merge_same` and `col_base_merge_max_m` (off by default) to soften the ADR-199 basal
+merge after the first 2026-27 Bow pit. Every softer version, and switching the rule off, ties or loses on the open
+winters (rule off: Banff -0.44, Parker -0.49 weather-only). No model behaviour change; the site keeps 0.15.

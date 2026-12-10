@@ -5345,3 +5345,17 @@ the freeze commit 90d6d87) and 63.5 with today's: the test would score something
 prediction cache key), in its own run apart from the other entries and standard SNOWPACK; scoring stops with an
 error rather than fall back to the current file when that file is missing. The 2026-12-03 entry's file is added.
 A later freeze of a model using the fix must commit its fit file there before that winter's pits are scored.
+
+## ADR-219 Gentler basal-merge options tested; the 0.15 rule stays (lab genes, off by default; 2026-12-10)
+**Context.** On the first 2026-27 Bow Summit pit (2026-12-09, no earlier pit, so a weather-only run) the main model
+(genome ce78241e6f) lost its thin depth hoar near the ground to the ADR-199 basal merge (`col_base_merge_frac` 0.15)
+and scored 43 against 63 for the 2026-12-03 frozen model. One pit is an anecdote, so the rule was retested on the
+open winters, not on that pit or on the locked/blind winters.
+**Decision.** Two fixed lab genes, at their defaults inactive and out of the genome hash: `col_base_merge_same`
+(`on` joins facets only with facets and depth hoar only with depth hoar) and `col_base_merge_max_m` (join only when
+the thinner layer is under this). `max_genes` 96 -> 100. Weather-only runs, open winters, change vs main (Banff 877
+cases / Parker 203): rule off -0.44 / -0.49; lowest 10% -0.15 / -0.18; lowest 5% -0.36 / -0.29; same class only
+-0.41 / -0.46; thinner under 2 cm -0.23 / -0.10; thinner under 4 cm -0.12 / +0.03. Turning it off loses in every
+season part and pack depth at Banff (Nov-Dec -0.24, packs under 60 cm -0.38) and raises false facet calls (527 ->
+568 at Banff). All three random-winter draws (6203, 3871, 9542, fixed before scoring) keep the main model. The site
+keeps `col_base_merge_frac` 0.15; from-pit runs are unaffected by the rule.

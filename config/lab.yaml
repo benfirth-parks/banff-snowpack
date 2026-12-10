@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-219)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -289,6 +289,8 @@ genome:
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
       col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
       col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
+      col_base_merge_same: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "basal zone: on joins facets only with facets and depth hoar only with depth hoar, so depth hoar is never drawn into a facet layer (ADR-219)"}
+      col_base_merge_max_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "basal zone: two touching faceted layers are joined only when the thinner is thinner than this; 0 = no limit (ADR-219)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}

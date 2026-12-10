@@ -57,6 +57,13 @@ def test_basal_facets_join():
     assert merge_basal_facets(PROFILE, 0.50, 0.0) == PROFILE
 
 
+def test_basal_facets_gentler_options():
+    # ADR-219: depth hoar is never drawn into facets with same_class, and only thin layers join with max_m
+    assert merge_basal_facets(PROFILE, 0.50, 0.2, same_class=True) == PROFILE
+    assert [ly.grain for ly in merge_basal_facets(PROFILE, 0.50, 0.2, max_m=0.03)] == ["DF", "MFcr", "FC", "FC"]
+    assert merge_basal_facets(PROFILE, 0.50, 0.2, max_m=0.015) == PROFILE
+
+
 def test_thin_layers_only_low_down():
     out = merge_thin_layers(PROFILE, 0.03, below_m=0.25)  # the crust at 10 cm stays, the depth hoar at 41 cm goes
     assert [ly.grain for ly in out] == ["DF", "MFcr", "FC", "FC"]

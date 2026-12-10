@@ -889,7 +889,8 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     nopit = pit is None or not pit_snow_depth(pit)
     if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
-        merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
+        merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"], g.get("col_base_merge_same", "off") == "on",
+                                    g.get("col_base_merge_max_m", 0.0))
     if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
@@ -1004,15 +1005,20 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
     return out
 
 
-def merge_basal_facets(layers: list, hs: float, frac: float) -> list:
+def merge_basal_facets(layers: list, hs: float, frac: float, same_class: bool = False, max_m: float = 0.0) -> list:
     """ADR-199: in the lowest ``frac`` of the snow depth, touching facet (FC) and depth hoar (DH) layers are reported
-    as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack."""
+    as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack.
+    ADR-219 gentler options: ``same_class`` joins FC only with FC and DH only with DH (depth hoar is never drawn into
+    facets); ``max_m`` > 0 joins two layers only when the thinner one is thinner than ``max_m``."""
     out: list = []
     lo = hs * (1.0 - frac)
     for ly in layers:
         m = out[-1] if out else None
-        if (m is not None and m.top_depth_m >= lo and ly.top_depth_m >= lo and (m.grain or "")[:2] in ("FC", "DH")
-                and (ly.grain or "")[:2] in ("FC", "DH")):
+        ga, gb = (m.grain or "")[:2] if m is not None else "", (ly.grain or "")[:2]
+        thin = m is not None and (max_m <= 0.0 or min(m.bottom_depth_m - m.top_depth_m,
+                                                       ly.bottom_depth_m - ly.top_depth_m) < max_m)
+        if (m is not None and m.top_depth_m >= lo and ly.top_depth_m >= lo and ga in ("FC", "DH")
+                and gb in ("FC", "DH") and (not same_class or ga == gb) and thin):
             tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
             out[-1] = _join(m, ly, m.grain if tm >= tl else ly.grain)
         else:
