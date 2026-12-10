@@ -807,3 +807,12 @@ reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (f
 ## Blind test keeps each entry's frozen hardness fix (2026-12-09)
 ADR-218: the blind test scores an entry frozen with the hardness fix using the fit saved at its freeze
 (`config/blind_test_hardfix/`), not the current refit. First 2026-27 pit (Bow Summit, 2026-12-09): frozen main model 62.8 (63.5 under the current fit), standard SNOWPACK 61.3. No model behaviour change.
+
+## Regional map: "runs short after storms" note; snowfall fixes tried, none adopted (2026-12-10)
+Region page and this winter's spot label now say the spots run short of snow after storms (6-23 cm below the
+station sensors on 9 December). Lab-only scripts `scripts/region_terrain/anchor_test.py` and `storm_anchor_test.py`
+tried tying snowfall to the station sensors (whole-winter and storm-by-storm) on training winters, and a steeper
+height term: none beat the current rule away from the stations. Refitting this winter's RDPS snowfall cut to the
+station sensors changes it only by 0.85-1.2 and doesn't help the 8-9 December storm (5-9 Dec error 8.9 vs 8.1 cm
+when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optional `psum_scale`, `hs_obs` and
+`trace`. No model behaviour change.
