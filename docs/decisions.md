@@ -5296,3 +5296,67 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 **Decision.** Map default `combined_v4` (replaces `combined_v3` on the map; `combined_v2`, the locked-checked setting,
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
+
+
+## ADR-214 Facet runs drawn as several layers (lab genes, off by default; 2026-12-08)
+**Context.** Pits draw more back-to-back facet layers than the model (2.5 vs 2.1 touching facet pairs per pit), so
+long model facet layers miss pit layers. **Genes** (reported profile only): `col_facet_max_m` (a facet or depth hoar
+layer stops growing at this thickness; 0 = off) and `col_facet_merge_tol` (facet elements merge only within this hand
+hardness step; below 0 = the usual tolerance). **Result** (push-to-70 study): split at 20 cm, open Banff +0.13 / +0.04,
+Parker +1.02 / +0.95, all three random draws picked it; locked mixed (about zero). Kept as genes for retraining.
+
+## ADR-216 New-snow fragments turn to facets sooner (lab genes, off by default; 2026-12-08)
+**Context.** Model fragments (DF) older than about two weeks are mostly facets in the pits. **Genes:**
+`col_df_facet_frac` (PP/DF become facets at this share of the usual faceting progress), `col_young_facet_prob`
+(facet layers mostly made of such young facets get their weak-layer presence times this, after the hardness fix),
+`col_df_max_days` / `col_df_old_fac` (age limit), and `col_slow_facet_where: lower_or_new`. **Result:** 0.8 / 0.85
+helped weather-only on locked winters (Banff +0.76, Parker +1.22) but slipped about 0.3 from a pit; not adopted alone.
+## ADR-217 Main model learns the fragments rule and the 20 cm facet split (owner go 2026-12-09)
+**Context.** Two near-misses of 8 December: new-snow fragments turning to facets sooner, with young facets less sure
+as weak layers (ADR-216 genes `col_df_facet_frac`, `col_young_facet_prob`, `col_df_max_days`, `col_df_old_fac`;
+helped weather-only on locked winters, slipped about 0.3 from a pit), and long facet runs drawn as several layers
+(ADR-214 genes `col_facet_max_m`, `col_facet_merge_tol`; clear at Parker on open winters, locked about zero). Owner
+(2026-12-09): run a cloud retrain that learns both together with the other settings.
+**Training.** Start = site main model (2d8cea6ce4) + df_facet_frac 0.8, young_prob 0.85, facet_max_m 0.2; 23 genes
+free (the all-rules list plus those three), forecast_h72, Banff + Parker pits, pits hidden, 10 x 12, 3 survivors,
+seed 101, cloud (4 h 53 min). Winner `ce78241e6f`: df_facet_frac 0.886, young_prob 0.829, facet_max_m 0.20; training
+composite 0.6414 -> 0.6426. Seeds 102/103 stopped on the owner's choice.
+**Results (change vs the main model, open winters; random-winter draws 7087, 2142, 7925 fixed before scoring).**
+Banff weather-only +0.07, from a pit +0.08; Parker +1.11 (13 of 17 winters), +1.67 (14 of 17). All three draws picked
+it (+0.62 to +0.78 on the rest; held-out 10 of 12 comparisons positive). Locked winters, looked at once: Banff
++0.39 (3/3), +0.64 (2/3); Parker +0.79 (2/2), 0.00. Hardness fix refitted on the new genome (in-sample hardness error
+pits 0.700 -> 0.433, hidden 0.790 -> 0.459); with it a further +0.03 everywhere. Reduced random-winter promotion check
+(ADR-166, draw 4054: 2006-07, 2016-17, 2019-20, 5 x 6, pits hidden): PASS, pooled 0.638 vs SNOWPACK 0.431, 3 wins of 3.
+Caveat: on those three winters' 65 Banff 72 h cases the retrained-without-them winners scored 1.1 below the main
+model (which had trained on them) and the new genome itself 0.9 below; Banff's gain is small, Parker's is clear.
+**Site.** `config/site_main_model.json` gains the three genes; `config/hardness_fix.json` refitted. The site's run
+code needs no change: the young-facet step only lowers weak-layer presence, which the site's layers do not carry.
+**Decision.** Adopted as the main model on the owner's "merge"; standard SNOWPACK and the previous genome stay one
+file away (git history).
+
+## ADR-218 Blind test scores each frozen entry with the hardness fix it was frozen with (2026-12-09)
+**Context.** The 2026-27 main-model entry (frozen 2026-12-03, ADR-086/090) switches on the learned hardness fix
+(ADR-177), which is data the code reads from `config/hardness_fix.json`. That file was refit twice after the freeze
+(2026-12-05, PR #197 on 2026-12-09), and the blind scoring read whatever file was current. On the first 2026-27 pit
+(Bow Summit, 2026-12-09) the frozen entry scores 62.8 with the fit saved at the freeze (identical to the file at
+the freeze commit 90d6d87) and 63.5 with today's: the test would score something that was never frozen.
+**Decision.** `ops.blind_test.frozen_fix`: an entry whose genome has `proc_sw_hardfix: on` is scored with
+`config/blind_test_hardfix/<season>/<agent_id>.json` (set through `SNOWAGENT_HARDFIX`, whose hash already joins the
+prediction cache key), in its own run apart from the other entries and standard SNOWPACK; scoring stops with an
+error rather than fall back to the current file when that file is missing. The 2026-12-03 entry's file is added.
+A later freeze of a model using the fix must commit its fit file there before that winter's pits are scored.
+
+## ADR-220 Lighter cold new snow at this winter's regional spots (2026-12-10)
+**Context.** This winter the regional spots run short of snow after storms. On 8-9 Dec the station sensors rose
+13-17 cm from 4-6 mm of RDPS water (about 30-40 kg m-3), while the main model's line makes new snow at
+80 + 4 (T + 10) + 4 x wind (about 100-130 kg m-3 at -7 degC in model wind). Refitting the RDPS snowfall cut did not
+help (see changelog 2026-12-10).
+**Test** (`scripts/region_terrain/density_test.py`; training winters with station sensors 2015-16..2017-18,
+2021-22, 2022-23; station boosts refitted per setting, each winter judged with its other winters' fit; no locked
+or blind data). Settings: the main model's line, no wind term, temperature 8 / wind 2, and Hedstrom and Pomeroy
+(1998, `proc_sw_newsnow: hedstrom`, ADR-153). Hedstrom: station depth Dec-Mar 14.7 -> 13.9 cm (16 of 25
+station-winters better, 4 worse); Parks pits away depth 20.7 -> 20.3 cm, grain agreement 50.1 -> 51.2%, false
+facets in the top 60 cm 3.6 -> 2.5%; plots depth 12.8 -> 11.9 cm, grain 58.7 -> 58.3%. The other two settings lose.
+As a check only, this winter's station check spots: 1-9 Dec error 7.3 -> 6.3 cm (still short after 8-9 Dec).
+**Decision.** `config/region_live.yaml` genes add `proc_sw_newsnow: hedstrom` for the daily spots. The main model, the
+blind test and the past-winter map columns are unchanged (the columns would need a full rerun).

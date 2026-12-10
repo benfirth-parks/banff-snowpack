@@ -790,3 +790,34 @@ Reduced random-winter checks (ADR-166): seed-4 winner draw 5150 PASS, pooled 0.6
 Every page of the snowpack site (profiles, research notes, regional map, weak layer tracker) now opens with the same
 top menu linking all four, with the current page underlined. On phones the links sit under the site name and wrap
 onto a second line if needed. No data or model change.
+
+## All-rules seeds 91 to 93 and reduced checks of seeds 91 and 92 (2026-12-09)
+Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composite) and reduced promotion checks of seeds 91 and 92 (both PASS, pooled +0.226 against SNOWPACK on 50 held-out cases). Recorded in `docs/lab/training.md`, with the case-set caveat noted there. No model, score or site change.
+
+## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
+Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
+
+## Main model learns the fragments rule and the facet split (2026-12-09)
+ADR-217: the site's main snowpack (still named Carver Daniels) now turns new-snow fragments into facets a little
+sooner (young facets less sure as weak layers) and draws long facet runs as layers of at most 20 cm, learned in a
+cloud retrain with the other settings; hardness fix refitted. Open winters vs the previous main model: Banff +0.07
+weather-only / +0.08 from a pit, Parker +1.11 / +1.67; locked winters +0.39 / +0.64 Banff, +0.79 / 0.00 Parker;
+reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (fragments), off by default.
+
+## Blind test keeps each entry's frozen hardness fix (2026-12-09)
+ADR-218: the blind test scores an entry frozen with the hardness fix using the fit saved at its freeze
+(`config/blind_test_hardfix/`), not the current refit. First 2026-27 pit (Bow Summit, 2026-12-09): frozen main model 62.8 (63.5 under the current fit), standard SNOWPACK 61.3. No model behaviour change.
+
+## Regional map: "runs short after storms" note; snowfall fixes tried, none adopted (2026-12-10)
+Region page and this winter's spot label now say the spots run short of snow after storms (6-23 cm below the
+station sensors on 9 December). Lab-only scripts `scripts/region_terrain/anchor_test.py` and `storm_anchor_test.py`
+tried tying snowfall to the station sensors (whole-winter and storm-by-storm) on training winters, and a steeper
+height term: none beat the current rule away from the stations. Refitting this winter's RDPS snowfall cut to the
+station sensors changes it only by 0.85-1.2 and doesn't help the 8-9 December storm (5-9 Dec error 8.9 vs 8.1 cm
+when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optional `psum_scale`, `hs_obs` and
+`trace`. No model behaviour change.
+
+## Regional spots: lighter new snow in cold storms (2026-12-10)
+ADR-220: this winter's daily regional spots make new snow with the Hedstrom and Pomeroy (1998) density (temperature
+only). Training winters: station depth 14.7 -> 13.9 cm, away pits depth -0.4 cm and grain +1.1 points, plots
+depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map unchanged.

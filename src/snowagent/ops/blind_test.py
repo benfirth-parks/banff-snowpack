@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -35,6 +36,7 @@ HRDPS_START = "2026-09-28T00:00:00+00:00"  # the first archived HRDPS run (ADR-1
 LABEL = ("Blind test: agents frozen before these pits were dug, scored on them afterwards. Research and decision "
          "support only, not an avalanche forecast.")
 KEY = ("case_id", "agent_id", "scoring_version")
+FROZEN_FIX = Path("config/blind_test_hardfix")  # ADR-218: the hardness-fix file each entry was frozen with
 KEEP = ("composite", "snow_depth", "layer_structure", "critical_layers", "uncertainty", "robustness", "status",
         "depth_error_m", "depth_covered")
 
@@ -42,6 +44,19 @@ KEEP = ("composite", "snow_depth", "layer_structure", "critical_layers", "uncert
 def _utc(s) -> pd.Timestamp:
     t = pd.Timestamp(s)
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+
+
+def frozen_fix(repo: Path, season: str, aid: str, genome) -> Path | None:
+    """The hardness-fix file an entry was frozen with (ADR-218): ``config/blind_test_hardfix/<season>/<agent_id>.json``
+    in the checkout, for an entry whose genome switches the fix on (ADR-177). The fix is refit as the main model
+    changes, so scoring a frozen agent with the current file would score something that was never frozen. None
+    when the entry does not use the fix; raises when it does and no frozen file was saved."""
+    if getattr(genome, "genes", {}).get("proc_sw_hardfix") != "on":
+        return None
+    f = Path(repo) / FROZEN_FIX / season / f"{aid}.json"
+    if not f.is_file():
+        raise FileNotFoundError(f"blind-test entry {aid} uses the hardness fix but {f} is missing")
+    return f
 
 
 def season_pits(season: str, observed: Path = OBSERVED, season_start: str = "09-15") -> list[dict]:
@@ -202,10 +217,30 @@ def score_new(entries: list[tuple[str, object]], pit_ids: list[str], store_path:
         ctx = EvalContext(paths=paths, case_set=cfg.splits.case_set(), seed=0, weights=cfg.scoring_weights,
                           config_hash=cfg.config_hash(), engine=engine or EngineSpec(kind="auto", source_root=str(repo)),
                           scoring_version=version)
-        res = evaluate_population(todo, genomes, ctx, workers)
+        # ADR-218: an entry frozen with a hardness-fix file is scored with that file (SNOWAGENT_HARDFIX, whose hash
+        # joins the prediction cache key), apart from the others; the rest share one run under the current file.
+        runs: dict[Path | None, list] = {}
+        for g in genomes:
+            aid = names[g.agent_id][0]
+            e = next((e for i, e in group if i == aid), None)
+            fix = frozen_fix(repo, e.season, aid, g) if e is not None else None
+            runs.setdefault(fix, []).append(g)
+        records = []
+        for fix, gs in runs.items():
+            before = os.environ.get("SNOWAGENT_HARDFIX")
+            if fix is not None:
+                os.environ["SNOWAGENT_HARDFIX"] = str(Path(fix).resolve())
+            try:
+                records += evaluate_population(todo, gs, ctx, workers).scores.to_dict("records")
+            finally:
+                if fix is not None:
+                    if before is None:
+                        os.environ.pop("SNOWAGENT_HARDFIX", None)
+                    else:
+                        os.environ["SNOWAGENT_HARDFIX"] = before
         by_case = {r.manifest.case_id: r.manifest for r in todo}
         rows = []
-        for x in res.scores.to_dict("records"):
+        for x in records:
             m = by_case[x["case_id"]]
             aid, name = names[x["agent_id"]]
             frozen = next((e.frozen_utc for i, e in group if i == aid), None)
