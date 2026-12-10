@@ -821,3 +821,8 @@ when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optio
 ADR-220: this winter's daily regional spots make new snow with the Hedstrom and Pomeroy (1998) density (temperature
 only). Training winters: station depth 14.7 -> 13.9 cm, away pits depth -0.4 cm and grain +1.1 points, plots
 depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map unchanged.
+
+## Regional spots: storm snowfall from HRDPS 2.5 km (2026-12-10)
+ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
+GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
+against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.

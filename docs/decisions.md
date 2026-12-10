@@ -5360,3 +5360,20 @@ facets in the top 60 cm 3.6 -> 2.5%; plots depth 12.8 -> 11.9 cm, grain 58.7 -> 
 As a check only, this winter's station check spots: 1-9 Dec error 7.3 -> 6.3 cm (still short after 8-9 Dec).
 **Decision.** `config/region_live.yaml` genes add `proc_sw_newsnow: hedstrom` for the daily spots. The main model, the
 blind test and the past-winter map columns are unchanged (the columns would need a full rerun).
+
+## ADR-221 Regional spots take this winter's snowfall from HRDPS 2.5 km (owner go 2026-12-10)
+**Context.** This winter the regional spots run short of snow after storms. The station check spots (ADR-201) were
+6-23 cm under the depth sensors on 9 Dec. Refitting the RDPS factor, station anchors (whole-winter and storm by
+storm), a steeper height term and new-snow settling all failed to close it (ADR-220, changelog 2026-12-10). In the
+8-9 Dec storm HRDPS day-1 precipitation at the stations was 1.5-2.5x RDPS's at four of five stations
+(Stanley 7.9 vs 4.7 mm, Bosworth 15.4 vs 6.5, Sunshine 10.9 vs 4.3, Simpson 10.9 vs 8.4; Bow 12.5 vs 16.9).
+**Test.** The five check spots were rerun from 15 Sep with HRDPS day-1 (00 UTC runs from 20 Oct, leads 0-24 h every
+3 h, MSC Datamart) at 13 factors, and RDPS the same way, with today's settings (ADR-220 on). The factor was fitted per
+station on 21 Oct-4 Dec and the depth error scored on 5-9 Dec: HRDPS 4.5 cm, RDPS refitted 9.4 cm, RDPS as configured
+7.1 cm. Fitted on all of 21 Oct-9 Dec: error 2.1 vs 3.1 cm, and 1-9 Dec 2.8 vs 6.4 cm. On 9 Dec the depths were
+42/46, 32/43, 48/53, 56/58 and 56/57 cm (model/sensor). No archive covers HRDPS before March 2023 (locked winters),
+so this cannot be checked on training-winter pits; the 12-09 Bow treeline pit is a check only, never a fit.
+**Decision.** `region_live` gets a `region:hrdps` fetch step (data/interim/forecasts/region/hrdps, not archived; same
+files as RDPS, ~3.3 MB per field and lead) and uses HRDPS day-1 where it has the hour, then RDPS, then GFS.
+`hrdps_ratio` holds each station's factor fitted on 21 Oct-9 Dec. The forecast ahead stays RDPS. Regional spots only:
+the main model, the site plots and the blind test are unchanged. Refit the factors once more snow has fallen.
