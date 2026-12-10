@@ -816,3 +816,8 @@ height term: none beat the current rule away from the stations. Refitting this w
 station sensors changes it only by 0.85-1.2 and doesn't help the 8-9 December storm (5-9 Dec error 8.9 vs 8.1 cm
 when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optional `psum_scale`, `hs_obs` and
 `trace`. No model behaviour change.
+
+## Regional spots: lighter new snow in cold storms (2026-12-10)
+ADR-220: this winter's daily regional spots make new snow with the Hedstrom and Pomeroy (1998) density (temperature
+only). Training winters: station depth 14.7 -> 13.9 cm, away pits depth -0.4 cm and grain +1.1 points, plots
+depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map unchanged.
