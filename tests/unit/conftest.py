@@ -14,6 +14,6 @@ def _no_live_regional_spots(request, monkeypatch):
     from snowagent.ops import region_live
 
     empty = {"runs_added": [], "failed": [], "warnings": []}
-    for name in ("fetch_region_gfs", "fetch_region_rdps"):
+    for name in ("fetch_region_gfs", "fetch_region_rdps", "fetch_region_hrdps"):
         monkeypatch.setattr(region_live, name, lambda *a, **k: dict(empty), raising=False)
     monkeypatch.setattr(region_live, "build_region_live", lambda *a, **k: {"spots": 0, "failed": [], "warnings": []})

@@ -697,11 +697,13 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["hrdps"] = step("hrdps", fetch_hrdps, season_start(y), now)  # HRDPS 2.5 km forecasts (ADR-116)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
+        fetch_region_hrdps,
         fetch_region_rdps,
     )
 
     res["region_gfs"] = step("region:gfs", fetch_region_gfs, season_start(y), now)
     res["region_rdps"] = step("region:rdps", fetch_region_rdps, season_start(y), now)  # RDPS at the spots (ADR-205)
+    res["region_hrdps"] = step("region:hrdps", fetch_region_hrdps, season_start(y), now)  # HRDPS day-1 (ADR-221)
     res["era5"] = step("era5", fetch_era5, y, now)
     # the finished season's last months arrive ~3 months late (ADR-054); the cache check is inside the step boundary
     if step("era5:previous", era5_months_missing, y - 1, default=[]):
@@ -711,7 +713,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's inputs (ADR-139)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "region_gfs", "region_rdps", "era5", "era5_previous",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "region_gfs", "region_rdps", "region_hrdps", "era5",
+                                   "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]
     res["warnings"] = [step_failed_warning(f) for f in step.failed] + res["warnings"]

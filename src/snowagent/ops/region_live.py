@@ -37,7 +37,7 @@ CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
-         "from RDPS forecast weather. This winter the spots run short of snow after storms (6-23 cm below the station "
+         "from HRDPS and RDPS forecast weather. This winter the spots run short of snow after storms (6-23 cm below the station "
          "sensors on 9 December): read depths after storms as too low. Decision support only, not an avalanche "
          "forecast.")
 FORMAT = "region-live-1"
@@ -197,9 +197,49 @@ def fetch_region_rdps(season_start: pd.Timestamp, now: pd.Timestamp | None = Non
                           "the next fetch"} for f in failed]}
 
 
-def _rdps_runs(rdps_dir: Path) -> list[tuple[pd.Timestamp, Path]]:
-    return [(pd.Timestamp(datetime.strptime(f.stem[5:], "%Y%m%d%H"), tz="UTC"), f)
-            for f in sorted(Path(rdps_dir).glob("rdps_*.csv"))]
+def fetch_region_hrdps(season_start: pd.Timestamp, now: pd.Timestamp | None = None, cfg: dict | None = None,
+                       workers: int = 2, extract=None) -> dict:
+    """HRDPS 2.5 km at the spots (ADR-221), for the day-1 nowcast: leads 0-24 h every 3 h for each 00 UTC run still
+    on the Datamart (about 7 weeks). Same files and layout as RDPS; a run not yet complete is retried next time."""
+    from snowagent.ops import hrdps
+
+    def default_extract(run, leads, points):
+        return hrdps.extract_run(run, points, max(leads), hrdps.WORKERS, leads=leads)
+
+    extract = extract or default_extract
+    cfg = cfg or settings()
+    if not cfg.get("hrdps_dir"):
+        return {"runs_added": [], "failed": [], "warnings": []}
+    now = now or pd.Timestamp.now(tz="UTC")
+    out = Path(cfg["hrdps_dir"])
+    pts = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in spots() + check_spots(cfg)}
+    runs = [r for r in _runs(season_start, now) if r >= now.floor("D") - pd.Timedelta(days=50)]
+    leads = list(range(0, 25, 3))
+    jobs = [r for r in runs if not hrdps.run_complete(out / f"hrdps_{r:%Y%m%d%H}.csv", pts, 24)]
+
+    def one(run):
+        try:
+            rows, prov = extract(run.to_pydatetime(), leads, pts)
+            if not prov or not rows:
+                return f"{run:%Y-%m-%d}", "not published"
+            hrdps.write_run(rows, prov, out, run.to_pydatetime(), prefix="hrdps")
+            return f"{run:%Y-%m-%d}", None
+        except Exception as exc:  # noqa: BLE001 - retried at the next fetch
+            return f"{run:%Y-%m-%d}", f"{type(exc).__name__}: {str(exc)[:120]}"
+
+    with ThreadPoolExecutor(workers) as ex:
+        res = list(ex.map(one, jobs))
+    failed = [f"{d}: {e}" for d, e in res if e and e != "not published"]
+    return {"runs_added": [d for d, e in res if not e], "failed": failed, "spots": len(pts),
+            "not_published": [d for d, e in res if e == "not published"],
+            "warnings": [{"level": "info", "source": "region:hrdps", "message": f"Region HRDPS run {f}; retried at "
+                          "the next fetch"} for f in failed]}
+
+
+def _rdps_runs(rdps_dir: Path, prefix: str = "rdps") -> list[tuple[pd.Timestamp, Path]]:
+    n = len(prefix) + 1
+    return [(pd.Timestamp(datetime.strptime(f.stem[n:], "%Y%m%d%H"), tz="UTC"), f)
+            for f in sorted(Path(rdps_dir).glob(f"{prefix}_*.csv"))]
 
 
 def _rdps_hourly(f: Path, point: str):
@@ -211,13 +251,14 @@ def _rdps_hourly(f: Path, point: str):
         return None, float("nan")
 
 
-def _rdps_nowcast(rdps_dir: Path, point: str, lat: float, lon: float, unit, start, end) -> pd.DataFrame | None:
-    """RDPS day-1 composite at the spot (hours 1-24 of each run; a missing day stays empty for GFS to fill),
-    moved to the spot's height and slope."""
+def _rdps_nowcast(rdps_dir: Path, point: str, lat: float, lon: float, unit, start, end,
+                  prefix: str = "rdps") -> pd.DataFrame | None:
+    """RDPS (or HRDPS, ``prefix``) day-1 composite at the spot (hours 1-24 of each run; a missing day stays empty
+    for the coarser source to fill), moved to the spot's height and slope."""
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
 
     parts, elev = [], None
-    for run, f in _rdps_runs(rdps_dir):
+    for run, f in _rdps_runs(rdps_dir, prefix):
         h, e = _rdps_hourly(f, point)
         if h is None:
             continue
@@ -312,6 +353,14 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
             rs = rs[rs.index.isin(smet.index)]
             smet.loc[rs.index] = rs
             src.loc[rs.index] = "rdps"
+    hrdps_dir = Path(cfg["hrdps_dir"]) if cfg.get("hrdps_dir") else None
+    if hrdps_dir is not None:  # HRDPS 2.5 km where it has the hour (ADR-221), RDPS / GFS elsewhere
+        hs_ = _rdps_nowcast(hrdps_dir, spot["id"], lat, lon, unit, start, end, prefix="hrdps")
+        if hs_ is not None:
+            hs_ = hs_.dropna(subset=["TA", "RH", "ISWR", "PSUM"]).reindex(columns=smet.columns)
+            hs_ = hs_[hs_.index.isin(smet.index)]
+            smet.loc[hs_.index] = hs_
+            src.loc[hs_.index] = "hrdps"
     fc_h = int(cfg["forecast_hours"])
     fcg, fce = _forecast_hourly(newest, spot["id"], gfs_dir)
     issue, fc_src = newest, "gfs"
@@ -332,7 +381,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
             fc_end = smet.index[-1]
     smet = smet.dropna(subset=["TA", "RH", "ISWR"])
     src = src.reindex(smet.index)
-    boosts = {s: spot_boost(spot, cfg, s) for s in ("gfs", "rdps") if f"{s}_ratio" in cfg}
+    boosts = {s: spot_boost(spot, cfg, s) for s in ("gfs", "rdps", "hrdps") if f"{s}_ratio" in cfg}
     mult = src.map(boosts).to_numpy(dtype=float)
     boost = boosts["gfs"]
     bow = float(g.get("col_precip_mult_bow", 1.0))  # the model's own factor at the stand-in plot code
@@ -382,9 +431,10 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     rec = {k: spot.get(k) for k in ("id", "name", "kind", "park", "role", "lat", "lon", "elev_m", "aspect", "steep",
                                     "station")}
     nrd = int((src[:end] == "rdps").sum())
+    nhr = int((src[:end] == "hrdps").sum())
     return rec | {"winter": f"{y}-{str(y + 1)[2:]}", "boost": round(boost, 3),
                   "boost_by_source": {k: round(v, 3) for k, v in boosts.items()},
-                  "weather_hours": {"rdps": nrd, "gfs": int((src[:end] != "rdps").sum())},
+                  "weather_hours": {"hrdps": nhr, "rdps": nrd, "gfs": int((~src[:end].isin(["rdps", "hrdps"])).sum())},
                   "forecast_source": fc_src.upper(), "slow_facets": "col_facet_gradient_k_m"
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
                   "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
@@ -433,11 +483,13 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "built_utc": datetime.now(UTC).isoformat(timespec="seconds"),
              "model": {"name": model.name, "genome_hash": model.checked_genome().genome_hash,
                        "code_version": code_version()},
-             "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "boost_per_100m_above_station",
+             "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "hrdps_ratio",
+                                              "boost_per_100m_above_station",
                                               "open_slope_tree_share", "open_slope_genes", "genes",
                                               "forecast_hours")},
-             "weather": ("ECCC RDPS 10 km (MSC Datamart): day-1 composite for the season so far and the newest run ahead; "
-                         "GFS 0.25 deg (AWS open data) before the oldest RDPS run kept and as the fallback"),
+             "weather": ("ECCC HRDPS 2.5 km (MSC Datamart): day-1 composite for the season so far (ADR-221); RDPS 10 km "
+                         "where HRDPS is missing and for the newest run ahead; GFS 0.25 deg (AWS open data) before the "
+                         "oldest run kept and as the fallback"),
              "station_check": checks, "spots": len(ok), "failed": [{"id": r["id"], "error": r["error"]} for r in bad],
              "nowcast_end": max((r["nowcast_end"] for r in ok), default=None),
              "forecast_issue": max((r["forecast_issue"] for r in ok), default=None)}
