@@ -5345,3 +5345,18 @@ the freeze commit 90d6d87) and 63.5 with today's: the test would score something
 prediction cache key), in its own run apart from the other entries and standard SNOWPACK; scoring stops with an
 error rather than fall back to the current file when that file is missing. The 2026-12-03 entry's file is added.
 A later freeze of a model using the fix must commit its fit file there before that winter's pits are scored.
+
+## ADR-220 Lighter cold new snow at this winter's regional spots (2026-12-10)
+**Context.** This winter the regional spots run short of snow after storms. On 8-9 Dec the station sensors rose
+13-17 cm from 4-6 mm of RDPS water (about 30-40 kg m-3), while the main model's line makes new snow at
+80 + 4 (T + 10) + 4 x wind (about 100-130 kg m-3 at -7 degC in model wind). Refitting the RDPS snowfall cut did not
+help (see changelog 2026-12-10).
+**Test** (`scripts/region_terrain/density_test.py`; training winters with station sensors 2015-16..2017-18,
+2021-22, 2022-23; station boosts refitted per setting, each winter judged with its other winters' fit; no locked
+or blind data). Settings: the main model's line, no wind term, temperature 8 / wind 2, and Hedstrom and Pomeroy
+(1998, `proc_sw_newsnow: hedstrom`, ADR-153). Hedstrom: station depth Dec-Mar 14.7 -> 13.9 cm (16 of 25
+station-winters better, 4 worse); Parks pits away depth 20.7 -> 20.3 cm, grain agreement 50.1 -> 51.2%, false
+facets in the top 60 cm 3.6 -> 2.5%; plots depth 12.8 -> 11.9 cm, grain 58.7 -> 58.3%. The other two settings lose.
+As a check only, this winter's station check spots: 1-9 Dec error 7.3 -> 6.3 cm (still short after 8-9 Dec).
+**Decision.** `config/region_live.yaml` genes add `proc_sw_newsnow: hedstrom` for the daily spots. The main model, the
+blind test and the past-winter map columns are unchanged (the columns would need a full rerun).

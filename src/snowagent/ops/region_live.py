@@ -37,7 +37,9 @@ CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
-         "from RDPS forecast weather. Decision support only, not an avalanche forecast.")
+         "from RDPS forecast weather. This winter the spots run short of snow after storms (6-23 cm below the station "
+         "sensors on 9 December): read depths after storms as too low. Decision support only, not an avalanche "
+         "forecast.")
 FORMAT = "region-live-1"
 NOWCAST_LEADS = list(range(0, 25, 3))
 
