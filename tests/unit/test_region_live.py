@@ -127,5 +127,24 @@ def test_rdps_where_published_gfs_before(tmp_path):
     assert rec["weather_hours"]["rdps"] == 3 * 24 + 12  # 17 Sep 01 UTC to 20 Sep 12 UTC
     assert rec["weather_hours"]["gfs"] > 0  # the days before the oldest RDPS run
     assert rec["forecast_source"] == "RDPS" and rec["forecast_issue"] == "2026-09-20T00"
-    assert set(rec["boost_by_source"]) == {"gfs", "rdps"}
+    assert set(rec["boost_by_source"]) == {"gfs", "rdps", "hrdps"}  # hrdps_ratio set, no HRDPS runs here
     assert "+48h" in rec["forecast"]
+
+
+def test_hrdps_first_then_rdps_then_gfs(tmp_path):
+    """ADR-221: HRDPS day-1 where it has the hour, RDPS where only RDPS has it, GFS before both."""
+    cfg = _cfg(tmp_path) | {"hrdps_dir": str(tmp_path / "hrdps")}
+    spot = rl.spots()[0]
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    rl.fetch_region_gfs(start, now, cfg, workers=2, extract=_fake_extract)
+    rl.fetch_region_rdps(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-17", tz="UTC")))
+    r = rl.fetch_region_hrdps(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-19", tz="UTC")))
+    assert not r["failed"] and len(r["runs_added"]) == 2  # 19-20 Sep
+    assert sorted(p.name for p in (tmp_path / "hrdps").glob("*.csv"))[0] == "hrdps_2026091900.csv"
+    rec = rl.run_spot(spot, 2026, now, cfg)
+    assert rec["weather_hours"]["hrdps"] == 24 + 12  # 19 Sep 01 UTC to 20 Sep 12 UTC
+    assert rec["weather_hours"]["rdps"] == 2 * 24  # 17-18 Sep
+    assert rec["weather_hours"]["gfs"] > 0
+    assert set(rec["boost_by_source"]) == {"gfs", "rdps", "hrdps"}
+    assert rec["boost_by_source"]["hrdps"] == pytest.approx(rl.spot_boost(spot, cfg, "hrdps"), abs=1e-3)

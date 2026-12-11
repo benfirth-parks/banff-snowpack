@@ -794,6 +794,9 @@ onto a second line if needed. No data or model change.
 ## All-rules seeds 91 to 93 and reduced checks of seeds 91 and 92 (2026-12-09)
 Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composite) and reduced promotion checks of seeds 91 and 92 (both PASS, pooled +0.226 against SNOWPACK on 50 held-out cases). Recorded in `docs/lab/training.md`, with the case-set caveat noted there. No model, score or site change.
 
+## Reduced check of the seed-94 wide-start winner PASS (2026-12-10)
+Lab docs: reduced promotion check of the seed-94 winner PASS (pooled +0.226 against SNOWPACK on 50 held-out cases, 3 wins of 3). Recorded in `docs/lab/training.md`. No model, score or site change.
+
 ## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
 Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
 
@@ -821,3 +824,8 @@ when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optio
 ADR-220: this winter's daily regional spots make new snow with the Hedstrom and Pomeroy (1998) density (temperature
 only). Training winters: station depth 14.7 -> 13.9 cm, away pits depth -0.4 cm and grain +1.1 points, plots
 depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map unchanged.
+
+## Regional spots: storm snowfall from HRDPS 2.5 km (2026-12-10)
+ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
+GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
+against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
