@@ -836,3 +836,6 @@ ADR-222: the daily build runs the main model's own 72 h forecasts at every plot 
 three leads. Test on 207 issues this winter: day-1 storm snow 91 of 184 cm with HRDPS vs 64 with GFS (storm error
 5.7 -> 4.6 cm); days 2-3 level. New lab script `scripts/main_forecast_test.py`. First build about 4 min for the four
 plots, then about 1 min (unchanged issues reused).
+
+## Random-winter checks of all-rules seeds 91 and 92 (2026-12-11)
+ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of 3) and the seed-92 winner PASSes (+0.139 on 46, 3 wins of 3). Both are reduced checks (5 rounds of 6). In two of seed 92's three folds the winner is the start genome, so that margin mostly re-measures the start. Docs only: no model, score, site or config change.
