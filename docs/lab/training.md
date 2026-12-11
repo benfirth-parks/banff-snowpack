@@ -1571,3 +1571,9 @@ Research and decision support only, not an avalanche forecast.
 **Seeds 95 and 96** use the same settings as seed 94 (wide starts, mutation strength 0.4, seeds 95 and 96). The owner approved them on the dashboard (snowpack-104-p13, 9 December). Their earlier entries were cancelled on 8 December, when they went over the two-job cap. They are queued again under new ids, `train-allrules-main-wide-s95-2026-12-09` and `train-allrules-main-wide-s96-2026-12-09`, and run after the slots free up. The reduced check of the seed-94 winner is next in the queue and is not queued yet.
 
 Research and decision support only, not an avalanche forecast.
+
+## Seed 94 (wide starts): reduced check of the winner (2026-12-10)
+
+**Reduced check of the seed-94 winner** (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s`, genome `train-allrules-main-wide-s94-2026-12-09/10/1`, the same 3 fixed winters and 5 rounds of 6 as the seed 91 to 93 checks): **PASS**. Pooled 0.6597 against SNOWPACK 0.4334 on 50 held-out cases, +0.226; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.218, 2022-23 +0.185). It finished 22:31 UTC on 10 December and was published at 22:34 UTC. The caveats from the seed 91 and 92 checks still apply: 50 held-out cases, and the reduced procedure, which tests the cheaper configuration rather than the 10x10 training run itself. The seed-95 winner's reduced check is queued on the Mac (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s`). Neither result changes the site, which stays on the current main model (`config/site_main_model.json`).
+
+Research and decision support only, not an avalanche forecast.
