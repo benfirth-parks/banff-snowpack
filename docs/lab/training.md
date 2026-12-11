@@ -1584,4 +1584,8 @@ Research and decision support only, not an avalanche forecast.
 
 **Queued next (ADR-166, random winters):** reduced random-winter checks of the seed-91 winner (draw 4711) and the seed-92 winner (draw 6027), each with 3 drawn winters, 5 rounds of 6.
 
+## Seed 94 (wide starts): reduced check of the winner (2026-12-10)
+
+**Reduced check of the seed-94 winner** (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s`, genome `train-allrules-main-wide-s94-2026-12-09/10/1`, the same 3 fixed winters and 5 rounds of 6 as the seed 91 to 93 checks): **PASS**. Pooled 0.6597 against SNOWPACK 0.4334 on 50 held-out cases, +0.226; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.218, 2022-23 +0.185). It finished 22:31 UTC on 10 December and was published at 22:34 UTC. The caveats from the seed 91 and 92 checks still apply: 50 held-out cases, and the reduced procedure, which tests the cheaper configuration rather than the 10x10 training run itself. The seed-95 winner's reduced check is queued on the Mac (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s`). Neither result changes the site, which stays on the current main model (`config/site_main_model.json`).
+
 Research and decision support only, not an avalanche forecast.
