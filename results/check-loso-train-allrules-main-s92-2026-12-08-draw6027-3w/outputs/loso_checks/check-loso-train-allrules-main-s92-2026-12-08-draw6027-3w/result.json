@@ -1,0 +1,181 @@
+{
+ "seasons": 3,
+ "wins": 3,
+ "losses": 0,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6423,
+ "pooled_incumbent_composite": 0.503,
+ "pooled_difference": 0.1393,
+ "pooled_cases": 46,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.5568,
+   "layer_structure": 0.5879,
+   "critical_layers": 0.7455,
+   "uncertainty": 0.6344,
+   "robustness": 0.6202,
+   "depth_mae_m": 0.1212
+  },
+  "incumbent": {
+   "snow_depth": 0.4101,
+   "layer_structure": 0.4511,
+   "critical_layers": 0.5555,
+   "uncertainty": 0.5332,
+   "robustness": 0.5752,
+   "depth_mae_m": 0.2112
+  }
+ },
+ "work_s": 8042.4,
+ "round_s_median": 397.4,
+ "per_winter": [
+  {
+   "season": "2004-2005",
+   "cases": 22,
+   "fold": "2004-2005",
+   "evolved": 0.6982,
+   "snowpack": 0.5921,
+   "start": null,
+   "difference": 0.1061,
+   "outcome": "win",
+   "training_gain": null
+  },
+  {
+   "season": "2014-2015",
+   "cases": 9,
+   "fold": "2014-2015",
+   "evolved": 0.5352,
+   "snowpack": 0.3569,
+   "start": null,
+   "difference": 0.1783,
+   "outcome": "win",
+   "training_gain": null
+  },
+  {
+   "season": "2018-2019",
+   "cases": 15,
+   "fold": "2018-2019",
+   "evolved": 0.6769,
+   "snowpack": 0.4909,
+   "start": null,
+   "difference": 0.186,
+   "outcome": "win",
+   "training_gain": null
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 3,
+  "mean": 0.1568,
+  "sd": 0.0441,
+  "lowest": 0.1061,
+  "highest": 0.186,
+  "better": 3,
+  "worse": 0,
+  "range90": [
+   0.1302,
+   0.1834
+  ]
+ },
+ "check_id": "check-loso-train-allrules-main-s92-2026-12-08-draw6027-3w",
+ "genome_ref": "train-allrules-main-s92-2026-12-08/10/1",
+ "checked_agent_id": "process_settle-7c8849e341",
+ "kind": "promotion",
+ "folds": 3,
+ "excluded_seasons": [],
+ "differs_from_training_run": {
+  "rounds": {
+   "training_run": 10,
+   "check": 5
+  },
+  "population": {
+   "training_run": 12,
+   "check": 6
+  }
+ },
+ "rounds": 5,
+ "population": 6,
+ "held_out": [
+  "2004-2005",
+  "2014-2015",
+  "2018-2019"
+ ],
+ "draw": {
+  "winters": 3,
+  "seed": 6027,
+  "pool": [
+   "1997-1998",
+   "1998-1999",
+   "1999-2000",
+   "2000-2001",
+   "2001-2002",
+   "2003-2004",
+   "2004-2005",
+   "2005-2006",
+   "2006-2007",
+   "2007-2008",
+   "2008-2009",
+   "2009-2010",
+   "2010-2011",
+   "2011-2012",
+   "2012-2013",
+   "2013-2014",
+   "2014-2015",
+   "2015-2016",
+   "2016-2017",
+   "2017-2018",
+   "2018-2019",
+   "2019-2020",
+   "2020-2021",
+   "2021-2022",
+   "2022-2023"
+  ],
+  "drawn": [
+   "2004-2005",
+   "2014-2015",
+   "2018-2019"
+  ],
+  "never_drawn": [
+   "2023-2024",
+   "2024-2025",
+   "2025-2026"
+  ]
+ },
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "wall_s": 8116.5,
+ "build_s": null,
+ "per_season": [
+  {
+   "season": "2004-2005",
+   "holdout_cases": 22,
+   "outcome": "win",
+   "winner_composite": 0.6982,
+   "incumbent_composite": 0.5921,
+   "difference": 0.1061,
+   "winner": "main-allrules",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2014-2015",
+   "holdout_cases": 9,
+   "outcome": "win",
+   "winner_composite": 0.5352,
+   "incumbent_composite": 0.3569,
+   "difference": 0.1783,
+   "winner": "r03-x01-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2018-2019",
+   "holdout_cases": 15,
+   "outcome": "win",
+   "winner_composite": 0.6769,
+   "incumbent_composite": 0.4909,
+   "difference": 0.186,
+   "winner": "main-allrules",
+   "winner_family": "process_settle"
+  }
+ ]
+}
