@@ -1577,3 +1577,18 @@ Research and decision support only, not an avalanche forecast.
 **Reduced check of the seed-94 winner** (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s`, genome `train-allrules-main-wide-s94-2026-12-09/10/1`, the same 3 fixed winters and 5 rounds of 6 as the seed 91 to 93 checks): **PASS**. Pooled 0.6597 against SNOWPACK 0.4334 on 50 held-out cases, +0.226; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.218, 2022-23 +0.185). It finished 22:31 UTC on 10 December and was published at 22:34 UTC. The caveats from the seed 91 and 92 checks still apply: 50 held-out cases, and the reduced procedure, which tests the cheaper configuration rather than the 10x10 training run itself. The seed-95 winner's reduced check is queued on the Mac (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s`). Neither result changes the site, which stays on the current main model (`config/site_main_model.json`).
 
 Research and decision support only, not an avalanche forecast.
+
+## Random-winter checks of the all-rules seeds 91 and 92 winners (2026-12-11)
+
+Both random-winter checks under ADR-166 **PASS** (the pooled held-out composite beats SNOWPACK, and the evolved agent loses on at most floor(n/2) of its 3 seasons), with 3 wins of 3 in each draw.
+
+- Seed-91 winner (`train-allrules-main-s91-2026-12-08/10/1`), draw 4711 (2013-14, 2019-20, 2021-22): pooled 0.6553 vs SNOWPACK 0.4138 on 63 held-out cases, +0.242. Per season: 2013-14 +0.222, 2019-20 +0.280, 2021-22 +0.219. Fold winners: `start-m05-process_settle` in 2013-14 and 2019-20, `r03-x01-process_settle` in 2021-22.
+- Seed-92 winner (`train-allrules-main-s92-2026-12-08/10/1`), draw 6027 (2004-05, 2014-15, 2018-19): pooled 0.6423 vs SNOWPACK 0.5030 on 46 held-out cases, +0.139. Per season: 2004-05 +0.106, 2014-15 +0.178, 2018-19 +0.186. Fold winners: `main-allrules` (the start genome) in 2004-05 and 2018-19, `r03-x01-process_settle` in 2014-15.
+
+Caveats. Both are the reduced procedure (5 rounds of 6), so they test the cheaper check, not the 10x10 training run. In two of seed 92's three folds the winner is the start genome, so that draw mostly re-measures the start, as for seeds 95 and 96. Both draw seeds were new.
+
+Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-train-allrules-main-s91-2026-12-08-draw4711-3w` (07:56 to 09:58 UTC on 11 December, about 2 h) and `check-loso-train-allrules-main-s92-2026-12-08-draw6027-3w` (10:00 to 12:16 UTC, about 2 h 16 min), under ADR-166: `snowagent lab check-loso --genome <winner> --engine auto --random-winters 3 --draw-seed <S> --rounds 5 --population 6 --source .`.
+
+Queued next, under ADR-166: a second reduced draw for the seed-91 winner (draw seed 6741) and a first reduced draw for the seed-93 winner (draw seed 7414). Both draw seeds are new.
+
+Research and decision support only, not an avalanche forecast.
