@@ -5377,3 +5377,25 @@ so this cannot be checked on training-winter pits; the 12-09 Bow treeline pit is
 files as RDPS, ~3.3 MB per field and lead) and uses HRDPS day-1 where it has the hour, then RDPS, then GFS.
 `hrdps_ratio` holds each station's factor fitted on 21 Oct-9 Dec. The forecast ahead stays RDPS. Regional spots only:
 the main model, the site plots and the blind test are unchanged. Refit the factors once more snow has fallen.
+
+## ADR-222 The main model gets its own 72 h forecasts, on HRDPS 2.5 km then GFS (owner go 2026-12-11)
+**Context.** The site's 72 h forecasts were standard SNOWPACK only (HRDPS for 48 h then GFS since ADR-116); the main
+model (ADR-137) showed measured-weather profiles alone. Owner 2026-12-11: feed the main model's plot forecasts with
+the 2.5 km HRDPS and check them against this winter's sensors; then, on the card "Add a 3-day main-model forecast to
+the site, using the 2.5 km forecast?", "Yes, build it".
+**Test** (`scripts/main_forecast_test.py`; this winter only, as the HRDPS archive starts 2026-09-28; 207 issues
+15 Oct-7 Dec at all four plots; the season on measured weather to the issue hour, then 72 h on forecast weather only;
+depth change against the plot's sensor). Depth-change error 24 h GFS 1.53 / HRDPS 1.40 / station weather with the
+sensor hidden 1.18 cm; 48 and 72 h tie (2.22/2.22, 2.88/2.91). Storms (sensor rise of 5 cm or more): 24 h, 21 storms,
+184 cm measured, GFS 64, HRDPS 91, station weather 134 cm; storm error 5.7 / 4.6 / 2.7 cm. Gains at Parker Ridge and
+Goat's Eye, Simpson level. Top-40 cm grain agreement with the later nowcast level (0.80/0.81 at 24 h). A forecast
+precipitation factor (0.8-2.0, pooled or per plot, fitted on issues before 15 or 25 Nov) never beat raw HRDPS on later
+issues: not adopted.
+**Decision.** In the live season `build_main` also writes `web/data/<plot>/<season>_main_forecasts.json` (sites.json
+key `main_forecasts`, a deploy data key): for every 00 UTC issue with a forecast run, the season run on measured
+weather to the issue hour (restarting from pits dug before it) then 72 h on the site's `forecast_source` (HRDPS 48 h
++ GFS) with raw precipitation and no sensor, profiles every 6 h, the forecast weather, forcing hash and the model's
+genome hash and code version. Issues made by the same genome, code and forecast source are reused; any change
+recomputes them all (about 1 min a plot), so these forecasts are labelled as recomputed, not as issued. The page
+lists them under the main model as three lead choices; SNOWPACK's new-snow check and forecast scores do not apply.
+The blind test and the lab are unchanged.

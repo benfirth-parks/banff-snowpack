@@ -826,3 +826,10 @@ depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map 
 ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
 GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
 against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
+
+## Main model 3-day forecasts on the site (2026-12-11)
+ADR-222: the daily build runs the main model's own 72 h forecasts at every plot in the live season (HRDPS 2.5 km for
+48 h, then GFS), written to `<season>_main_forecasts.json` and shown under Weather input as "main model forecast" with
+three leads. Test on 207 issues this winter: day-1 storm snow 91 of 184 cm with HRDPS vs 64 with GFS (storm error
+5.7 -> 4.6 cm); days 2-3 level. New lab script `scripts/main_forecast_test.py`. First build about 4 min for the four
+plots, then about 1 min (unchanged issues reused).
