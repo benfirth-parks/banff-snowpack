@@ -389,7 +389,7 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
         t_issue = float(fwx.t[int((ftimes <= issue).sum()) - 1])
         before = [s for s in starts if s[1].t_rel_h <= t_issue]
         want = {issue + pd.Timedelta(hours=h) for h in range(OUTPUT_EVERY_H, FC_HOURS + 1, OUTPUT_EVERY_H)}
-        prof, _hs, used = step_season(fwx, ftimes, before, g, new_ext, site_code, lambda ts: ts in want)
+        prof, _hs, used = step_season(fwx, ftimes, before, g, new_ext, site_code, want.__contains__)
         fh = hashlib.sha256()
         for a in (fwx.t[-FC_HOURS:], fwx.ta[-FC_HOURS:], fwx.psum[-FC_HOURS:], fwx.sw[-FC_HOURS:]):
             fh.update(np.ascontiguousarray(np.round(a, 6)).tobytes())
