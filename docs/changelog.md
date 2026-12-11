@@ -832,3 +832,10 @@ against 7.1 cm with RDPS as configured. The main model, site plots and blind tes
 
 ## 2026-12-11 — lab results (docs only)
 - Recorded the reduced promotion checks of the wide-start all-rules seeds 95 (PASS, +0.226) and 96 (PASS, +0.224) in `docs/lab/training.md`. Both checks mostly re-measure the starting genome; no winner beat the start. No model, score or site change.
+
+## Main model 3-day forecasts on the site (2026-12-11)
+ADR-222: the daily build runs the main model's own 72 h forecasts at every plot in the live season (HRDPS 2.5 km for
+48 h, then GFS), written to `<season>_main_forecasts.json` and shown under Weather input as "main model forecast" with
+three leads. Test on 207 issues this winter: day-1 storm snow 91 of 184 cm with HRDPS vs 64 with GFS (storm error
+5.7 -> 4.6 cm); days 2-3 level. New lab script `scripts/main_forecast_test.py`. First build about 4 min for the four
+plots, then about 1 min (unchanged issues reused).

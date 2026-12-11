@@ -21,7 +21,10 @@ precipitation, as in the lab (ADR-100).
 
 Output, per plot and season: ``web/data/<plot>/<season>_main.json`` (6-hourly profiles in the site's layer layout,
 daily snow depth, scores at each pit, run id, genome hash, forcing hash, code version, the pits the run restarted
-from) and the index ``web/data/main_model.json``. A failure is a warning on the status page: the standard SNOWPACK
+from) and the index ``web/data/main_model.json``. In the live season also ``<season>_main_forecasts.json`` (ADR-222): for every
+00 UTC issue the season run on measured weather up to the issue hour, then 72 h on that issue's forecast weather alone
+(HRDPS 2.5 km for 48 h, then GFS, as the site's standard forecasts; raw forecast precipitation, no sensor), with
+6-hourly profiles. A failure is a warning on the status page: the standard SNOWPACK
 output is never touched, and the page falls back to it."""
 
 from __future__ import annotations
@@ -41,6 +44,11 @@ from snowagent.ops.site_agents import NAME, PLOT_CODES
 CONFIG = Path("config/site_main_model.json")
 FAMILIES = ("process", "process_melt", "process_settle", "column")  # the lab column model's families (ADR-118/120/136)
 OUTPUT_EVERY_H = 6
+FC_HOURS = 72  # ADR-222: the main model's forecasts, as long as the site's standard SNOWPACK forecasts
+FC_LABEL = ("Main model forecast: the main simulated snowpack run on measured weather up to the issue time, then on "
+            "that day's forecast weather only (Environment Canada HRDPS 2.5 km for 48 h, then NOAA GFS). Recomputed by "
+            "the current main model, so not stored as first issued. Research and decision support only, not an "
+            "avalanche forecast.")
 LABEL = ("Main simulated snowpack: an evolved lab column model (no SNOWPACK), chosen by the owner on 2026-11-22 "
          "after it scored level with the best standard SNOWPACK on winters it never saw (better on facets and depth "
          "hoar, worse on crusts, spring and the next pit). Research and decision support only, not an avalanche "
@@ -249,9 +257,11 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
 
 
 def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | None = None, spec=None,
-                    observed: Path | None = None) -> dict:
+                    observed: Path | None = None, forecasts: dict | bool | None = None) -> dict:
     """The main model's run of season ``y`` at ``plot``: profiles every 6 h (daily at 18 UTC in a reanalysis season),
-    daily snow depth and a score at each pit, with the run's traceability."""
+    daily snow depth and a score at each pit, with the run's traceability. With ``forecasts`` (True, or the previous
+    forecasts file to reuse issues from) a measured season also gets its 72 h forecasts under ``"_forecasts"``
+    (``main_forecasts``, ADR-222)."""
     from snowagent.baseline.evaluate import plot_pits
     from snowagent.baseline.run import plot_unit
     from snowagent.baseline.snow_depth import observed_snow_depth, snow_depth_plan
@@ -312,7 +322,84 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
             "restarts": {"method": "layers", "pits": used, "profile_ids": [u["id"] for u in used]},
             "daily": {"d0": days[0].strftime("%Y-%m-%d"),
                       "hs_model": [None if pd.isna(v) else round(v * 100, 1) for v in hs_daily.reindex(days)]},
-            "pits": pit_scores}
+            "pits": pit_scores} | (
+        {"_forecasts": main_forecasts(plot, cfg, unit, smet, wx, ref, starts, g, new_ext, site_code,
+                                      {"genome_hash": ghash, "code_version": cver, "id": genome.agent_id,
+                                       "name": model.name},
+                                      forecasts if isinstance(forecasts, dict) else None)}
+        if forecasts and measured else {})
+
+
+# --------------------------------------------------------------------------------------------- forecasts (ADR-222)
+def forecast_forcing(wx, times: pd.DatetimeIndex, ref: pd.Timestamp, issue: pd.Timestamp, fc: pd.DataFrame):
+    """The season's forcing ``wx`` (hours ``times``) up to ``issue``, then the forecast hours of ``fc`` (unit forcing
+    at the plot, SMET columns): precipitation raw (not measured: no gauge or snowfall gene), no sensor depth."""
+    from dataclasses import replace
+
+    n = int((times <= issue).sum())
+    k = len(fc)
+    cat = lambda a, b: np.concatenate([a[:n], b])  # noqa: E731
+    col = lambda name: fc[name].to_numpy(dtype=float)  # noqa: E731
+    out = replace(wx, t=cat(wx.t, ((fc.index - ref) / pd.Timedelta(hours=1)).to_numpy(dtype=float)),
+                  ta=cat(wx.ta, col("TA") - 273.15), rh=cat(wx.rh, col("RH")), vw=cat(wx.vw, col("VW")),
+                  sw=cat(wx.sw, col("ISWR")), lw=cat(wx.lw, fc["ILWR"].ffill().bfill().to_numpy(dtype=float)),
+                  psum=cat(wx.psum, np.nan_to_num(col("PSUM"), nan=0.0).clip(min=0.0)),
+                  measured=cat(wx.measured, np.zeros(k, bool)),
+                  hs=None if wx.hs is None else cat(wx.hs, np.full(k, np.nan)),
+                  dw=None if wx.dw is None else cat(wx.dw, col("DW") if "DW" in fc else np.zeros(k)),
+                  gauge=None if wx.gauge is None else cat(wx.gauge, np.zeros(k, bool)))
+    return out, times[:n].append(fc.index)
+
+
+def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.Timestamp, starts, g: dict, new_ext,
+                   site_code: str, model: dict, previous: dict | None = None) -> dict:
+    """72 h forecasts of the main model for every 00 UTC issue of the season with a forecast run (the site's
+    ``forecast_source``: HRDPS for 48 h then GFS, or GFS) and measured weather up to the issue hour. Each issue runs
+    the season to the issue hour on measured weather (restarting from the pits dug before it), then on the forecast
+    alone. An issue of ``previous`` made by the same genome and code is kept as it is."""
+    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
+    from snowagent.web.build import _dirs, _forecast_weather
+
+    p, dirs = cfg["plots"][plot], _dirs(cfg)
+    source = cfg.get("forecast_source") or (cfg.get("site") or {}).get("forecast_source", "gfs")
+    same = (previous or {}).get("model", {})
+    keep = ({r["issue"]: r for r in (previous or {}).get("issues", [])}
+            if same.get("genome_hash") == model["genome_hash"] and same.get("code_version") == model["code_version"]
+            and (previous or {}).get("forecast_source") == source else {})
+    times = smet.index
+    issues = [t for t in times if t.hour == 0 and t > times[0]]
+    out, reused = [], 0
+    for issue in issues:
+        key = issue.strftime("%Y-%m-%dT%H")
+        if key in keep:
+            out.append(keep[key])
+            reused += 1
+            continue
+        fw, gelev, info = _forecast_weather(issue, p["gfs_point"], source,
+                                            **({"hrdps_dir": dirs["hrdps"]} if dirs["hrdps"] else {}),
+                                            gfs_dir=dirs["gfs"])
+        if fw is None:
+            continue
+        fw = fw[(fw.index > issue) & (fw.index <= issue + pd.Timedelta(hours=FC_HOURS))].dropna()
+        if len(fw) < FC_HOURS:
+            continue
+        fc = build_unit_forcing(fw, p["lat"], p["lon"], gelev, unit, ForcingConfig()).smet
+        fc = fc[(fc.index > issue) & (fc.index <= issue + pd.Timedelta(hours=FC_HOURS))]
+        fwx, ftimes = forecast_forcing(wx, times, ref, issue, fc)
+        t_issue = float(fwx.t[int((ftimes <= issue).sum()) - 1])
+        before = [s for s in starts if s[1].t_rel_h <= t_issue]
+        want = {issue + pd.Timedelta(hours=h) for h in range(OUTPUT_EVERY_H, FC_HOURS + 1, OUTPUT_EVERY_H)}
+        prof, _hs, used = step_season(fwx, ftimes, before, g, new_ext, site_code, want.__contains__)
+        fh = hashlib.sha256()
+        for a in (fwx.t[-FC_HOURS:], fwx.ta[-FC_HOURS:], fwx.psum[-FC_HOURS:], fwx.sw[-FC_HOURS:]):
+            fh.update(np.ascontiguousarray(np.round(a, 6)).tobytes())
+        out.append({"issue": key, "weather": info, "forecast_surface_m": round(gelev),
+                    "forcing_hash": fh.hexdigest()[:16], "restart_pit": used[-1]["id"] if used else None, "P": prof,
+                    "wx": {"ta": (fc.TA - 273.15).round(1).tolist(), "rh": (fc.RH * 100).round().tolist(),
+                           "vw": fc.VW.round(1).tolist(), "iswr": fc.ISWR.round().tolist(),
+                           "psum": fc.PSUM.clip(lower=0).round(2).tolist()}})
+    return {"label": FC_LABEL, "hours": FC_HOURS, "forecast_source": source, "model": model, "issues": out,
+            "reused": reused}
 
 
 def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: Path = CONFIG,
@@ -341,11 +428,20 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
             index_path.unlink()  # no main model: the page shows standard SNOWPACK first again
         return {"model": None, "plots": {}, "warnings": warnings}
     built: dict[str, list[str]] = {}
+    fc_built: list[str] = []
     for yy in seasons or [y]:
         season = f"{yy}-{yy + 1}"
         for plot in SITES:
+            ff = out_dir / plot / f"{season}_main_forecasts.json"
+            fc_arg = None
+            if yy == y:  # the live season: the main model's 72 h forecasts too (ADR-222), reusing unchanged issues
+                try:
+                    fc_arg = json.loads(ff.read_text()) if ff.exists() else True
+                except (OSError, ValueError):
+                    fc_arg = True
             try:
-                run = run_main_season(plot, yy, model, now, spec, observed)
+                run = (run_main_season(plot, yy, model, now, spec, observed, forecasts=fc_arg) if fc_arg
+                       else run_main_season(plot, yy, model, now, spec, observed))
             except Exception as exc:  # noqa: BLE001 - the main model never stops the update
                 kept = (out_dir / plot / f"{season}_main.json").exists()
                 warnings.append({"level": "warning", "source": f"main_model:{plot}",
@@ -355,6 +451,13 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                 continue
             f = out_dir / plot / f"{season}_main.json"
             f.parent.mkdir(parents=True, exist_ok=True)
+            fcs = run.pop("_forecasts", None)
+            if fcs is not None:
+                reused = fcs.pop("reused", 0)
+                ff.write_text(json.dumps({"site": plot, "season": season, "generated_utc": now.isoformat(timespec="seconds"),
+                                          **fcs, "initial_state_run_id": run.get("run_id")}, separators=(",", ":")))
+                fc_built.append(f"{plot} {season}: {len(fcs['issues'])} issues "
+                                                         f"({reused} kept)")
             f.write_text(json.dumps({"label": LABEL, "site": plot, "season": season,
                                      "generated_utc": now.isoformat(timespec="seconds"), "main": run},
                                     separators=(",", ":")))
@@ -365,4 +468,4 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                        "chosen_utc": model.chosen_utc, "decision": model.decision}}
     out_dir.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1))
-    return {"model": genome.agent_id, "plots": built, "warnings": warnings}
+    return {"model": genome.agent_id, "plots": built, "forecasts": fc_built, "warnings": warnings}
