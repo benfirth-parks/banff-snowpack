@@ -826,3 +826,6 @@ depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map 
 ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
 GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
 against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
+
+## 2026-12-11 — lab results (docs only)
+- Recorded the reduced promotion checks of the wide-start all-rules seeds 95 (PASS, +0.226) and 96 (PASS, +0.224) in `docs/lab/training.md`. Both checks mostly re-measure the starting genome; no winner beat the start. No model, score or site change.
