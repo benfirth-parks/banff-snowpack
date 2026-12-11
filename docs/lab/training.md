@@ -1592,3 +1592,18 @@ Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-trai
 Queued next, under ADR-166: a second reduced draw for the seed-91 winner (draw seed 6741) and a first reduced draw for the seed-93 winner (draw seed 7414). Both draw seeds are new.
 
 Research and decision support only, not an avalanche forecast.
+
+## Random-winter checks of the all-rules seeds 91 and 93 winners (2026-12-11)
+
+Both random-winter checks under ADR-166 **PASS** (the pooled held-out composite beats SNOWPACK, and the evolved agent loses on at most floor(n/2) of its 3 seasons), with 3 wins of 3 in each draw.
+
+- Seed-91 winner (`train-allrules-main-s91-2026-12-08/10/1`), draw 6741 (1999-2000, 2021-2022, 2022-2023): pooled 0.6368 vs SNOWPACK 0.4282 on 54 held-out cases, +0.209. Per season: 1999-2000 +0.194, 2021-2022 +0.219, 2022-2023 +0.184. Fold winners: `start-m06-process_settle` in 1999-2000 and 2022-2023, `r03-x01-process_settle` in 2021-2022.
+- Seed-93 winner (`train-allrules-main-s93-2026-12-08/10/1`), draw 7414 (1998-1999, 2019-2020, 2022-2023): pooled 0.6509 vs SNOWPACK 0.4519 on 53 held-out cases, +0.199. Per season: 1998-1999 +0.088, 2019-2020 +0.280, 2022-2023 +0.162. Fold winners: `start-m08-process_settle` in 1998-1999 and 2019-2020, `r04-m01-process_settle` in 2022-2023.
+
+Caveats. Both are the reduced procedure (5 rounds of 6), so they test the cheaper check, not the full 10-round, population-12 training run. Both draw seeds were new.
+
+Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-train-allrules-main-s91-2026-12-08-draw6741-3w` (15:54 to 18:02 UTC on 11 December, about 2 h 8 min) and `check-loso-train-allrules-main-s93-2026-12-08-draw7414-3w` (18:04 to 20:09 UTC, about 2 h 4 min), under ADR-166: `snowagent lab check-loso --genome <winner> --engine auto --random-winters 3 --draw-seed <S> --rounds 5 --population 6 --source .`.
+
+Queued next, as the full-strength promotion checks of both winners: `check-loso-train-allrules-main-s91-2026-12-08-full-3s` and `check-loso-train-allrules-main-s93-2026-12-08-full-3s`, on the same three fixed winters (2020-2021, 2021-2022, 2022-2023) with `--rounds 10 --population 12`, the training run's own settings (about 2 h each). Neither has run; no pass or fail is claimed here. The site is unchanged.
+
+Research and decision support only, not an avalanche forecast.
