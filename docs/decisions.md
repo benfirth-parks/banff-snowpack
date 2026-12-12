@@ -5424,3 +5424,17 @@ Precipitation against the gauge and grain structure are not scored (the pits do 
 **Backlog check, 12 Dec** (87 issues a plot from 16 Sep, rebuilt in the cloud, all "recomputed"): day 1 depth
 change error 1.7 cm vs 2.0 for no change, day 3 3.3 vs 3.7; snow days 26 (233 cm on the sensors), day 1 forecast 115
 cm, 10 of 26 caught; 3 false snowfalls in 172 dry days; temperature 2.6 deg C off on day 1, 2.2 too cold.
+
+## ADR-224 Early-season focus in survivor selection (owner go 2026-12-12)
+**Context.** Both of this winter's first pits (Bow Summit 9 Dec, Goat's Eye 11 Dec; blind test, never trained on)
+show the main model drawing crusts and one-finger snow at the base where the pits have soft depth hoar. Retests of
+the basal merge rule (2026-12-10) and slower depth hoar (ADR-212) tied. Owner 2026-12-12, "Yes" to: retrain the main
+model on the Mac with extra weight on early-season pits (November and December, past winters only), three seeds.
+**Decision.** `lab train --early-focus W` (0 to 3, default 0 = off): in survivor selection, a case whose pit was dug
+in November or December weighs `1 + W` in the mean case composite (the ADR-135 focus machinery, with `focus` adding
+its own terms if both are set; no crust term from `--early-focus` alone). The composite, the reports and the locked
+winters are scored as before; the run's plan keeps `early_focus`, so a resume selects the same way. The 2026-27 pits
+are not lab cases and the three locked winters stay out, as in every run. The start genome is committed as
+`config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
+entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
+slice; nothing reaches the site without the owner's merge.

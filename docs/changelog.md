@@ -855,3 +855,9 @@ it against the plot sensors once its hours pass (depth change vs "no change", sn
 `archive/main_forecast_check/<season>/report.md`, one line in the daily report. This winter's backlog (348 forecasts,
 recomputed): day 1 depth error 1.7 cm vs 2.0 for "no change", snow days 115 of 233 cm forecast, temperature 2.6 deg C
 off (too cold). No model, site or score change.
+
+## Early-season focus option for training (2026-12-12)
+ADR-224: `snowagent lab train --early-focus W` makes pits dug in November and December weigh 1 + W when survivors
+are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
+model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
+No model, score, site or config change.
