@@ -152,7 +152,7 @@ class TrainOptions:
     standard: str | None = None  # ADR-134: the standard model a run with SNOWPACK agents starts from and is measured
     # against (a ``NAMED_MODELS`` SNOWPACK name); None: plain SNOWPACK, as before
     focus: float = 0.0  # ADR-135: > 0 aims survivor selection at next-pit forecasts, spring pits and crusts
-    early_focus: float = 0.0  # ADR-223: > 0 makes pits dug in November and December weigh 1 + this in selection
+    early_focus: float = 0.0  # ADR-224: > 0 makes pits dug in November and December weigh 1 + this in selection
     period: str | None = None  # ADR-136: keep only the cases of this part of the winter (``periods.PERIODS``)
     trim: bool = False  # ADR-123: evolve only each family's short list of genes (config genome.trimmed)
     trimmed_genes: dict[str, list[str]] | None = None  # the lists themselves, once resolved (a run's plan holds them)
@@ -308,12 +308,12 @@ def drift(genome: AgentGenome, spec: GenomeSpec | None = None, standard: AgentGe
 FOCUS_MAX = 3.0
 FOCUS_CRUST_K = 0.05
 SPRING_MONTHS = (3, 4, 5, 6)
-EARLY_MONTHS = (11, 12)  # ADR-223: the early season, when this winter's first pits found depth hoar at the base
+EARLY_MONTHS = (11, 12)  # ADR-224: the early season, when this winter's first pits found depth hoar at the base
 
 
 def focus_weights(df: pd.DataFrame, focus: float, early: float = 0.0) -> pd.Series:
     """ADR-135: a case's weight in the focused selection: 1, plus ``focus`` for a next-pit forecast, for a pit dug in
-    March to June and for a pit with a crust in it (so up to 1 + 3 x focus). ADR-223: plus ``early`` for a pit dug in
+    March to June and for a pit with a crust in it (so up to 1 + 3 x focus). ADR-224: plus ``early`` for a pit dug in
     November or December."""
     month = pd.to_numeric(df["case_id"].str.extract(r"_\d{4}(\d{2})\d{2}T")[0], errors="coerce")
     crust = pd.to_numeric(df.get("wl_crust_observed", pd.Series(0, index=df.index)), errors="coerce").fillna(0) > 0
@@ -325,7 +325,7 @@ def focus_weights(df: pd.DataFrame, focus: float, early: float = 0.0) -> pd.Seri
 def focus_score(scored: pd.DataFrame, failures: int, weights: ScoringWeights, focus: float,
                 early: float = 0.0) -> float:
     """ADR-135: the leaderboard composite with the focus-weighted mean case composite, plus a crust term (scaled by
-    ``focus``, so none with ``early`` alone, ADR-223)."""
+    ``focus``, so none with ``early`` alone, ADR-224)."""
     comp = scored["composite"].astype(float)
     ok = comp.notna()
     w = focus_weights(scored, focus, early)[ok]
@@ -351,7 +351,7 @@ def rank_agents(df: pd.DataFrame, weights: ScoringWeights, genomes: list[AgentGe
     rows then carry ``drift`` and ``selection_score``. ``focus`` > 0 (ADR-135) ranks by ``focus_score`` instead of
     the composite before those penalties: next-pit cases, spring pits and pits with a crust weigh ``1 + focus`` each
     in the mean case composite, plus ``FOCUS_CRUST_K x focus`` times the share of the pits' crusts found; the rows
-    then carry ``focus_score`` and ``selection_score``. ``early_focus`` > 0 (ADR-223) does the same with pits dug in
+    then carry ``focus_score`` and ``selection_score``. ``early_focus`` > 0 (ADR-224) does the same with pits dug in
     November and December weighing ``1 + early_focus`` (no crust term on its own). The composite itself, the reports
     and the locked-winter scores are unchanged."""
     focused = focus > 0 or early_focus > 0
@@ -547,7 +547,7 @@ def _extensions(opts: TrainOptions, refs: list[CaseRef], locked: tuple[list[str]
     if opts.focus:
         out["focus"] = opts.focus  # ADR-135; a plan without the key (older runs) selects without it
     if opts.early_focus:
-        out["early_focus"] = opts.early_focus  # ADR-223; a plan without the key (older runs) selects without it
+        out["early_focus"] = opts.early_focus  # ADR-224; a plan without the key (older runs) selects without it
     if opts.period:
         out["period"] = opts.period  # ADR-136; a plan without the key (older runs) uses every case
     if opts.drift_penalty:

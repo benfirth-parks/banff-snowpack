@@ -615,7 +615,7 @@ Focus = Annotated[float | None, typer.Option(
          "as usual (default 0 = off; ADR-135)")]
 EarlyFocus = Annotated[float | None, typer.Option(
     help="aim survivor selection at the early season: pits dug in November and December weigh 1 + this in the mean "
-         "case score; reports and locked winters are scored as usual (default 0 = off; ADR-223)")]
+         "case score; reports and locked winters are scored as usual (default 0 = off; ADR-224)")]
 Period = Annotated[str | None, typer.Option(
     help="train and test on one part of the winter only: spring (pits March to June), warm (pits after at least 6 "
          "hours at or above 0 degC in the 3 days before) or spring_or_warm; training, locked winters and the area "

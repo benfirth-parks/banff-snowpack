@@ -5400,7 +5400,32 @@ recomputes them all (about 1 min a plot), so these forecasts are labelled as rec
 lists them under the main model as three lead choices; SNOWPACK's new-snow check and forecast scores do not apply.
 The blind test and the lab are unchanged.
 
-## ADR-223 Early-season focus in survivor selection (owner go 2026-12-12)
+## ADR-223 Daily check of the main model's 3-day forecasts against the station sensors (owner go 2026-12-12)
+**Context.** ADR-222 put the main model's 72 h forecasts on the site. They are recomputed whenever the genome, code
+or forecast source changes, so the site only shows the latest version of each one, and nothing scored them once the
+ADR-222 test ended. Owner 2026-12-12: yes to a daily check of these forecasts against the station sensors.
+**Decision.** `update build` gets a step `main_forecast_check` after the main model (`ops/forecast_check.py`):
+1. Each issue in `<season>_main_forecasts.json` not seen before is appended to
+   `archive/main_forecast_check/<season>/issued/<plot>.jsonl` (model depth at the issue from the nowcast and every
+   6 h after, hourly forecast temperature and precipitation, genome hash, code version, forecast source and weather
+   used). A line is never rewritten, so a later recompute does not change what is scored. An issue first seen more
+   than a day after its issue time (the season's backlog on the first run, a gap filled later) is marked
+   `computed_after_issue` and reported apart as "recomputed".
+2. Every kept issue whose hours have passed is scored per forecast day: depth change from the issue to +24/+48/+72 h
+   against the plot's `hs_check` sensor (median of the QC-ok readings within 2 h), with "no change" (persistence)
+   as the reference; that day's new snow on days the sensor rose 5 cm or more ("snow days", caught when the forecast
+   gave at least half) and false 5 cm+ snowfalls on days it rose under 1 cm; that day's air temperature against the
+   plot's first `ta` station with readings, moved to the plot elevation at 6.5 K/km (scored with 18 or more of the
+   24 hours). Depth is not scored while both sensor and model show under 2 cm.
+3. `scores.jsonl`, `summary.json` and a plain-words `report.md` are rewritten from the kept issues at each build;
+   the build result carries a one-line `summary_line` for the daily report. A plot that fails is an info warning.
+**Not done.** Nothing is tuned on these scores (2026-27 is the blind-test winter) and nothing goes on the site.
+Precipitation against the gauge and grain structure are not scored (the pits do that, in the blind test).
+**Backlog check, 12 Dec** (87 issues a plot from 16 Sep, rebuilt in the cloud, all "recomputed"): day 1 depth
+change error 1.7 cm vs 2.0 for no change, day 3 3.3 vs 3.7; snow days 26 (233 cm on the sensors), day 1 forecast 115
+cm, 10 of 26 caught; 3 false snowfalls in 172 dry days; temperature 2.6 deg C off on day 1, 2.2 too cold.
+
+## ADR-224 Early-season focus in survivor selection (owner go 2026-12-12)
 **Context.** Both of this winter's first pits (Bow Summit 9 Dec, Goat's Eye 11 Dec; blind test, never trained on)
 show the main model drawing crusts and one-finger snow at the base where the pits have soft depth hoar. Retests of
 the basal merge rule (2026-12-10) and slower depth hoar (ADR-212) tied. Owner 2026-12-12, "Yes" to: retrain the main

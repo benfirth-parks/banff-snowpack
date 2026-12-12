@@ -1572,6 +1572,18 @@ Research and decision support only, not an avalanche forecast.
 
 Research and decision support only, not an avalanche forecast.
 
+## Wide-start seeds 94 to 96: reduced checks of seeds 95 and 96 (2026-12-11)
+
+**Seed 95 winner, reduced fixed-winter check** (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s`): PASS. Pooled 0.6597 against SNOWPACK 0.4334 on 50 held-out cases, +0.226; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.218, 2022-23 +0.185). Finished 00:43 UTC on 11 December. Its training winner was `r10-x02-process_settle` (composite 0.6406).
+
+**Seed 96 winner, reduced fixed-winter check** (`check-loso-train-allrules-main-wide-s96-2026-12-10-reduced-3s`): PASS. Pooled 0.6578 against SNOWPACK 0.4334, +0.224; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.213, 2022-23 +0.185). Finished 02:55 UTC on 11 December. Its training winner was the starting genome `main-allrules` (composite 0.6405), so the wide starts gave no gain over the start.
+
+**Reading these checks.** In the seed-95 check, the fold winner is `main-allrules`, the starting genome, in all three folds; in the seed-96 check it is `main-allrules` in two folds and `r05-x01-process_settle` in one. So these pooled figures mostly measure the start genome, not a new winner. That is why the seed-95 pooled score matches the seed-94 check (0.6597) to four decimals. The wide starts (mutation strength 0.4) did not produce a genome that beats the start: training composites for seeds 94 to 96 are 0.6402 to 0.6406, against 0.6405 for the start. Both checks use the reduced procedure, 50 held-out cases and `forecast_h72` training cases only, with the same caveats as seeds 91 to 93.
+
+**Verdict.** No measured gain from the wide-start retrains, so the all-rules family stays at about 0.640 to 0.643 across seeds 91 to 96. Neither result changes the site, which stays on the current main model (`config/site_main_model.json`).
+
+**Queued next (ADR-166, random winters):** reduced random-winter checks of the seed-91 winner (draw 4711) and the seed-92 winner (draw 6027), each with 3 drawn winters, 5 rounds of 6.
+
 ## Seed 94 (wide starts): reduced check of the winner (2026-12-10)
 
 **Reduced check of the seed-94 winner** (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s`, genome `train-allrules-main-wide-s94-2026-12-09/10/1`, the same 3 fixed winters and 5 rounds of 6 as the seed 91 to 93 checks): **PASS**. Pooled 0.6597 against SNOWPACK 0.4334 on 50 held-out cases, +0.226; 3 wins of 3 (2020-21 +0.243, 2021-22 +0.218, 2022-23 +0.185). It finished 22:31 UTC on 10 December and was published at 22:34 UTC. The caveats from the seed 91 and 92 checks still apply: 50 held-out cases, and the reduced procedure, which tests the cheaper configuration rather than the 10x10 training run itself. The seed-95 winner's reduced check is queued on the Mac (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s`). Neither result changes the site, which stays on the current main model (`config/site_main_model.json`).
