@@ -748,6 +748,12 @@
   the slab above them and buried dry spells. Follows past bulletins' persistent-slab days better than the instability
   number (0.64 vs 0.52 held out by winter) but not confirmed by high field pits (0.52); labelled experimental.
 
+## Lab: old stations' daily snow depth as a stand-in sensor — 2026-12-06 (ADR-207)
+- Optional (off by default): `lab import` with `weather.hs_standin_ghcnd` adds GHCN-Daily snow depth (Sunshine CS, Bow
+  Summit, 1997-2007) where the plots had no sensor; gene `col_standin_depth` lets Carver take snowfall from it.
+- Banff old winters, site main model: weather-only +3.2 on the 105 forecasts it reaches (depth error 12.4 -> 8.6 cm),
+  +0.5 over all 636; pit-started +1.65 on 48. No effect on sensor winters, locked winters or the site.
+
 ## Research page: skier index beside the instability graph — 2026-12-07
 - New part of the research page's Instability section: the skier index and the instability graph (Swiss number)
   compared on the same layers at 376 open-winter pits (6 December check): the skier index finds the layer that broke

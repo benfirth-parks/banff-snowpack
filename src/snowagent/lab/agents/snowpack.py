@@ -327,12 +327,22 @@ def despike_hs(hs: pd.Series) -> pd.Series:
     return hs[keep]
 
 
+STANDIN_PREFIX = "ghcnd_"  # ADR-207: daily snow depth of a nearby GHCN-Daily station, old winters without a sensor
+
+
+def is_standin(h) -> bool:
+    """True for a stand-in daily snow depth reading (ADR-207), which the sensor path never uses."""
+    return str((getattr(h, "sources", None) or {}).get("snow_depth_m", "")).startswith(STANDIN_PREFIX)
+
+
 def measured_snow_depth(case: VisibleBenchmarkCase, index: pd.DatetimeIndex, ref: pd.Timestamp,
-                        start: pd.Timestamp, end: pd.Timestamp) -> tuple[pd.Series | None, pd.Timestamp | None]:
+                        start: pd.Timestamp, end: pd.Timestamp, standin: bool = False
+                        ) -> tuple[pd.Series | None, pd.Timestamp | None]:
     """HS (m) on ``index`` for a snow-depth-driven run, and the switch time: 00 UTC on the day of the last observed
     hour (a shorter last segment would write no profile). Only readings with QC ok, despiked, smoothed, gaps bridged,
     zero before the first reading; NaN after the switch. ``(None, None)`` when the sensor covers less than
-    HS_MIN_COVER of the hours to the switch or the switch is not inside the run."""
+    HS_MIN_COVER of the hours to the switch or the switch is not inside the run. ``standin`` (ADR-207) reads the
+    daily stand-in readings instead of the sensor's, first spread linearly over the hours between them."""
     obs = list(case.weather_observed)
     if not obs:
         return None, None
@@ -340,7 +350,7 @@ def measured_snow_depth(case: VisibleBenchmarkCase, index: pd.DatetimeIndex, ref
     vals = {}
     for h in obs:
         q = (h.qc or {}).get("snow_depth_m")
-        if h.snow_depth_m is None or str(getattr(q, "value", q)) != "ok":
+        if h.snow_depth_m is None or str(getattr(q, "value", q)) != "ok" or is_standin(h) != standin:
             continue
         vals[(ref + pd.Timedelta(hours=float(h.t_rel_h))).round("h")] = float(h.snow_depth_m)
     switch = (ref + pd.Timedelta(hours=float(max(h.t_rel_h for h in obs)))).floor("h").floor("D")
@@ -351,8 +361,27 @@ def measured_snow_depth(case: VisibleBenchmarkCase, index: pd.DatetimeIndex, ref
     hs = pd.Series(vals, dtype=float).sort_index()
     if tz is not None and hs.index.tz is None:
         hs.index = hs.index.tz_localize(tz)
+    if standin:
+        return standin_forcing(hs, index, start, switch), switch
     full = snow_depth_forcing(hs, index, start, switch)
     return (None, None) if full is None else (full, switch)
+
+
+def standin_forcing(hs: pd.Series, index: pd.DatetimeIndex, start: pd.Timestamp, switch: pd.Timestamp
+                    ) -> pd.Series | None:
+    """ADR-207: daily stand-in readings (m) -> an HS column on ``index``: straight lines between readings up to
+    HS_GAP_H apart, NaN elsewhere (before the first reading, in longer gaps, before ``start`` and after ``switch``),
+    so precipitation supplies the snowfall wherever the station has no reading. Zero readings are not used: one of
+    Bow Summit's two stations reports nothing but zeros, and bare ground at the station says little about the plot's
+    early snow. None without a reading in the run."""
+    hs = hs[~hs.index.duplicated()].sort_index()
+    hs = hs[hs > 0]
+    if hs.empty:
+        return None
+    hours = pd.date_range(hs.index[0], hs.index[-1], freq="h")
+    hs = hs.reindex(hours.union(hs.index)).interpolate(limit=HS_GAP_H, limit_area="inside")
+    full = hs.reindex(index).where((index >= start) & (index <= switch)).clip(lower=0.0)
+    return full if full.notna().any() else None
 
 
 def snow_depth_forcing(hs: pd.Series, index: pd.DatetimeIndex, start: pd.Timestamp, switch: pd.Timestamp
