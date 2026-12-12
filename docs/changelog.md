@@ -861,3 +861,8 @@ ADR-224: `snowagent lab train --early-focus W` makes pits dug in November and De
 are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
 model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
 No model, score, site or config change.
+
+## Lab results: seed-91 full-strength check PASS, seed-111 early-season retrain finished — 2026-12-12
+- Seed-91 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6521 vs SNOWPACK 0.4334 (+0.2187), 3 wins of 3. Recorded in `docs/lab/training.md`.
+- Seed-111 early-season retrain finished: winner `r07-m05-process_settle`, training composite 0.6434, not yet promotion-checked.
+- Docs only: no model, score, site or config change.

@@ -1619,3 +1619,14 @@ Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-trai
 Queued next, as the full-strength promotion checks of both winners: `check-loso-train-allrules-main-s91-2026-12-08-full-3s` and `check-loso-train-allrules-main-s93-2026-12-08-full-3s`, on the same three fixed winters (2020-2021, 2021-2022, 2022-2023) with `--rounds 10 --population 12`, the training run's own settings (about 2 h each). Neither has run; no pass or fail is claimed here. The site is unchanged.
 
 Research and decision support only, not an avalanche forecast.
+
+## Lab results: seed-91 full-strength check PASS, and the seed-111 early-season retrain (2026-12-12)
+- **Seed-91 all-rules winner, full-strength promotion check** (`check-loso-train-allrules-main-s91-2026-12-08-full-3s`, checked agent `process_settle-bcdd20213e`, 10 rounds, population 12, the same three fixed winters): **PASS**. Pooled 0.6521 vs SNOWPACK 0.4334 on 50 held-out cases (+0.2187); 3 wins of 3: 2020-21 +0.2388 (0.7030 vs 0.4642), 2021-22 +0.2188 (0.6131 vs 0.3943), 2022-23 +0.1680 (0.6683 vs 0.5004). Fold winners `r08-m02-process_settle`, `r06-x02-process_settle`, `r06-x02-process_settle`.
+- This is the top rung of the ladder for seed 91 (reduced, two random-winter draws, full). It finished 18:43 UTC on 12 December, about 19 hours after it started at 23:54 UTC on 11 December; the Mac was asleep or on battery for much of that time, and the run exited 0.
+- Promotion is the owner's decision. Nothing here changes the site: `config/site_main_model.json` and the published SNOWPACK output are unchanged.
+- **Seed-111 early-season retrain** (`train-early-main-s111-2026-12-12`, owner-approved 12 December on thread "Fix early-season base layers on the Mac", PR #207): from `config/lab_starts/site-main-ce78241e6f.json`, 10 rounds of 12, 3 survivors, `--early-focus 2`, `forecast_h72` cases, 468 cases, Jasper training area, pits hidden, 22 named genes. It ran 18:45 to 22:07 UTC on 12 December (about 3.4 hours) with 0 engine runs and a 22% cache hit rate. The events file (41 MB) was not published, as the guide allows.
+- Winner `r07-m05-process_settle` (genome `e4777bb296`), training composite 0.6434. That is 0.0005 above the best all-rules winner so far (seeds 91 to 93, 0.6407 to 0.6429), which is inside the spread between seeds, so it is not a gain on its own. The monitor-season gap is -0.075, a warning signal only, as in earlier runs.
+- **Not yet checked.** The winner has no promotion check. One is queued as the next step, the reduced three-winter check, once a heavy slot frees up.
+- Mac queue at the time of writing: the seed-93 full-strength check and the seed-112 and seed-113 retrains are pending, which is the two-job cap plus one.
+
+Research and decision support only, not an avalanche forecast.
