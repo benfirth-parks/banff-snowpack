@@ -83,10 +83,10 @@ def test_early_focus_picks_the_agent_better_early_and_is_kept_on_resume():
     later, early = g[0].agent_id, g[1].agent_id
     rows = []
     for i in range(3):
-        rows += [_row(later, f"BOW_20201210T1800Z_H72{i}", "forecast_h72", 0.50),
+        rows += [_row(later, f"BOW_20201210T1800Z_H72{i}", "forecast_h72", 0.55),
                  _row(early, f"BOW_20201210T1800Z_H72{i}", "forecast_h72", 0.62),
-                 _row(later, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.74),
-                 _row(early, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.60)]
+                 _row(later, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.80),
+                 _row(early, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.64)]
     df = pd.DataFrame(rows)
     assert rank_agents(df, w, g)[0]["agent_id"] == later
     top = rank_agents(df, w, g, early_focus=2.0)[0]
