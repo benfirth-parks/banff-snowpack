@@ -5438,3 +5438,7 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-225 Goat's Eye sensor scale: lab gene, not adopted (2026-12-12)
+Context: the 11 Dec 2026 Goat's Eye pit held 85 cm while the Sunshine Village sensor the plot follows read 61-69 cm. Owner go (2026-12-12) to test a Goat's Eye sensor scale on past winters only (2026-27 is blind).
+Decision: add `sensor_scale_goat` (fixed, default 1.0, genome id unchanged at 1.0), applied like `sensor_scale_park` and under the same `sensor_scale_scope`. Not adopted: over open winters 2015-16 to 2022-23 the pit/sensor depth ratio is 0.97 (57 pits; Nov-Dec 1.04); weather-only scores fall with every scale above 1 (1.1: -1.3 all open winters, -5.9 sensor winters); 0.95 gains +0.2 but random-winter draws 5821/1437/7703 give -1.05/+0.19/-0.70 and Nov-Dec -1.5. Site main model unchanged. Report: lab/analysis/goats-eye-depth-scale-2026-12-12.

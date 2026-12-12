@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-12 Goat's Eye sensor scale gene (ADR-225)
+- Lab gene `sensor_scale_goat` (default 1.0, neutral). Tested 0.9-1.3 on past winters: no gain, not adopted; site unchanged.
+
 ## 0.1.0 — 2026-09-30
 - Pinned native SNOWPACK build (b324cbd) + upstream MST96 example check.
 - Typed contracts (terrain unit, weather meta, checkpoint, layer/profile, forecast request/result).
