@@ -861,3 +861,8 @@ ADR-224: `snowagent lab train --early-focus W` makes pits dug in November and De
 are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
 model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
 No model, score, site or config change.
+
+## Storm-snow boost for 3-day forecasts: tested, not adopted (2026-12-12)
+ADR-226: lab scripts `scripts/storm_boost/` (main model on archived past-winter GFS runs with forecast-weather
+variants, leave-one-winter-out fit, real reruns). No boost beats the raw forecast on held-out winters. No model,
+site, score or config change.

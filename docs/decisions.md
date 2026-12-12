@@ -5438,3 +5438,17 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-226 Storm-snow boost for the main model's 3-day forecasts: tested, not adopted (owner go 2026-12-12)
+Day-1 forecasts call about half the snow on days the sensors rise 5 cm+ (ADR-223). Fitted on past winters only
+(2026-27 is the blind winter): GFS 00 UTC runs Nov-Apr 2021-26 (the HRDPS archive starts Sep 2026), Bow Summit,
+Goat's Eye, Simpson, 2,650 forecasts; main model on measured weather to the issue, then 72 h of forecast weather,
+scored with ops/forecast_check (depth change vs sensor). 66 rules (storm-day multipliers by 2/5/10 mm threshold,
+the same only when the previous run agreed, storm boost plus light-day cut, flat factors, +1/+2 K), chosen
+leave-one-winter-out; the leaders rerun for real (scripts/storm_boost/). Depth-change MAE day 1/2/3: raw
+3.03/4.17/5.19 cm; x1.5 on 5 mm+ days 3.11/4.37/5.52 (storm snow 35 -> 53 %, false 5 cm snowfalls 23 -> 53, worse in
+5/5 winters); x1.25 on 10 mm+ days with run agreement 3.01/4.16/5.20 (tie); +1 K 3.03/4.14/5.15 (held-out pick,
+~0.5 %, 3/5 winters). This winter (HRDPS, extra look only) agrees. Not adopted: no rule clearly beats raw. The
+storm shortfall is mostly selection (raw forecasts are nearly unbiased over all days, -0.2 cm/day); a single run
+cannot tell real from false storms (as ADR-040/042 found for SNOWPACK). Report
+lab/analysis/storm-boost-2026-12-12/report.md.
