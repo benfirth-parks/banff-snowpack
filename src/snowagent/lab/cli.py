@@ -523,7 +523,7 @@ def _train_options(cfg, rounds, population, survivors, mutation_strength, crosso
                    initial, monitor_season, gap_flag_rounds, engine, snowpack_bin, case_set="all", splits=None,
                    screen_cases=None, family_slots=False, segment_reuse=True, weather_sources=None,
                    locked_seasons=None, selection=None, drift_penalty=None, stop_when_flat=None, trim=False,
-                   standard=None, focus=None, period=None, hide_pits=False):
+                   standard=None, focus=None, period=None, hide_pits=False, early_focus=None):
     from snowagent.lab.competition.runner import EngineSpec
     from snowagent.lab.training.loop import TrainOptions
 
@@ -538,7 +538,7 @@ def _train_options(cfg, rounds, population, survivors, mutation_strength, crosso
         screen_cases=screen_cases,
         family_slots=family_slots or None, weather_sources=weather_sources or None, locked_seasons=locked_seasons,
         selection=selection, drift_penalty=drift_penalty, stop_when_flat=stop_when_flat, trim=trim or None,
-        focus=focus, period=period)
+        focus=focus, period=period, early_focus=early_focus)
     if standard:  # ADR-134: "none" (or "plain") starts from plain SNOWPACK only, as runs did before
         from dataclasses import replace
 
@@ -613,6 +613,9 @@ Focus = Annotated[float | None, typer.Option(
     help="aim survivor selection at next-pit forecasts, spring pits (March to June) and crusts: each weighs 1 + this "
          "in the mean case score, plus a bonus for the share of crusts found; reports and locked winters are scored "
          "as usual (default 0 = off; ADR-135)")]
+EarlyFocus = Annotated[float | None, typer.Option(
+    help="aim survivor selection at the early season: pits dug in November and December weigh 1 + this in the mean "
+         "case score; reports and locked winters are scored as usual (default 0 = off; ADR-224)")]
 Period = Annotated[str | None, typer.Option(
     help="train and test on one part of the winter only: spring (pits March to June), warm (pits after at least 6 "
          "hours at or above 0 degC in the 3 days before) or spring_or_warm; training, locked winters and the area "
@@ -646,7 +649,7 @@ def lab_train(
     stop_when_flat: StopWhenFlat = None, seed_from: SeedFrom = None, seed_top: SeedTop = 2,
     area_check: AreaCheck = None, trim: Trim = False, standard: Standard = None, focus: Focus = None,
     train_area: TrainArea = None, genes: Genes = None,
-    period: Period = None, hide_pits: HidePits = False,
+    period: Period = None, hide_pits: HidePits = False, early_focus: EarlyFocus = None,
     run_id: Annotated[str | None, typer.Option(help="name the run (default training-<time>-<hash>)")] = None,
     resume: Annotated[bool, typer.Option("--resume", help="continue --run-id (default: the latest unfinished run) "
                                                           "with its stored options")] = False,
@@ -670,7 +673,8 @@ def lab_train(
                               screen_cases=screen_cases, family_slots=family_slots, segment_reuse=segment_reuse,
                               weather_sources=weather_sources, locked_seasons=locked_seasons,
                               selection=selection, drift_penalty=drift_penalty, stop_when_flat=stop_when_flat,
-                              trim=trim, standard=standard, focus=focus, period=period, hide_pits=hide_pits)
+                              trim=trim, standard=standard, focus=focus, period=period, hide_pits=hide_pits,
+                              early_focus=early_focus)
         if area_check and not resume:
             from dataclasses import replace
 

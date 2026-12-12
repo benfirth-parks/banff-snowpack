@@ -191,6 +191,8 @@ STEP_EFFECT = {
     "season": "live season not rebuilt; the site keeps the previous build of this plot, if any",
     "season_final": "finished season not completed from the full forcing; the site keeps its live build; retried at "
                     "the next build",
+    "main_forecast_check": "the main model's forecasts were not checked against the sensors today; the next build "
+                           "keeps and checks them (archive/main_forecast_check)",
     "public": "public-report files not rewritten",
     "index": "sites.json not rewritten; the site lists the previous builds",
     "station_status": "station and GFS staleness not checked",
@@ -952,6 +954,12 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_model"] = step("main_model", build_main, y, out_dir, now,
                              default={"model": None, "plots": {}, "warnings": []})
+    from snowagent.ops.forecast_check import (
+        check_main_forecasts,  # its 72 h forecasts vs the sensors (ADR-223)
+    )
+
+    res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
+                                      default={"summary_line": None, "warnings": []})
     from snowagent.ops.blind_test import run_blind_test  # frozen agents on the live season's pits (ADR-090)
 
     res["blind_test"] = step("blind_test", run_blind_test, y, out_dir, now,
@@ -968,6 +976,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
+    warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)
     warnings += finished_season_warnings(res["finished_seasons"])  # the previous season's live build (ADR-054)

@@ -5377,3 +5377,64 @@ so this cannot be checked on training-winter pits; the 12-09 Bow treeline pit is
 files as RDPS, ~3.3 MB per field and lead) and uses HRDPS day-1 where it has the hour, then RDPS, then GFS.
 `hrdps_ratio` holds each station's factor fitted on 21 Oct-9 Dec. The forecast ahead stays RDPS. Regional spots only:
 the main model, the site plots and the blind test are unchanged. Refit the factors once more snow has fallen.
+
+## ADR-222 The main model gets its own 72 h forecasts, on HRDPS 2.5 km then GFS (owner go 2026-12-11)
+**Context.** The site's 72 h forecasts were standard SNOWPACK only (HRDPS for 48 h then GFS since ADR-116); the main
+model (ADR-137) showed measured-weather profiles alone. Owner 2026-12-11: feed the main model's plot forecasts with
+the 2.5 km HRDPS and check them against this winter's sensors; then, on the card "Add a 3-day main-model forecast to
+the site, using the 2.5 km forecast?", "Yes, build it".
+**Test** (`scripts/main_forecast_test.py`; this winter only, as the HRDPS archive starts 2026-09-28; 207 issues
+15 Oct-7 Dec at all four plots; the season on measured weather to the issue hour, then 72 h on forecast weather only;
+depth change against the plot's sensor). Depth-change error 24 h GFS 1.53 / HRDPS 1.40 / station weather with the
+sensor hidden 1.18 cm; 48 and 72 h tie (2.22/2.22, 2.88/2.91). Storms (sensor rise of 5 cm or more): 24 h, 21 storms,
+184 cm measured, GFS 64, HRDPS 91, station weather 134 cm; storm error 5.7 / 4.6 / 2.7 cm. Gains at Parker Ridge and
+Goat's Eye, Simpson level. Top-40 cm grain agreement with the later nowcast level (0.80/0.81 at 24 h). A forecast
+precipitation factor (0.8-2.0, pooled or per plot, fitted on issues before 15 or 25 Nov) never beat raw HRDPS on later
+issues: not adopted.
+**Decision.** In the live season `build_main` also writes `web/data/<plot>/<season>_main_forecasts.json` (sites.json
+key `main_forecasts`, a deploy data key): for every 00 UTC issue with a forecast run, the season run on measured
+weather to the issue hour (restarting from pits dug before it) then 72 h on the site's `forecast_source` (HRDPS 48 h
++ GFS) with raw precipitation and no sensor, profiles every 6 h, the forecast weather, forcing hash and the model's
+genome hash and code version. Issues made by the same genome, code and forecast source are reused; any change
+recomputes them all (about 1 min a plot), so these forecasts are labelled as recomputed, not as issued. The page
+lists them under the main model as three lead choices; SNOWPACK's new-snow check and forecast scores do not apply.
+The blind test and the lab are unchanged.
+
+## ADR-223 Daily check of the main model's 3-day forecasts against the station sensors (owner go 2026-12-12)
+**Context.** ADR-222 put the main model's 72 h forecasts on the site. They are recomputed whenever the genome, code
+or forecast source changes, so the site only shows the latest version of each one, and nothing scored them once the
+ADR-222 test ended. Owner 2026-12-12: yes to a daily check of these forecasts against the station sensors.
+**Decision.** `update build` gets a step `main_forecast_check` after the main model (`ops/forecast_check.py`):
+1. Each issue in `<season>_main_forecasts.json` not seen before is appended to
+   `archive/main_forecast_check/<season>/issued/<plot>.jsonl` (model depth at the issue from the nowcast and every
+   6 h after, hourly forecast temperature and precipitation, genome hash, code version, forecast source and weather
+   used). A line is never rewritten, so a later recompute does not change what is scored. An issue first seen more
+   than a day after its issue time (the season's backlog on the first run, a gap filled later) is marked
+   `computed_after_issue` and reported apart as "recomputed".
+2. Every kept issue whose hours have passed is scored per forecast day: depth change from the issue to +24/+48/+72 h
+   against the plot's `hs_check` sensor (median of the QC-ok readings within 2 h), with "no change" (persistence)
+   as the reference; that day's new snow on days the sensor rose 5 cm or more ("snow days", caught when the forecast
+   gave at least half) and false 5 cm+ snowfalls on days it rose under 1 cm; that day's air temperature against the
+   plot's first `ta` station with readings, moved to the plot elevation at 6.5 K/km (scored with 18 or more of the
+   24 hours). Depth is not scored while both sensor and model show under 2 cm.
+3. `scores.jsonl`, `summary.json` and a plain-words `report.md` are rewritten from the kept issues at each build;
+   the build result carries a one-line `summary_line` for the daily report. A plot that fails is an info warning.
+**Not done.** Nothing is tuned on these scores (2026-27 is the blind-test winter) and nothing goes on the site.
+Precipitation against the gauge and grain structure are not scored (the pits do that, in the blind test).
+**Backlog check, 12 Dec** (87 issues a plot from 16 Sep, rebuilt in the cloud, all "recomputed"): day 1 depth
+change error 1.7 cm vs 2.0 for no change, day 3 3.3 vs 3.7; snow days 26 (233 cm on the sensors), day 1 forecast 115
+cm, 10 of 26 caught; 3 false snowfalls in 172 dry days; temperature 2.6 deg C off on day 1, 2.2 too cold.
+
+## ADR-224 Early-season focus in survivor selection (owner go 2026-12-12)
+**Context.** Both of this winter's first pits (Bow Summit 9 Dec, Goat's Eye 11 Dec; blind test, never trained on)
+show the main model drawing crusts and one-finger snow at the base where the pits have soft depth hoar. Retests of
+the basal merge rule (2026-12-10) and slower depth hoar (ADR-212) tied. Owner 2026-12-12, "Yes" to: retrain the main
+model on the Mac with extra weight on early-season pits (November and December, past winters only), three seeds.
+**Decision.** `lab train --early-focus W` (0 to 3, default 0 = off): in survivor selection, a case whose pit was dug
+in November or December weighs `1 + W` in the mean case composite (the ADR-135 focus machinery, with `focus` adding
+its own terms if both are set; no crust term from `--early-focus` alone). The composite, the reports and the locked
+winters are scored as before; the run's plan keeps `early_focus`, so a resume selects the same way. The 2026-27 pits
+are not lab cases and the three locked winters stay out, as in every run. The start genome is committed as
+`config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
+entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
+slice; nothing reaches the site without the owner's merge.

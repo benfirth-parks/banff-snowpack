@@ -157,6 +157,11 @@ flux gaps, reported by the fetch) keeps mode `live`, lists its cut as a `warning
 report it in step 6 (re-extracting the month means removing its cached file first, which is the owner's
 decision). Nothing else rebuilds past seasons.
 
+`update build` also checks the main model's 3-day forecasts against the plot sensors (ADR-223): each forecast is
+kept as first seen in `archive/main_forecast_check/<season>/issued/` (committed in step 5) and scored once its hours
+have passed; the plain-words report is `archive/main_forecast_check/<season>/report.md` and the build result's
+`main_forecast_check.summary_line` goes in the step-6 report. It takes a few seconds; nothing is tuned on it.
+
 `update build` also scores the blind test (ADR-090): agents frozen for the live winter are scored on each pit dug
 after their freeze. Most days it finds nothing new and takes a second. When a new pit arrives it imports the
 checkout into `data/lab_blind` and runs SNOWPACK for each frozen agent and standard SNOWPACK on the new cases
@@ -204,3 +209,5 @@ the `warnings` of the build (as in `status.json`) and of the fetch: `error` and 
 entries (such as Lookout off for the summer, or a finished season still waiting for ERA5) in one line as expected. For each new pit: site, date, and the blind-test scores (`archive/blind_test/<season>/scores.jsonl`) of
 the frozen entries, with today's site main model scored on the same case as a scratch check (no official record);
 "no new pits" when the Drive folders had none. The live season's pits are never used for training or tuning.
+Add the build's `main_forecast_check.summary_line` (how the main model's 3-day forecasts held up against the
+sensors, ADR-223) as one line.

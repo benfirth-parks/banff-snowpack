@@ -47,6 +47,9 @@ const MODES = [["nowcast", "Standard SNOWPACK: measured weather (nowcast)"],
   ["precip", "Standard SNOWPACK, previous version: snowfall from precipitation"],
   ["fc1", "Standard SNOWPACK forecast, lead up to 24 h"], ["fc2", "Standard SNOWPACK forecast, lead 24–48 h"],
   ["fc3", "Standard SNOWPACK forecast, lead 48–72 h"]];
+// ADR-222: the main model's own 72 h forecasts (HRDPS 2.5 km for 48 h, then GFS), listed under the main model
+const MAIN_FC = [["mfc1", "forecast, lead up to 24 h"], ["mfc2", "forecast, lead 24–48 h"], ["mfc3", "forecast, lead 48–72 h"]];
+const isMainFc = (m) => typeof m === "string" && /^mfc[123]$/.test(m);
 // ADR-116: a forecast run on HRDPS (then GFS for day 3) carries `weather.source`; older ones are GFS alone.
 const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GFS" ? "HRDPS (day 3 GFS)" :
   rec && rec.weather && rec.weather.source === "HRDPS" ? "HRDPS" : "GFS");
@@ -155,7 +158,7 @@ function buildIndexes() {
   S.mainIdx = mainRun() ? new Map(mainRun().nowcast.map((p) => [p.t, p])) : null;
 }
 function leadFor(t, mode) {
-  const n = { fc1: 1, fc2: 2, fc3: 3 }[mode];
+  const n = { fc1: 1, fc2: 2, fc3: 3, mfc1: 1, mfc2: 2, mfc3: 3 }[mode];
   const h = t.getUTCHours();
   return (h === 0 ? 24 : h) + 24 * (n - 1);
 }
@@ -173,7 +176,7 @@ function simulated() {
     const p = S.mainIdx.get(k);
     if (p) return { p, kind: "main", main: m };
     const last = fromKey(m.nowcast[m.nowcast.length - 1].t);
-    return { err: S.t > last ? `${m.name}: measured weather reaches ${fmtLocal(last)} so far. For later times choose a standard SNOWPACK forecast.` :
+    return { err: S.t > last ? `${m.name}: measured weather reaches ${fmtLocal(last)} so far. For later times choose a ${S.seasonMeta.main_forecasts ? `${m.name} forecast` : "standard SNOWPACK forecast"}.` :
       `No profile from ${m.name} at this time.` };
   }
   if (S.mode === "free" && S.freeIndex) {
@@ -195,14 +198,17 @@ function simulated() {
     return { err: sk ? `The simulated profile at this time failed a physical check and is not shown (${sk.reason}).` :
       "No simulated profile at this time (outside the season run)." };
   }
+  const mainFc = isMainFc(S.mode) ? mainRun() : null;
+  if (isMainFc(S.mode) && (!mainFc || !S.fcIndex)) return { err: "The main model has no forecasts for this plot and season." };
   if (!S.fcIndex) return { err: "GFS forecasts exist only for Nov–Apr of seasons 2021-22 onward." };
   const lead = leadFor(S.t, S.mode);
   const issue = new Date(S.t.getTime() - lead * 3600e3);
   const rec = S.fcIndex.get(keyOf(issue));
-  if (!rec) return { err: `No archived GFS run for ${fmtLocal(issue)} (forecasts cover Nov–Apr).` };
+  if (!rec) return { err: mainFc ? `No ${mainFc.name} forecast issued at ${fmtLocal(issue)} (live season only, from the day's forecast run).` :
+    `No archived GFS run for ${fmtLocal(issue)} (forecasts cover Nov–Apr).` };
   const p = rec.P.find((x) => x.t === k);
   if (!p) return { err: "This forecast has no profile at the selected time." };
-  return { p, kind: "forecast", issue, lead, rec };
+  return mainFc ? { p, kind: "forecast", issue, lead, rec, main: mainFc } : { p, kind: "forecast", issue, lead, rec };
 }
 function nearestPit(t, maxH) {
   let best = null;
@@ -470,7 +476,7 @@ function render() {
   if (!S.data) return;
   const site = S.sites.sites.find((s) => s.id === S.site);
   const sim = simulated();
-  if (sim.p && (sim.kind === "nowcast" || sim.kind === "forecast")) {  // new-snow check on the main forecast (ADR-104)
+  if (sim.p && !sim.main && (sim.kind === "nowcast" || sim.kind === "forecast")) {  // new-snow check on SNOWPACK's forecast (ADR-104)
     const fc = sim.kind === "forecast";
     sim.check = newSnowPit(S.data.pits, fromKey(fc ? sim.rec.issue : sim.p.t), fc);
   }
@@ -495,6 +501,8 @@ function render() {
       sim.kind === "agent" ? `EXPERIMENTAL evolved agent “${sim.agent.name}”, not validated · measured weather, no pit updates` :
       sim.kind === "free" ? `measured weather${snowfallNote()}, no pit updates` :
       sim.kind === "precip" ? `previous standard: snowfall from precipitation, measured weather${upd}` :
+      sim.kind === "forecast" && sim.main ? `MAIN MODEL “${sim.main.name}” forecast: evolved lab column model, no SNOWPACK · measured weather to ${fmtLocal(sim.issue)}, then the ${fcModel(sim.rec)} forecast only (lead ${sim.lead} h)` +
+        (sim.rec.restart_pit ? ", restarted from the latest earlier pit" : "") :
       sim.kind === "nowcast" ? (S.data.mode === "live" ? `measured weather (GFS fill until ERA5 is published)${snowfallNote()}${upd}` :
         measured() ? `measured weather${snowfallNote()}${upd}` : "ERA5 reanalysis weather") :
       `${fcModel(sim.rec)} run of ${fmtLocal(sim.issue)} (lead ${sim.lead} h)`;
@@ -507,10 +515,10 @@ function render() {
     layerTable($("sim-table"), layers, "model");
     $("sim-trace").textContent = traceLine(sim);
     $("sim-exp").hidden = sim.kind !== "agent";
-    $("sim-main").hidden = sim.kind !== "main";
+    $("sim-main").hidden = !(sim.kind === "main" || sim.main);
   } else {
     $("sim-exp").hidden = !isAgent(S.mode);
-    $("sim-main").hidden = S.mode !== "main";
+    $("sim-main").hidden = !(S.mode === "main" || isMainFc(S.mode));
     $("sim-trace").textContent = "";
     $("sim-meta").textContent = "";
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
@@ -575,6 +583,12 @@ function traceLine(sim) {
       ` · run ${a.run_id} · config ${h(ae.config_hash)} · forcing ${h(a.forcing_hash)}`;
   }
   const chk = sim.check ? ` · new-snow check from pit ${sim.check.pit.id} (HS ${sim.check.hs} cm)` : "";
+  if (sim.kind === "forecast" && sim.main) {
+    const md = (S.fc && S.fc.model) || {};
+    return `${(sim.main.engine || {}).version || "lab column model"} · main model ${sim.main.name} forecast (${md.id || sim.main.id}, genome ${h(md.genome_hash)})` +
+      ` · code ${h(md.code_version)} · forcing ${h(sim.rec.forcing_hash)} (${fcModel(sim.rec)} ${sim.rec.issue}Z)` +
+      (sim.rec.restart_pit ? ` · restarted from pit ${sim.rec.restart_pit}` : "") + ` · initial state from run ${S.fc.initial_state_run_id || "–"}`;
+  }
   if (sim.kind === "forecast") {
     const fe = (S.fc && S.fc.engine) || {};
     return `${ver} · forecast config ${h(fe.config_hash)} · forcing ${h(sim.rec.forcing_hash)} (${fcModel(sim.rec)} ${sim.rec.issue}Z)` +
@@ -593,7 +607,7 @@ function renderScores(sim, near) {
   if (sim.kind === "precip" && pit.nowcast_precip && pit.nowcast_precip.t === sim.p.t) sc = pit.nowcast_precip;
   if (sim.kind === "agent") { const a = sim.agent.pits.find((x) => x.id === pit.id); if (a && a.t === sim.p.t && "boundary_f1" in a) sc = a; }
   if (sim.kind === "main") { const a = sim.main.pits.find((x) => x.id === pit.id); if (a && a.t === sim.p.t && "boundary_f1" in a) sc = a; }
-  if (sim.kind === "forecast" && pit.forecast) { const f = pit.forecast[keyOf(sim.issue)]; if (f && f.t === sim.p.t) sc = f; }
+  if (sim.kind === "forecast" && !sim.main && pit.forecast) { const f = pit.forecast[keyOf(sim.issue)]; if (f && f.t === sim.p.t) sc = f; }
   const tile = (k, v, d) => { const t = el("div", { class: "tile" }); t.append(el("div", { class: "k" }, k), el("div", { class: "v" }, v)); if (d) t.append(el("div", { class: "d" }, d)); box.append(t); };
   const diff = pit.hs != null ? sim.p.hs - pit.hs : null;
   tile("Snow depth", `${sim.p.hs} vs ${pit.hs ?? "–"} cm`, diff == null ? "" : `simulated ${diff >= 0 ? "+" : ""}${diff.toFixed(0)} cm`);
@@ -699,7 +713,7 @@ function timelineSource() {
   // the run the timeline shows follows the weather input where it is a whole-season run; forecasts show the nowcast
   const a = currentAgent();
   if (a) return { profiles: a.nowcast, check: false, what: `${a.name} (experimental, not validated), measured weather, no pit updates` };
-  const m = S.mode === "main" ? mainRun() : null;
+  const m = S.mode === "main" || isMainFc(S.mode) ? mainRun() : null;
   if (m) return { profiles: m.nowcast, check: false, what: `${m.name} (main model, evolved lab column model), measured weather, restarted from each pit` };
   if (S.mode === "free" && S.data.nowcast_free) return { profiles: S.data.nowcast_free, check: false, what: "measured weather, without pit updates" };
   if (S.mode === "precip" && S.data.nowcast_precip) return { profiles: S.data.nowcast_precip, check: false, what: "previous standard: snowfall from precipitation" };
@@ -1013,6 +1027,7 @@ function modeOptions() {
   const sel = $("mode"); const keep = S.mode; sel.replaceChildren();
   const mr = mainRun();
   if (mr) sel.append(el("option", { value: "main" }, `${mr.name}: main model (evolved, no SNOWPACK)`));
+  if (mr && S.seasonMeta.main_forecasts) for (const [v, label] of MAIN_FC) sel.append(el("option", { value: v }, `${mr.name}: main model ${label} (HRDPS, then GFS)`));
   for (const [v, label] of MODES) {
     if (v === "free" && !S.data.nowcast_free) continue;
     if (v === "precip" && !S.data.nowcast_precip) continue;
@@ -1044,6 +1059,13 @@ function setTarget(d) {
 }
 function goToPit(pit) { setTarget(new Date(pit.t + ":00Z")); }
 async function ensureForecast() {
+  if (isMainFc(S.mode)) {  // ADR-222: the main model's forecasts use the same index and views as SNOWPACK's
+    if (!S.seasonMeta.main_forecasts || !mainRun()) { S.fc = null; buildIndexes(); return; }
+    status("Loading the main model's forecasts…");
+    S.fc = await getJSON(S.seasonMeta.main_forecasts);
+    buildIndexes();
+    return;
+  }
   if (S.mode === "main" || S.mode === "nowcast" || S.mode === "free" || S.mode === "precip" || isAgent(S.mode) || !S.seasonMeta.forecasts) { S.fc = null; buildIndexes(); return; }
   status("Loading archived GFS forecasts…");
   S.fc = await getJSON(S.seasonMeta.forecasts);
@@ -1116,7 +1138,7 @@ async function init() {
   $("build-info").textContent = `Data generated ${S.sites.generated_utc}. ${S.sites.label}`;
   const q = new URLSearchParams(location.search);
   const site = S.sites.sites.some((s) => s.id === q.get("site")) ? q.get("site") : S.sites.sites[0].id;
-  if (["main", "nowcast", "free", "precip", "fc1", "fc2", "fc3"].includes(q.get("mode")) || /^agent:[\w-]{1,80}$/.test(q.get("mode") || "")) S.mode = q.get("mode");
+  if (["main", "mfc1", "mfc2", "mfc3", "nowcast", "free", "precip", "fc1", "fc2", "fc3"].includes(q.get("mode")) || /^agent:[\w-]{1,80}$/.test(q.get("mode") || "")) S.mode = q.get("mode");
   const t = q.get("t") && /^\d{4}-\d\d-\d\dT\d\d$/.test(q.get("t")) ? fromKey(q.get("t")) : null;
   await selectSite(site, q.get("season"), t);
   $("site").addEventListener("change", () => selectSite($("site").value, null, S.t));

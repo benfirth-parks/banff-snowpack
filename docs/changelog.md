@@ -829,3 +829,35 @@ depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map 
 ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
 GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
 against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
+
+## 2026-12-11 — lab results (docs only)
+- Recorded the reduced promotion checks of the wide-start all-rules seeds 95 (PASS, +0.226) and 96 (PASS, +0.224) in `docs/lab/training.md`. Both checks mostly re-measure the starting genome; no winner beat the start. No model, score or site change.
+
+## Main model 3-day forecasts on the site (2026-12-11)
+ADR-222: the daily build runs the main model's own 72 h forecasts at every plot in the live season (HRDPS 2.5 km for
+48 h, then GFS), written to `<season>_main_forecasts.json` and shown under Weather input as "main model forecast" with
+three leads. Test on 207 issues this winter: day-1 storm snow 91 of 184 cm with HRDPS vs 64 with GFS (storm error
+5.7 -> 4.6 cm); days 2-3 level. New lab script `scripts/main_forecast_test.py`. First build about 4 min for the four
+plots, then about 1 min (unchanged issues reused).
+
+## Random-winter checks of all-rules seeds 91 and 92 (2026-12-11)
+ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of 3) and the seed-92 winner PASSes (+0.139 on 46, 3 wins of 3). Both are reduced checks (5 rounds of 6). In two of seed 92's three folds the winner is the start genome, so that margin mostly re-measures the start. Docs only: no model, score, site or config change.
+
+## Lab results: random-winter checks of the all-rules seeds 91 and 93 PASS — 2026-12-11 (ADR-161, ADR-166, ADR-148)
+- Seed-91 all-rules winner, random-winter check, draw 6741 (1999-2000, 2021-2022, 2022-2023): PASS, pooled 0.6368 vs SNOWPACK 0.4282 (+0.209, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-93 all-rules winner, random-winter check, draw 7414 (1998-1999, 2019-2020, 2022-2023): PASS, pooled 0.6509 vs SNOWPACK 0.4519 (+0.199, 3 wins of 3).
+- Both are the reduced procedure (5 rounds of 6). Queued on the Mac: full-strength promotion checks of both winners (10 rounds, population 12, same three fixed winters).
+- Docs only: no model, score, site or config change.
+
+## Daily check of the main model's 3-day forecasts (2026-12-12)
+ADR-223: `update build` keeps each main-model forecast as first seen in `archive/main_forecast_check/` and scores
+it against the plot sensors once its hours pass (depth change vs "no change", snow days, temperature); report in
+`archive/main_forecast_check/<season>/report.md`, one line in the daily report. This winter's backlog (348 forecasts,
+recomputed): day 1 depth error 1.7 cm vs 2.0 for "no change", snow days 115 of 233 cm forecast, temperature 2.6 deg C
+off (too cold). No model, site or score change.
+
+## Early-season focus option for training (2026-12-12)
+ADR-224: `snowagent lab train --early-focus W` makes pits dug in November and December weigh 1 + W when survivors
+are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
+model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
+No model, score, site or config change.

@@ -63,3 +63,40 @@ def test_focus_is_off_by_default_validated_and_kept_on_resume():
             "engine": {"kind": "fake"}}
     assert _opts_from_plan(plan).focus == 0.0
     assert _opts_from_plan(plan | {"focus": 1.0}).focus == 1.0
+
+
+def test_early_focus_weighs_november_and_december_pits_only():
+    df = pd.DataFrame([_row("a", "BOW_20201120T1800Z_H72", "forecast_h72", 0.5, crust_obs=1),
+                       _row("a", "BOW_20201215T1800Z_H72", "forecast_h72", 0.5),
+                       _row("a", "BOW_20210115T1800Z_H72", "forecast_h72", 0.5),
+                       _row("a", "BOW_20210410T1800Z_NP", "next_pit", 0.5)])
+    assert focus_weights(df, 0.0, 2.0).tolist() == [3.0, 3.0, 1.0, 1.0]
+    assert focus_weights(df, 1.0, 2.0).tolist() == [4.0, 3.0, 1.0, 3.0]
+
+
+def test_early_focus_picks_the_agent_better_early_and_is_kept_on_resume():
+    from snowagent.lab.settings import load_lab_config
+
+    cfg = load_lab_config()
+    w = cfg.scoring_weights
+    g = [default_genome(AgentFamily.process), default_genome(AgentFamily.column)]
+    later, early = g[0].agent_id, g[1].agent_id
+    rows = []
+    for i in range(3):
+        rows += [_row(later, f"BOW_20201210T1800Z_H72{i}", "forecast_h72", 0.55),
+                 _row(early, f"BOW_20201210T1800Z_H72{i}", "forecast_h72", 0.62),
+                 _row(later, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.80),
+                 _row(early, f"BOW_20210210T1800Z_H72{i}", "forecast_h72", 0.64)]
+    df = pd.DataFrame(rows)
+    assert rank_agents(df, w, g)[0]["agent_id"] == later
+    top = rank_agents(df, w, g, early_focus=2.0)[0]
+    assert top["agent_id"] == early and top["selection_score"] == top["focus_score"]
+    assert TrainOptions.from_config(cfg).early_focus == 0.0
+    with pytest.raises(ValueError, match="early-focus"):
+        TrainOptions.from_config(cfg, early_focus=5.0).validate()
+    plan = {"rounds": 1, "population": 4, "survivors": 2, "mutation_strength": 0.2, "crossover_share": 0.25,
+            "seed": 0, "plots": None, "case_types": None, "case_set": "all", "splits": None, "initial": [],
+            "monitor_season": None, "gap_flag_rounds": 3, "gap_tolerance": 0.0, "max_redraws": 100,
+            "engine": {"kind": "fake"}}
+    assert _opts_from_plan(plan).early_focus == 0.0
+    assert _opts_from_plan(plan | {"early_focus": 2.0}).early_focus == 2.0
