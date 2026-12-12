@@ -152,6 +152,7 @@ class TrainOptions:
     standard: str | None = None  # ADR-134: the standard model a run with SNOWPACK agents starts from and is measured
     # against (a ``NAMED_MODELS`` SNOWPACK name); None: plain SNOWPACK, as before
     focus: float = 0.0  # ADR-135: > 0 aims survivor selection at next-pit forecasts, spring pits and crusts
+    early_focus: float = 0.0  # ADR-223: > 0 makes pits dug in November and December weigh 1 + this in selection
     period: str | None = None  # ADR-136: keep only the cases of this part of the winter (``periods.PERIODS``)
     trim: bool = False  # ADR-123: evolve only each family's short list of genes (config genome.trimmed)
     trimmed_genes: dict[str, list[str]] | None = None  # the lists themselves, once resolved (a run's plan holds them)
@@ -192,6 +193,8 @@ class TrainOptions:
             raise ValueError("--stop-when-flat must be 0 or more")
         if not 0 <= self.focus <= FOCUS_MAX:
             raise ValueError(f"--focus must be in [0, {FOCUS_MAX}]")
+        if not 0 <= self.early_focus <= FOCUS_MAX:
+            raise ValueError(f"--early-focus must be in [0, {FOCUS_MAX}]")
         if not 0 <= self.drift_penalty <= DRIFT_K_MAX:
             raise ValueError(f"--drift-penalty must be in [0, {DRIFT_K_MAX}]")
         if self.standard is not None and (self.standard not in NAMED_MODELS
@@ -305,22 +308,27 @@ def drift(genome: AgentGenome, spec: GenomeSpec | None = None, standard: AgentGe
 FOCUS_MAX = 3.0
 FOCUS_CRUST_K = 0.05
 SPRING_MONTHS = (3, 4, 5, 6)
+EARLY_MONTHS = (11, 12)  # ADR-223: the early season, when this winter's first pits found depth hoar at the base
 
 
-def focus_weights(df: pd.DataFrame, focus: float) -> pd.Series:
+def focus_weights(df: pd.DataFrame, focus: float, early: float = 0.0) -> pd.Series:
     """ADR-135: a case's weight in the focused selection: 1, plus ``focus`` for a next-pit forecast, for a pit dug in
-    March to June and for a pit with a crust in it (so up to 1 + 3 x focus)."""
+    March to June and for a pit with a crust in it (so up to 1 + 3 x focus). ADR-223: plus ``early`` for a pit dug in
+    November or December."""
     month = pd.to_numeric(df["case_id"].str.extract(r"_\d{4}(\d{2})\d{2}T")[0], errors="coerce")
     crust = pd.to_numeric(df.get("wl_crust_observed", pd.Series(0, index=df.index)), errors="coerce").fillna(0) > 0
-    return 1.0 + focus * ((df["case_type"] == "next_pit").astype(float) + month.isin(SPRING_MONTHS).astype(float)
-                          + crust.astype(float))
+    return (1.0 + focus * ((df["case_type"] == "next_pit").astype(float) + month.isin(SPRING_MONTHS).astype(float)
+                           + crust.astype(float))
+            + early * month.isin(EARLY_MONTHS).astype(float))
 
 
-def focus_score(scored: pd.DataFrame, failures: int, weights: ScoringWeights, focus: float) -> float:
-    """ADR-135: the leaderboard composite with the focus-weighted mean case composite, plus a crust term."""
+def focus_score(scored: pd.DataFrame, failures: int, weights: ScoringWeights, focus: float,
+                early: float = 0.0) -> float:
+    """ADR-135: the leaderboard composite with the focus-weighted mean case composite, plus a crust term (scaled by
+    ``focus``, so none with ``early`` alone, ADR-223)."""
     comp = scored["composite"].astype(float)
     ok = comp.notna()
-    w = focus_weights(scored, focus)[ok]
+    w = focus_weights(scored, focus, early)[ok]
     mean_w = float((comp[ok] * w).sum() / w.sum())
     out = scoring.leaderboard_composite(mean_w, scoring.robustness(comp.tolist(), failures), weights)
     if "wl_crust_observed" in scored:
@@ -334,7 +342,7 @@ def focus_score(scored: pd.DataFrame, failures: int, weights: ScoringWeights, fo
 def rank_agents(df: pd.DataFrame, weights: ScoringWeights, genomes: list[AgentGenome],
                 selection: str = "composite", ref: dict[tuple[str, str], float] | None = None,
                 drift_k: float = 0.0, spec: GenomeSpec | None = None, standard: AgentGenome | None = None,
-                focus: float = 0.0) -> list[dict]:
+                focus: float = 0.0, early_focus: float = 0.0) -> list[dict]:
     """Leaderboard rows in rank order: composite (unrounded) high first, then mean case composite, then fewer
     failures, then genome hash; an agent with nothing scored (skipped) is last. ``selection`` "consistent"
     (ADR-087) ranks by the composite less ``CONSISTENCY_K`` times the agent's season-plot spread instead; the rows
@@ -343,8 +351,10 @@ def rank_agents(df: pd.DataFrame, weights: ScoringWeights, genomes: list[AgentGe
     rows then carry ``drift`` and ``selection_score``. ``focus`` > 0 (ADR-135) ranks by ``focus_score`` instead of
     the composite before those penalties: next-pit cases, spring pits and pits with a crust weigh ``1 + focus`` each
     in the mean case composite, plus ``FOCUS_CRUST_K x focus`` times the share of the pits' crusts found; the rows
-    then carry ``focus_score`` and ``selection_score``. The composite itself, the reports and the locked-winter
-    scores are unchanged."""
+    then carry ``focus_score`` and ``selection_score``. ``early_focus`` > 0 (ADR-223) does the same with pits dug in
+    November and December weighing ``1 + early_focus`` (no crust term on its own). The composite itself, the reports
+    and the locked-winter scores are unchanged."""
+    focused = focus > 0 or early_focus > 0
     board = {r["agent_id"]: r for r in leaderboard(df, weights)}
     spread = spreads(df, ref) if selection == "consistent" else {}
     drifts = {g.agent_id: drift(g, spec, standard) for g in genomes} if drift_k > 0 else {}
@@ -357,7 +367,7 @@ def rank_agents(df: pd.DataFrame, weights: ScoringWeights, genomes: list[AgentGe
         if comp.notna().any():
             mean_c = float(comp.mean())
             exact = scoring.leaderboard_composite(mean_c, scoring.robustness(comp.tolist(), failures), weights)
-            base = focus_score(scored, failures, weights, focus) if focus > 0 else exact
+            base = focus_score(scored, failures, weights, focus, early_focus) if focused else exact
             sel = base - CONSISTENCY_K * spread.get(g.agent_id, 0.0) if selection == "consistent" else base
             sel -= drift_k * drifts.get(g.agent_id, 0.0)
             key = (0, -sel, -exact, -mean_c, failures, g.genome_hash)
@@ -370,7 +380,7 @@ def rank_agents(df: pd.DataFrame, weights: ScoringWeights, genomes: list[AgentGe
             row |= {"spread": spread.get(g.agent_id), "selection_score": sel}
         if drift_k > 0:
             row |= {"drift": drifts[g.agent_id], "selection_score": sel}
-        if focus > 0:
+        if focused:
             row |= {"focus_score": base if exact is not None else None, "selection_score": sel}
         keyed.append((key, row))
     keyed.sort(key=lambda x: x[0])
@@ -536,6 +546,8 @@ def _extensions(opts: TrainOptions, refs: list[CaseRef], locked: tuple[list[str]
         out["selection"] = opts.selection  # ADR-087; a plan without the key (older runs) selects on composite
     if opts.focus:
         out["focus"] = opts.focus  # ADR-135; a plan without the key (older runs) selects without it
+    if opts.early_focus:
+        out["early_focus"] = opts.early_focus  # ADR-223; a plan without the key (older runs) selects without it
     if opts.period:
         out["period"] = opts.period  # ADR-136; a plan without the key (older runs) uses every case
     if opts.drift_penalty:
@@ -619,6 +631,7 @@ def _opts_from_plan(plan: dict, engine_override: EngineSpec | None = None) -> Tr
                         selection=plan.get("selection", "composite"),
                         drift_penalty=float(plan.get("drift_penalty") or 0.0),
                         focus=float(plan.get("focus") or 0.0),
+                        early_focus=float(plan.get("early_focus") or 0.0),
                         period=plan.get("period"),
                         stop_when_flat=int(plan.get("stop_when_flat") or 0),
                         challenger_slot=plan.get("challenger_slot") or False,
@@ -1113,7 +1126,8 @@ def run_training(paths: LabPaths, cfg: LabConfig, opts: TrainOptions | None = No
                 yardstick = _yardstick(run.dir, df, std)
             ranked = rank_agents(df, weights, genomes, plan.get("selection", "composite"), yardstick,
                                  float(plan.get("drift_penalty") or 0.0), spec, std,
-                                 focus=float(plan.get("focus") or 0.0))
+                                 focus=float(plan.get("focus") or 0.0),
+                                 early_focus=float(plan.get("early_focus") or 0.0))
             top = survivor_rows(ranked, plan["survivors"], plan.get("challenger_slot"))
             g_rec = gap_record(df, plan["monitor_season"], weights, ranked[:2], gaps, plan["gap_flag_rounds"],
                                plan["gap_tolerance"])

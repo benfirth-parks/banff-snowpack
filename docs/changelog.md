@@ -845,3 +845,9 @@ ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of
 - Seed-93 all-rules winner, random-winter check, draw 7414 (1998-1999, 2019-2020, 2022-2023): PASS, pooled 0.6509 vs SNOWPACK 0.4519 (+0.199, 3 wins of 3).
 - Both are the reduced procedure (5 rounds of 6). Queued on the Mac: full-strength promotion checks of both winners (10 rounds, population 12, same three fixed winters).
 - Docs only: no model, score, site or config change.
+
+## Early-season focus option for training (2026-12-12)
+ADR-223: `snowagent lab train --early-focus W` makes pits dug in November and December weigh 1 + W when survivors
+are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
+model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
+No model, score, site or config change.
