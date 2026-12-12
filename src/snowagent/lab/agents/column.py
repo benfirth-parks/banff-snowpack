@@ -97,7 +97,7 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
              "PARK": "col_precip_mult_park"}  # ADR-172
 
 
-PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
+PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park", "GOAT": "sensor_scale_goat"}  # ADR-181, ADR-225
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 
 
@@ -110,7 +110,8 @@ def plot_sensor_used(g: dict, plot: str) -> bool:
 
 def plot_sensor_scale(g: dict, plot: str) -> float:
     """The factor from the snow depth sensor's reading to the plot's depth (ADR-181): Parker Ridge's sensor is at Big
-    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; 1 elsewhere."""
+    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; Goat's Eye follows the Sunshine
+    Village sensor, which may hold less than the plot (ADR-225); 1 elsewhere."""
     name = PLOT_SENSOR_GENE.get(plot)
     return float(g.get(name, 1.0)) if name else 1.0
 

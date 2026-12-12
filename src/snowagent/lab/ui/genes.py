@@ -52,6 +52,7 @@ PLAIN = {
     "snow_mult_bow": "Bow Summit snowfall", "snow_mult_goat": "Goat's Eye snowfall", "snow_mult_simp": "Simpson snowfall",
     "snow_mult_park": "Parker Ridge snowfall",
     "sensor_scale_park": "Parker Ridge snow sensor to plot",
+    "sensor_scale_goat": "Goat's Eye snow sensor to plot",
     "sensor_scale_scope": "Parker Ridge sensor scale: all runs or only without a pit",
     "sensor_use_park": "Parker Ridge uses the Big Bend snow sensor",
     "col_precip_mult_bow": "Bow Summit snowfall", "col_precip_mult_goat": "Goat's Eye snowfall",
