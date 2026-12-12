@@ -830,6 +830,9 @@ ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS 
 GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
 against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
 
+## 2026-12-11 — lab results (docs only)
+- Recorded the reduced promotion checks of the wide-start all-rules seeds 95 (PASS, +0.226) and 96 (PASS, +0.224) in `docs/lab/training.md`. Both checks mostly re-measure the starting genome; no winner beat the start. No model, score or site change.
+
 ## Main model 3-day forecasts on the site (2026-12-11)
 ADR-222: the daily build runs the main model's own 72 h forecasts at every plot in the live season (HRDPS 2.5 km for
 48 h, then GFS), written to `<season>_main_forecasts.json` and shown under Weather input as "main model forecast" with
