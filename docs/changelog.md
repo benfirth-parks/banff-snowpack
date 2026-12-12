@@ -839,3 +839,9 @@ plots, then about 1 min (unchanged issues reused).
 
 ## Random-winter checks of all-rules seeds 91 and 92 (2026-12-11)
 ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of 3) and the seed-92 winner PASSes (+0.139 on 46, 3 wins of 3). Both are reduced checks (5 rounds of 6). In two of seed 92's three folds the winner is the start genome, so that margin mostly re-measures the start. Docs only: no model, score, site or config change.
+
+## Lab results: random-winter checks of the all-rules seeds 91 and 93 PASS — 2026-12-11 (ADR-161, ADR-166, ADR-148)
+- Seed-91 all-rules winner, random-winter check, draw 6741 (1999-2000, 2021-2022, 2022-2023): PASS, pooled 0.6368 vs SNOWPACK 0.4282 (+0.209, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-93 all-rules winner, random-winter check, draw 7414 (1998-1999, 2019-2020, 2022-2023): PASS, pooled 0.6509 vs SNOWPACK 0.4519 (+0.199, 3 wins of 3).
+- Both are the reduced procedure (5 rounds of 6). Queued on the Mac: full-strength promotion checks of both winners (10 rounds, population 12, same three fixed winters).
+- Docs only: no model, score, site or config change.
