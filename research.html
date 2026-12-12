@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Research notes</title>
+<meta name="description" content="What the Banff snowpack research has found so far: how the models are tested, how they improved, the score, and the evolved model's settings. Experimental.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+  .rs-nav { position: sticky; top: 0; z-index: 5; background: var(--page); border-bottom: 1px solid var(--grid);
+    display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 16px; font-size: 13px; max-width: 1040px; margin: 0 auto; }
+  .rs-nav a { color: var(--accent); text-decoration: none; }
+  .rs-nav a:hover { text-decoration: underline; }
+  .rs h2 { font-size: 19px; margin: 34px 0 6px; letter-spacing: -0.01em; scroll-margin-top: 48px; }
+  .rs h3 { font-size: 15px; margin: 18px 0 4px; }
+  .rs p, .rs li { font-size: 14.5px; max-width: 74ch; }
+  .rs li { margin: 3px 0; }
+  .rs .lede { font-size: 16px; color: var(--text-primary); }
+  .rs .muted { color: var(--text-secondary); }
+  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
+  .rs .tiles { margin: 14px 0 4px; }
+  .rs .tile { background: var(--surface-1); min-width: 190px; flex: 1 1 190px; }
+  .rs .tile .v { font-size: 26px; }
+  .rs figure { margin: 10px 0 4px; }
+  .rs .chart { position: relative; width: 100%; }
+  .rs .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rs .chart text { font-size: 11.5px; fill: var(--text-muted); }
+  .rs .chart text.lab { fill: var(--text-primary); font-weight: 600; }
+  .rs .chart text.ink { fill: var(--text-secondary); }
+  .rs table { font-size: 13px; }
+  .rs td, .rs th { white-space: normal; vertical-align: top; padding: 5px 8px; }
+  .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 34px; margin: 10px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--accent); color: var(--surface-1); font-size: 13px; font-weight: 600; display: grid; place-items: center; }
+  .split { display: flex; height: 34px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 8px 0 4px; }
+  .split div { display: grid; place-items: center; font-size: 12px; color: #fff; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .tag.yes { background: color-mix(in srgb, var(--series-3) 18%, transparent); color: var(--text-primary); }
+  .tag.no { background: color-mix(in srgb, var(--text-muted) 18%, transparent); color: var(--text-secondary); }
+  .tag.wip { background: color-mix(in srgb, var(--series-5) 22%, transparent); color: var(--text-primary); }
+  .placeholder { border: 1px dashed var(--axis); border-radius: 10px; padding: 14px 16px; color: var(--text-secondary); }
+  /* genome */
+  .g-strip { display: flex; gap: 2px; height: 30px; margin: 10px 0 4px; }
+  .g-strip span { flex: 1 1 0; border-radius: 2px; min-width: 3px; }
+  .g-group { margin-top: 14px; }
+  .g-group h3 { margin-bottom: 2px; }
+  .g-row { display: grid; grid-template-columns: minmax(160px, 1.1fr) minmax(150px, 1fr) 120px; gap: 4px 14px; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .g-row.idle { opacity: 0.45; }
+  .g-row .gl { font-weight: 600; }
+  .g-row .gx { color: var(--text-secondary); font-size: 12px; font-weight: 400; }
+  .g-row .gv { text-align: right; font-variant-numeric: tabular-nums; }
+  .g-track { position: relative; height: 22px; margin: 0 8px; }
+  .g-track::before { content: ""; position: absolute; left: -6px; right: -6px; top: 9px; height: 4px; border-radius: 2px; background: var(--grid); }
+  .g-std { position: absolute; top: 3px; width: 2px; height: 16px; margin-left: -1px; background: var(--text-muted); }
+  .g-dot { position: absolute; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; }
+  .g-dot.now { background: var(--series-2); box-shadow: 0 0 0 1.5px var(--surface-1); }
+  .g-dot.nov { background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--series-1); }
+  .chip { display: inline-block; font-size: 11.5px; padding: 1px 6px; margin: 1px 2px 1px 0; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); }
+  .chip.on { background: var(--series-2); border-color: var(--series-2); color: #fff; }
+  .chip.std { border-style: dashed; }
+  @media (max-width: 640px) { .g-row { grid-template-columns: 1fr 110px; } .g-row .gr { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html" aria-current="page">Research notes</a><a href="region.html">Regional map</a><a href="weak-layers.html">Weak layer tracker</a></span></div>
+</nav>
+<header class="page-head">
+  <div>
+    <h1>Research notes: predicting the snowpack</h1>
+    <p class="sub">What the Banff snowpack project has found so far, how it is tested, and how the models improved.
+      Status 7 December 2026. <a href="./">Back to the profiles</a>.</p>
+  </div>
+  <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
+</header>
+<nav class="rs-nav" aria-label="Sections">
+  <a href="#summary">Summary</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
+  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
+  <a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
+</nav>
+
+<div class="rs">
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p class="lede">The question is simple: from the weather, and from the last pit if there is one, can a computer
+    predict the layers an observer will find in the next pit? We test every idea against real pits it has never
+    seen, and keep only what wins there.</p>
+  <div class="tiles">
+    <div class="tile"><div class="k">Lead over plain SNOWPACK</div><div class="v">about +8</div>
+      <div class="d">points out of 100, on 3 test winters no model trained on (was +1 in early October)</div></div>
+    <div class="tile"><div class="k">Main model's score</div><div class="v">about 63</div>
+      <div class="d">out of 100 on those test winters, Banff plots, starting from the last pit</div></div>
+    <div class="tile"><div class="k">One pit "forecasting" another</div><div class="v">61 to 67</div>
+      <div class="d">pits at the same plot never fully agree, so about 70 to 75 is the realistic best</div></div>
+    <div class="tile"><div class="k">Blind test</div><div class="v">frozen 3 Dec</div>
+      <div class="d">the main model is locked and will be scored once on this winter's pits</div></div>
+  </div>
+  <p>The site's main model is <strong>Carver Daniels</strong>, a snowpack model built and evolved in this project's
+    lab, with no SNOWPACK inside. It beats standard SNOWPACK, the Swiss physical model used by forecasting services,
+    mainly because it finds facets and depth hoar better and raises fewer false weak-layer alarms. Most of the
+    remaining error is in the layering itself, and in November and April.</p>
+</section>
+
+<section id="method">
+  <h2>How we test</h2>
+  <p>Overfitting, a model that learns the quirks of the past instead of the snowpack, is the main risk with only four
+    study plots. Every step below exists to catch it.</p>
+  <ol class="steps">
+    <li><strong>Fair test cases.</strong> Each case has a cut-off time. A model sees only what was known then: weather
+      measured up to the cut-off, the forecast issued by then, and pits already dug. It must predict a pit it has not
+      seen, either <em>3 days ahead</em> on archived forecast weather, or the <em>next pit</em> from the last one.
+      Automatic checks refuse a case if a later record slips in.</li>
+    <li><strong>The score.</strong> Each prediction gets a score out of 100 from the real pit: snow depth, the order and
+      type of layers, weak layers found and false alarms, and whether the model's stated confidence was honest
+      (<a href="#score">details below</a>). Every part is kept, not only the total.</li>
+    <li><strong>Winters split three ways.</strong> Models train on older winters only. The three newest winters are
+      <em>locked</em>: training never sees them, and they are used only to report results. This winter is the
+      <em>blind test</em>: models are frozen before its pits are dug.</li>
+    <li><strong>Random-winter checks.</strong> Before a change goes on the site, it is retrained with three randomly
+      drawn winters held out, then scored on those winters. The draw is fixed before any scores are seen, and the
+      choice between versions is made on the training winters only. A change that only helps on winters it trained
+      on fails here.</li>
+    <li><strong>One look at the locked winters.</strong> Only a change that passes the random-winter checks gets scored
+      on the locked winters, once. If it does not hold there, it is dropped.</li>
+    <li><strong>Other places.</strong> Parker Ridge in Jasper (2010 m, in the trees) is scored but was never used to
+      tune Banff settings. We also trained without Simpson and tested there, and tested at Bald Hills, a plot with
+      its own weather station.</li>
+    <li><strong>A test with a known answer.</strong> We made fake pits from a known model plus realistic observer
+      noise, and asked training to find that model again. It closed 84 to 92% of the gap. Training works, but a
+      single run's settings can drift, so we now confirm changes with several independent runs.</li>
+  </ol>
+  <figure aria-label="How the winters are split">
+    <div class="split">
+      <div style="flex:22;background:var(--series-1)">Training</div>
+      <div style="flex:4;background:var(--series-2)">Locked</div>
+      <div style="flex:3;background:var(--series-4)">Blind</div>
+    </div>
+    <figcaption class="small">Training: winters from the 1990s to 2022-23. Locked: 2023-24 to 2025-26. Blind: 2026-27. About 945 study-plot pits at Bow Summit, Goat's Eye and Simpson, and 227 at Parker Ridge.
+      Random-winter checks draw their held-out winters from the training winters only.</figcaption>
+  </figure>
+
+  <h3>How good can any model get?</h3>
+  <p>Two observers at the same plot never draw exactly the same pit. To measure that, we used each pit as the
+    "forecast" of another pit at the same plot a few days later, and scored it the normal way. Pits 3 days apart score
+    about 61. Extending the trend to pits dug on the same day gives about 67. A model that predicts the typical pit can
+    beat one observer's pit somewhat, so the realistic ceiling is about <strong>70 to 75, not 100</strong>.</p>
+  <figure class="chart" id="ch-ceiling" aria-label="Pit against pit scores by days between pits"></figure>
+  <p class="small">Bars: one pit scored as the forecast of another at the same plot, by days between them. Dashed line:
+    the main model on the training winters (late November).</p>
+</section>
+
+<section id="progress">
+  <h2>Progress since October</h2>
+  <p>The fairest measure of progress is the <strong>lead over plain SNOWPACK</strong> on the three locked winters (68
+    Banff pits), scored under the same rules at the time. Raw scores jumped whenever the scoring rules changed, so the
+    lead is what to follow.</p>
+  <figure class="chart" id="ch-lead" aria-label="Points ahead of plain SNOWPACK over time"></figure>
+  <div class="legend">
+    <span class="key"><span class="dot" style="background:var(--series-1)"></span>SNOWPACK-based (tuned or fixed)</span>
+    <span class="key"><span class="dot" style="background:var(--series-2)"></span>Carver, our own model</span>
+    <span class="key"><span class="dot" style="background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--series-2)"></span>Estimated: earlier score plus the change's measured gain</span>
+  </div>
+  <p>Most of the gain came in two jumps: fixing how SNOWPACK gets its snowfall (late October), and switching to Carver
+    (late November). Since then, smaller fixes have each added a few tenths of a point.</p>
+
+  <h3>Raw scores, with the rule changes marked</h3>
+  <figure class="chart" id="ch-raw" aria-label="Raw scores over time"></figure>
+  <div class="legend">
+    <span class="key"><span class="line" style="background:var(--text-muted)"></span>Plain SNOWPACK</span>
+    <span class="key"><span class="line" style="background:var(--series-1)"></span>Best SNOWPACK-based</span>
+    <span class="key"><span class="line" style="background:var(--series-2)"></span>Carver</span>
+    <span class="key"><span class="line" style="background:var(--text-secondary)"></span>Dashed: one pit scored against another 3 days apart (61)</span>
+  </div>
+  <div class="two small">
+    <p><strong>9 Oct, stricter weak-layer rule.</strong> Weak layers needed a sharp hardness jump. Every score dropped
+      about a point.</p>
+    <p><strong>22 Oct, fairer weak-layer rule.</strong> The pit alone decides which layers are sharp. Every score rose
+      about 6 points without a single forecast changing.</p>
+    <p><strong>19 Nov, new weights.</strong> Snow depth counts less, weak layers and layering more. Scores moved by
+      under a point.</p>
+    <p><strong>27 Nov, corrected pit records.</strong> Misread crust and hardness codes in old pits were fixed. It
+      did not touch the locked winters.</p>
+  </div>
+
+  <h3>Milestones</h3>
+  <div class="table-wrap"><table id="tb-milestones">
+    <thead><tr><th class="l">Date</th><th class="l">What changed</th><th class="n">Score</th><th class="n">Plain SNOWPACK</th><th class="n">Lead</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small">Differences under about 1.5 points on 68 pits can be luck. A few early numbers were averaged
+    slightly differently from later ones, so treat gaps under a point as ties. The last two rows are estimates: the
+    score before plus that change's own measured gain on the same winters.</p>
+</section>
+
+<section id="score">
+  <h2>The score and its weights</h2>
+  <p>Each prediction is scored out of 100 against the real pit, in five parts. The weights were set before training
+    and changed once, on 19 November, to put more weight on what matters for avalanches: weak layers and layering.</p>
+  <figure class="chart" id="ch-weights" aria-label="Score weights before and after 19 November"></figure>
+  <ul>
+    <li><strong>Snow depth</strong>: how close the predicted depth is, and whether the real depth falls in its range.</li>
+    <li><strong>Layering</strong>: layer boundaries, grain type at 20 depths, and hand hardness.</li>
+    <li><strong>Weak layers</strong>: finding and placing facets, depth hoar, surface hoar and crusts, without false
+      alarms.</li>
+    <li><strong>Honest confidence</strong>: a model that says "70% sure" should be right about 70% of the time.</li>
+    <li><strong>Steadiness</strong>: no collapse at one plot, one part of the season or one kind of case.</li>
+  </ul>
+  <div class="two">
+    <div>
+      <h3>Where the main model loses points</h3>
+      <figure class="chart" id="ch-loss" aria-label="Points lost by score part"></figure>
+      <p class="small">Points lost out of 100 by part, training winters, late November. Layering costs the most:
+        Carver draws about 10 layers where the pit has about 8.6.</p>
+    </div>
+    <div>
+      <h3>By month (Banff)</h3>
+      <figure class="chart" id="ch-month" aria-label="Score by month"></figure>
+      <p class="small">November and April score 10 points below midwinter. Early-season weather swings and spring melt
+        layers are the hardest parts.</p>
+    </div>
+  </div>
+</section>
+
+<section id="genome">
+  <h2>The main model's settings (its "genome")</h2>
+  <p>Carver Daniels is a model of a flat snow column at the plot. Every hour, weather adds snow, settles it, warms and
+    cools it, and changes its grains: new flakes break down and round, strong temperature differences grow facets
+    and depth hoar, melt and refreeze make crusts, and clear calm nights grow surface hoar. How fast each of these
+    happens is set by a <strong>gene</strong>: a dial with an allowed range, or a switch that turns a process on or
+    off.</p>
+  <p>The lab <strong>evolves</strong> these genes: it makes a population of versions, scores each on past pits, keeps
+    the best few, varies them, and repeats for many rounds. The result is checked on held-out winters as described
+    above. Some genes, like the newer December fixes, are not evolved but set by a separate test.</p>
+  <div class="g-strip" id="g-strip" aria-hidden="true"></div>
+  <p class="small" id="g-sum"></p>
+  <div class="legend">
+    <span class="key"><span class="dot" style="background:var(--series-2)"></span>Today's main model</span>
+    <span class="key"><span class="dot" style="background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--series-1)"></span>Carver on 30 November</span>
+    <span class="key"><span class="line" style="background:var(--text-muted);width:2px;height:12px"></span>Standard value</span>
+  </div>
+  <div id="g-list"></div>
+  <p class="small" id="g-foot"></p>
+</section>
+
+<section id="learned">
+  <h2>What we learned</h2>
+  <h3>Main findings</h3>
+  <ul>
+    <li><strong>The weather input matters more than the physics settings.</strong> The biggest single gains came from
+      getting snowfall right: using the snow-depth sensor, correcting gauges, and per-plot snowfall settings. Tuning
+      SNOWPACK's physics settings gave about 1 to 2 points, and that gain vanished once the score was made fairer.</li>
+    <li><strong>A simpler model, evolved on local pits, beats SNOWPACK here.</strong> Carver is better at facets and
+      depth hoar, and gives about half as many false weak-layer alarms. SNOWPACK is still better at some crusts.</li>
+    <li><strong>Starting from the last pit helps a lot.</strong> Restarting from each new pit improved the next-pit
+      grain match from 46% to 57% of the column. With no pit at all, a version trained for weather-only forecasts
+      scores about 1 point better.</li>
+    <li><strong>The pits themselves set the ceiling.</strong> Pit-against-pit agreement is about 61 to 67, so a score
+      of 90 is not reachable. The remaining room is roughly 7 to 12 points.</li>
+    <li><strong>November and April are the weak seasons.</strong> In April the model makes too many thin melt layers
+      and too many near-surface facets. Settings alone have not fixed it; new rules are being tested.</li>
+    <li><strong>Data quality turned up again and again.</strong> Misread crust codes in old pits, a runaway snow gauge,
+      a station whose temperatures lost their minus sign for a year and a half, and reanalysis temperatures 2 to 5 °C too cold were all
+      found by chasing odd scores.</li>
+  </ul>
+  <h3>Changes tried</h3>
+  <div class="table-wrap"><table id="tb-changes">
+    <thead><tr><th class="l">When</th><th class="l">Change</th><th class="l">Result</th><th class="l">Status</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<section id="instability">
+  <h2>Instability</h2>
+  <!-- Instability results (ADR-192). Keep the section id. -->
+  <div id="instability-body">
+    <p class="lede">Can the model tell which buried layer is the weak one, and whether a day is touchy? We tried three
+      ways of scoring each layer and checked them against pit stability tests and Avalanche Canada's daily bulletins.</p>
+    <p><b>The three ways.</b> The <i>skier index</i> (SK38) is the classic number from SNOWPACK: how strong a layer is
+      compared with the weight of a skier on a 38° slope. Low means weak. The <i>Swiss instability model</i> was
+      published by Swiss researchers in 2022 (<a href="https://doi.org/10.5194/tc-16-4593-2022">The Cryosphere 16,
+      4593</a>). It is a set of 400 decision trees that give each layer a chance of being unstable. We use the authors'
+      published trees unchanged. The <i>Rockies version</i> is our own: the same idea, retrained on our pits and on the
+      bulletins.</p>
+    <p><b>How it was tested.</b> Every number below is blind: each winter is scored by a version trained only on the
+      other winters. Only open winters are used. The three locked winters and this winter's blind test are untouched.</p>
+    <h3>The instability graph or the skier index: which finds the weak layer? (6 December check)</h3>
+    <p>The instability bars drawn beside the profiles on the <a href="region.html">regional map</a> use the Swiss
+      number. On 6 December we put both numbers on the same layers and asked one plain question: does the layer each
+      number calls the weakest match the layer that broke in the observer's pit test? The model ran the way the site runs
+      it, from the weather alone with no pit fed in, at 376 pits from 1999-2000 to 2022-23 where a test broke (Bow Summit
+      144, Goat's Eye 136, Parker Ridge 64, Simpson 32). A hit means the pick is within 10 cm of a layer that broke.</p>
+    <div class="tiles">
+      <div class="tile"><div class="k">Skier index</div><div class="v">58%</div>
+        <div class="d">of pits: its weakest layer is the one that broke</div></div>
+      <div class="tile"><div class="k">Instability graph (Swiss number)</div><div class="v">30%</div>
+        <div class="d">its most unstable layer is usually the top few centimetres of new snow</div></div>
+      <div class="tile"><div class="k">A random pick</div><div class="v">33%</div>
+        <div class="d">a layer picked at random from the model's profile</div></div>
+    </div>
+    <figure class="chart" id="ch-skier" aria-label="How often each number finds the layer that broke, by plot"></figure>
+    <div class="legend">
+      <span class="key"><span class="dot" style="background:var(--series-1)"></span>Skier index</span>
+      <span class="key"><span class="dot" style="background:var(--series-2)"></span>Instability graph (Swiss number)</span>
+      <span class="key"><span class="dot" style="background:var(--text-muted)"></span>Depth alone (no layers)</span>
+      <span class="key"><span class="dot" style="background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--text-muted)"></span>Random pick</span>
+    </div>
+    <div class="table-wrap"><table id="tb-skier">
+      <thead><tr><th class="l">Plot (pits)</th><th class="n">Skier index</th><th class="n">Instability graph</th><th class="n">Depth alone</th><th class="n">Random pick</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p><b>How to read it.</b> The skier index compares how strong a layer is with the extra weight of a skier on a 38°
+      slope; the lower it is, the weaker the layer. It finds the layer that broke about twice as often as the instability
+      graph, and beats chance at every plot. The graph does worse than a random pick because its top choice is
+      soft, fresh snow at the surface in most pits. Ignoring the top 15 cm lifts it only to 44%.</p>
+    <ul>
+      <li><b>Where it will break:</b> look at the skier index. It is the best guide these profiles give; adding the
+        model's buried facets, depth hoar and crusts to it found the broken layer no more often (58% again).</li>
+      <li><b>The instability bars:</b> read them as "the new snow is soft", not "this buried layer is the problem".
+        They almost never turn red: 3% of pits, against easy test results in about three quarters of them.</li>
+      <li><b>Be careful:</b> the skier index is only a little better than depth alone (58% against 54%; better in 13
+        of 24 winters), because tests mostly break 20 to 40 cm down. Neither number tells a touchy pit from a quiet one
+        (both close to a coin toss).</li>
+      <li><b>Locked winters, looked at once</b> (2023-24 to 2025-26, 44 pits): skier index 40%, depth alone 32%,
+        random pick 31%, instability graph 16%. The same order.</li>
+    </ul>
+    <h3>Finding the layer that broke in a pit test (earlier check, 5 December)</h3>
+    <p>We used 698 pits from 1999-2000 to 2022-23 (590 at the Banff plots, 108 at Parker Ridge) with a compression,
+      extended column or propagation saw test that broke. A hit means the layer a number calls weakest is within 10 cm
+      of a layer that broke. A random pick would hit 33% of the time.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number, on our model's layers</th><th>Hits</th></tr>
+      <tr><td>Random pick</td><td>33%</td></tr>
+      <tr><td>Swiss model, as published</td><td>33%</td></tr>
+      <tr><td>Depth alone (deeper layers carry more load)</td><td>54%</td></tr>
+      <tr><td>Skier index</td><td>55%</td></tr>
+      <tr><td>Rockies version</td><td>56% to 57%</td></tr>
+    </table></div>
+    <p>The Rockies version finds the broken layer a little more often than the skier index, but only in about half the
+      winters, so the gain is not proven. The Swiss model does no better than chance on our layers. It was built for
+      SNOWPACK's layers, which carry grain size and shape. Our model has to estimate those.</p>
+    <h3>Telling touchy days from quiet ones</h3>
+    <p>Our model ran every day of 10 winters (2012-13 to 2021-22) at the four plots, as the site runs it: 6,157
+      plot-days. Each day was matched to the bulletin for Banff, Yoho and Kootenay. The archive's 2022-23 winter is left
+      out because it repeats one November bulletin all season. The score below runs from 0.5 (a coin toss) to 1.0
+      (perfect).</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Size 2+ slab avalanche that day or the next</th><th>Danger Considerable or higher (treeline)</th></tr>
+      <tr><td>Snow depth and new snow only (no layers)</td><td>0.59</td><td>0.70</td></tr>
+      <tr><td>Skier index, weakest layer</td><td>0.57</td><td>0.57</td></tr>
+      <tr><td>Swiss model, most unstable layer below ski depth</td><td>0.62</td><td>0.73</td></tr>
+      <tr><td>Rockies version, trained on pits and bulletins</td><td>0.63</td><td>0.73</td></tr>
+      <tr><td>All of the above together</td><td>0.64</td><td>0.75</td></tr>
+    </table></div>
+    <h3>Finding the weak layer the bulletin names</h3>
+    <p>Bulletins often name the layer they are worried about by the date it was buried, such as "the December 10
+      surface hoar". We read 1,704 such mentions on 1,057 bulletin days. In our model's snowpack, that layer lies under
+      all the snow that has fallen since that date. That gives 2,232 plot-days with a named layer inside the column.
+      Where a bulletin also gives a depth, our model puts the layer near it: middle depth 50 cm against the bulletins'
+      42 cm, and inside the bulletin's range (give or take 10 cm) 43% of the time. Bulletin depths are for the whole
+      region, so an exact match is not expected.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Number</th><th>Weakest layer within 10 cm of the named layer</th></tr>
+      <tr><td>Random pick</td><td>21%</td></tr>
+      <tr><td>Swiss model, as published</td><td>34%</td></tr>
+      <tr><td>Depth alone</td><td>48%</td></tr>
+      <tr><td>Skier index</td><td>49%</td></tr>
+      <tr><td>Rockies version, trained on pits</td><td>45%</td></tr>
+      <tr><td>Rockies version, trained on pits and named layers</td><td>50% (better than the skier index in 7 of 10 winters; not proven)</td></tr>
+    </table></div>
+    <h3>What we learned</h3>
+    <ul>
+      <li>Most of what says "touchy day" is simply new snow and snow depth. Adding the layers improves the score by only
+        0.03 to 0.05.</li>
+      <li>About half the time, the skier index and the Rockies version both point at the layer the bulletin is worried
+        about, more than twice as often as chance. The skier index mostly follows depth, though: depth alone does almost
+        as well.</li>
+      <li>No single version wins at both jobs. Trained on pits, the Rockies version is a little better at finding where
+        the weak layer is. Trained on bulletins, it is a little better at spotting touchy days, but then it finds the
+        broken layer only 50% of the time.</li>
+      <li>The bulletins describe a whole region, while a pit is one spot. That limits how well any single-plot number can
+        match them.</li>
+      <li>Next: more and closer avalanche records. One option is the operation's own records, analysed by a program that
+        runs only on its own computer and reports only summary numbers. Nothing goes on the weather pages.</li>
+    </ul>
+    <h3>A form forecasters can use: the weak layer tracker (preview)</h3>
+    <p>Because no instability number clearly beats depth, the forecaster view leads with the model's buried weak
+      layers and crusts, named by burial date the way bulletins name them ("Nov 23 crust"), with depth, new load, the
+      slab above and a plain status, and the season on one chart. Checked on ten past winters: its storm slab and wet
+      hints match the bulletins well; no persistent slab rule did, so the page shows none; and its layer names match
+      the bulletins' only a little more often than chance (18% against 13% on held-out winters), best for crusts.
+      <a href="weak-layers.html">Open the weak layer tracker</a> (last winter and this winter so far, all four
+      plots).</p>
+    <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
+      forecasting or local observations. Details: decisions ADR-192, ADR-193 and ADR-194 in <code>docs/decisions.md</code>.</p>
+  </div>
+</section>
+
+<section id="region">
+  <h2>Regional snowpack map <span class="small">(checked once on held-back winters)</span></h2>
+  <p>The main model is now being run away from the four plots: at 384 sample slopes across Banff, Yoho and Kootenay,
+    for every past training winter, with snowfall scaled to the nearest snow station and the sun worked out for
+    each slope. The map shows where the snow is deep or shallow, crusty or faceted, by zone, height and aspect.
+    Click any spot to see its profile, its winter and its terrain.</p>
+  <p><a href="region.html">Open the regional snowpack map</a></p>
+  <p class="small">Checked once on the three locked winters (2023-24 to 2025-26): against 48 Parks field pits away from
+    the plots it missed snow depth by 37 cm (one shared snowfall boost: 52 cm) and the facet share by 29 points
+    (shared: 48); melt-out on slopes below 2,200 m was 17 days off against satellite maps. Depth away from the plots is still
+    about 28 cm too shallow. Instability and the persistent-slab signal did not hold up against pit stability tests and
+    stay experimental. Since 7 December the default setting raises snowfall at spots the 10 km Canadian reanalysis shows
+    wetter than their snow station (up to 1.5x): on training winters held out one at a time, depth error at field pits
+    away from the plots fell from 26 to 20 cm; not checked on the locked winters, which were already used.
+    Research and decision support only.</p>
+</section>
+
+<section id="blind">
+  <h2>The blind test</h2>
+  <p>On 3 December 2026 the main model was frozen as it stands, and the record was saved so the freeze time cannot be
+    changed. Each pit dug at the Banff plots this winter will be scored once, automatically, against both the frozen
+    model and standard SNOWPACK. Nothing is tuned on those results. Two of this winter's five freezes are left.</p>
+  <p>A practice run on last winter (pretending the freeze was on 3 December 2025) scored 22 forecasts: the main model
+    53.9, the previous Carver 53.5, standard SNOWPACK 47.4. The main model was better than SNOWPACK in 16 of 22.
+    Last winter is a locked winter, so this was a check that the pipeline works, not new evidence. Expect about 20 to
+    25 scored forecasts this winter, with a lot of noise.</p>
+</section>
+
+<section id="limits">
+  <h2>Limits and next steps</h2>
+  <ul>
+    <li>Four plots, all flat and sheltered. Slopes, aspects and wind loading are not modelled yet.</li>
+    <li>Scores compare with one observer's pit at one spot, so a few points of every score are observer differences,
+      not model error.</li>
+    <li>The locked winters hold only 68 Banff pits and 24 at Parker Ridge, so gaps under about 1.5 points can be
+      luck.</li>
+    <li>Under way: new rules for weak layers (facets that persist), fewer April melt layers, and the instability
+      graph. Later: extending the model across the wider region using terrain, and a form of the instability graph
+      forecasters can use.</li>
+  </ul>
+  <p class="small">Every number here comes from the lab's records and reports; decisions are written up in
+    <code>docs/decisions.md</code> in the <a href="https://github.com/benfirth-parks/banff-snowpack">repository</a>.
+    Research and decision support only: never a substitute for field assessment, professional avalanche forecasting
+    or local observations.</p>
+</section>
+
+</div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="research-genome.js"></script>
+<script src="research.js"></script>
+</body>
+</html>

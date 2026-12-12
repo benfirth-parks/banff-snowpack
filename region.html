@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Regional snowpack map (research preview)</title>
+<meta name="description" content="Research preview, checked once on three held-back winters: the main snowpack model run at sample spots across Banff, Yoho and Kootenay. Click a spot for its snow profile, season chart and terrain. Decision support only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .rm { max-width: 1240px; margin: 0 auto; padding: 0 16px 40px; }
+  .rm h2 { font-size: 18px; margin: 28px 0 6px; letter-spacing: -0.01em; }
+  .rm h3 { font-size: 15px; margin: 14px 0 4px; }
+  .rm p, .rm li { font-size: 14.5px; max-width: 80ch; }
+  .rm .small { font-size: 12.5px; color: var(--text-secondary); }
+  .rm .muted { color: var(--text-secondary); }
+  .notchecked { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-ink); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; }
+  .warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; margin: 12px 0; max-width: none !important; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0; font-size: 13.5px; }
+  .bar select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 10px; font-size: 13px; }
+  .fgroup { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .fgroup > span { color: var(--text-secondary); margin-right: 2px; }
+  .fchip { font: inherit; font-size: 12.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
+  .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--page); }
+  .fchip.clear { border-style: dashed; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  #map { position: relative; height: 640px; overflow: hidden; border-radius: 6px; background: var(--grid); touch-action: none; cursor: grab; user-select: none; }
+  #map.drag { cursor: grabbing; }
+  #map img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+  #map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #map .spot { stroke: #fff; stroke-width: 1.2; cursor: pointer; }
+  #map .spot.dim { opacity: 0.18; }
+  #map .spot.sel { stroke: #000; stroke-width: 2.5; }
+  #map .spot.named { stroke: #222; stroke-width: 1.4; }
+  #map text { font-size: 11.5px; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; fill: #222; pointer-events: none; }
+  #map text.plot { font-style: italic; fill: #184f95; }
+  .zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+  .zoom button { width: 30px; height: 30px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; flex-wrap: wrap; }
+  .ramp { width: 160px; height: 10px; border-radius: 3px; }
+  .rose svg { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
+  .rose text { font-size: 11px; fill: var(--text-secondary); }
+  .rose text.v { font-size: 10px; fill: #111; pointer-events: none; }
+  .rose path { stroke: var(--surface-1); stroke-width: 1.5; cursor: pointer; }
+  .rose path.on { stroke: var(--text-primary); stroke-width: 2.5; }
+  .rm table { font-size: 13px; border-collapse: collapse; width: 100%; }
+  .rm td, .rm th { padding: 4px 7px; border-bottom: 1px solid var(--grid); text-align: left; }
+  .rm td.n, .rm th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rm th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+  #detail[hidden] { display: none; }
+  .spot-title { font-size: 17px; font-weight: 650; margin: 0 0 2px; }
+  .terrain { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0; }
+  .terrain .t { border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; }
+  .terrain .k { font-size: 11.5px; color: var(--text-secondary); }
+  .terrain .v { font-size: 15px; font-weight: 600; }
+  .terrain .d { font-size: 11.5px; color: var(--text-muted); }
+  .snapbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  #season svg, #profile svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #season text, #profile text { font-size: 11px; fill: var(--text-muted); }
+  #profile text.lab { fill: var(--text-primary); }
+  .grains { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
+  .soon { border: 1px dashed var(--axis); border-radius: 8px; padding: 10px 14px; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html">Research notes</a><a href="region.html" aria-current="page">Regional map</a><a href="weak-layers.html">Weak layer tracker</a></span></div>
+</nav>
+<header class="page-head">
+  <div>
+    <h1>Regional snowpack map <span class="notchecked">Checked once on held-back winters</span></h1>
+    <p class="sub">The main snowpack model run at sample spots across Banff, Yoho and Kootenay.
+      <a href="research.html#region">← Research notes</a></p>
+  </div>
+  <p class="label">Research preview. Snow depth, facets and melt-out were checked once on three held-back winters (2023-24 to 2025-26); instability and the persistent-slab signal did not hold up and stay experimental. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
+</header>
+
+<div class="rm">
+  <p class="warnbox" id="label">Loading…</p>
+  <p class="warnbox" id="live-label" hidden></p>
+  <p>Each dot is a real 30 m patch of slope, picked to cover every mix of zone, height, aspect and steepness. The
+    model grew a snowpack at each one for every past winter from reanalysis weather, with snowfall scaled to the
+    nearest snow station. Colour the dots by a season number, narrow them down with the filters, then click a dot to
+    see its snow profile, its winter and its terrain. When this winter's daily run is on hand, "This winter" under
+    Winter shows today's modelled snowpack and the forecast at the named places and snow stations.</p>
+
+  <div class="bar">
+    <label>Model setting <select id="variant"></select></label>
+    <label>Winter <select id="winter"></select></label>
+    <label>Colour by <select id="metric"></select></label>
+    <label id="weekwrap" hidden><span id="weekname">Week</span> <input type="range" id="week" min="0" max="0" value="0" style="vertical-align:middle"> <span id="weeklab"></span></label>
+    <label><input type="checkbox" id="heat"> Heat map</label>
+    <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
+  </div>
+  <div class="filters" id="filters"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div id="map" aria-label="Map of the sample spots; drag to move, scroll or use the buttons to zoom">
+        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit the whole region" title="Fit">⤢</button></div>
+        <img id="mapimg" alt="">
+        <canvas id="heatcanvas" style="position:absolute;inset:0;pointer-events:none"></canvas>
+        <svg id="mapsvg"></svg>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="small">Shaded relief from the 30 m national elevation model (MRDEM-30), shown at 90 m. Park boundaries are
+        not drawn. Blue italic names are the four study plots; squares are the snow stations that set each spot's snowfall. Highways
+        from the National Road Network.</p>
+    </div>
+    <div>
+      <div class="card rose">
+        <h3 style="margin-top:0">By aspect and height <span class="small" id="rose-sub"></span></h3>
+        <div id="rose"></div>
+        <p class="small">Centre is the highest band, outside the lowest. Each cell averages the spots shown. Click a cell
+          to filter to that aspect and height.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3 style="margin-top:0" id="zone-h">By zone and height</h3>
+        <div id="zonetable"></div>
+      </div>
+      <div class="card" style="margin-top:12px" id="named-card" hidden>
+        <h3 style="margin-top:0">Named places</h3>
+        <p class="small">Highway avalanche paths are Parks Canada's closure areas on the Icefields Parkway, the Trans-Canada
+          through Yoho and Highway 93 South; the model runs at two start-zone slopes facing the road. Touring areas are
+          Parks Canada rated ski trips, with four slopes (north, east, south, west) each. Locations from public
+          government data; the slopes are real 30 m cells picked by rule, not surveyed start zones.</p>
+        <div id="named" style="max-height:340px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="detail" hidden>
+    <h2 id="detail-h">Spot</h2>
+    <div class="card">
+      <p class="spot-title" id="spot-title"></p>
+      <p class="small" id="spot-sub"></p>
+      <div class="terrain" id="terrain"></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card">
+        <h3 style="margin-top:0">The winter at this spot</h3>
+        <div class="bar" style="margin:4px 0">
+          <label>Winter <select id="dwinter"></select></label>
+          <label><input type="checkbox" id="compare"> Compare model settings</label>
+        </div>
+        <div id="season"></div>
+        <p class="small" id="season-note"></p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Snow profile</h3>
+        <div class="snapbar" id="snaps"></div>
+        <p id="profile-sum" style="margin:4px 0"></p>
+        <div id="profile"></div>
+      </div>
+    </div>
+    <div class="grains" id="grains"></div>
+    <div class="soon card" style="margin-top:12px" id="forecastbox">
+      <h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3>
+      <p class="small">The goal is a profile for any spot from today's station readings plus the weather forecast, using the
+        same model.</p>
+    </div>
+  </section>
+
+  <h2>What to keep in mind</h2>
+  <ul id="caveats">
+    <li><b>Checked once on three held-back winters (2023-24 to 2025-26)</b>, which were never used to set anything up.
+      Against 48 Parks field pits away from the study plots, this setting missed snow depth by 37 cm on average
+      (one shared snowfall boost: 52 cm; nearest station's boost alone: 44 cm) and the share of facets by 29 points
+      (others: 46-48). At 4 Avalanche Canada snow stations never used for fitting it missed depth by 28 cm (shared boost 38 cm,
+      nearest station 25 cm: the height rule overshoots north of Bow Summit, at Big Bend and Coleman); a fifth, East End
+      of Rundle, has almost no snow on its sensor while the model holds 75-100 cm, and is left out. Melt-out on slopes below
+      2,200 m (256 slope-springs) was 17 days off against satellite maps (without the melt fix 22 days, 20 days late on average).
+      Depth away from the plots was about 28 cm too shallow on average. Instability and the persistent-slab
+      signal did not match pit stability tests (34 high pits), so they stay unchecked and experimental.</li>
+    <li><b>Snowfall at wetter spots (7 December 2026).</b> The setting checked above takes each spot's snowfall from its
+      nearest snow station. Spots in wetter places than their station (Yoho's side valleys, the Mistaya side of Bow
+      Summit) came out too shallow, so the default setting now raises their snowfall by how much wetter the
+      10 km Canadian reanalysis (CaSR) is there than at the station, by up to 1.5 times; it never lowers it, because
+      CaSR's drier north end did not match Parker Ridge. On training winters, held out one winter at a time, this cut
+      the depth error at 78 field pits away from the plots from 26 to 20 cm (too shallow by 5 cm instead of 13), left
+      the plots and 129 Parker Ridge pits unchanged, and brought melt-out at the changed slopes 1.4 days closer to
+      satellite maps. The held-back winters were already used, so this change has not been checked on them. The
+      overshoot at Big Bend and Coleman is not fixed: on training winters (Parker Ridge pits and snow record) the
+      nearest-station snowfall fits there.</li>
+    <li><b>Less snow on valley floors (7 December 2026).</b> Valley floors sit 400-800 m below the snow stations and
+      came out far too deep (Banff, Lake Louise and Field by 35-45 cm). Below 1,800 m and within 40 km of a station,
+      the default setting now takes 0.2 off the snowfall boost per 100 m. Against valley-floor snow records at Banff,
+      Castle Mountain, Lake Louise and Field, each held out in turn, depth was 13 cm off instead of 35; field pits and
+      mountain snow records are unchanged, and melt-out at the 46 changed slopes moved 1.5 days closer to satellite
+      maps. It is not applied far from any station: a Purcells valley 64 km from one (Bobbie Burns) fits better without
+      it. Training winters only; not checked on the held-back winters.</li>
+    <li><b>Instability is not checked.</b> It is the Swiss "punstable" model (Mayer and others, 2022): for each layer,
+      the chance that it is a weak layer a skier could release, worked out from the model's layers. It was built in
+      Switzerland and has not been tested on these slopes or against Rockies pits, and the model's facets are already
+      too many. Read it as a pointer to look closer, never as a hazard rating.</li>
+    <li><b>The heat map is smoothed between sample spots</b> (about 7 km), so it ignores the terrain in between: a
+      colour between two spots is a blend of them, not a model run there.</li>
+    <li><b>Facets:</b> the default setting facets more slowly on open slopes (under half forest), which brought the
+      facet share close to Parks field pits; in forest the model still makes more facets than the pits show.</li>
+    <li><b>Snowfall away from stations</b> borrows the nearest snow station's boost plus a little more per 100 m above
+      that station. It is still about 28 cm too shallow on average at pits away from the plots, and too deep north of
+      Bow Summit.</li>
+    <li><b>Don't lean on melt-out by aspect.</b> Sunny slopes melt out too late against satellite maps. The default
+      setting now has the melt fix (the snow surface only brightens again after 5 mm of new snow, water equivalent):
+      it brings melt-out about 10 days earlier on steep slopes; on the held-back winters it cut the melt-out error from
+      22 to 17 days.</li>
+    <li><b>Forest and wind are not in the model yet.</b> Every spot is treated as open ground with no wind loading or
+      scouring. The forest share and wind shelter shown are terrain facts only.</li>
+    <li><b>Winters before 2014-15 stop in March or April</b>, because the weather data on hand ends then, so they have no
+      melt-out date. 2002-03 is missing.</li>
+    <li><b>Alpine spots are the least certain.</b> There are no pits above treeline to check against (outside InfoEx),
+      so spots in the 2,500 to 2,800 m band or on rock and ice are marked "alpine, less certain".</li>
+    <li><b>This winter is a forecast run.</b> It runs the named places and the snow stations from
+      forecast weather (RDPS, with GFS before mid-October), with each station's snowfall boost fitted on past winters only. The only check so far is
+      snow depth at the stations, shown beside the map. Layers, crusts and instability this winter have not been
+      compared with any pit or bulletin. Times are shown in Mountain time.</li>
+    <li><b>This winter the spots run short of snow after storms.</b> Through November the station check spots matched
+      the stations' depth sensors to within a few centimetres, but they gained too little in the 1-2 December and 8-9
+      December storms: on 9 December they were 6 to 23 cm below the sensors, and a pit near Bow Summit had 95 cm where
+      the nearest spot had 53 cm. Read depths after storms as too low until this is fixed.</li>
+    <li>Past winters shown are training winters only. The locked test winters (2023-24 to 2025-26) were used once, for the
+      check above, and are not shown; this winter's blind test is scored only at the study plots against pits; this map does not touch it.</li>
+  </ul>
+
+  <h2>How this map is made</h2>
+  <p class="small" id="trace"></p>
+  <p class="small">The page reads files written by <code>scripts/build_region_map.py</code> from the region work's
+    model runs. When the model improves, the runs are redone and the script is run again; the page itself does not
+    change. Research and decision support only: never a substitute for field assessment, professional avalanche
+    forecasting or local observations.</p>
+</div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="region.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+{
+ "format": "region-live-1",
+ "label": "This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research preview of the main snowpack model at named spots in Banff, Yoho and Kootenay from HRDPS and RDPS forecast weather. This winter the spots run short of snow after storms (6-23 cm below the station sensors on 9 December): read depths after storms as too low. Decision support only, not an avalanche forecast.",
+ "season": "2026-2027",
+ "built_utc": "2026-12-12T13:31:14+00:00",
+ "model": {
+  "name": "Carver Daniels",
+  "genome_hash": "ce78241e6f5eceb5c240903f735540863d1239feb1192a79b2dac756b1445762",
+  "code_version": "2c9f81ba6050cc25"
+ },
+ "settings": {
+  "station_boost": {
+   "bow_summit": 1.09,
+   "stanley_lower": 1.15,
+   "bosworth_lower": 1.54,
+   "sunshine_village_ab_env": 1.51,
+   "simpson_lower": 1.89
+  },
+  "gfs_ratio": {
+   "bow_summit": 0.96,
+   "simpson_lower": 0.77,
+   "sunshine_village_ab_env": 0.86
+  },
+  "rdps_ratio": {
+   "bow_summit": 0.65,
+   "simpson_lower": 0.75,
+   "sunshine_village_ab_env": 0.65
+  },
+  "hrdps_ratio": {
+   "bow_summit": 1.04,
+   "stanley_lower": 0.825,
+   "bosworth_lower": 0.55,
+   "sunshine_village_ab_env": 0.81,
+   "simpson_lower": 0.86
+  },
+  "boost_per_100m_above_station": 0.14,
+  "open_slope_tree_share": 0.5,
+  "open_slope_genes": {
+   "col_facet_gradient_k_m": 29.94831607137569
+  },
+  "genes": {
+   "col_albedo_refresh_mm": 5.0,
+   "proc_sw_newsnow": "hedstrom"
+  },
+  "forecast_hours": 72
+ },
+ "weather": "ECCC HRDPS 2.5 km (MSC Datamart): day-1 composite for the season so far (ADR-221); RDPS 10 km where HRDPS is missing and for the newest run ahead; GFS 0.25 deg (AWS open data) before the oldest run kept and as the fallback",
+ "station_check": [
+  {
+   "station": "bow_summit",
+   "days": 55,
+   "mean_diff_cm": 0.9,
+   "mean_abs_diff_cm": 2.2,
+   "last_day": "2026-12-12",
+   "last_model_cm": 74.3,
+   "last_station_cm": 77.8
+  },
+  {
+   "station": "stanley_lower",
+   "days": 88,
+   "mean_diff_cm": -0.6,
+   "mean_abs_diff_cm": 2.0,
+   "last_day": "2026-12-12",
+   "last_model_cm": 40.2,
+   "last_station_cm": 44.2
+  },
+  {
+   "station": "bosworth_lower",
+   "days": 89,
+   "mean_diff_cm": 0.0,
+   "mean_abs_diff_cm": 2.8,
+   "last_day": "2026-12-12",
+   "last_model_cm": 56.5,
+   "last_station_cm": 91.9
+  },
+  {
+   "station": "sunshine_village_ab_env",
+   "days": 89,
+   "mean_diff_cm": -2.3,
+   "mean_abs_diff_cm": 3.3,
+   "last_day": "2026-12-12",
+   "last_model_cm": 72.4,
+   "last_station_cm": 79.2
+  },
+  {
+   "station": "simpson_lower",
+   "days": 89,
+   "mean_diff_cm": 0.2,
+   "mean_abs_diff_cm": 2.1,
+   "last_day": "2026-12-12",
+   "last_model_cm": 65.1,
+   "last_station_cm": 76.4
+  }
+ ],
+ "spots": 155,
+ "failed": [],
+ "nowcast_end": "2026-12-12T13",
+ "forecast_issue": "2026-12-12T00"
+}
