@@ -845,3 +845,10 @@ ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of
 - Seed-93 all-rules winner, random-winter check, draw 7414 (1998-1999, 2019-2020, 2022-2023): PASS, pooled 0.6509 vs SNOWPACK 0.4519 (+0.199, 3 wins of 3).
 - Both are the reduced procedure (5 rounds of 6). Queued on the Mac: full-strength promotion checks of both winners (10 rounds, population 12, same three fixed winters).
 - Docs only: no model, score, site or config change.
+
+## Daily check of the main model's 3-day forecasts (2026-12-12)
+ADR-223: `update build` keeps each main-model forecast as first seen in `archive/main_forecast_check/` and scores
+it against the plot sensors once its hours pass (depth change vs "no change", snow days, temperature); report in
+`archive/main_forecast_check/<season>/report.md`, one line in the daily report. This winter's backlog (348 forecasts,
+recomputed): day 1 depth error 1.7 cm vs 2.0 for "no change", snow days 115 of 233 cm forecast, temperature 2.6 deg C
+off (too cold). No model, site or score change.
