@@ -498,7 +498,7 @@ def _build_env(tmp_path, monkeypatch, build_season=None, write_public=None) -> l
     import snowagent.ingest.min as min_
     import snowagent.obs.inbox as inbox
     import snowagent.obs.observed as observed
-    from snowagent.ops import blind_test, main_model, site_agents, update
+    from snowagent.ops import blind_test, forecast_check, main_model, site_agents, update
     from snowagent.web import build as web
 
     last = {"lookout": "2026-06-23T19:00Z"}
@@ -528,6 +528,7 @@ def _build_env(tmp_path, monkeypatch, build_season=None, write_public=None) -> l
     monkeypatch.setattr(blind_test, "branch_files", lambda repo, folder="": {})
     monkeypatch.setattr(site_agents, "build_agents", lambda *a, **k: {"agents": [], "plots": {}, "warnings": []})
     monkeypatch.setattr(main_model, "build_main", lambda *a, **k: {"model": None, "plots": {}, "warnings": []})
+    monkeypatch.setattr(forecast_check, "BASE", tmp_path / "main_forecast_check")
     return index_calls
 
 
