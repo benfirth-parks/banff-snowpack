@@ -15,7 +15,14 @@ from snowagent.lab.agents import ProcessAgent, make_agent  # noqa: E402
 from snowagent.lab.benchmark import builder  # noqa: E402
 from snowagent.lab.benchmark import package as pkg  # noqa: E402
 from snowagent.lab.benchmark.loader import case_dirs, load_visible_case, read_manifest  # noqa: E402
-from snowagent.lab.genome import WIDER_FAMILY, as_family, default_genome, make_genome, mutate, widen_seeds  # noqa: E402
+from snowagent.lab.genome import (  # noqa: E402
+    WIDER_FAMILY,
+    as_family,
+    default_genome,
+    make_genome,
+    mutate,
+    widen_seeds,
+)
 from snowagent.lab.schemas.genome import STANDARD_FAMILIES, AgentFamily  # noqa: E402
 from snowagent.lab.services import labels  # noqa: E402
 from snowagent.lab.services.training import PRESETS, training_command  # noqa: E402
@@ -56,7 +63,7 @@ def _layers(p):
 def test_process_melt_is_process_plus_the_melt_genes():
     melt, proc = default_genome(AgentFamily.process_melt), default_genome(AgentFamily.process)
     assert set(melt.genes) - set(proc.genes) == set(MELT_GENES)  # see below for ADR-152
-    weather = {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k", "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh", "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_crust_facet_mult", "proc_crust_facet_where"}  # ADR-152/153/156/171/177/195: process only
+    weather = {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k", "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh", "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_crust_facet_mult", "proc_crust_facet_where"}  # ADR-152/153/156/171/177/195/228: process only
     assert set(proc.genes) - weather < set(melt.genes) and len(melt.genes) <= 96  # cap raised by ADR-154, ADR-188
     assert AgentFamily.process_melt not in STANDARD_FAMILIES
     assert isinstance(make_agent(melt), ProcessAgent)
@@ -72,7 +79,8 @@ def test_a_widened_genome_predicts_exactly_as_before(built):
     assert wide.label == carver.label and all(wide.genes[k] == v for k, v in carver.genes.items() if k in wide.genes)
     assert set(carver.genes) - set(wide.genes) == {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k",
                                                    "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh",
-                                                   "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_crust_facet_mult", "proc_crust_facet_where"}  # ADR-152/153/156/171/177/195, off
+                                                   "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_crust_facet_mult",
+                                                   "proc_crust_facet_where"}  # ADR-152/153/156/171/177/195/228, off
     a, b = make_agent(carver), make_agent(wide)
     ok = 0
     for d, _m in built:

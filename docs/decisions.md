@@ -5458,3 +5458,19 @@ the drive folder with this years pits public, the rest can be private").
    run ended. Recent runs set 0 by hand; a run can still ask for it.
 **Reporting.** After more than 20 one-time looks, the three locked winters are reported as a second practice check
 (a validation set), not as a clean test. Clean evidence is the blind 2026-27 pits and sites never trained on.
+
+## ADR-228 Hardness-fix guard and situational depth ranges: tested, not adopted (outside audit, owner go 2026-12-13)
+**Context.** The outside audit (ADR-227) said the learned hardness fix (ADR-177) flattens the contrast between a
+crust and the soft weak layer below it, and that the p10-p90 depth range should depend on the situation.
+**Hardness guard.** Gene `proc_hardfix_guard` (process family, fixed, default `off`, so today's genome hash is
+unchanged): `crust` never makes a crust or ice layer softer than the model drew it; `contrast` also never makes
+facets, depth hoar or surface hoar harder than the model drew them or 4F. Main model ce78241e6f, all open winters,
+weather-only / with pit: `crust` Banff -0.07 / -0.05, Parker -0.02 / -0.02; `contrast` Banff -0.36 / -0.21, Parker
+-0.36 / -0.27 (hardness agreement with the pits falls, e.g. Banff weather-only 0.727 -> 0.718 / 0.681). All three
+random-winter draws (6203, 3871, 9542) pick the main model. The pits themselves show the smaller contrast, so the
+guard is not adopted; the gene stays for a later look at forecaster display only.
+**Depth ranges.** Offline on the main model's stored forecasts: half-width max(a x p50, b) + c x sqrt(lead days)
+per mode and weather source, grid-fitted on open winters. Open winters in-sample +0.01 to +0.14; held-out draws
+(4471, 8023, 1359) with pit +0.02 to +0.48, weather-only -0.62 to +0.01, and the fitted ranges cover the pit only
+48-67% of the time. Not adopted: the depth part of the score is lost to off-centre depths, not to the range rule.
+Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
