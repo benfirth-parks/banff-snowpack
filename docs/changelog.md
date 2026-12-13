@@ -866,3 +866,8 @@ No model, score, site or config change.
 - Seed-91 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6521 vs SNOWPACK 0.4334 (+0.2187), 3 wins of 3. Recorded in `docs/lab/training.md`.
 - Seed-111 early-season retrain finished: winner `r07-m05-process_settle`, training composite 0.6434, not yet promotion-checked.
 - Docs only: no model, score, site or config change.
+
+## Research page: 13 December status, first blind pits, path to 70 — 2026-12-13
+- `web/research.html`: summary tiles updated (lead about +9, main model about 64.5 on locked winters from a pit, 2 blind pits), a status note, the first two 2026-27 blind-test pits (frozen model 62.8 / 58.0, standard SNOWPACK 61.3 / 68.4), and a "path to 70" section in Limits.
+- `web/research.js`: 9 Dec milestone (estimate: the 8 Dec model's measured locked score plus the 9 Dec change's locked gain); changes table brought up to 13 Dec; progress chart range extended.
+- Page text only: no model, score, config or data change.
