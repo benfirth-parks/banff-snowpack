@@ -877,3 +877,9 @@ No model, score, site or config change.
 - Seed-111 early-season retrain winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. The fold winner is the start genome `basemerge-main` in all three folds, so the margin does not validate the seed-111 winner itself. Recorded in `docs/lab/training.md`.
 - Seeds 112 and 113 early-season winners queued on the Mac for the reduced check.
 - Docs only: no model, score, site or config change.
+
+## 2026-12-13 — outside-audit fixes (ADR-227)
+- Observer-name filter no longer keeps a name that sits next to a unit word; Netlify ids out of the public docs.
+- CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
+- `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
+  default. No model behaviour changed, so verification numbers are unchanged.

@@ -11,7 +11,12 @@ pytest.importorskip("pyarrow", reason="lab extra not installed (pip install -e '
 
 from snowagent.lab.agents import make_agent  # noqa: E402
 from snowagent.lab.benchmark import builder  # noqa: E402
-from snowagent.lab.benchmark.loader import case_dirs, load_hidden_truth, load_visible_case, read_manifest  # noqa: E402
+from snowagent.lab.benchmark.loader import (  # noqa: E402
+    case_dirs,
+    load_hidden_truth,
+    load_visible_case,
+    read_manifest,
+)
 from snowagent.lab.competition import scoring  # noqa: E402
 from snowagent.lab.competition.runner import stamp_prediction  # noqa: E402
 from snowagent.lab.genome import default_genome, make_genome  # noqa: E402

@@ -22,6 +22,10 @@ ROOT = Path(__file__).resolve().parents[2]
     ("Header 'Tak Falls'; observer 'Pat Example'. Printed date", f"Header 'Tak Falls'; observer '{REMOVED}'. Printed date"),
     ("Name printed in the org position: Pat Example. Co-ord printed", f"Name printed in the org position: {REMOVED}. Co-ord printed"),
     ("Organization: Parks. .example@pc.gc.ca. Snowpit depth 99 cm", f"Organization: Parks. {REMOVED}. Snowpit depth 99 cm"),
+    # a unit word next to a name used to keep the whole value (audit 2026-12-13)
+    ("Observer: Jane Doe, Banff Visitor Safety. HS 80", f"Observer: {REMOVED}. HS 80"),
+    ("Observer: Snow Safety (Jane). HS 80", f"Observer: {REMOVED}. HS 80"),
+    ("Observers: Parks staff and Jane Doe; HS 80", f"Observers: {REMOVED}; HS 80"),
 ])
 def test_strip_observer_text(text, expected):
     assert strip_observer_text(text) == expected
@@ -29,7 +33,8 @@ def test_strip_observer_text(text, expected):
 
 
 @pytest.mark.parametrize("text", [
-    "Observer: --. Date: --.", "Observer: '--'. Aspect: '--'.", "Observer: Snow Safety. Date printed '--'.",
+    "Observer: --. Date: --.", "Observer: '--'. Aspect: '--'.", "Observer: Snow Safety. Date printed '--'.", "Observer: Banff Visitor Safety. HS 80",
+    "Observer: Jasper Visitor Safety", f"Observer: {REMOVED} (as printed)",
     "Observer/org field: 'Banff Visitor Safety'. Region 'Rockies BC'.", "Printed 'Parker SP', 'Jasper Visitor Safety'",
     "CT13 SP @ 87 cm x2 = observed twice", "CTV @63.5cm on FC sz 1.0", "Obs glade test pit", None, "",
 ])

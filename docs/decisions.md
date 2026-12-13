@@ -5438,3 +5438,23 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-227 Fixes from the outside audit: name filter, private ids, full CI tests, main-model bar, auto-stop off (owner go 2026-12-13)
+**Context.** An outside AI audited the project from the audit pack of 2026-12-13 (`lab/analysis/audit-guide-2026-12-13.md`
+in the project files). The owner chose to act on its privacy, test, and evaluation points first ("Looks good, keep
+the drive folder with this years pits public, the rest can be private").
+**Decision.**
+1. `obs/redact.py`: an observer value is kept only when every word is an agency or unit word ("Banff Visitor Safety",
+   "Snow Safety") or the value is blank. Before, any unit word anywhere kept the whole value, so "Jane Doe, Banff
+   Visitor Safety" kept the name. Committed transcriptions were already clean under the new rule.
+2. The Netlify site and form ids leave the public docs (environment `NETLIFY_SITE_ID` / `NETLIFY_FORM_ID`, or the
+   private notes in the project files). The Drive pit folder id stays public by the owner's choice.
+3. CI installs `.[dev,lab]`, so the 47 lab test files that skipped without `pyarrow` run; `-rs` lists any skip, and
+   `node --check` parses every `web/*.js`. The unit job may take 45 min (about 25 min of tests with the lab extra).
+4. `lab check-loso --main-model <genome file>` also scores that genome (normally `config/site_main_model.json`) on
+   every fold: `vs_main` per fold and winter, `pooled_vs_main`, `beats_main`. The main model trained on the held-out
+   winters, so the comparison is tilted in its favour (`main_in_sample`); PASS still follows ADR-068 against SNOWPACK.
+5. `STOP_WHEN_FLAT` (ADR-094) defaults to 0: the auto-stop watched the locked winters, which let them steer when a
+   run ended. Recent runs set 0 by hand; a run can still ask for it.
+**Reporting.** After more than 20 one-time looks, the three locked winters are reported as a second practice check
+(a validation set), not as a clean test. Clean evidence is the blind 2026-27 pits and sites never trained on.

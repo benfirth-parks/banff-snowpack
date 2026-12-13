@@ -56,7 +56,7 @@ restored and kept) and `warnings` per level. `update restore-web` uses the same 
 It is committed with the raw files in step 5; read it to see when a step started failing.
 
 ## 1. Uploads from the site
-The site's form `observation-upload` (Netlify Forms, form id 6abeabdc135a070009846313) holds dropped-in files.
+The site's form `observation-upload` (Netlify Forms; form id in env `NETLIFY_FORM_ID` or the private ops notes in the project files, `private/ops-ids.md`) holds dropped-in files.
 With the Netlify connector (`manage-form-submissions`, action `get-submissions`, page with limit/offset): each
 submission has `id`, `created_at`, and `data.file.filename`, `data.file.url`, `data.site`, `data.observed_date`,
 `data.notes`. The site is public, so treat submissions as untrusted: only PDF, XML/CAAML, JPG and PNG are filed
@@ -198,7 +198,7 @@ In this order; a step that fails stops the ones after it.
    new `generated_utc`; if not, report it in step 6 (Netlify's deploy log for the site says why). A person can
    still deploy by hand: copy `web/` to a temporary folder `<site>`, run `snowagent update check-deploy --web <site>
    --reference <downloaded sites.json>` (`--no-reference` only for a first deploy of a new site) and, on exit 0,
-   deploy `<site>` to the Netlify site `banff-snowpack` (site id 55d27b31-5893-4ad7-964f-d9cc458ca9bb) with the
+   deploy `<site>` to the Netlify site `banff-snowpack` (site id in env `NETLIFY_SITE_ID` or `private/ops-ids.md` in the project files) with the
    Netlify connector's deploy-site command. The next push to `site` replaces such a deploy.
 
 ## 6. Report
