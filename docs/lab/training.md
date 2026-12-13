@@ -1630,3 +1630,9 @@ Research and decision support only, not an avalanche forecast.
 - Mac queue at the time of writing: the seed-93 full-strength check and the seed-112 and seed-113 retrains are pending, which is the two-job cap plus one.
 
 Research and decision support only, not an avalanche forecast.
+
+**Full-strength check of the seed-93 all-rules winner** (`check-loso-train-allrules-main-s93-2026-12-08-full-3s`, 10 rounds of population 12, the same three fixed winters): **PASS**. Pooled 0.6534 against SNOWPACK 0.4334 on 50 held-out cases, +0.2200; 3 wins of 3 (2020-21 +0.240, 2021-22 +0.221, 2022-23 +0.162). The fold winners are `r08-m01-process_settle` in 2020-21 and 2021-22 and `r04-m01-process_settle` in 2022-23, so these figures measure evolved genomes, not the start. Finished 11:47 UTC on 13 December.
+
+**Reduced check of the seed-111 early-season retrain winner** (`check-loso-train-early-main-s111-2026-12-12-reduced-3s`, genome `train-early-main-s111-2026-12-12/10/1`, 5 rounds of 6): **PASS** on the rule, with a caveat. Pooled 0.6589 against SNOWPACK 0.4334 on 50 held-out cases, +0.2255; 3 wins of 3 (2020-21 +0.258, 2021-22 +0.220, 2022-23 +0.184). In all three folds the winner is `basemerge-main`, the start genome (`config/lab_starts/site-main-ce78241e6f.json`), so the pooled margin measures the start genome and does not show that the seed-111 winner (`r07-m05-process_settle`, training composite 0.6434) generalises. The check is also the reduced procedure. Finished 13:42 UTC on 13 December. The seed-112 and seed-113 winners are queued for the same reduced check.
+
+Training composites for the early-season retrains (all 10 rounds of 12, `forecast_h72` cases, Banff and Parker): seed 111 0.6434, seed 112 0.6435 (`r06-m01-process_settle`), seed 113 0.6451 (`r10-x01-process_settle`), against 0.6428 at round 1 for the start. Docs only: no model, score, site or config change.
