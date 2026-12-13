@@ -99,6 +99,14 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
 
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
+PLOT_SW_GENE = {"PARK": "sw_scale_park"}  # ADR-229
+
+
+def plot_sw_scale(g: dict, plot: str) -> float:
+    """The share of the forcing's incoming shortwave that reaches the plot's snow (ADR-229): Parker Ridge's plot lies
+    in the trees, while its shortwave is open-sky (ERA5 or the clear-sky estimate); 1 elsewhere."""
+    name = PLOT_SW_GENE.get(plot)
+    return float(g.get(name, 1.0)) if name else 1.0
 
 
 def plot_sensor_used(g: dict, plot: str) -> bool:
@@ -440,6 +448,7 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
     """Water from the top (melt, rain) down the column; each element holds a share of its ice mass, cold snow
     refreezes what reaches it."""
     hold = g["col_water_hold_frac"]
+    barrier = str(g.get("col_crust_barrier", "off")) == "on"
     w = inflow
     for i in range(len(col) - 1, -1, -1):
         w += col.water[i]
@@ -454,6 +463,8 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
             col.frz[i] += frz
             col.T[i] += frz * LF / capk
         keep = min(w, hold * col.ice[i])
+        if barrier and i > 0 and col.cls[i - 1] in ("MFcr", "IF") and col.T[i - 1] < -0.1:
+            keep = w  # ADR-229 (off): a frozen crust below stops the water; it ponds above and refreezes there
         col.water[i] = keep
         w -= keep
         if col.water[i] > 1e-6:
@@ -713,6 +724,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg)
+    sw_f = plot_sw_scale(g, plot)
+    if sw_f != 1.0:  # ADR-229: canopy shade at a plot in the trees
+        wx = replace(wx, sw=wx.sw * sw_f)
+        if str(g.get("sw_canopy_lw", "off")) == "on":  # the trees' own longwave (at air temperature) fills the gap
+            wx = replace(wx, lw=sw_f * wx.lw + (1.0 - sw_f) * SIGMA * (wx.ta + 273.15) ** 4)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0

@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-229)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -284,6 +284,7 @@ genome:
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
       col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
+      col_crust_barrier: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "meltwater and rain stop on a frozen crust or ice layer and pond above it (refreezing there) instead of passing into the colder snow below; off = water passes every layer (ADR-229)"}
       col_thin_merge_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "thin layers: a reported layer thinner than this joins the neighbour nearest in hardness (same grain class first), thinnest first, as observers rarely draw layers of a centimetre or two; 0 = off (ADR-199)"}
       col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
@@ -303,6 +304,8 @@ genome:
       snow_mult_park: {min: 0.6, max: 1.6, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the plot's adopted precipitation factor (ERA5 1.3, ADR-170)"}
       sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
+      sw_scale_park: {min: 0.2, max: 1.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: share of the open-sky incoming shortwave that reaches the plot's snow under the trees (canopy shade; ADR-229)"}
+      sw_canopy_lw: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, area: jasper, unit: "-", doc: "with sw_scale_park below 1: the sky the trees hide sends longwave at air temperature instead (ADR-229)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:

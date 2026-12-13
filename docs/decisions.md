@@ -5438,3 +5438,22 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-229 Parker 2023-24 facet misses: canopy shade and crust water barrier tried, neither adopted (2026-12-13)
+**Context.** The head-to-head locked re-measure (2026-12-13) put SNOWPACK 6-8 points ahead of the main model at Parker
+with a start pit (55.7 vs 61.8/63.4), nearly all in 2023-24. Layer by layer, 11 of the 13 pit facet/depth hoar layers
+the main model missed are March-April layers between melt-freeze crusts: a warm sunny spell in mid-March 2024 (Big
+Bend +9 to +14 C daily maxima, above ERA5) gives the column 37 mm of melt in four days, and the bucket percolation
+spreads it through the whole 1.2 m pack, so every layer turns to melt forms; SNOWPACK, on the same forcing, only wets
+the top 20-30 cm. The six locked spring cases explain about 5.9 of the 6.1-point gap; the rest of 2023-24 ties.
+On the 17 open Parker winters the main model beats plain SNOWPACK in 15 (with pit), springs included, but those
+springs are almost all ERA5-forced (2001-14), so station-forced Parker springs are nearly untested.
+**Decision.** Three fixed, off-by-default experiment genes, scored on open winters with random held-out winters
+(draw seeds fixed before scoring) and one locked look: `sw_scale_park` (Parker area gene: share of the open-sky
+shortwave that reaches the plot's snow under the trees), `sw_canopy_lw` (the hidden sky sends longwave at air
+temperature) and `col_crust_barrier` (water stops on a frozen crust or ice layer and ponds above it). Shade alone
+helps weather-only spring cases (+0.6 to +1.7) but costs midwinter sun crusts (open Parker weather-only -0.17..+0.17,
+with pit -0.15..-0.28); shade with canopy longwave loses everywhere; the crust barrier ties on open winters (Banff
+weather-only -0.27, with pit +0.04; Parker +0.26/+0.21; held-out mixed) while lifting the locked Parker winters
+(+4.5 weather-only, +2.0 with pit). None is adopted: the gain is one winter's spell, not borne out on open winters.
+`max_genes` rises to 100 for the extra genes. Report: lab/analysis/parker-facet-misses-2026-12-13/report.md.
