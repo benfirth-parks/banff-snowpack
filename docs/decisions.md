@@ -5438,3 +5438,16 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-225 SNOWPACK can take Parker Ridge's snowfall and sensor scale, for a fair comparison (owner go 2026-12-14)
+**Context.** The 13 Dec audit re-measure had plain SNOWPACK ahead of the main model at Parker on the locked winters with
+a pit. The main model gets Parker's snowfall x1.3 (ADR-178) and Big Bend's depth x1.3 with no pit (ADR-184/185);
+SNOWPACK got neither. Owner said yes (2026-12-14) to a fair rerun.
+**Decision.** Two fixed Parker-only genes in `snowpack_physics`, neutral by default (genome ids unchanged):
+`sp_precip_mult_park` (the per-plot precipitation factor, as for Banff's plots) and `sp_sensor_scale_park` (scales the
+sensor in snow-depth-driven runs with no visible pit of the season). Not adopted anywhere.
+**Result** (227 Parker forecasts, 14 Dec, about 43 min on the Mac). With the main model's inputs, SNOWPACK with a pit
+on the locked winters drops from 59.8 to 57.5 (main 54.8; published similarity 56.5 vs 50.7). The audit comparison did
+not favour SNOWPACK. The locked gap is the main model's (2023-24 facet layers). On open winters the main model leads
+every SNOWPACK version by 10-12 (ours) and 5-7 (published) with a pit. Report: project folder
+`lab/analysis/parker-fair-snowpack-2026-12-14/`.
