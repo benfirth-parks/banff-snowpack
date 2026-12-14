@@ -5439,6 +5439,42 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
 
+## ADR-227 Fixes from the outside audit: name filter, private ids, full CI tests, main-model bar, auto-stop off (owner go 2026-12-13)
+**Context.** An outside AI audited the project from the audit pack of 2026-12-13 (`lab/analysis/audit-guide-2026-12-13.md`
+in the project files). The owner chose to act on its privacy, test, and evaluation points first ("Looks good, keep
+the drive folder with this years pits public, the rest can be private").
+**Decision.**
+1. `obs/redact.py`: an observer value is kept only when every word is an agency or unit word ("Banff Visitor Safety",
+   "Snow Safety") or the value is blank. Before, any unit word anywhere kept the whole value, so "Jane Doe, Banff
+   Visitor Safety" kept the name. Committed transcriptions were already clean under the new rule.
+2. The Netlify site and form ids leave the public docs (environment `NETLIFY_SITE_ID` / `NETLIFY_FORM_ID`, or the
+   private notes in the project files). The Drive pit folder id stays public by the owner's choice.
+3. CI installs `.[dev,lab]`, so the 47 lab test files that skipped without `pyarrow` run; `-rs` lists any skip, and
+   `node --check` parses every `web/*.js`. The unit job may take 45 min (about 25 min of tests with the lab extra).
+4. `lab check-loso --main-model <genome file>` also scores that genome (normally `config/site_main_model.json`) on
+   every fold: `vs_main` per fold and winter, `pooled_vs_main`, `beats_main`. The main model trained on the held-out
+   winters, so the comparison is tilted in its favour (`main_in_sample`); PASS still follows ADR-068 against SNOWPACK.
+5. `STOP_WHEN_FLAT` (ADR-094) defaults to 0: the auto-stop watched the locked winters, which let them steer when a
+   run ended. Recent runs set 0 by hand; a run can still ask for it.
+**Reporting.** After more than 20 one-time looks, the three locked winters are reported as a second practice check
+(a validation set), not as a clean test. Clean evidence is the blind 2026-27 pits and sites never trained on.
+
+## ADR-228 Hardness-fix guard and situational depth ranges: tested, not adopted (outside audit, owner go 2026-12-13)
+**Context.** The outside audit (ADR-227) said the learned hardness fix (ADR-177) flattens the contrast between a
+crust and the soft weak layer below it, and that the p10-p90 depth range should depend on the situation.
+**Hardness guard.** Gene `proc_hardfix_guard` (process family, fixed, default `off`, so today's genome hash is
+unchanged): `crust` never makes a crust or ice layer softer than the model drew it; `contrast` also never makes
+facets, depth hoar or surface hoar harder than the model drew them or 4F. Main model ce78241e6f, all open winters,
+weather-only / with pit: `crust` Banff -0.07 / -0.05, Parker -0.02 / -0.02; `contrast` Banff -0.36 / -0.21, Parker
+-0.36 / -0.27 (hardness agreement with the pits falls, e.g. Banff weather-only 0.727 -> 0.718 / 0.681). All three
+random-winter draws (6203, 3871, 9542) pick the main model. The pits themselves show the smaller contrast, so the
+guard is not adopted; the gene stays for a later look at forecaster display only.
+**Depth ranges.** Offline on the main model's stored forecasts: half-width max(a x p50, b) + c x sqrt(lead days)
+per mode and weather source, grid-fitted on open winters. Open winters in-sample +0.01 to +0.14; held-out draws
+(4471, 8023, 1359) with pit +0.02 to +0.48, weather-only -0.62 to +0.01, and the fitted ranges cover the pit only
+48-67% of the time. Not adopted: the depth part of the score is lost to off-centre depths, not to the range rule.
+Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
+
 ## ADR-232 Site fixes from the outside audit (R3, R4, R16; owner 2026-12-14)
 **Context.** Outside audit (2026-12-13), plan step 5, picked by the owner on 2026-12-14.
 **Decisions.**

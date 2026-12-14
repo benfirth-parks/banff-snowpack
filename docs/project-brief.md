@@ -21,7 +21,7 @@ Sunshine Village Goat's Eye.
   - `CLAUDE.md` (working rules)
 - **Decisions:** `docs/decisions.md` (ADR-001 to ADR-047). Also `docs/changelog.md`, `docs/progress.md` and
   `docs/verification/`.
-- **Site:** https://banff-snowpack.netlify.app (Netlify site id 55d27b31-5893-4ad7-964f-d9cc458ca9bb).
+- **Site:** https://banff-snowpack.netlify.app (Netlify site id: env `NETLIFY_SITE_ID`, or `private/ops-ids.md` in the project files).
   - Pick a plot, date and time and a weather input (measured, or the GFS forecast at 24/48/72 h).
   - Shows the simulated vs observed profile with scores, the driving weather, the season's snow depth, nearby
     Avalanche Canada MIN reports and an upload form for new profiles.

@@ -11,7 +11,13 @@ import pytest
 
 pytest.importorskip("pyarrow", reason="lab extra not installed (pip install -e '.[lab]')")
 
-from snowagent.lab.agents import ProcessAgent, RecipeAgent, ScorecardAgent, StoryAgent, make_agent  # noqa: E402
+from snowagent.lab.agents import (  # noqa: E402
+    ProcessAgent,
+    RecipeAgent,
+    ScorecardAgent,
+    StoryAgent,
+    make_agent,
+)
 from snowagent.lab.agents import column as colmod  # noqa: E402
 from snowagent.lab.agents import process as procmod  # noqa: E402
 from snowagent.lab.agents import recipe as recmod  # noqa: E402
