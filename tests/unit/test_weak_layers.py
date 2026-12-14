@@ -95,3 +95,25 @@ def test_crusts_are_followed_and_named_on_their_own():
     [t] = tr["tracks"]
     assert t["kind"] == "CR" and t["name"] == "Feb 4 crust" and not t["weak"]
     assert track_season(days, crusts=False)["tracks"] == []
+
+
+def test_build_files_from_site_data(tmp_path):
+    """ADR-232: the daily update rebuilds the tracker from the site's own files (live season included)."""
+    from snowagent.web.weak_layers import build_files
+
+    data = tmp_path / "data"
+    (data / "p").mkdir(parents=True)
+    main = {"site": "p", "season": "2026-2027", "generated_utc": "2026-01-11T00:00:00+00:00",
+            "main": {"name": "M", "run_id": "r", "forcing_hash": "h", "engine": {"version": "v"},
+                     "restarts": {"pits": []}, "nowcast": _season()}}
+    (data / "p" / "2026-2027_main.json").write_text(json.dumps(main))
+    sites = {"sites": [{"id": "p", "name": "Plot", "seasons": [
+        {"season": "2025-2026", "mode": "station", "main": "data/p/2025-2026_main.json"},
+        {"season": "2026-2027", "mode": "live", "main": "data/p/2026-2027_main.json"}]}]}
+    (data / "sites.json").write_text(json.dumps(sites))
+    out = tmp_path / "research-data" / "weak_layers"
+    idx = build_files(data, out)
+    assert idx["live"] == "2026-2027" and idx["files"] == {"p": {"2026-2027": "p_2026-2027.json"}}
+    assert any(b.startswith("missing") for b in idx["built"])
+    written = json.loads((out / "index.json").read_text())
+    assert "built" not in written and json.loads((out / "p_2026-2027.json").read_text())["run_id"] == "r"

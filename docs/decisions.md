@@ -5474,3 +5474,30 @@ per mode and weather source, grid-fitted on open winters. Open winters in-sample
 (4471, 8023, 1359) with pit +0.02 to +0.48, weather-only -0.62 to +0.01, and the fitted ranges cover the pit only
 48-67% of the time. Not adopted: the depth part of the score is lost to off-centre depths, not to the range rule.
 Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
+
+## ADR-232 Site fixes from the outside audit (R3, R4, R16; owner 2026-12-14)
+**Context.** Outside audit (2026-12-13), plan step 5, picked by the owner on 2026-12-14.
+**Decisions.**
+1. *Go to observation (R3).* Scores are stored at the simulated time each pit was scored against: for the main model
+   the last 6-hourly output before the pit (later outputs are already restarted from it), for SNOWPACK the pit's
+   `nowcast`/`nowcast_free`/`nowcast_precip` times. "Go to observation", the pit menu, the timeline click and a
+   season's first view now go to that time for the chosen weather input (`scoredTime` in web/app.js; forecasts keep
+   the pit's own time). Before, the page snapped to the output nearest the pit, so for the main model it often showed
+   the after-pit profile and no scores. A plot or season that fails to load no longer changes anything on the page:
+   the plot and season menus go back to what is shown and the status line says so (before, the new plot's name could
+   sit over the old plot's profile).
+2. *Weak layer tracker (R4).* `snowagent.web.weak_layers.build_files` (moved from scripts/build_weak_layers.py, which
+   still calls it) runs in the daily update after `sites.json` is written (step `weak_layers`), rebuilding every
+   season with a main-model file into `web/research-data/weak_layers/`. Without `sites.json` it writes nothing.
+   Page text: Parker Ridge is no longer described as never trained on (its snowfall gene ADR-172/178, sensor scale
+   ADR-181 and the ADR-217 retrain use its pits); the main-model summary gives the measured Banff locked-winter lead
+   (64.5 vs 56.1, 13 Dec), says SNOWPACK leads at Parker on those winters and that the locked winters are no longer a
+   clean test; research-notes dates brought to 13 Dec.
+3. *Provenance and files (R16).* `config/site_main_model_previous.json` now holds the genome ADR-217 replaced
+   (2d8cea6ce4); the 30 Nov one (1cde34ca4b, before weather-only training) is kept as
+   `config/site_main_model_with_pits_2026-11-30.json`. The regional map index gets `run_id`, `engine` and `model`
+   (name, genome hash, code version of the model config given to the build); the committed index was given these
+   from its recorded model-config sha256 (code version unknown, marked). The daily regional spots' index gets
+   `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
+   updated.
+**Not changed.** No model, score or data contract changes.

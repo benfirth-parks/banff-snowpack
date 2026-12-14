@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — 2026-12-14
+- ADR-232 site fixes from the outside audit: Go to observation shows the scored profile and its scores; failed loads keep the plot shown; weak layer tracker rebuilt daily; Parker/status text updated; previous-model file, regional provenance fields, README banner. No model or score change.
+
 ## 0.1.0 — 2026-09-30
 - Pinned native SNOWPACK build (b324cbd) + upstream MST96 example check.
 - Typed contracts (terrain unit, weather meta, checkpoint, layer/profile, forecast request/result).

@@ -300,10 +300,12 @@ def map_picture(folder: Path, dest: Path, width: int = 1400) -> dict[str, Any] |
 
 def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terrain: Path | None = None,
           model_config: Path | None = None, source: str | None = None, named: Path | None = None,
-          roads: Path | None = None) -> dict[str, Any]:
+          roads: Path | None = None, model: dict | None = None) -> dict[str, Any]:
     """Write index.json and the spot files; return the index. ``named``: the named spots (highway start zones and
     touring slopes, scripts/region_named_spots.py) in the same format, shown as their own map layer; their runs
-    come in further archives of the same setting. ``roads``: highway lines (GeoJSON) drawn on the map."""
+    come in further archives of the same setting. ``roads``: highway lines (GeoJSON) drawn on the map. ``model``: the
+    model named in ``model_config`` (name, genome hash, code version; scripts/build_region_map.py reads it, as this
+    module stays outside snowagent.ops), recorded for traceability."""
     cols = json.loads(columns.read_text())
     named_cols = json.loads(named.read_text()) if named and named.is_file() else []
     cols = cols + named_cols
@@ -396,6 +398,7 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
     index = {
         "format": FORMAT, "default_variant": default, "label": LABEL, "built_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        **provenance(columns, model_config, named if named_cols else None, variants, model),
         "source": source, "model_config_sha256": sha256(model_config) if model_config and model_config.is_file()
         else None, "columns_sha256": sha256(columns),
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
@@ -411,6 +414,17 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
     }
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
+
+
+def provenance(columns: Path, model_config: Path | None, named: Path | None, variants: dict,
+               model: dict | None) -> dict[str, Any]:
+    """Traceability (CLAUDE.md principle 2, ADR-232): a run id from the inputs' hashes and the model the build was
+    given. The map's runs carry no SNOWPACK version: they are the lab's column model; ``engine`` says so."""
+    h = hashlib.sha256()
+    for part in [sha256(columns), sha256(model_config) if model_config and model_config.is_file() else "",
+                 sha256(named) if named else "", *[v["sha256"] for v in variants.values()]]:
+        h.update(part.encode())
+    return {"run_id": f"region-map-{h.hexdigest()[:16]}", "engine": "lab column model (no SNOWPACK)", "model": model}
 
 
 def instability_file(out: Path, variant: str, by_id: dict) -> str | None:

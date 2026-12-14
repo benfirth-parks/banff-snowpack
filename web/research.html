@@ -76,7 +76,7 @@
   <div>
     <h1>Research notes: predicting the snowpack</h1>
     <p class="sub">What the Banff snowpack project has found so far, how it is tested, and how the models improved.
-      Status 7 December 2026. <a href="./">Back to the profiles</a>.</p>
+      Status 13 December 2026. <a href="./">Back to the profiles</a>.</p>
   </div>
   <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -133,8 +133,8 @@
       on fails here.</li>
     <li><strong>One look at the locked winters.</strong> Only a change that passes the random-winter checks gets scored
       on the locked winters, once. If it does not hold there, it is dropped.</li>
-    <li><strong>Other places.</strong> Parker Ridge in Jasper (2010 m, in the trees) is scored but was never used to
-      tune Banff settings. We also trained without Simpson and tested there, and tested at Bald Hills, a plot with
+    <li><strong>Other places.</strong> Parker Ridge in Jasper (2010 m, in the trees) was first only scored; since early
+      December it has its own snowfall settings and its pits are part of training, so it is no longer an untouched test. We also trained without Simpson and tested there, and tested at Bald Hills, a plot with
       its own weather station.</li>
     <li><strong>A test with a known answer.</strong> We made fake pits from a known model plus realistic observer
       noise, and asked training to find that model again. It closed 84 to 92% of the gap. Training works, but a

@@ -530,7 +530,8 @@ function render() {
     $("obs-when").textContent = fmtLocal(pt);
     const nt = pit.tests.length;
     $("obs-meta").textContent = `${pit.source === "exact" ? "exact file" : "transcribed from the field record"} · HS ${pit.hs ?? "–"} cm · ${pit.L.length} layers · ${nt} test${nt === 1 ? "" : "s"}` +
-      (near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : "");
+      (near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : "") +
+      (keyOf(scoredTime(pit)) === keyOf(S.t) && S.t < pt ? " · the simulated profile is the last one before the pit (the one it is scored against)" : "");
     drawProfile($("obs-profile"), pit.L, { hsMax, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
     layerTable($("obs-table"), pit.L, "observed", pit.tests);
   } else {
@@ -551,7 +552,7 @@ function render() {
   renderSeason();
   renderTimeline();
   renderCompare();
-  $("pit").value = near && near.dt <= 3 ? near.pit.id : "";
+  $("pit").value = near && (near.dt <= 3 || keyOf(scoredTime(near.pit)) === keyOf(S.t)) ? near.pit.id : "";
   writeURL();
   const lv = S.data.live;
   status(lv ? `${site.name} · live season ${S.data.season} · weather through ${fmtLocal(new Date(lv.weather_through))} · latest GFS run ${lv.latest_issue ? fmtLocal(fromKey(lv.latest_issue)) : "none yet"} · updated ${fmtLocal(new Date(lv.generated_utc))} · ${S.data.pits.length} observations` :
@@ -617,9 +618,9 @@ function renderScores(sim, near) {
     tile("Hand hardness difference", sc.hardness_mae_index == null ? "–" : `${sc.hardness_mae_index.toFixed(2)} steps`,
       sc.hardness_bias_index == null ? "" : `simulated ${sc.hardness_bias_index >= 0 ? "harder" : "softer"} by ${Math.abs(sc.hardness_bias_index).toFixed(2)} on average`);
     tile("Layer boundaries matched", sc.boundary_f1 == null ? "–" : sc.boundary_f1.toFixed(2), "F1, within 2 cm");
-    note.textContent = "Scores compare the observation with the simulated profile shown (nearest 6-hourly output to the observation time).";
+    note.textContent = "Scores compare the observation with the simulated profile shown: the last output before the pit, so a model restarted from pits is judged before it sees this one.";
   } else {
-    note.textContent = "Structure scores are computed at the observation time. Use “Go to observation” to align the simulated time with the pit.";
+    note.textContent = "Structure scores are shown at the simulated time each pit was scored against. Use “Go to observation” to move there.";
   }
 }
 function hourlySlice(h, from, to) {
@@ -1055,9 +1056,20 @@ function setTarget(d) {
   timeOptions();
   const lh = toLocal(S.t).getUTCHours();
   if ([...$("time").options].some((o) => Number(o.value) === lh)) $("time").value = String(lh);
-  ensureForecast().then(render);
+  ensureForecast().catch((e) => { S.fc = null; buildIndexes(); status(`Could not load the forecasts (${e.message}).`); }).then(render);
 }
-function goToPit(pit) { setTarget(new Date(pit.t + ":00Z")); }
+// The simulated time a pit was scored against for the chosen weather input (the last output before the pit, so the
+// profile shown is the model's own and not one already restarted from that pit), else the pit's time (ADR-232).
+function scoredTime(pit) {
+  let k = null;
+  if (S.mode === "main") { const m = mainRun(); const a = m && m.pits && m.pits.find((x) => x.id === pit.id); k = a && a.t; }
+  else if (isAgent(S.mode)) { const a = currentAgent(); const x = a && a.pits && a.pits.find((y) => y.id === pit.id); k = x && x.t; }
+  else if (S.mode === "nowcast") k = pit.nowcast && pit.nowcast.t;
+  else if (S.mode === "free") k = pit.nowcast_free && pit.nowcast_free.t;
+  else if (S.mode === "precip") k = pit.nowcast_precip && pit.nowcast_precip.t;
+  return k ? fromKey(k) : new Date(pit.t + ":00Z");
+}
+function goToPit(pit) { setTarget(scoredTime(pit)); }
 async function ensureForecast() {
   if (isMainFc(S.mode)) {  // ADR-222: the main model's forecasts use the same index and views as SNOWPACK's
     if (!S.seasonMeta.main_forecasts || !mainRun()) { S.fc = null; buildIndexes(); return; }
@@ -1071,12 +1083,31 @@ async function ensureForecast() {
   S.fc = await getJSON(S.seasonMeta.forecasts);
   buildIndexes();
 }
-async function loadSeason(seasonName, target) {
-  S.seasonMeta = seasonFiles(S.site).find((s) => s.season === seasonName);
+function fillSeasons(site, pick) {
+  const sel = $("season"); sel.replaceChildren();
+  for (const s of seasonFiles(site).slice().reverse()) sel.append(el("option", { value: s.season }, `${s.season.replace(/-(\d\d)(\d\d)$/, "-$2")} · ${s.live ? "live" : s.mode === "era5" ? "ERA5" : "measured"}${s.forecasts ? " + GFS" : ""} · ${s.pits} pits`));
+  sel.value = pick;
+}
+// Loads a plot's season. Nothing on the page changes until its file has loaded: a failed load keeps the plot and
+// season that are showing, with their names, and says so (ADR-232; before, the new plot's name could sit over the old
+// plot's profile).
+async function loadSeason(seasonName, target, site = S.site) {
+  const meta = seasonFiles(site).find((s) => s.season === seasonName);
   status(`Loading ${seasonName}…`);
-  S.data = await getJSON(S.seasonMeta.file);
-  S.agentData = await loadAgents(S.site, seasonName);
-  S.mainData = await loadMain(S.seasonMeta);
+  let data;
+  try {
+    data = await getJSON(meta.file);
+  } catch (e) {
+    const showing = S.data ? `still showing ${S.sites.sites.find((s) => s.id === S.site).name} ${S.data.season}` : "nothing to show";
+    status(`Could not load ${seasonName} (${e.message}); ${showing}. Try again later.`);
+    if (S.site) $("site").value = S.site;
+    if (S.data) fillSeasons(S.site, S.data.season);
+    return false;
+  }
+  const agentData = await loadAgents(site, seasonName);
+  const mainData = await loadMain(meta);
+  S.site = site; $("site").value = site; fillSeasons(site, seasonName);
+  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData;
   S.fc = null; buildIndexes();
   timeOptions(); modeOptions(); pitOptions();
   const first = fromKey(S.data.nowcast[0].t), last = fromKey(S.data.nowcast[S.data.nowcast.length - 1].t);
@@ -1088,11 +1119,12 @@ async function loadSeason(seasonName, target) {
   let t = target;
   if (!t || t < first || t > maxT) {
     const lastPit = S.data.pits[S.data.pits.length - 1];
-    t = lv ? last : lastPit ? new Date(lastPit.t + ":00Z") :
+    t = lv ? last : lastPit ? scoredTime(lastPit) :
       new Date(Math.min(last.getTime(), Date.UTC(first.getUTCFullYear() + 1, 1, 15, 18)));
   }
   await ensurePublic();
   setTarget(t);
+  return true;
 }
 async function loadMain(meta) {
   // optional (ADR-137): without the model index or the season's run, the page shows standard SNOWPACK first
@@ -1112,13 +1144,9 @@ async function loadAgents(site, season) {
   } catch (e) { return null; }
 }
 async function selectSite(site, season, target) {
-  S.site = site; $("site").value = site;
   const ss = seasonFiles(site).slice().reverse();
-  const sel = $("season"); sel.replaceChildren();
-  for (const s of ss) sel.append(el("option", { value: s.season }, `${s.season.replace(/-(\d\d)(\d\d)$/, "-$2")} · ${s.live ? "live" : s.mode === "era5" ? "ERA5" : "measured"}${s.forecasts ? " + GFS" : ""} · ${s.pits} pits`));
   const pick = ss.find((s) => s.season === season) ? season : ss[0].season;
-  sel.value = pick;
-  await loadSeason(pick, target);
+  return loadSeason(pick, target, site);
 }
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
