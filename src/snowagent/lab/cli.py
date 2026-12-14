@@ -806,6 +806,10 @@ def lab_check_loso(
     draw_seed: Annotated[int | None, typer.Option(help="the draw number of --random-winters: the same number "
                                                        "repeats a draw (default: a new one, printed)")] = None,
     hide_pits: HidePits = False,
+    main_model: Annotated[str | None, typer.Option(
+        "--main-model", help="also score this genome file (normally config/site_main_model.json) on every fold as "
+                             "a second bar (ADR-227); it trained on those winters, so the comparison favours it")]
+    = None,
     workers: Workers = 1,
     check_id: Annotated[str | None, typer.Option(help="resume this check, or name a new one")] = None,
     estimate_only: Annotated[bool, typer.Option("--estimate-only", help="print the estimate and stop")] = False,
@@ -828,7 +832,8 @@ def lab_check_loso(
                 "mutation_strength": mutation_strength, "crossover_share": crossover_share, "seed": seed}
         res = check_loso(LabPaths(data_root), cfg, genome, opts, workers=workers, check_id=check_id,
                          source=source.resolve(), seasons=season, log=typer.echo, estimate_only=estimate_only,
-                         overrides=over, random_winters=random_winters, draw_seed=draw_seed)
+                         overrides=over, random_winters=random_winters, draw_seed=draw_seed,
+                         main_ref=main_model)
     except ValueError as exc:
         typer.echo(json.dumps({"status": "error", "message": str(exc)}, indent=1))
         raise typer.Exit(code=2) from exc

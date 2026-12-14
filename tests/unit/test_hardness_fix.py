@@ -141,3 +141,17 @@ def test_the_shipped_fit_never_read_the_locked_winters():
     assert set(d["models"]) == {"pits", "hidden"}
     assert all(m["features"] == hf.FEATURES for m in d["models"].values())
     assert d["seasons"] and max(d["seasons"]) < "2023-2024"
+
+
+def test_the_guard_keeps_crust_and_weak_layer_contrast():
+    """ADR-228 (outside audit): the fix pulled a pencil crust to 1F and basal depth hoar to 4F+, so the crust over the
+    weak layer nearly vanished; the guard keeps crusts at least as hard and weak grains no harder than 4F."""
+    from snowagent.lab.agents.hardness_fix import guarded
+
+    assert guarded("MFcr", 4.0, 2.73, "off") == 2.73
+    assert guarded("MFcr", 4.0, 2.73, "crust") == 4.0 and guarded("IF", 6.0, 4.5, "crust") == 6.0
+    assert guarded("MFcr", 4.0, 4.6, "crust") == 4.6  # harder is kept
+    assert guarded("DH", 1.5, 2.58, "crust") == 2.58  # crust mode leaves weak grains alone
+    assert guarded("DH", 1.5, 2.58, "contrast") == 2.0 and guarded("FCxr", 2.7, 3.2, "contrast") == 2.7
+    assert guarded("DH", 1.5, 1.2, "contrast") == 1.2  # softer is kept
+    assert guarded("RG", 3.0, 3.6, "contrast") == 3.6  # other grains as fitted

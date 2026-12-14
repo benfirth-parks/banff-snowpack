@@ -888,3 +888,9 @@ No model, score, site or config change.
 - Seed-112 early-season winner, random-winter check (draw 9103, 3 winters, 5 rounds of 6): PASS, pooled 0.6544 vs SNOWPACK 0.4684 (+0.1860), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
 - Seed-111 random-winter check (draw 9409) queued on the Mac under the approved early-season line.
 - Docs only: no model, score, site or config change.
+
+## 2026-12-13 — outside-audit fixes (ADR-227)
+- Observer-name filter no longer keeps a name that sits next to a unit word; Netlify ids out of the public docs.
+- CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
+- `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
+  default. No model behaviour changed, so verification numbers are unchanged.
