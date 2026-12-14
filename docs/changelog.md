@@ -878,6 +878,12 @@ No model, score, site or config change.
 - Seeds 112 and 113 early-season winners queued on the Mac for the reduced check.
 - Docs only: no model, score, site or config change.
 
+## Lab results: seed-112 and seed-113 early-season reduced checks PASS (start-genome caveat) — 2026-12-13 (ADR-148, ADR-166)
+- Seed-112 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
+- Seed-113 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6524 vs SNOWPACK 0.4334 (+0.2190), 3 wins of 3. Fold winner is `start-m05-process_settle`, a start-genome mutant, in all three folds. Recorded in `docs/lab/training.md`.
+- Random-winter reduced draws queued for the seed-113 winner (draw 8801) and the seed-112 winner (draw 9103).
+- Docs only: no model, score, site or config change.
+
 ## 2026-12-13 — outside-audit fixes (ADR-227)
 - Observer-name filter no longer keeps a name that sits next to a unit word; Netlify ids out of the public docs.
 - CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
