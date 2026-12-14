@@ -5457,3 +5457,18 @@ with pit -0.15..-0.28); shade with canopy longwave loses everywhere; the crust b
 weather-only -0.27, with pit +0.04; Parker +0.26/+0.21; held-out mixed) while lifting the locked Parker winters
 (+4.5 weather-only, +2.0 with pit). None is adopted: the gain is one winter's spell, not borne out on open winters.
 `max_genes` rises to 100 for the extra genes. Report: lab/analysis/parker-facet-misses-2026-12-13/report.md.
+
+## ADR-230 Softer crust water barrier (pass share, ponding cap, run-off, crust temperature) tried, not adopted (2026-12-14)
+**Context.** ADR-229's full stop (water ponds above any frozen crust) fixed the March 2024 Parker soak but tied on open
+winters and added false crusts at Banff (439 to 527, weather-only). **Decision.** Four fixed, off genes refine the
+barrier when `col_crust_barrier` is on: `col_crust_pass_frac` (share passing each hour), `col_crust_pond_mult` (ponding
+capped at a multiple of the normal hold, the rest breaks through), `col_crust_drain_frac` (share of the stopped water
+that runs off along the crust) and `col_crust_cold_c` (crust must be colder than this; default -0.1 = ADR-229). Tested
+on the site genome (ce78241e6f): full stop, pass 0.25/0.5, cap 3/8, run-off 0.5, cold -1 C, Banff and Parker, with and
+without pits, open winters, three random-winter draws fixed before scoring (1829, 1715, 9382). The softer versions
+remove the extra Banff false crusts but every version is within +-0.13 of the main model on open winters; all draws
+picked the full stop by +0.06 to +0.08, held-out mixed (Banff weather-only -0.25/-0.04/+0.20). The rule acts on few
+open cases (open Parker springs are cold reanalysis weather); the open Parker spring gain is one 2003 case pair. On the
+published similarity (Herla 2021) the barrier helps Parker a little (full stop +0.6 weather-only, +0.3 with pit; run-off
++1.3 weather-only) and ties Banff; not used for picking. None adopted; `max_genes` 104. Report:
+lab/analysis/crust-barrier-2026-12-14/report.md.

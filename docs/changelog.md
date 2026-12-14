@@ -883,3 +883,8 @@ No model, score, site or config change.
   `col_crust_barrier` (water stops on frozen crusts), all fixed and off; `max_genes` 100. None adopted (ties or losses
   on open winters). Verification numbers unchanged.
 
+
+## 2026-12-14 — Softer crust water barrier (ADR-230)
+- Lab only, no site change: experiment genes `col_crust_pass_frac`, `col_crust_pond_mult`, `col_crust_drain_frac`,
+  `col_crust_cold_c` refine the ADR-229 barrier, all fixed and off; `max_genes` 104. None adopted (all tie on open
+  winters). Verification numbers unchanged.
