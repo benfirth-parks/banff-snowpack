@@ -1,0 +1,23 @@
+{
+ "id": "check-loso-train-early-main-s111-2026-12-12-draw9409-3w",
+ "kind": "check-loso",
+ "args": [
+  "--genome",
+  "train-early-main-s111-2026-12-12/10/1",
+  "--engine",
+  "auto",
+  "--random-winters",
+  "3",
+  "--draw-seed",
+  "9409",
+  "--rounds",
+  "5",
+  "--population",
+  "6",
+  "--source",
+  "."
+ ],
+ "note": "ADR-166 random-winter draw for the seed-111 early-season retrain winner (r07-m05, training composite 0.6434). Approved on the dashboard (snowpack-104-p14): keep random-winter checks of seeds 111 to 113. Reduced fixed-winter check PASS, +0.2255, but the fold winners are the start genome. Draw seed 9409, not used before. About 1 to 2 h.",
+ "created_at": "2026-12-14T07:53:54Z",
+ "cancel": false
+}
