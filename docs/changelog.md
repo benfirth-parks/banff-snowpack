@@ -892,6 +892,12 @@ No model, score, site or config change.
 - Seed-111 random-winter check (draw 9409) is the last early-season draw, running on the Mac.
 - Docs only: no model, score, site or config change.
 
+## Lab results: seed-111 and seed-1 random-winter checks PASS; seed-111 and seed-112 full checks queued — 2026-12-14 (ADR-148, ADR-166)
+- Seed-111 early-season winner, random-winter check (draw 9409, 3 winters, 5 rounds of 6): PASS, pooled 0.6814 vs SNOWPACK 0.446 (+0.2354), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
+- Seed-1 10x10 facet-hours winner, second random-winter check (draw 9317, 3 winters, 5 rounds of 6): PASS, pooled 0.612 vs SNOWPACK 0.5765 (+0.0355) on 91 held-out cases, 3 wins of 3. Fold winner is the run's own `r04-x01-process` in all three folds.
+- Full-strength checks of the seed-111 and seed-112 early-season winners queued on the Mac.
+- Docs only: no model, score, site or config change.
+
 ## Lab results: seed-112 early-season random-winter check PASS (start-genome caveat) — 2026-12-14 (ADR-148, ADR-166)
 - Seed-112 early-season winner, random-winter check (draw 9103, 3 winters, 5 rounds of 6): PASS, pooled 0.6544 vs SNOWPACK 0.4684 (+0.1860), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
 - Seed-111 random-winter check (draw 9409) queued on the Mac under the approved early-season line.
