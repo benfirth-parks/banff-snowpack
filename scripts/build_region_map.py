@@ -45,7 +45,13 @@ def main() -> None:
         raise SystemExit(f"{a.columns} missing: it comes with the region work (scripts/region_terrain)")
     if not archives:
         raise SystemExit("no column-run archives found; pass --archive base=PATH")
-    index = build(a.columns, archives, a.out, a.terrain, a.model_config, a.source, a.named, a.roads)
+    model = None
+    if a.model_config and Path(a.model_config).is_file():  # traceability (ADR-232)
+        from snowagent.ops.main_model import code_version, load_main
+
+        m = load_main(Path(a.model_config))
+        model = {"name": m.name, "genome_hash": m.checked_genome().genome_hash, "code_version": code_version()}
+    index = build(a.columns, archives, a.out, a.terrain, a.model_config, a.source, a.named, a.roads, model=model)
     print(f"{len(index['spots'])} spots, {len(index['winters'])} winters, variants: {', '.join(index['variants'])}")
 
 

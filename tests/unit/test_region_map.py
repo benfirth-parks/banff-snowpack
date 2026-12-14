@@ -56,9 +56,10 @@ def test_build_writes_index_and_gzipped_spot_files(tmp_path):
                 tf.addfile(info, io.BytesIO(b))
         archives[v] = tgz
     out = tmp_path / "out"
-    idx = build(cols, archives, out, terrain=None, source="test", model_config=ROOT / "config" / "site_main_model.json")
+    idx = build(cols, archives, out, terrain=None, source="test", model_config=ROOT / "config" / "site_main_model.json",
+                model={"name": "M", "genome_hash": "g", "code_version": "c"})
     assert idx["run_id"].startswith("region-map-") and idx["engine"].startswith("lab column model")
-    assert len(idx["model"]["genome_hash"]) == 64 and idx["model"]["code_version"]  # traceability (ADR-232)
+    assert idx["model"] == {"name": "M", "genome_hash": "g", "code_version": "c"}  # traceability (ADR-232)
     assert idx["default_variant"] == "combined" and list(idx["variants"]) == ["combined", "base"]
     assert idx["winters"] == ["2015-16", "2016-17"] and len(idx["spots"]) == 1
     s = idx["spots"][0]
