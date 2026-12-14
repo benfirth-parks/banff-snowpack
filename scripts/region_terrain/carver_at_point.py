@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import tempfile
 from pathlib import Path
 
@@ -21,6 +22,9 @@ import pandas as pd
 import yaml
 
 END_MMDD = "06-30"  # season end; the melt-out check runs to mid-August
+# Before ADR-231 (2026-12-14) snowfall on a slope was cut by cos(slope) and the column's depth then read as vertical
+# depth. True keeps that old behaviour (for comparisons only); env REGION_SLOPE_CUT=1 sets it for a whole run.
+SLOPE_CUT = os.environ.get("REGION_SLOPE_CUT", "0") == "1"
 VIRT = "VIRT"  # plot code with no plot genes: Carver's Bow snowfall gene applies (column.plot_snow_mult)
 
 
@@ -57,11 +61,12 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
               detail: dict | None = None, snap: pd.Timestamp | None = None,
               genes: dict | None = None, temps: str = "era5", snaps: list | None = None,
               end_date: str | None = None, pu: bool = False, psum_scale: pd.Series | None = None,
-              hs_obs: pd.Series | None = None, trace: list | None = None) -> pd.Series:
+              hs_obs: pd.Series | None = None, trace: list | None = None,
+              slope_cut: bool | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
-    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
+    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing, vertical_column_psum
     from snowagent.terrain.units import site_unit
 
     g, new_ext, _ = model_parts(load_main().checked_genome())
@@ -99,6 +104,8 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
             detail["station_share"] = round(float(st.notna().mean()), 2)
     unit = unit or site_unit("pt", "region", "flat-open-v1", lat, lon, elev)
     smet = build_unit_forcing(pf.data, lat, lon, elev, unit, ForcingConfig()).smet
+    if not (SLOPE_CUT if slope_cut is None else slope_cut):  # ADR-231: the column's depth is vertical depth
+        smet = vertical_column_psum(smet, unit.slope_deg)
     smet = smet[(smet.index >= start) & (smet.index <= end)].dropna(subset=["TA", "RH", "ISWR"])
     wx, _ = column_inputs(pf, smet, p, hs_obs)  # hs_obs: a depth sensor (m, hourly) in sensor mode
     hs = np.full(len(smet), np.nan)
@@ -150,7 +157,8 @@ HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square
 
 def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                      snap: pd.Timestamp | None = None, genes: dict | None = None, temps: str = "era5",
-                     boost_fn=None, end_date: str | None = None, psum_scale: pd.Series | None = None) -> dict:
+                     boost_fn=None, end_date: str | None = None, psum_scale: pd.Series | None = None,
+                     slope_cut: bool | None = None) -> dict:
     """One winter at a real point with the height snowfall rule (or boost_fn(lat, lon, z, era5_z)): sun received, melt-out, and the 1 March layers."""
     import sys
 
@@ -168,7 +176,7 @@ def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
     boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0 if boost_fn is None else boost_fn(lat, lon, z, ez)
     out = {}
     run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps, end_date=end_date,
-              psum_scale=psum_scale)
+              psum_scale=psum_scale, slope_cut=slope_cut)
     out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
             "boost": round(boost, 2)}
     return out

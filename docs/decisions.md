@@ -5438,3 +5438,22 @@ are not lab cases and the three locked winters stay out, as in every run. The st
 `config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
 entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
 slice; nothing reaches the site without the owner's merge.
+
+## ADR-231 Regional map: snowfall on slopes per horizontal area (outside audit R7, 2026-12-14; NOT adopted)
+**Context.** On the regional map (scripts/region_terrain/carver_at_point.py for past winters, ops/region_live.py for
+this winter's spots) the forcing builder writes snowfall per slope-parallel area (x cos slope, right for SNOWPACK's
+slope-normal column) and Carver, which has no slope geometry, then shows its column depth as vertical depth. A 35
+degree spot so gets 18% less snow than it should. The plots are flat and are not affected. Owner picked this as the
+next audit step (2026-12-14).
+**Change tried.** `spatial_forcing.builder.vertical_column_psum` divides PSUM back by cos slope before the column runs
+(`carver_at_point.run_point(slope_cut=False)`, default; `REGION_SLOPE_CUT=1` or `slope_cut=True` for the old cut;
+region_live calls it on every spot). Station check spots and the station boosts were fitted flat, so they do not move.
+**Check** (scripts/region_terrain/slope_pits.py, 181 Parks pits 2015-16..2022-23, each run at its 30 m DEM slope with
+the map's rule; locked and blind winters untouched; 20 min of cloud time). Depth error away pits 19.4 -> 20.2 cm
+(bias -3.7 -> +4.9), plots 12.9 -> 12.9; grain agreement unchanged (0.501/0.587). Pits on 25-35 degree DEM slopes (21):
+bias -16.9 -> +4.3 cm, error 35.8 -> 36.6. The map's CaSR wetness exponent (1.0) was picked on these pits with the cut
+in, so it was re-picked leave-one-winter-out for both: held-out depth error 15.33 (cut) vs 15.63 cm (fix, 0.75 picked
+in 7 of 8 winters); grain the same. The pits are a weak test of steep slopes: their own recorded slope averages 8.7
+degrees (DEM 12.8), and only 22 sit on 25 degrees or more, while map spots average 23-33 degrees.
+**Decision.** Not adopted: no measurable gain on the pits. Code on branch claude/project-thread-mo28rw only. Recheck if
+steep-slope depth data appear (e.g. lidar or snow-probe transects).

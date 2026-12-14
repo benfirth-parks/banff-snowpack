@@ -10,7 +10,7 @@ import pytest
 
 from snowagent.contracts import LandCover, TerrainUnit
 from snowagent.spatial_forcing import solar
-from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
+from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing, vertical_column_psum
 
 
 def unit(slope=35.0, aspect=180.0, horizon=0.0, elev=2000.0, svf=None, uid="u") -> TerrainUnit:
@@ -75,6 +75,17 @@ def test_precip_projected_to_slope_area_exactly_once():
     f = build_unit_forcing(s, 51.2, -115.7, 2000, unit(slope=40), ForcingConfig())
     assert np.allclose(f.smet["PSUM"], math.cos(math.radians(40)))
     assert np.allclose(f.components["psum_horizontal"], 1.0)
+
+
+def test_vertical_column_psum_undoes_the_slope_projection():
+    """ADR-231 (audit R7): a column read as vertical depth takes snowfall per horizontal area."""
+    s = src(psum=1.0, ta_c=-10)
+    f = build_unit_forcing(s, 51.2, -115.7, 2000, unit(slope=40), ForcingConfig())
+    v = vertical_column_psum(f.smet, 40.0)
+    assert np.allclose(v["PSUM"], 1.0)
+    assert np.allclose(f.smet["PSUM"], math.cos(math.radians(40)))  # the input is left alone
+    flat = build_unit_forcing(s, 51.2, -115.7, 2000, unit(slope=0), ForcingConfig()).smet
+    assert vertical_column_psum(flat, 0.0) is flat
 
 
 def test_elevation_lapse_and_phase_response():
