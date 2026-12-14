@@ -207,7 +207,7 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
     layers = layers_from_column(col, g, pit)
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
-        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy)
+        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")))
     for ly in layers:
         top_h, bot_h = hs - ly.top, hs - ly.bottom
         ov = np.clip(np.minimum(tops, top_h) - np.maximum(bots, bot_h), 0.0, None)

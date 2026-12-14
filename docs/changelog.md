@@ -866,3 +866,26 @@ No model, score, site or config change.
 - Seed-91 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6521 vs SNOWPACK 0.4334 (+0.2187), 3 wins of 3. Recorded in `docs/lab/training.md`.
 - Seed-111 early-season retrain finished: winner `r07-m05-process_settle`, training composite 0.6434, not yet promotion-checked.
 - Docs only: no model, score, site or config change.
+
+## Research page: 13 December status, first blind pits, path to 70 — 2026-12-13
+- `web/research.html`: summary tiles updated (lead about +9, main model about 64.5 on locked winters from a pit, 2 blind pits), a status note, the first two 2026-27 blind-test pits (frozen model 62.8 / 58.0, standard SNOWPACK 61.3 / 68.4), and a "path to 70" section in Limits.
+- `web/research.js`: 9 Dec milestone (estimate: the 8 Dec model's measured locked score plus the 9 Dec change's locked gain); changes table brought up to 13 Dec; progress chart range extended.
+- Page text only: no model, score, config or data change.
+
+## Lab results: seed-93 full-strength check PASS, seed-111 reduced check PASS (start-genome caveat) — 2026-12-13 (ADR-148, ADR-166)
+- Seed-93 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6534 vs SNOWPACK 0.4334 (+0.2200), 3 wins of 3. Recorded in `docs/lab/training.md`.
+- Seed-111 early-season retrain winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. The fold winner is the start genome `basemerge-main` in all three folds, so the margin does not validate the seed-111 winner itself. Recorded in `docs/lab/training.md`.
+- Seeds 112 and 113 early-season winners queued on the Mac for the reduced check.
+- Docs only: no model, score, site or config change.
+
+## Lab results: seed-112 and seed-113 early-season reduced checks PASS (start-genome caveat) — 2026-12-13 (ADR-148, ADR-166)
+- Seed-112 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
+- Seed-113 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6524 vs SNOWPACK 0.4334 (+0.2190), 3 wins of 3. Fold winner is `start-m05-process_settle`, a start-genome mutant, in all three folds. Recorded in `docs/lab/training.md`.
+- Random-winter reduced draws queued for the seed-113 winner (draw 8801) and the seed-112 winner (draw 9103).
+- Docs only: no model, score, site or config change.
+
+## 2026-12-13 — outside-audit fixes (ADR-227)
+- Observer-name filter no longer keeps a name that sits next to a unit word; Netlify ids out of the public docs.
+- CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
+- `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
+  default. No model behaviour changed, so verification numbers are unchanged.

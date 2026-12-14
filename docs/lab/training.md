@@ -1630,3 +1630,24 @@ Research and decision support only, not an avalanche forecast.
 - Mac queue at the time of writing: the seed-93 full-strength check and the seed-112 and seed-113 retrains are pending, which is the two-job cap plus one.
 
 Research and decision support only, not an avalanche forecast.
+
+**Full-strength check of the seed-93 all-rules winner** (`check-loso-train-allrules-main-s93-2026-12-08-full-3s`, 10 rounds of population 12, the same three fixed winters): **PASS**. Pooled 0.6534 against SNOWPACK 0.4334 on 50 held-out cases, +0.2200; 3 wins of 3 (2020-21 +0.240, 2021-22 +0.221, 2022-23 +0.162). The fold winners are `r08-m01-process_settle` in 2020-21 and 2021-22 and `r04-m01-process_settle` in 2022-23, so these figures measure evolved genomes, not the start. Finished 11:47 UTC on 13 December.
+
+**Reduced check of the seed-111 early-season retrain winner** (`check-loso-train-early-main-s111-2026-12-12-reduced-3s`, genome `train-early-main-s111-2026-12-12/10/1`, 5 rounds of 6): **PASS** on the rule, with a caveat. Pooled 0.6589 against SNOWPACK 0.4334 on 50 held-out cases, +0.2255; 3 wins of 3 (2020-21 +0.258, 2021-22 +0.220, 2022-23 +0.184). In all three folds the winner is `basemerge-main`, the start genome (`config/lab_starts/site-main-ce78241e6f.json`), so the pooled margin measures the start genome and does not show that the seed-111 winner (`r07-m05-process_settle`, training composite 0.6434) generalises. The check is also the reduced procedure. Finished 13:42 UTC on 13 December. The seed-112 and seed-113 winners are queued for the same reduced check.
+
+Training composites for the early-season retrains (all 10 rounds of 12, `forecast_h72` cases, Banff and Parker): seed 111 0.6434, seed 112 0.6435 (`r06-m01-process_settle`), seed 113 0.6451 (`r10-x01-process_settle`), against 0.6428 at round 1 for the start. Docs only: no model, score, site or config change.
+
+## Reduced checks of the early-season winners, seeds 112 and 113 (2026-12-13)
+
+Both reduced fixed-winter checks **PASS** on the rule (the pooled held-out composite beats SNOWPACK, and the evolved agent loses on no season), with 3 wins of 3 in each. The same caveat as seed 111 applies: **in every fold the winner is the start genome or a mutant of it, not the seed's own winner**, so these margins measure the start, not the retrained genome.
+
+- **Seed-112 winner** (`train-early-main-s112-2026-12-12/10/1`, `r06-m01-process_settle`, training composite 0.6435), `check-loso-train-early-main-s112-2026-12-12-reduced-3s`: pooled 0.6589 vs SNOWPACK 0.4334 on 50 held-out cases (+0.2255); per season 2020-21 +0.258, 2021-22 +0.220, 2022-23 +0.184. Fold winner `basemerge-main` (the start genome) in all three folds. The per-season figures are the same as the seed-111 check, which is what a shared start genome produces. Finished 17:55 UTC on 13 December.
+- **Seed-113 winner** (`train-early-main-s113-2026-12-12/10/1`, `r10-x01-process_settle`, training composite 0.6451), `check-loso-train-early-main-s113-2026-12-12-reduced-3s`: pooled 0.6524 vs SNOWPACK 0.4334 (+0.2190); per season 2020-21 +0.261, 2021-22 +0.215, 2022-23 +0.165. Fold winner `start-m05-process_settle`, a mutant of the start genome, in all three folds. Finished 20:07 UTC on 13 December.
+
+Reading these. The start genome `config/lab_starts/site-main-ce78241e6f.json` scores about 0.640 on training and gives the +0.22 to +0.23 margin over SNOWPACK on these fixed winters. None of the three early-season retrains (seeds 111 to 113, training composites 0.6434 to 0.6451) has yet shown a winner that beats the start on held-out winters. Their training composites sit within the seed-to-seed spread of the all-rules family (0.6407 to 0.6429). So the early-season focus has not produced a measured gain.
+
+Queued next, under ADR-166: one reduced random-winter draw each for the seed-113 winner (draw seed 8801) and the seed-112 winner (draw seed 9103), 3 drawn winters, 5 rounds of 6. Both draw seeds are new. The seed-111 random draw is not yet queued. The Nov-Dec slice judged in the owner's approval (PR #207) is not part of these checks.
+
+Run on the owner's Mac through the Mac queue (ADR-148), entries `check-loso-train-early-main-s112-2026-12-12-reduced-3s` and `check-loso-train-early-main-s113-2026-12-12-reduced-3s`, with the same command settings as the seed-111 check. Neither result changes the site, which stays on the current main model (`config/site_main_model.json`). No promotion is claimed.
+
+Research and decision support only, not an avalanche forecast.

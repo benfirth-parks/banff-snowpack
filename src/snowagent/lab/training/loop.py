@@ -106,8 +106,10 @@ DRIFT_K_MAX = 0.05
 CHALLENGER_SLOT = "highest"
 # ADR-094 (owner, 2026-10-09): new runs stop on their own once the best locked-winter score has not improved by more
 # than STOP_MIN_GAIN for STOP_WHEN_FLAT rounds in a row (the 50-round run gained nothing that could be seen after
-# round 8); the run then finishes normally with the rounds done
-STOP_WHEN_FLAT = 8
+# round 8); the run then finishes normally with the rounds done. ADR-227 (outside audit, owner go 2026-12-13): off
+# by default, because the stop watched the locked test winters and so let them steer training; recent runs set 0 by
+# hand. A run can still ask for it with --stop-when-flat N
+STOP_WHEN_FLAT = 0
 LOCKED_REFERENCE = "snowpack-era5-fix"  # ADR-118: the best standard SNOWPACK, the bar of a run without SNOWPACK agents
 STOP_MIN_GAIN = 0.001  # 0.1 points out of 100
 # ADR-134: new runs with SNOWPACK agents also start from the best standard SNOWPACK and measure against it: it joins

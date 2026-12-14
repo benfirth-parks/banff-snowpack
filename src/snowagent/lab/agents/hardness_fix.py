@@ -218,8 +218,27 @@ def models() -> dict[str, Trees]:
     return _load(str(f), fix_hash())
 
 
-def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float) -> list:
-    """The layers with their hardness replaced by the fit's (clipped to F..I); the same objects, changed in place."""
+WEAK_GRAINS = ("FC", "DH", "SH")
+WEAK_MAX_HARD = 2.0  # 4F
+
+
+def guarded(grain: str, before: float, fixed: float, guard: str) -> float:
+    """ADR-228 (outside audit): keep the contrast the fix can flatten. ``crust``: a crust or ice layer is never made
+    softer than the model drew it. ``contrast``: that, and facets, depth hoar and surface hoar are never made harder
+    than the model drew them or 4F, whichever is harder."""
+    if guard == "off" or not math.isfinite(before):
+        return fixed
+    g = str(grain or "")
+    if g.startswith("IF") or (g.startswith("MF") and "cr" in g):
+        return max(fixed, before)
+    if guard == "contrast" and g[:2] in WEAK_GRAINS:
+        return min(fixed, max(before, WEAK_MAX_HARD))
+    return fixed
+
+
+def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off") -> list:
+    """The layers with their hardness replaced by the fit's (clipped to F..I); the same objects, changed in place.
+    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``)."""
     if not layers or not hs or hs <= 0:
         return layers
     win = Windows(wx).at(t_valid)
@@ -229,6 +248,7 @@ def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float) -> 
     pred = m.predict(matrix(rows))
     for ly, v in zip(layers, pred, strict=True):
         if ly.hardness_index is not None and math.isfinite(v):
+            v = guarded(ly.grain, float(ly.hardness_index), float(np.clip(v, 1.0, 6.0)), guard)
             ly.hardness_index = float(np.clip(v, 1.0, 6.0))
     return layers
 
@@ -237,5 +257,5 @@ def is_on(g: dict) -> bool:
     return g.get("proc_sw_hardfix", "off") == "on"
 
 
-__all__ = ["FEATURES", "Trees", "Windows", "apply", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
+__all__ = ["FEATURES", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
            "models", "pit_terms"]
