@@ -88,6 +88,12 @@ MAX_DZ_TOP, MAX_DZ = 0.03, 0.06  # element size: new snow and the top 30 cm; dee
 MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
+# ADR-233: Douville et al. (1995) snow albedo (ISBA): a melting surface decays towards col_albedo_wet_min with
+# e-folding rate 0.24 per day, a dry one loses col_albedo_dry_decay_day per day; snowfall restores it, fully
+# after 10 mm of water equivalent
+DOUVILLE_WET_PER_DAY = 0.24
+DOUVILLE_FULL_MM = 10.0
+TURB_Z_M = 2.0  # ADR-233: measurement height for the stable-layer Richardson number
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
@@ -370,21 +376,38 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
                    rnd=1.0 if c == "RG" else 0.0, new=False)
 
 
+def stable_factor(ta: float, ts: float, vw: float, b: float) -> float:
+    """ADR-233: turbulent exchange damped in a stable surface layer (air warmer than the snow surface), as
+    1 / (1 + b Ri) with the bulk Richardson number Ri = g z (Ta - Ts) / (T u^2) at z = 2 m (wind at least
+    0.5 m/s); 1 when the air is not warmer (Louis 1979 type; SNOWPACK applies a Monin-Obukhov correction)."""
+    if ta <= ts:
+        return 1.0
+    u = max(vw, 0.5) if math.isfinite(vw) else 0.5
+    ri = G * TURB_Z_M * (ta - ts) / ((ta + 273.15) * u * u)
+    return 1.0 / (1.0 + b * ri)
+
+
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
                          ) -> tuple[float, float]:
     """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
     k_top = float(conductivity(col.rho[-1:], g["col_conductivity_mult"])[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
-    h = g["col_turb_base"] + g["col_turb_wind"] * vw
+    h0 = g["col_turb_base"] + g["col_turb_wind"] * vw
+    b = float(g.get("col_turb_stable_b", 0.0))
+    h = h0
     q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
     ts = min(ta, 0.0)
     for _ in range(3):
+        if b > 0.0:
+            h = h0 * stable_factor(ta, ts, vw, b)
         tk = ts + 273.15
         f = q_in - EPS_SNOW * SIGMA * tk**4 + h * (ta - ts) + cond * (col.T[-1] - ts)
         df = -4.0 * EPS_SNOW * SIGMA * tk**3 - h - cond
         ts = ts - f / df
     if ts >= 0.0:
         tk = 273.15
+        if b > 0.0:
+            h = h0 * stable_factor(ta, 0.0, vw, b)
         surplus = q_in - EPS_SNOW * SIGMA * tk**4 + h * ta + cond * col.T[-1]
         return 0.0, max(surplus, 0.0) * DT
     return max(ts, -60.0), 0.0
@@ -439,7 +462,8 @@ def _phase(col: Column) -> None:
 def _percolate(g: dict, col: Column, inflow: float) -> None:
     """Water from the top (melt, rain) down the column; each element holds a share of its ice mass, cold snow
     refreezes what reaches it."""
-    hold = g["col_water_hold_frac"]
+    hold = g["col_water_hold_frac"] * float(g.get("col_hold_mult", 1.0))
+    coleou = str(g.get("col_hold_scheme", "fixed")) == "coleou"
     w = inflow
     for i in range(len(col) - 1, -1, -1):
         w += col.water[i]
@@ -453,11 +477,32 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
             col.ice[i] += frz
             col.frz[i] += frz
             col.T[i] += frz * LF / capk
-        keep = min(w, hold * col.ice[i])
+        keep = min(w, (residual_water(col.ice[i], col.dz[i]) * float(g.get("col_hold_mult", 1.0)) if coleou
+                       else hold * col.ice[i]))
         col.water[i] = keep
         w -= keep
         if col.water[i] > 1e-6:
             col.T[i] = 0.0
+
+
+def residual_water(ice: float, dz: float) -> float:
+    """Liquid water (kg m-2) an element of ``ice`` kg m-2 over ``dz`` m holds before passing water down: the
+    density-dependent residual water content of Coleou and Lesaffre (1998) that SNOWPACK's bucket scheme uses
+    (ADR-233), as a volume share of the element: 0.0264 + 0.0099 (1 - ti) / ti above an ice share ti of 0.23,
+    0.08 - 0.1023 (ti - 0.03) below."""
+    ti = min(max(ice / max(dz, 1e-6) / RHO_ICE, 0.0), 1.0)
+    if ti <= 1e-6:
+        return 0.0
+    th = 0.0264 + 0.0099 * (1.0 - ti) / ti if ti > 0.23 else 0.08 - 0.1023 * (ti - 0.03)
+    th = min(max(th, 0.0), max(1.0 - ti, 0.0))  # no more water than the pore space
+    return th * dz * 1000.0
+
+
+def wet_mf_hours(g: dict, cls_: str) -> float:
+    """Hours an element must stay wet to become a melt form (ADR-233): ``col_wet_mf_h``, times
+    ``col_wet_mf_fc_mult`` for facets and depth hoar (large angular grains round more slowly when wet)."""
+    h = float(g.get("col_wet_mf_h", WET_MF_H))
+    return h * float(g.get("col_wet_mf_fc_mult", 1.0)) if cls_ in ("FC", "DH") else h
 
 
 def _melt_top(col: Column, melt_kg: float) -> float:
@@ -546,7 +591,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
         if c == "SH":
             continue
         if not dry[i]:
-            if col.wet_h[i] >= WET_MF_H and c not in ("MF",):
+            if col.wet_h[i] >= wet_mf_hours(g, c) and c not in ("MF",):
                 _set(col, i, "MF")
             continue
         # dry again: a refrozen wet element (or one soaked by enough refreezing water) is a crust
@@ -731,6 +776,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    douville = str(g.get("col_albedo_scheme", "age")) == "douville"  # ADR-233
+    alb_d = float(g["col_albedo_fresh"])  # the Douville scheme's running albedo
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -787,9 +834,20 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
+        if douville:
+            if dz_new > 0.0:
+                alb_d += (g["col_albedo_fresh"] - alb_d) * min(1.0, p * sf / DOUVILLE_FULL_MM)
+            albedo = alb_d
+        else:
+            albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
+                -alb_h / 24.0 / g["col_albedo_decay_days"])
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        if douville:
+            amin = float(g.get("col_albedo_wet_min", 0.5))
+            if q_melt > 0.0:  # melting surface: fast exponential decay towards amin
+                alb_d = amin + (alb_d - amin) * math.exp(-DOUVILLE_WET_PER_DAY / 24.0)
+            else:  # dry surface: slow linear decay
+                alb_d = max(alb_d - float(g.get("col_albedo_dry_decay_day", 0.008)) / 24.0, amin)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt

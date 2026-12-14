@@ -5501,3 +5501,22 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-233 Parker warm-spell melt: stable-layer damping, SNOWPACK water holding, slower wet facets tried, none adopted (2026-12-14)
+**Context.** After ADR-229/230 the Parker 2023-24 gap (main model finds 6 of 16 pit facet layers, SNOWPACK all) was
+still open. A side-by-side run on the 16-20 March 2024 warm spell (Parker, start pit) shows SNOWPACK melting about
+11 mm and refreezing it in the top 15 cm, while the column melts 25-40 mm and wets the whole pack. Albedo is similar
+(0.80-0.85 in both); the gap is the sensible heat: 25-41 W m-2 daily mean in the column (`col_turb_base` +
+`col_turb_wind` x wind, no stability term) against 6-12 W m-2 in SNOWPACK, which damps turbulent exchange in a stable
+surface layer. **Decision.** Fixed, off-by-default experiment genes in `col_switches`: `col_turb_stable_b` (exchange x
+1 / (1 + b Ri), bulk Richardson number at 2 m, only when the air is warmer than the surface), `col_hold_scheme`
+(`coleou`: SNOWPACK's density-dependent residual water, Coleou and Lesaffre 1998) and `col_hold_mult`, `col_wet_mf_h`
+and `col_wet_mf_fc_mult` (hours of wetting that make a melt form; facets and depth hoar slower), and a Douville et al.
+1995 albedo (`col_albedo_scheme`, `col_albedo_dry_decay_day`, `col_albedo_wet_min`; traced only, more melt here, not
+scored). `max_genes` 104. Scored on open winters (Banff 877, Parker 203 cases, with and without pits) with three
+random-winter draws fixed before scoring (6047, 3391, 8152). Damping b = 5 lifts Parker weather-only +0.42 (spring
++2.6) but loses Parker with pit (-0.31) and Banff (-0.16 / -0.04); stronger damping and the water-holding versions
+lose; slower wet facets tie (+0.25 Parker weather-only, about 0 elsewhere; draws picked them by +0.07..+0.11,
+held-out 0.00 / -0.25). Near-surface faceting on (`proc_sw_surface`, for the 11 Feb thin facets between crusts)
+costs about 5 points. None adopted; no locked or 2026-27 score was used. Recheck damping 5 and wet facets x10 on the
+2026-27 Parker spring pits (check only). Report: lab/analysis/parker-melt-energy-2026-12-14/report.md.
