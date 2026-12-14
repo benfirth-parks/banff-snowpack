@@ -766,6 +766,26 @@ def ingest_era5(
     typer.echo(json.dumps({"months": len(todo), "failed": len(failed), "failures": failed[:20]}, indent=1))
 
 
+@ingest_app.command("era5-cds")
+def ingest_era5_cds(
+    start: Annotated[str, typer.Option(help="first month YYYY-MM")],
+    end: Annotated[str, typer.Option(help="last month YYYY-MM (the current month gives its published part)")],
+    out: Annotated[Path, typer.Option(help="a scratch directory, never the lab's ERA5 cache (ADR-234)")],
+) -> None:
+    """ERA5/ERA5T hourly box from the Copernicus CDS (~5 days behind), for months the mirror lacks (ADR-234).
+
+    Needs a CDS key (CDSAPI_KEY, or injected by the network proxy) and the ERA5 licence accepted on the CDS."""
+    from snowagent.ingest.era5_cds import extract_month
+
+    done, failed = [], []
+    for d in pd.date_range(start, end, freq="MS"):
+        try:
+            done.append(str(extract_month(d.year, d.month, out)))
+        except Exception as exc:  # noqa: BLE001 - recorded; rerun retries
+            failed.append(f"{d:%Y-%m}: {type(exc).__name__}: {str(exc)[:200]}")
+    typer.echo(json.dumps({"written": done, "failed": failed}, indent=1))
+
+
 @app.command("baseline")
 def baseline(
     plots: Annotated[str, typer.Option()] = "goats_eye,bow_summit,simpson",

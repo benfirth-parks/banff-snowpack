@@ -5501,3 +5501,21 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-234 ERA5 from the Copernicus CDS for this winter's blind-test rescore (owner 2026-12-14)
+This winter's blind-test cases were built without ERA5 (the NSF NCAR mirror the lab reads runs about three months
+behind), so the lab filled a fixed half-clear sky and carried one wind speed for months, which grows false base
+crusts (report lab/analysis/false-base-crusts-2026-12-13). The owner chose on 2026-12-14 to fetch the same
+reanalysis from the Copernicus Climate Data Store, which publishes it about five days behind (ERA5T, later replaced
+by final ERA5). Choices:
+- New source host `cds.climate.copernicus.eu` (owner approval; ERA5 itself is already an approved source). The key
+  is a free CDS account token, read from `CDSAPI_KEY` or injected by the network proxy, never stored in the repo.
+- `snowagent ingest era5-cds` writes the mirror's `era5_box_YYYYMM.npz` layout (same box, grid, variables, units,
+  orientation; fluxes the mean over the hour ending at the valid time) plus a provenance JSON with the stream, the
+  last hour and whether the month is complete.
+- It writes to a scratch directory only, never `data/interim/era5` or the bundle branch (ADR-079): the mirror fetch
+  skips months that already have a file, so a partial or preliminary month there would never be replaced.
+- The lab's own fairness rule already assumes ERA5 is known 5 days late (`era5_latency_h`), which matches the CDS.
+- Rebuilding the blind-test cases with it changes the blind test's inputs, a data-contract change: the owner is asked
+  on a card before any rescore, and the rescore is reported next to the original scores, never replacing them.
+  Nothing is trained or tuned on 2026-27 pits.
