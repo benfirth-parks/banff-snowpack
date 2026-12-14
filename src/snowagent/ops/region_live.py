@@ -312,7 +312,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     from snowagent.contracts import TerrainUnit
     from snowagent.lab.agents.column import Forcing, run_hours
     from snowagent.ops.main_model import load_main, model_parts
-    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing, vertical_column_psum
+    from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import season_start
 
     model = load_main()
@@ -380,7 +380,6 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
             src = pd.concat([src, pd.Series(fc_src, index=fsm.index)])
             fc_end = smet.index[-1]
     smet = smet.dropna(subset=["TA", "RH", "ISWR"])
-    smet = vertical_column_psum(smet, unit.slope_deg)  # ADR-231: the column's depth is shown as vertical depth
     src = src.reindex(smet.index)
     boosts = {s: spot_boost(spot, cfg, s) for s in ("gfs", "rdps", "hrdps") if f"{s}_ratio" in cfg}
     mult = src.map(boosts).to_numpy(dtype=float)

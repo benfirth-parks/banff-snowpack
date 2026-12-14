@@ -1,8 +1,5 @@
 # Changelog
 
-## Unreleased — 2026-12-14 (branch only)
-- ADR-231 regional map slope snowfall fix (audit R7) tried: ties/loses on 181 Parks pits, not adopted.
-
 ## 0.1.0 — 2026-09-30
 - Pinned native SNOWPACK build (b324cbd) + upstream MST96 example check.
 - Typed contracts (terrain unit, weather meta, checkpoint, layer/profile, forecast request/result).

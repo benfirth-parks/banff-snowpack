@@ -121,19 +121,6 @@ def shortwave_geometry(index: pd.DatetimeIndex, lat: float, lon: float, unit: Te
     }, index=index)
 
 
-def vertical_column_psum(smet: pd.DataFrame, slope_deg: float) -> pd.DataFrame:
-    """``smet`` with PSUM back on HORIZONTAL area, for a one-dimensional column model whose depth is read as vertical
-    (Carver on the regional map, ADR-231). ``build_unit_forcing`` writes PSUM per slope-parallel area (x cos slope),
-    which suits a slope-normal column; a column with no slope geometry that is then reported as vertical depth must
-    take the horizontal-area amount, or a 35 degree slope loses 18% of its snow (outside audit R7, 2026-12-13)."""
-    c = math.cos(math.radians(slope_deg))
-    if c >= 1.0:
-        return smet
-    out = smet.copy()
-    out["PSUM"] = out["PSUM"] / c
-    return out
-
-
 def build_unit_forcing(src: pd.DataFrame, src_meta_lat: float, src_meta_lon: float, src_elev_m: float,
                        unit: TerrainUnit, cfg: ForcingConfig, provider_elevation_adjusted: bool = False
                        ) -> UnitForcing:
