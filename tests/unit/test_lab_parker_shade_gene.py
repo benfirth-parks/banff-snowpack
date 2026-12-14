@@ -81,3 +81,29 @@ def test_crust_barrier_keeps_water_above_a_frozen_crust():
     assert col.water[0] == 0.0 and col.water[1] == 0.0 and col.water[-1] > 0.0
     cm._percolate(g, off, 5.0)
     assert off.frz[:2].sum() > 0.0 or off.water[:2].sum() > 0.0  # without the barrier water reaches the facets
+
+
+def test_crust_barrier_pass_cap_and_drain_soften_the_stop():
+    from snowagent.lab.agents import column as cm
+
+    def make():
+        col = cm.Column.empty()
+        for cls_ in ("FC", "FC", "MFcr", "RG"):
+            col.append(0.05, 0.05 * 300.0, -5.0, cls_, cls_)
+        col.T[-1] = 0.0
+        return col
+
+    g = {"col_water_hold_frac": 0.05, "col_crust_barrier": "on"}
+    full = make()
+    cm._percolate(g, full, 5.0)
+    for extra in ({"col_crust_pass_frac": 0.5}, {"col_crust_pond_mult": 2.0}):
+        col = make()
+        cm._percolate(g | extra, col, 5.0)
+        assert col.water[-1] < full.water[-1]
+        assert col.frz[:3].sum() > full.frz[:3].sum()  # water got past the top layer into the crust or below
+    col = make()
+    cm._percolate(g | {"col_crust_drain_frac": 0.5}, col, 5.0)
+    assert col.water[-1] < full.water[-1] and col.frz[:3].sum() == full.frz[:3].sum()  # runs off, nothing below
+    col = make()
+    cm._percolate(g | {"col_crust_cold_c": -6.0}, col, 5.0)  # crust not cold enough: no stop
+    assert col.water[-1] < full.water[-1]

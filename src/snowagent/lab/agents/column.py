@@ -449,6 +449,10 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
     refreezes what reaches it."""
     hold = g["col_water_hold_frac"]
     barrier = str(g.get("col_crust_barrier", "off")) == "on"
+    pass_frac = float(g.get("col_crust_pass_frac", 0.0))
+    pond_mult = float(g.get("col_crust_pond_mult", 0.0))
+    drain_frac = float(g.get("col_crust_drain_frac", 0.0))
+    cold_c = float(g.get("col_crust_cold_c", -0.1))
     w = inflow
     for i in range(len(col) - 1, -1, -1):
         w += col.water[i]
@@ -463,8 +467,16 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
             col.frz[i] += frz
             col.T[i] += frz * LF / capk
         keep = min(w, hold * col.ice[i])
-        if barrier and i > 0 and col.cls[i - 1] in ("MFcr", "IF") and col.T[i - 1] < -0.1:
-            keep = w  # ADR-229 (off): a frozen crust below stops the water; it ponds above and refreezes there
+        if barrier and i > 0 and col.cls[i - 1] in ("MFcr", "IF") and col.T[i - 1] < cold_c:
+            # ADR-229 (off): a frozen crust below stops the water; it ponds above and refreezes there. ADR-230
+            # (defaults = the plain ADR-229 stop): a share passes each hour, ponding is capped at a multiple of the
+            # normal hold (beyond it the water breaks through), and a share of the ponded water runs off along the crust
+            extra = (w - keep) * (1.0 - pass_frac)
+            if pond_mult > 0.0:
+                extra = min(extra, max(pond_mult * hold * col.ice[i] - keep, 0.0))
+            drain = extra * drain_frac
+            w -= drain
+            keep += extra - drain
         col.water[i] = keep
         w -= keep
         if col.water[i] > 1e-6:

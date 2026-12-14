@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-229)
+  max_genes: 104                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-229, 104 since ADR-230)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -285,6 +285,10 @@ genome:
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
       col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
       col_crust_barrier: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "meltwater and rain stop on a frozen crust or ice layer and pond above it (refreezing there) instead of passing into the colder snow below; off = water passes every layer (ADR-229)"}
+      col_crust_pass_frac: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "crust barrier: share of the water above a frozen crust that still passes it each hour; 0 = full stop (ADR-230)"}
+      col_crust_pond_mult: {min: 0.0, max: 20.0, default: 0.0, fixed: true, unit: "1", doc: "crust barrier: the layer above a frozen crust holds at most this many times its normal water share before the rest breaks through; 0 = no cap (ADR-230)"}
+      col_crust_drain_frac: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "crust barrier: share of the water stopped by a frozen crust that runs off along it and leaves the column each hour; 0 = none (ADR-230)"}
+      col_crust_cold_c: {min: -5.0, max: 0.0, default: -0.1, fixed: true, unit: degC, doc: "crust barrier: a crust stops water only while colder than this (ADR-230)"}
       col_thin_merge_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "thin layers: a reported layer thinner than this joins the neighbour nearest in hardness (same grain class first), thinnest first, as observers rarely draw layers of a centimetre or two; 0 = off (ADR-199)"}
       col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
