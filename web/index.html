@@ -41,8 +41,10 @@
   <p id="main-brief" hidden><strong>Main model.</strong> The layers shown first now come from
     <span id="main-brief-name">an evolved model</span>, a snowpack model the Snowpack Agent Lab evolved and tested
     against past pits (the lab's own column model, no SNOWPACK). Each run starts from the latest pit at the plot and
-    follows the weather since. On the three newest winters, which it never trained on, it scores about 8 points out
-    of 100 ahead of plain SNOWPACK, mostly from better facets and depth hoar and fewer false weak layers
+    follows the weather since. On the three newest winters, held back from training, it scores about 8 points out
+    of 100 ahead of plain SNOWPACK in Banff (64.5 vs 56.1 a pit, measured 13 December 2026), mostly from better facets
+    and depth hoar and fewer false weak layers; at Parker Ridge plain SNOWPACK is ahead on those winters. They have
+    been looked at many times, so the clean test is this winter's pits, which nothing is trained on
     (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Weather input. In the
     current season the main model also has its own 3-day forecasts (from 11 December 2026), listed under Weather
     input next to it.</p>
@@ -57,7 +59,7 @@
 <div class="lead-wrap">
   <section class="card about" id="agent-lab">
     <h2>The evolving forecast agent <span class="h2-sub">primary purpose · research only ·
-      <a href="research.html">research notes, status 5 Dec 2026</a></span></h2>
+      <a href="research.html">research notes, status 13 Dec 2026</a></span></h2>
     <p>The lab asks one question: which method best predicts the snowpack that is later observed in a pit? Every
       prediction "agent" gets exactly the same historical cases, predicts the layering at a plot for a time it has not
       seen, and the real pit dug then scores it. The best recipes are varied and re-tested, round after round, so the
@@ -71,7 +73,8 @@
           <strong>next-pit</strong> cases that predict the next pit from the previous one with the weather measured in
           between.</li>
         <li>Data: about 945 study-plot pits in Banff over 28 winters (Bow Summit, Goat's Eye, Simpson), and 227 at
-          Parker Ridge in Jasper, which is scored but never trained on.</li>
+          Parker Ridge in Jasper, first only scored; since December 2026 Parker has its own snowfall settings and its
+          pits are part of training.</li>
       </ul>
     </details>
     <details><summary>The competing agents</summary>
@@ -281,16 +284,17 @@
       Three kinds of model are shown. <strong>Standard SNOWPACK</strong> (SLF, version shown under the profile) starts
       from bare ground on 15 September; it is the reference every other model is measured against. The
       <strong>main model</strong> is the Snowpack Agent Lab's evolved column model (no SNOWPACK inside): it restarts
-      from the latest pit at the plot and follows the weather from there, so it uses the pits; on winters it never trained on it
-      scores about 8 points out of 100 ahead of plain SNOWPACK (<a href="research.html">research notes</a>). An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
+      from the latest pit at the plot and follows the weather from there, so it uses the pits; on the Banff winters held back from training
+      it scores about 8 points out of 100 ahead of plain SNOWPACK (<a href="research.html">research notes</a>). An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
       settings the lab tuned against past pits; it runs only in the current season, from measured weather, and is
       marked experimental. Standard SNOWPACK uses no observed profile except through the pit updates described below.</p>
     <p><strong>The plots.</strong> Goat's Eye, Simpson and Bow Summit (Banff) have station weather from 2015-16
       (Bow Summit 2016-17) and pits from many winters. <strong>Parker Ridge</strong> (Jasper, 2010 m, a plot in the
       trees) was added in November 2026: its weather is the Big Bend station (2125 m, 2.9 km away, moved to the plot's
       height) from November 2018, and before that the ERA5 reanalysis alone, uncorrected, for the winters with pits
-      (2001-02 to 2013-14). Nothing in the models was tuned to Parker Ridge, so it is a test of the Banff models
-      somewhere they have never been. Big Bend's temperatures arrived without their minus sign from November 2021 to
+      (2001-02 to 2013-14). At first nothing in the models was tuned to Parker Ridge, so it tested the Banff models
+      somewhere new; since December 2026 the main model has its own Parker snowfall and sensor settings and is trained
+      on Parker pits too. Big Bend's temperatures arrived without their minus sign from November 2021 to
       June 2023; those hours are left out and the reanalysis fills them.</p>
     <ul>
       <li><strong>Measured weather</strong> (from 2015-16 at Goat's Eye and Simpson, 2016-17 at Bow Summit, 2018-19 at
