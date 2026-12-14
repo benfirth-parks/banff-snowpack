@@ -1659,3 +1659,11 @@ Research and decision support only, not an avalanche forecast.
 The seed-113 random-winter draw (8801) was running on the Mac after this one. The seed-111 draw (9409) is queued, approved on the dashboard under the ADR-166 early-season line.
 
 Research and decision support only, not an avalanche forecast.
+
+## Random-winter check of the seed-113 early-season winner, draw 8801 (2026-12-14)
+
+**Random-winter check** (`check-loso-train-early-main-s113-2026-12-12-draw8801-3w`, genome `train-early-main-s113-2026-12-12/10/1`, `--random-winters 3 --draw-seed 8801`, 5 rounds of 6; ADR-166): **PASS** on the rule. Pooled 0.6505 against SNOWPACK 0.5019 on 47 held-out cases, +0.1486; 3 wins of 3 (1997-98 +0.1059, 2001-02 +0.0943, 2013-14 +0.2208). In all three folds the winner is `start-m05-process_settle`, a mutant of the start genome, so the pooled margin measures the start genome and does not show that the seed-113 winner (`r10-x01-process_settle`) generalises. The SNOWPACK baseline here (0.5019) differs from the fixed-winter baseline (0.4334) because the drawn winters differ. Finished 07:27 UTC on 14 December, about 5 h 13 min after its start at 02:13 UTC on 14 December.
+
+With draws 9103 (seed 112) and 8801 (seed 113) both passing, the seed-111 draw (9409) is the last of the early-season random-winter checks and was running on the Mac at the time of this run.
+
+Research and decision support only, not an avalanche forecast.
