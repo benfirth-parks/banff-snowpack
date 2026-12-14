@@ -5356,3 +5356,144 @@ model (which had trained on them) and the new genome itself 0.9 below; Banff's g
 code needs no change: the young-facet step only lowers weak-layer presence, which the site's layers do not carry.
 **Decision.** Adopted as the main model on the owner's "merge"; standard SNOWPACK and the previous genome stay one
 file away (git history).
+
+## ADR-218 Blind test scores each frozen entry with the hardness fix it was frozen with (2026-12-09)
+**Context.** The 2026-27 main-model entry (frozen 2026-12-03, ADR-086/090) switches on the learned hardness fix
+(ADR-177), which is data the code reads from `config/hardness_fix.json`. That file was refit twice after the freeze
+(2026-12-05, PR #197 on 2026-12-09), and the blind scoring read whatever file was current. On the first 2026-27 pit
+(Bow Summit, 2026-12-09) the frozen entry scores 62.8 with the fit saved at the freeze (identical to the file at
+the freeze commit 90d6d87) and 63.5 with today's: the test would score something that was never frozen.
+**Decision.** `ops.blind_test.frozen_fix`: an entry whose genome has `proc_sw_hardfix: on` is scored with
+`config/blind_test_hardfix/<season>/<agent_id>.json` (set through `SNOWAGENT_HARDFIX`, whose hash already joins the
+prediction cache key), in its own run apart from the other entries and standard SNOWPACK; scoring stops with an
+error rather than fall back to the current file when that file is missing. The 2026-12-03 entry's file is added.
+A later freeze of a model using the fix must commit its fit file there before that winter's pits are scored.
+
+## ADR-220 Lighter cold new snow at this winter's regional spots (2026-12-10)
+**Context.** This winter the regional spots run short of snow after storms. On 8-9 Dec the station sensors rose
+13-17 cm from 4-6 mm of RDPS water (about 30-40 kg m-3), while the main model's line makes new snow at
+80 + 4 (T + 10) + 4 x wind (about 100-130 kg m-3 at -7 degC in model wind). Refitting the RDPS snowfall cut did not
+help (see changelog 2026-12-10).
+**Test** (`scripts/region_terrain/density_test.py`; training winters with station sensors 2015-16..2017-18,
+2021-22, 2022-23; station boosts refitted per setting, each winter judged with its other winters' fit; no locked
+or blind data). Settings: the main model's line, no wind term, temperature 8 / wind 2, and Hedstrom and Pomeroy
+(1998, `proc_sw_newsnow: hedstrom`, ADR-153). Hedstrom: station depth Dec-Mar 14.7 -> 13.9 cm (16 of 25
+station-winters better, 4 worse); Parks pits away depth 20.7 -> 20.3 cm, grain agreement 50.1 -> 51.2%, false
+facets in the top 60 cm 3.6 -> 2.5%; plots depth 12.8 -> 11.9 cm, grain 58.7 -> 58.3%. The other two settings lose.
+As a check only, this winter's station check spots: 1-9 Dec error 7.3 -> 6.3 cm (still short after 8-9 Dec).
+**Decision.** `config/region_live.yaml` genes add `proc_sw_newsnow: hedstrom` for the daily spots. The main model, the
+blind test and the past-winter map columns are unchanged (the columns would need a full rerun).
+
+## ADR-221 Regional spots take this winter's snowfall from HRDPS 2.5 km (owner go 2026-12-10)
+**Context.** This winter the regional spots run short of snow after storms. The station check spots (ADR-201) were
+6-23 cm under the depth sensors on 9 Dec. Refitting the RDPS factor, station anchors (whole-winter and storm by
+storm), a steeper height term and new-snow settling all failed to close it (ADR-220, changelog 2026-12-10). In the
+8-9 Dec storm HRDPS day-1 precipitation at the stations was 1.5-2.5x RDPS's at four of five stations
+(Stanley 7.9 vs 4.7 mm, Bosworth 15.4 vs 6.5, Sunshine 10.9 vs 4.3, Simpson 10.9 vs 8.4; Bow 12.5 vs 16.9).
+**Test.** The five check spots were rerun from 15 Sep with HRDPS day-1 (00 UTC runs from 20 Oct, leads 0-24 h every
+3 h, MSC Datamart) at 13 factors, and RDPS the same way, with today's settings (ADR-220 on). The factor was fitted per
+station on 21 Oct-4 Dec and the depth error scored on 5-9 Dec: HRDPS 4.5 cm, RDPS refitted 9.4 cm, RDPS as configured
+7.1 cm. Fitted on all of 21 Oct-9 Dec: error 2.1 vs 3.1 cm, and 1-9 Dec 2.8 vs 6.4 cm. On 9 Dec the depths were
+42/46, 32/43, 48/53, 56/58 and 56/57 cm (model/sensor). No archive covers HRDPS before March 2023 (locked winters),
+so this cannot be checked on training-winter pits; the 12-09 Bow treeline pit is a check only, never a fit.
+**Decision.** `region_live` gets a `region:hrdps` fetch step (data/interim/forecasts/region/hrdps, not archived; same
+files as RDPS, ~3.3 MB per field and lead) and uses HRDPS day-1 where it has the hour, then RDPS, then GFS.
+`hrdps_ratio` holds each station's factor fitted on 21 Oct-9 Dec. The forecast ahead stays RDPS. Regional spots only:
+the main model, the site plots and the blind test are unchanged. Refit the factors once more snow has fallen.
+
+## ADR-222 The main model gets its own 72 h forecasts, on HRDPS 2.5 km then GFS (owner go 2026-12-11)
+**Context.** The site's 72 h forecasts were standard SNOWPACK only (HRDPS for 48 h then GFS since ADR-116); the main
+model (ADR-137) showed measured-weather profiles alone. Owner 2026-12-11: feed the main model's plot forecasts with
+the 2.5 km HRDPS and check them against this winter's sensors; then, on the card "Add a 3-day main-model forecast to
+the site, using the 2.5 km forecast?", "Yes, build it".
+**Test** (`scripts/main_forecast_test.py`; this winter only, as the HRDPS archive starts 2026-09-28; 207 issues
+15 Oct-7 Dec at all four plots; the season on measured weather to the issue hour, then 72 h on forecast weather only;
+depth change against the plot's sensor). Depth-change error 24 h GFS 1.53 / HRDPS 1.40 / station weather with the
+sensor hidden 1.18 cm; 48 and 72 h tie (2.22/2.22, 2.88/2.91). Storms (sensor rise of 5 cm or more): 24 h, 21 storms,
+184 cm measured, GFS 64, HRDPS 91, station weather 134 cm; storm error 5.7 / 4.6 / 2.7 cm. Gains at Parker Ridge and
+Goat's Eye, Simpson level. Top-40 cm grain agreement with the later nowcast level (0.80/0.81 at 24 h). A forecast
+precipitation factor (0.8-2.0, pooled or per plot, fitted on issues before 15 or 25 Nov) never beat raw HRDPS on later
+issues: not adopted.
+**Decision.** In the live season `build_main` also writes `web/data/<plot>/<season>_main_forecasts.json` (sites.json
+key `main_forecasts`, a deploy data key): for every 00 UTC issue with a forecast run, the season run on measured
+weather to the issue hour (restarting from pits dug before it) then 72 h on the site's `forecast_source` (HRDPS 48 h
++ GFS) with raw precipitation and no sensor, profiles every 6 h, the forecast weather, forcing hash and the model's
+genome hash and code version. Issues made by the same genome, code and forecast source are reused; any change
+recomputes them all (about 1 min a plot), so these forecasts are labelled as recomputed, not as issued. The page
+lists them under the main model as three lead choices; SNOWPACK's new-snow check and forecast scores do not apply.
+The blind test and the lab are unchanged.
+
+## ADR-223 Daily check of the main model's 3-day forecasts against the station sensors (owner go 2026-12-12)
+**Context.** ADR-222 put the main model's 72 h forecasts on the site. They are recomputed whenever the genome, code
+or forecast source changes, so the site only shows the latest version of each one, and nothing scored them once the
+ADR-222 test ended. Owner 2026-12-12: yes to a daily check of these forecasts against the station sensors.
+**Decision.** `update build` gets a step `main_forecast_check` after the main model (`ops/forecast_check.py`):
+1. Each issue in `<season>_main_forecasts.json` not seen before is appended to
+   `archive/main_forecast_check/<season>/issued/<plot>.jsonl` (model depth at the issue from the nowcast and every
+   6 h after, hourly forecast temperature and precipitation, genome hash, code version, forecast source and weather
+   used). A line is never rewritten, so a later recompute does not change what is scored. An issue first seen more
+   than a day after its issue time (the season's backlog on the first run, a gap filled later) is marked
+   `computed_after_issue` and reported apart as "recomputed".
+2. Every kept issue whose hours have passed is scored per forecast day: depth change from the issue to +24/+48/+72 h
+   against the plot's `hs_check` sensor (median of the QC-ok readings within 2 h), with "no change" (persistence)
+   as the reference; that day's new snow on days the sensor rose 5 cm or more ("snow days", caught when the forecast
+   gave at least half) and false 5 cm+ snowfalls on days it rose under 1 cm; that day's air temperature against the
+   plot's first `ta` station with readings, moved to the plot elevation at 6.5 K/km (scored with 18 or more of the
+   24 hours). Depth is not scored while both sensor and model show under 2 cm.
+3. `scores.jsonl`, `summary.json` and a plain-words `report.md` are rewritten from the kept issues at each build;
+   the build result carries a one-line `summary_line` for the daily report. A plot that fails is an info warning.
+**Not done.** Nothing is tuned on these scores (2026-27 is the blind-test winter) and nothing goes on the site.
+Precipitation against the gauge and grain structure are not scored (the pits do that, in the blind test).
+**Backlog check, 12 Dec** (87 issues a plot from 16 Sep, rebuilt in the cloud, all "recomputed"): day 1 depth
+change error 1.7 cm vs 2.0 for no change, day 3 3.3 vs 3.7; snow days 26 (233 cm on the sensors), day 1 forecast 115
+cm, 10 of 26 caught; 3 false snowfalls in 172 dry days; temperature 2.6 deg C off on day 1, 2.2 too cold.
+
+## ADR-224 Early-season focus in survivor selection (owner go 2026-12-12)
+**Context.** Both of this winter's first pits (Bow Summit 9 Dec, Goat's Eye 11 Dec; blind test, never trained on)
+show the main model drawing crusts and one-finger snow at the base where the pits have soft depth hoar. Retests of
+the basal merge rule (2026-12-10) and slower depth hoar (ADR-212) tied. Owner 2026-12-12, "Yes" to: retrain the main
+model on the Mac with extra weight on early-season pits (November and December, past winters only), three seeds.
+**Decision.** `lab train --early-focus W` (0 to 3, default 0 = off): in survivor selection, a case whose pit was dug
+in November or December weighs `1 + W` in the mean case composite (the ADR-135 focus machinery, with `focus` adding
+its own terms if both are set; no crust term from `--early-focus` alone). The composite, the reports and the locked
+winters are scored as before; the run's plan keeps `early_focus`, so a resume selects the same way. The 2026-27 pits
+are not lab cases and the three locked winters stay out, as in every run. The start genome is committed as
+`config/lab_starts/site-main-ce78241e6f.json` (the genes of `config/site_main_model.json` at 9 Dec) so a Mac queue
+entry can name it. A winner is judged against the main model itself on random open winters plus a November-December
+slice; nothing reaches the site without the owner's merge.
+
+## ADR-227 Fixes from the outside audit: name filter, private ids, full CI tests, main-model bar, auto-stop off (owner go 2026-12-13)
+**Context.** An outside AI audited the project from the audit pack of 2026-12-13 (`lab/analysis/audit-guide-2026-12-13.md`
+in the project files). The owner chose to act on its privacy, test, and evaluation points first ("Looks good, keep
+the drive folder with this years pits public, the rest can be private").
+**Decision.**
+1. `obs/redact.py`: an observer value is kept only when every word is an agency or unit word ("Banff Visitor Safety",
+   "Snow Safety") or the value is blank. Before, any unit word anywhere kept the whole value, so "Jane Doe, Banff
+   Visitor Safety" kept the name. Committed transcriptions were already clean under the new rule.
+2. The Netlify site and form ids leave the public docs (environment `NETLIFY_SITE_ID` / `NETLIFY_FORM_ID`, or the
+   private notes in the project files). The Drive pit folder id stays public by the owner's choice.
+3. CI installs `.[dev,lab]`, so the 47 lab test files that skipped without `pyarrow` run; `-rs` lists any skip, and
+   `node --check` parses every `web/*.js`. The unit job may take 45 min (about 25 min of tests with the lab extra).
+4. `lab check-loso --main-model <genome file>` also scores that genome (normally `config/site_main_model.json`) on
+   every fold: `vs_main` per fold and winter, `pooled_vs_main`, `beats_main`. The main model trained on the held-out
+   winters, so the comparison is tilted in its favour (`main_in_sample`); PASS still follows ADR-068 against SNOWPACK.
+5. `STOP_WHEN_FLAT` (ADR-094) defaults to 0: the auto-stop watched the locked winters, which let them steer when a
+   run ended. Recent runs set 0 by hand; a run can still ask for it.
+**Reporting.** After more than 20 one-time looks, the three locked winters are reported as a second practice check
+(a validation set), not as a clean test. Clean evidence is the blind 2026-27 pits and sites never trained on.
+
+## ADR-228 Hardness-fix guard and situational depth ranges: tested, not adopted (outside audit, owner go 2026-12-13)
+**Context.** The outside audit (ADR-227) said the learned hardness fix (ADR-177) flattens the contrast between a
+crust and the soft weak layer below it, and that the p10-p90 depth range should depend on the situation.
+**Hardness guard.** Gene `proc_hardfix_guard` (process family, fixed, default `off`, so today's genome hash is
+unchanged): `crust` never makes a crust or ice layer softer than the model drew it; `contrast` also never makes
+facets, depth hoar or surface hoar harder than the model drew them or 4F. Main model ce78241e6f, all open winters,
+weather-only / with pit: `crust` Banff -0.07 / -0.05, Parker -0.02 / -0.02; `contrast` Banff -0.36 / -0.21, Parker
+-0.36 / -0.27 (hardness agreement with the pits falls, e.g. Banff weather-only 0.727 -> 0.718 / 0.681). All three
+random-winter draws (6203, 3871, 9542) pick the main model. The pits themselves show the smaller contrast, so the
+guard is not adopted; the gene stays for a later look at forecaster display only.
+**Depth ranges.** Offline on the main model's stored forecasts: half-width max(a x p50, b) + c x sqrt(lead days)
+per mode and weather source, grid-fitted on open winters. Open winters in-sample +0.01 to +0.14; held-out draws
+(4471, 8023, 1359) with pit +0.02 to +0.48, weather-only -0.62 to +0.01, and the fitted ranges cover the pit only
+48-67% of the time. Not adopted: the depth part of the score is lost to off-centre depths, not to the range rule.
+Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.

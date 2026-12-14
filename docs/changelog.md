@@ -800,6 +800,9 @@ onto a second line if needed. No data or model change.
 ## All-rules seeds 91 to 93 and reduced checks of seeds 91 and 92 (2026-12-09)
 Lab docs: three all-rules 10x10 runs (winners 0.6407 to 0.6429, training composite) and reduced promotion checks of seeds 91 and 92 (both PASS, pooled +0.226 against SNOWPACK on 50 held-out cases). Recorded in `docs/lab/training.md`, with the case-set caveat noted there. No model, score or site change.
 
+## Reduced check of the seed-94 wide-start winner PASS (2026-12-10)
+Lab docs: reduced promotion check of the seed-94 winner PASS (pooled +0.226 against SNOWPACK on 50 held-out cases, 3 wins of 3). Recorded in `docs/lab/training.md`. No model, score or site change.
+
 ## All-rules seed 94 (wide starts) and reduced check of seed 93 (2026-12-09)
 Lab docs: seed 94 from wider starts gave winner `r08-x01-process_settle` (training composite 0.6402, below the seed 91 to 93 winners); reduced promotion check of the seed-93 winner PASS (pooled +0.217 against SNOWPACK on 50 held-out cases, 3 wins of 3). Seeds 95 and 96 queued on the Mac under new ids. Recorded in `docs/lab/training.md`. No model, score or site change.
 
@@ -809,3 +812,86 @@ sooner (young facets less sure as weak layers) and draws long facet runs as laye
 cloud retrain with the other settings; hardness fix refitted. Open winters vs the previous main model: Banff +0.07
 weather-only / +0.08 from a pit, Parker +1.11 / +1.67; locked winters +0.39 / +0.64 Banff, +0.79 / 0.00 Parker;
 reduced random-winter check PASS. Lab genes ADR-214 (facet split) and ADR-216 (fragments), off by default.
+
+## Blind test keeps each entry's frozen hardness fix (2026-12-09)
+ADR-218: the blind test scores an entry frozen with the hardness fix using the fit saved at its freeze
+(`config/blind_test_hardfix/`), not the current refit. First 2026-27 pit (Bow Summit, 2026-12-09): frozen main model 62.8 (63.5 under the current fit), standard SNOWPACK 61.3. No model behaviour change.
+
+## Regional map: "runs short after storms" note; snowfall fixes tried, none adopted (2026-12-10)
+Region page and this winter's spot label now say the spots run short of snow after storms (6-23 cm below the
+station sensors on 9 December). Lab-only scripts `scripts/region_terrain/anchor_test.py` and `storm_anchor_test.py`
+tried tying snowfall to the station sensors (whole-winter and storm-by-storm) on training winters, and a steeper
+height term: none beat the current rule away from the stations. Refitting this winter's RDPS snowfall cut to the
+station sensors changes it only by 0.85-1.2 and doesn't help the 8-9 December storm (5-9 Dec error 8.9 vs 8.1 cm
+when fitted to 4 Dec), so the cut stays. `carver_at_point.run_point` gains optional `psum_scale`, `hs_obs` and
+`trace`. No model behaviour change.
+
+## Regional spots: lighter new snow in cold storms (2026-12-10)
+ADR-220: this winter's daily regional spots make new snow with the Hedstrom and Pomeroy (1998) density (temperature
+only). Training winters: station depth 14.7 -> 13.9 cm, away pits depth -0.4 cm and grain +1.1 points, plots
+depth -0.9 cm and grain -0.4 points. Main model, blind test and past-winter map unchanged.
+
+## Regional spots: storm snowfall from HRDPS 2.5 km (2026-12-10)
+ADR-221: this winter's daily regional spots take their day-1 weather from HRDPS where it has the hour, then RDPS, then
+GFS (new fetch step `region:hrdps`). Station check spots: depth error on 5-9 Dec 4.5 cm with the factor fitted to 4 Dec,
+against 7.1 cm with RDPS as configured. The main model, site plots and blind test are unchanged.
+
+## 2026-12-11 — lab results (docs only)
+- Recorded the reduced promotion checks of the wide-start all-rules seeds 95 (PASS, +0.226) and 96 (PASS, +0.224) in `docs/lab/training.md`. Both checks mostly re-measure the starting genome; no winner beat the start. No model, score or site change.
+
+## Main model 3-day forecasts on the site (2026-12-11)
+ADR-222: the daily build runs the main model's own 72 h forecasts at every plot in the live season (HRDPS 2.5 km for
+48 h, then GFS), written to `<season>_main_forecasts.json` and shown under Weather input as "main model forecast" with
+three leads. Test on 207 issues this winter: day-1 storm snow 91 of 184 cm with HRDPS vs 64 with GFS (storm error
+5.7 -> 4.6 cm); days 2-3 level. New lab script `scripts/main_forecast_test.py`. First build about 4 min for the four
+plots, then about 1 min (unchanged issues reused).
+
+## Random-winter checks of all-rules seeds 91 and 92 (2026-12-11)
+ADR-166 draws: the seed-91 winner PASSes (+0.242 on 63 held-out cases, 3 wins of 3) and the seed-92 winner PASSes (+0.139 on 46, 3 wins of 3). Both are reduced checks (5 rounds of 6). In two of seed 92's three folds the winner is the start genome, so that margin mostly re-measures the start. Docs only: no model, score, site or config change.
+
+## Lab results: random-winter checks of the all-rules seeds 91 and 93 PASS — 2026-12-11 (ADR-161, ADR-166, ADR-148)
+- Seed-91 all-rules winner, random-winter check, draw 6741 (1999-2000, 2021-2022, 2022-2023): PASS, pooled 0.6368 vs SNOWPACK 0.4282 (+0.209, 3 wins of 3). Recorded in `docs/lab/training.md`.
+- Seed-93 all-rules winner, random-winter check, draw 7414 (1998-1999, 2019-2020, 2022-2023): PASS, pooled 0.6509 vs SNOWPACK 0.4519 (+0.199, 3 wins of 3).
+- Both are the reduced procedure (5 rounds of 6). Queued on the Mac: full-strength promotion checks of both winners (10 rounds, population 12, same three fixed winters).
+- Docs only: no model, score, site or config change.
+
+## Daily check of the main model's 3-day forecasts (2026-12-12)
+ADR-223: `update build` keeps each main-model forecast as first seen in `archive/main_forecast_check/` and scores
+it against the plot sensors once its hours pass (depth change vs "no change", snow days, temperature); report in
+`archive/main_forecast_check/<season>/report.md`, one line in the daily report. This winter's backlog (348 forecasts,
+recomputed): day 1 depth error 1.7 cm vs 2.0 for "no change", snow days 115 of 233 cm forecast, temperature 2.6 deg C
+off (too cold). No model, site or score change.
+
+## Early-season focus option for training (2026-12-12)
+ADR-224: `snowagent lab train --early-focus W` makes pits dug in November and December weigh 1 + W when survivors
+are chosen (off by default; scores, reports and locked winters unchanged). For the owner-approved retrain of the main
+model aimed at the base-of-pack miss in this winter's first pits. Start genome `config/lab_starts/site-main-ce78241e6f.json`.
+No model, score, site or config change.
+
+## Lab results: seed-91 full-strength check PASS, seed-111 early-season retrain finished — 2026-12-12
+- Seed-91 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6521 vs SNOWPACK 0.4334 (+0.2187), 3 wins of 3. Recorded in `docs/lab/training.md`.
+- Seed-111 early-season retrain finished: winner `r07-m05-process_settle`, training composite 0.6434, not yet promotion-checked.
+- Docs only: no model, score, site or config change.
+
+## Research page: 13 December status, first blind pits, path to 70 — 2026-12-13
+- `web/research.html`: summary tiles updated (lead about +9, main model about 64.5 on locked winters from a pit, 2 blind pits), a status note, the first two 2026-27 blind-test pits (frozen model 62.8 / 58.0, standard SNOWPACK 61.3 / 68.4), and a "path to 70" section in Limits.
+- `web/research.js`: 9 Dec milestone (estimate: the 8 Dec model's measured locked score plus the 9 Dec change's locked gain); changes table brought up to 13 Dec; progress chart range extended.
+- Page text only: no model, score, config or data change.
+
+## Lab results: seed-93 full-strength check PASS, seed-111 reduced check PASS (start-genome caveat) — 2026-12-13 (ADR-148, ADR-166)
+- Seed-93 all-rules winner, full-strength promotion check (10 rounds, population 12, three fixed winters): PASS, pooled 0.6534 vs SNOWPACK 0.4334 (+0.2200), 3 wins of 3. Recorded in `docs/lab/training.md`.
+- Seed-111 early-season retrain winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. The fold winner is the start genome `basemerge-main` in all three folds, so the margin does not validate the seed-111 winner itself. Recorded in `docs/lab/training.md`.
+- Seeds 112 and 113 early-season winners queued on the Mac for the reduced check.
+- Docs only: no model, score, site or config change.
+
+## Lab results: seed-112 and seed-113 early-season reduced checks PASS (start-genome caveat) — 2026-12-13 (ADR-148, ADR-166)
+- Seed-112 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3. Fold winner is the start genome `basemerge-main` in all three folds. Recorded in `docs/lab/training.md`.
+- Seed-113 early-season winner, reduced check (5 rounds of 6): PASS, pooled 0.6524 vs SNOWPACK 0.4334 (+0.2190), 3 wins of 3. Fold winner is `start-m05-process_settle`, a start-genome mutant, in all three folds. Recorded in `docs/lab/training.md`.
+- Random-winter reduced draws queued for the seed-113 winner (draw 8801) and the seed-112 winner (draw 9103).
+- Docs only: no model, score, site or config change.
+
+## 2026-12-13 — outside-audit fixes (ADR-227)
+- Observer-name filter no longer keeps a name that sits next to a unit word; Netlify ids out of the public docs.
+- CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
+- `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
+  default. No model behaviour changed, so verification numbers are unchanged.

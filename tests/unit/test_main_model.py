@@ -126,7 +126,7 @@ def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(
     cfg.write_text(_model().model_dump_json())
     calls = {"n": 0}
 
-    def fake(plot, y, model, now=None, spec=None, observed=None):
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None):
         calls["n"] += 1
         if plot == "simpson" and calls["n"] > 3:
             raise RuntimeError("no forcing")
@@ -160,3 +160,87 @@ def test_the_site_index_lists_the_main_run_and_skips_side_files(tmp_path, monkey
     goat = next(s for s in idx["sites"] if s["id"] == "goats_eye")
     assert [s["season"] for s in goat["seasons"]] == ["2026-2027"]
     assert goat["seasons"][0]["main"] == "data/goats_eye/2026-2027_main.json"
+
+
+def test_a_forecast_runs_on_measured_weather_to_the_issue_then_on_the_forecast_alone():
+    times = pd.date_range("2027-01-01", periods=96, freq="h", tz="UTC")
+    wx = cm.Forcing(**{**_wx(psum=0.0).__dict__, "hs": np.full(96, 0.5)})  # sensor everywhere
+    issue = times[47]
+    fc_idx = pd.date_range(issue + pd.Timedelta(hours=1), periods=mm.FC_HOURS, freq="h")
+    fc = pd.DataFrame({"TA": 263.15, "RH": 0.9, "VW": 3.0, "ISWR": 0.0, "ILWR": 240.0, "PSUM": 1.0, "DW": 180.0},
+                      index=fc_idx)
+    fwx, ft = mm.forecast_forcing(wx, times, times[0], issue, fc)
+    assert len(fwx.t) == len(ft) == 48 + mm.FC_HOURS and ft[47] == issue and ft[48] == fc_idx[0]
+    assert fwx.measured[:48].all() and not fwx.measured[48:].any()  # forecast hours: raw, no snowfall gene
+    assert np.isfinite(fwx.hs[:48]).all() and np.isnan(fwx.hs[48:]).all()  # no sensor in the forecast
+    assert fwx.t[48] == 48.0 and fwx.ta[50] == pytest.approx(-10.0) and fwx.psum[60] == 1.0
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    _p, hs, _u = mm.step_season(fwx, ft, [], g, new_ext, "GOAT", lambda ts: False)
+    assert hs.iloc[-1] > hs.iloc[47] + 0.3  # 72 mm of forecast snow, not the sensor's flat 0.5 m
+
+
+def test_unchanged_forecast_issues_are_reused_and_a_new_model_recomputes(monkeypatch):
+    from snowagent.web import build
+
+    times = pd.date_range("2027-01-01", periods=60, freq="h", tz="UTC")
+    calls = []
+
+    def weather(issue, point, source, **kw):
+        calls.append(issue)
+        idx = pd.date_range(issue + pd.Timedelta(hours=1), periods=mm.FC_HOURS, freq="h")
+        return (pd.DataFrame({"ta": 263.0, "rh": 0.9, "vw": 2.0, "dw": 0.0, "iswr": 0.0, "ilwr": 240.0, "psum": 0.2},
+                             index=idx), 2000.0, {"source": "HRDPS+GFS", "hrdps_hours": 48, "gfs_hours": 24})
+
+    monkeypatch.setattr(build, "_forecast_weather", weather)
+    cfg = {"forecast_source": "hrdps", "plots": {"goats_eye": {"gfs_point": "x", "lat": 51.09, "lon": -115.75,
+                                                                 "elevation_m": 2280}}}
+    from snowagent.baseline.run import plot_unit
+
+    unit = plot_unit("goats_eye", 51.09, -115.75, 2280)
+    smet = pd.DataFrame(index=times)
+    g, new_ext, _v = mm.model_parts(_model().checked_genome())
+    model = {"genome_hash": "abc", "code_version": "c1", "id": "x", "name": "Carver Daniels"}
+    first = mm.main_forecasts("goats_eye", cfg, unit, smet, _wx(hours=60), times[0], [], g, new_ext, "GOAT", model)
+    assert [r["issue"] for r in first["issues"]] == ["2027-01-02T00", "2027-01-03T00"] and first["reused"] == 0
+    assert len(first["issues"][0]["P"]) == mm.FC_HOURS // mm.OUTPUT_EVERY_H and len(first["issues"][0]["wx"]["ta"]) == 72
+    calls.clear()
+    again = mm.main_forecasts("goats_eye", cfg, unit, smet, _wx(hours=60), times[0], [], g, new_ext, "GOAT", model,
+                              first)
+    assert again["reused"] == 2 and not calls
+    new = mm.main_forecasts("goats_eye", cfg, unit, smet, _wx(hours=60), times[0], [], g, new_ext, "GOAT",
+                            {**model, "code_version": "c2"}, first)
+    assert new["reused"] == 0 and len(calls) == 2
+
+
+def test_the_live_season_writes_the_main_forecasts_and_the_index_lists_them(tmp_path, monkeypatch):
+    from snowagent.web import build
+
+    cfg = tmp_path / "main.json"
+    cfg.write_text(_model().model_dump_json())
+    seen = {}
+
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None):
+        seen[(plot, y)] = forecasts
+        run = {"id": "x", "name": model.name, "run_id": f"main-{plot}", "nowcast": [{"t": "2026-11-21T12"}]}
+        return run | ({"_forecasts": {"label": mm.FC_LABEL, "hours": 72, "forecast_source": "hrdps", "model": {},
+                                      "issues": [{"issue": "2026-11-21T00", "P": []}], "reused": 0}}
+                      if forecasts else {})
+
+    monkeypatch.setattr(mm, "run_main_season", fake)
+    out = tmp_path / "data"
+    res = mm.build_main(2026, out, pd.Timestamp("2026-11-22T13:00Z"), config=cfg, seasons=[2025, 2026])
+    assert seen[("goats_eye", 2026)] is True and seen[("goats_eye", 2025)] is None  # live season only
+    f = out / "goats_eye" / "2026-2027_main_forecasts.json"
+    d = json.loads(f.read_text())
+    assert d["issues"][0]["issue"] == "2026-11-21T00" and d["initial_state_run_id"] == "main-goats_eye"
+    assert "reused" not in d and "_forecasts" not in json.loads((out / "goats_eye" / "2026-2027_main.json").read_text())["main"]
+    assert not (out / "goats_eye" / "2025-2026_main_forecasts.json").exists() and len(res["forecasts"]) == 4
+    mm.build_main(2026, out, pd.Timestamp("2026-11-23T13:00Z"), config=cfg)
+    assert seen[("goats_eye", 2026)]["issues"][0]["issue"] == "2026-11-21T00"  # yesterday's file passed for reuse
+    monkeypatch.chdir(REPO)
+    (out / "goats_eye" / "2026-2027.json").write_text(json.dumps({"season": "2026-2027", "mode": "live", "pits": []}))
+    idx = build.write_index(out, pd.Timestamp("2026-11-23T13:00Z"))
+    goat = next(s for s in idx["sites"] if s["id"] == "goats_eye")
+    assert [s["season"] for s in goat["seasons"]] == ["2026-2027"]
+    assert goat["seasons"][0]["main_forecasts"] == "data/goats_eye/2026-2027_main_forecasts.json"

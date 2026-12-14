@@ -56,7 +56,8 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
               era5_dir: Path = Path("data/interim/era5"), unit=None, precip: str = "era5",
               detail: dict | None = None, snap: pd.Timestamp | None = None,
               genes: dict | None = None, temps: str = "era5", snaps: list | None = None,
-              end_date: str | None = None, pu: bool = False) -> pd.Series:
+              end_date: str | None = None, pu: bool = False, psum_scale: pd.Series | None = None,
+              hs_obs: pd.Series | None = None, trace: list | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
@@ -79,6 +80,9 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     if precip == "casr":  # CaSR precipitation in place of ERA5's; sources stay "era5" so the same factor applies
         c = casr_precip(lat, lon, pf.data.index)
         pf.data["psum"] = c.fillna(pf.data["psum"]).clip(lower=0.0)
+    if psum_scale is not None:  # daily snowfall scale (tz-naive dates), e.g. a storm-by-storm station anchor
+        day = pf.data.index.tz_localize(None).normalize()
+        pf.data["psum"] = pf.data["psum"] * psum_scale.reindex(day).fillna(1.0).to_numpy(dtype=float)
     if temps == "stations":  # the nearest Parks stations' readings, moved to the spot's height; ERA5 fills gaps
         import sys
 
@@ -96,13 +100,17 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     unit = unit or site_unit("pt", "region", "flat-open-v1", lat, lon, elev)
     smet = build_unit_forcing(pf.data, lat, lon, elev, unit, ForcingConfig()).smet
     smet = smet[(smet.index >= start) & (smet.index <= end)].dropna(subset=["TA", "RH", "ISWR"])
-    wx, _ = column_inputs(pf, smet, p, None)
+    wx, _ = column_inputs(pf, smet, p, hs_obs)  # hs_obs: a depth sensor (m, hourly) in sensor mode
     hs = np.full(len(smet), np.nan)
     mar1 = snap if snap is not None else pd.Timestamp(f"{season + 1}-03-01 18:00", tz="UTC")
     snapset = set(snaps or [])
     for col, _notes, i in run_hours(wx, None, g, new_ext(), VIRT, float(wx.t[-1])):
         if i >= 0:
             hs[i] = col.hs
+            if trace is not None:  # per hour: time, sensor-added snow (m), precipitation snow (mm), new-snow density
+                from snowagent.lab.agents.column import new_snow_density
+                trace.append((smet.index[i], _notes["sensor_snow_m"], _notes["precip_snow_mm"],
+                              float(new_snow_density(float(wx.ta[i]), float(wx.vw[i]), g)), float(wx.psum[i])))
             if detail is not None and smet.index[i] in snapset:  # extra profile snapshots (thickness cm, grain)
                 day = str(smet.index[i].date())
                 lay = [[round(float(col.dz[k]) * 100, 1), list(col.cls)[k]] for k in range(len(col.cls))]
@@ -142,7 +150,7 @@ HEIGHT_RULE = (1.42, 0.14)  # ERA5 boost = a + b per 100 m above the ERA5 square
 
 def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                      snap: pd.Timestamp | None = None, genes: dict | None = None, temps: str = "era5",
-                     boost_fn=None, end_date: str | None = None) -> dict:
+                     boost_fn=None, end_date: str | None = None, psum_scale: pd.Series | None = None) -> dict:
     """One winter at a real point with the height snowfall rule (or boost_fn(lat, lon, z, era5_z)): sun received, melt-out, and the 1 March layers."""
     import sys
 
@@ -159,7 +167,8 @@ def run_point_detail(lat: float, lon: float, season: int, sloped: bool = True,
                              Path("data/interim/era5"))
     boost = HEIGHT_RULE[0] + HEIGHT_RULE[1] * (z - ez) / 100.0 if boost_fn is None else boost_fn(lat, lon, z, ez)
     out = {}
-    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps, end_date=end_date)
+    run_point(lat, lon, z, season, boost, unit=unit, detail=out, snap=snap, genes=genes, temps=temps, end_date=end_date,
+              psum_scale=psum_scale)
     out |= {"slope_deg": round(unit.slope_deg, 1), "aspect_deg": round(unit.aspect_deg or -1), "elev_m": round(z),
             "boost": round(boost, 2)}
     return out

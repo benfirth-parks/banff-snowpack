@@ -203,7 +203,7 @@ def test_a_run_stops_on_its_own_when_the_locked_score_is_flat(locked_run, monkey
     assert status["state"] == "finished" and "stopped on its own" in status["message"]
     again = run_training(paths, cfg, TrainOptions.from_config(cfg), run_id="flat", resume=True, log=lambda m: None)
     assert len(again.rounds) == 3  # a resume does not carry on past the stop
-    assert TrainOptions.from_config(cfg).stop_when_flat == 8  # the default for new runs
+    assert TrainOptions.from_config(cfg).stop_when_flat == 0  # off for new runs: it watched the locked winters (ADR-227)
     cmd = svc.training_command(LabPaths(Path("/x")), Path("/c.yaml"), "r", rounds=2, population=4, survivors=2,
                                mutation_strength=0.2, crossover_share=0.25, seed=0, workers=1, stop_when_flat=0)
     assert cmd[cmd.index("--stop-when-flat") + 1] == "0"

@@ -412,15 +412,18 @@ def best_start(run_dir: Path, initial: list[AgentGenome]) -> tuple[AgentGenome |
 def _fold_result(paths: LabPaths, cfg: LabConfig, key: str, label: str, fold_run: str, winner: AgentGenome,
                  checked: AgentGenome | None, opts: TrainOptions, workers: int, start: AgentGenome | None = None,
                  trained_composite: float | None = None, incumbent: AgentGenome | None = None,
-                 start_trained_composite: float | None = None) -> tuple[dict, pd.DataFrame]:
+                 start_trained_composite: float | None = None,
+                 main: AgentGenome | None = None) -> tuple[dict, pd.DataFrame]:
     """Score the fold's winner, standard SNOWPACK, the checked genome (a promotion check) and the best untrained
     starting agent (a winter test) on the fold's held-out cases; ``key`` is the held-out season or group.
-    ``incumbent``: the SNOWPACK bar (default: the default SNOWPACK genome, ADR-068)."""
+    ``incumbent``: the SNOWPACK bar (default: the default SNOWPACK genome, ADR-068). ``main``: the site's main model
+    (ADR-227), scored as a second bar; it trained on these winters, so the comparison favours it."""
     case_set = f"loso_{key}"
     cases = select_cases(paths, case_set, ["holdout"], opts.plots, opts.case_types,
                          weather_sources=opts.weather_sources)
     incumbent = incumbent or default_genome(AgentFamily.snowpack, cfg.genome)
-    roles = {"evolved": winner, "incumbent": incumbent} | ({"start": start} if start else {})
+    roles = {"evolved": winner, "incumbent": incumbent} | ({"start": start} if start else {}) \
+        | ({"main": main} if main else {})
     genomes = list({g.genome_hash: g for g in (*roles.values(), *([checked] if checked else []))}.values())
     out = {"season": label, "seasons": holdout_group(key), "fold_run": fold_run, "holdout_cases": len(cases),
            "winner": {"agent_id": winner.agent_id, "label": winner.display_name, "family": winner.family.value,
@@ -459,6 +462,12 @@ def _fold_result(paths: LabPaths, cfg: LabConfig, key: str, label: str, fold_run
                 weather_sources=opts.weather_sources)} - set(opts.exclude_seasons or []))}
     if start:
         out["start_composite"] = board[start.agent_id]["composite"]
+    if main:  # ADR-227: the second bar, today's main model (in-sample on these winters)
+        mc = board[main.agent_id]["composite_exact"]
+        out["main"] = {"agent_id": main.agent_id, "label": main.display_name, "genome_hash": main.genome_hash}
+        out["main_composite"] = board[main.agent_id]["composite"]
+        out["vs_main"] = None if wc is None or mc is None else round(wc - mc, 4)
+        out["vs_main_outcome"] = _outcome(None if wc is None or mc is None else wc - mc)
     if checked:
         out["checked_genome_in_sample"] = {"agent_id": checked.agent_id,
                                            "composite": board[checked.agent_id]["composite"],
@@ -481,7 +490,7 @@ def winter_rows(holdout: pd.DataFrame, cfg: LabConfig) -> list[dict]:
     rows = []
     for season, d in holdout.groupby("season", sort=True):
         c = _composites(d, cfg)
-        ev, inc, st = c.get("evolved"), c.get("incumbent"), c.get("start")
+        ev, inc, st, mn = c.get("evolved"), c.get("incumbent"), c.get("start"), c.get("main")
         diff = None if ev is None or inc is None else ev - inc
         gain = None if ev is None or st is None else ev - st
         rows.append({"season": str(season), "cases": int(d["case_id"].nunique()),
@@ -490,7 +499,9 @@ def winter_rows(holdout: pd.DataFrame, cfg: LabConfig) -> list[dict]:
                      "snowpack": None if inc is None else round(inc, 4),
                      "start": None if st is None else round(st, 4),
                      "difference": None if diff is None else round(diff, 4), "outcome": _outcome(diff),
-                     "training_gain": None if gain is None else round(gain, 4)})
+                     "training_gain": None if gain is None else round(gain, 4)}
+                    | ({} if mn is None else {"main": round(mn, 4),
+                                              "vs_main": None if ev is None else round(ev - mn, 4)}))
     return rows
 
 
@@ -538,6 +549,13 @@ def pooled_result(folds: list[dict], holdout: pd.DataFrame, cfg: LabConfig) -> d
            "pooled_components": {k: {c: pooled.get(k, {}).get(c) for c in
                                      ("snow_depth", "layer_structure", "critical_layers", "uncertainty",
                                       "robustness", "depth_mae_m")} for k in ("evolved", "incumbent")}}
+    if "main" in pooled:  # ADR-227: today's main model as a second bar (it trained on these winters: in-sample)
+        mn = pooled["main"].get("composite")
+        out["pooled_main_composite"] = mn
+        out["pooled_vs_main"] = None if ev is None or mn is None else round(ev - mn, 4)
+        out["beats_main"] = ev is not None and mn is not None and ev > mn
+        out["main_in_sample"] = True
+        out["pooled_components"]["main"] = {c: pooled["main"].get(c) for c in out["pooled_components"]["evolved"]}
     if "start" in pooled:
         st = pooled["start"].get("composite")
         out["pooled_start_composite"] = st
@@ -552,6 +570,8 @@ def pooled_result(folds: list[dict], holdout: pd.DataFrame, cfg: LabConfig) -> d
         rows = sorted((w for f in folds for w in f.get("winters") or []), key=lambda w: w["season"])
         out["per_winter"] = rows
         out["vs_snowpack"] = spread([w["difference"] for w in rows])
+        if any(w.get("vs_main") is not None for w in rows):
+            out["vs_main"] = spread([w.get("vs_main") for w in rows])
         if any(w.get("training_gain") is not None for w in rows):
             out["training_gain"] = spread([w["training_gain"] for w in rows])
         # What training added on the winters it trained on (each fold's winner against the same fold's untrained
@@ -577,7 +597,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
                seasons: list[str] | None = None, log: Callable[[str], None] = print,
                estimate_only: bool = False, overrides: dict | None = None, folds: int | None = None,
                exclude_locked: bool = False, random_winters: int | None = None,
-               draw_seed: int | None = None) -> CheckResult:
+               draw_seed: int | None = None, main_ref: str | None = None) -> CheckResult:
     """See the module doc. ``opts`` are the training options for a genome file; a ``run/round/rank`` reference
     takes the training run's own options (same seed). ``overrides`` (rounds, population, ...) replace options in
     either case: a cheaper, weaker check, recorded in the result as differing from the training run. ``seasons``
@@ -589,11 +609,17 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
 
     ADR-166: ``random_winters`` N holds out N winters drawn at random (``draw_winters``) instead of a fixed list,
     with draw number ``draw_seed`` (a new one when None); the draw is in the plan and the result, so the check can be
-    repeated exactly. Never drawn: the locked test winters, anything later, and winters kept out of the test."""
+    repeated exactly. Never drawn: the locked test winters, anything later, and winters kept out of the test.
+
+    ADR-227: ``main_ref`` (a genome file, normally ``config/site_main_model.json``) is scored on every fold as a
+    second bar, so the result says how the fold winners compare with today's main model, not only with SNOWPACK.
+    The main model trained on the held-out winters, so this comparison is tilted in its favour; PASS still follows
+    the SNOWPACK rule of ADR-068."""
     if random_winters is not None and seasons:
         raise ValueError("give either the held-out winters or a random draw, not both")
     t0 = time.time()
     checked, plan = resolve_genome(paths, genome_ref, cfg) if genome_ref else (None, None)
+    main = resolve_genome(paths, main_ref, cfg)[0] if main_ref else None
     reduced: dict = {}
     if plan is not None:
         opts = _opts_from_plan(plan, opts.engine if opts else None)
@@ -685,6 +711,8 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
               "scoring_version": scoring.SCORING_VERSION}  # a check never resumes under another scoring (ADR-074)
     if draw:  # ADR-166 (a check with a fixed list of winters keeps its old plan, so its hash is unchanged)
         plan_c["draw"] = draw
+    if main:  # ADR-227 (a check without it keeps its old plan hash)
+        plan_c["main"] = {"genome_ref": main_ref, "genome_hash": main.genome_hash}
     if genome_ref is None or len(keys) < len(seasons) or out_s:  # ADR-125 (an older check's plan has none of these)
         plan_c |= {"kind": WINTER_TEST if genome_ref is None else "promotion", "folds": groups,
                    "bar": bar.display_name if bar else "snowpack-default",
@@ -738,7 +766,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
                 done=[x["season"] for x in done])
         out, df = _fold_result(paths, cfg, key, label, fold_run, winner, checked, opts, workers, start=start,
                                trained_composite=top_row.get("composite") if genome_ref is None else None,
-                               incumbent=bar, start_trained_composite=start_tc)
+                               incumbent=bar, start_trained_composite=start_tc, main=main)
         # how long the fold's rounds took, from the rounds' own records (so a resumed fold counts all of them)
         out["round_wall_s"] = [round(float(load_round(tr.run_dir, r)["round"]["wall_s"]), 1)
                                for r in committed_rounds(tr.run_dir)]
@@ -753,6 +781,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
         log(f"fold {label}: {out.get('holdout_cases')} held-out cases; winner {out['winner']['label']} "
             f"{out.get('winner_composite')} vs SNOWPACK {out.get('incumbent_composite')}"
             + (f" (untrained start {out['start_composite']})" if out.get("start_composite") is not None else "")
+            + (f"; main model {out['main_composite']} (in-sample)" if out.get("main_composite") is not None else "")
             + f" -> {out.get('outcome')}")
     holdout = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if len(holdout):
@@ -764,7 +793,8 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
         "held_out": seasons, "draw": plan_c.get("draw"), "label": LAB_DISCLAIMER,
         "wall_s": round(time.time() - t0, 1), "build_s": _read_status(cdir).get("build_s"),
         "per_season": [{k: f.get(k) for k in ("season", "holdout_cases", "outcome", "winner_composite",
-                                              "incumbent_composite", "difference")}
+                                              "incumbent_composite", "difference", "main_composite", "vs_main")
+                                    if k in f or k not in ("main_composite", "vs_main")}
                        | {"winner": f["winner"]["label"], "winner_family": f["winner"]["family"]} for f in done]}
     tmp = cdir / "result.tmp"
     tmp.write_text(json.dumps(result, indent=1, default=str))

@@ -50,24 +50,25 @@
     [d(11, 30), "30 Nov", "Small buried surface hoar read as facets", "cv", 62.9, 55.3],
     [d(12, 2), "2 Dec", "Weather-only training, plus the learned hardness fix", "cv", 62.9, 55.3, true],
     [d(12, 4), "4 Dec", "Snow from the last pit settles more slowly", "cv", 63.2, 55.3, true],
+    [d(12, 9), "9 Dec", "Retrain learning the fragments rule and the 20 cm facet split (after the 5-6 Dec rules)", "cv", 64.5, 55.3, true],
   ];
   const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   document.querySelector("#tb-milestones tbody").innerHTML = M.map((r) =>
     `<tr><td class="l">${r[1]}</td><td class="l">${esc(r[2])}${r[6] ? " <span class=\"muted\">(estimate)</span>" : ""}</td>` +
     `<td class="n">${r[4].toFixed(1)}</td><td class="n">${r[5].toFixed(1)}</td><td class="n"><b>${sign(r[4] - r[5])}</b></td></tr>`).join("");
   const ticks = [[d(10, 1), "1 Oct"], [d(10, 15), "15 Oct"], [d(11, 1), "1 Nov"], [d(11, 15), "15 Nov"], [d(12, 1), "1 Dec"]];
-  const xr = [d(10, 4), d(12, 6)];
+  const xr = [d(10, 4), d(12, 13)];
 
   draw("ch-lead", (W, H) => {
     const m = { l: 36, r: 16, t: 18, b: 26 };
     const x = (v) => m.l + (v - xr[0]) / (xr[1] - xr[0]) * (W - m.l - m.r);
-    const y = (v) => H - m.b - (v + 0.5) / 9.5 * (H - m.t - m.b);
+    const y = (v) => H - m.b - (v + 0.5) / 10.5 * (H - m.t - m.b);
     let g = "";
     [0, 2, 4, 6, 8].forEach((v) => { g += `<line class="${v ? "gridline" : "baseline"}" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v ? "+" + v : 0}</text>`; });
     ticks.forEach((t, i) => { if (W < 520 && i % 2) return; g += `<text x="${x(t[0])}" y="${H - 6}" text-anchor="middle">${t[1]}</text>`; });
     let line = "";
     M.forEach((p, i) => { const L = p[4] - p[5]; line += i ? ` H${x(p[0])} V${y(L)}` : `M${x(p[0])},${y(L)}`; });
-    line += ` H${x(d(12, 5))}`;
+    line += ` H${x(d(12, 12))}`;
     g += `<path d="${line} V${y(0)} H${x(M[0][0])} Z" fill="color-mix(in srgb, var(--series-2) 10%, transparent)"/>`;
     g += `<path d="${line}" fill="none" stroke="var(--text-secondary)" stroke-width="2" opacity="0.6"/>`;
     M.forEach((p) => {
@@ -244,7 +245,17 @@
     ["4 Dec", "Snow from the last pit settles more slowly", "+0.3 Banff, +1.3 Parker on locked winters.", "yes"],
     ["5 Dec", "Retraining on layer matching", "Tie with the main model on held-out winters.", "no"],
     ["5 Dec", "Wet snow soaking down more slowly", "Worse everywhere (−2.5 to −4.3 weather only).", "no"],
-    ["5 Dec", "Thin melt layers merged; fewer April near-surface facets; facets that persist", "Small gains so far; checks under way.", "wip"],
+    ["5 Dec", "Facets that persist; slow faceting low in the pack", "+0.4 weather only, Banff locked winters.", "yes"],
+    ["5 Dec", "Thin melt layers merged; no extra facets in a warm pack", "+0.7 Banff, +0.6 Parker weather only, locked.", "yes"],
+    ["6 Dec", "Crusts turn to facets after long spells under a strong gradient", "+0.5 Banff, +1.0 Parker weather only, locked.", "yes"],
+    ["6 Dec", "Thin layers near the ground merged (bottom 15%)", "+0.3 Banff, +1.9 Parker weather only, locked. Softer versions retested 10 Dec: all lose.", "yes"],
+    ["8 Dec", "Faster faceting after burial; facets near the surface on cold clear nights", "Banff −1.8 to −6.8 (closer to the bulletins, further from the pits).", "no"],
+    ["8 Dec", "Cutting false weak layers in deep packs and after warm spells", "Lose at Parker (−0.3 to −4.1).", "no"],
+    ["8 Dec", "A vote of seven model versions", "Tie; one blended profile loses about 3 points.", "no"],
+    ["9 Dec", "Retrain learning the fragments-to-facets rule and a 20 cm facet split", "Locked: +0.4 / +0.7 Banff, +0.8 Parker weather only. Passed the random-winter check.", "yes"],
+    ["9 Dec", "November fixes: warmer reanalysis air, warm ground melting early snow", "Tie or worse (Parker down to −5.7).", "no"],
+    ["8-13 Dec", "Nine more retrains on the Mac (all new rules, wide starts, early season counted 3 times)", "All tie with the main model (within ±0.35).", "no"],
+    ["12 Dec", "Storm-snow boost for 3-day forecasts; Goat's Eye depth scaled from the Sunshine sensor", "Both worse on past winters.", "no"],
   ];
   const TAG = { yes: '<span class="tag yes">On the site</span>', no: '<span class="tag no">Dropped</span>', wip: '<span class="tag wip">Testing</span>' };
   document.querySelector("#tb-changes tbody").innerHTML = CH.map((r) =>

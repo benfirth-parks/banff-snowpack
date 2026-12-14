@@ -26,12 +26,23 @@ EMAIL = re.compile(r"[\w.+-]*@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
 LABEL = re.compile(r"(?i)\b(observers?|obs|name printed in the org position)(\s*[:=]\s*)(?!\[name removed\])('[^']*'|\"[^\"]*\"|(?:[^.;|\n]|\.(?!\s|$))*)")
 # "observer 'Stephen X'" / 'observer "x"'
 QUOTED = re.compile(r"(?i)\b(observers?)(\s+)('[^']*'|\"[^\"]*\")")
-KEEP = re.compile(r"(?i)^\W*(--|-|blank|none|n/?a|)\W*$|safety|parks|\bnational\b|visitor|\[name removed\]")
+BLANK = re.compile(r"(?i)^\W*(--|-|blank|none|n/?a|)\W*$")
+# A value is kept only when EVERY word is an agency/unit word (or already removed): "Banff Visitor Safety" stays,
+# "Jane Doe, Banff Visitor Safety" does not (a substring match used to keep the whole line, audit 2026-12-13).
+UNIT_WORDS = frozenset("""snow safety parks park canada national visitor banff jasper kootenay yoho lake louise
+    glacier waterton mount revelstoke team staff public pc ab bc as printed and""".split())
+
+
+def _keep(value: str) -> bool:
+    if BLANK.search(value):
+        return True
+    words = re.findall(r"[a-z]+", value.lower().replace(REMOVED, " "))
+    return bool(words or REMOVED in value) and all(w in UNIT_WORDS for w in words)
 
 
 def _value(label: str, sep: str, value: str) -> str:
     inner = value.strip()
-    if KEEP.search(inner.strip("'\"")):
+    if _keep(inner.strip("'\"")):
         return label + sep + value
     q = inner[:1] if inner[:1] in "'\"" else ""
     trail = value[len(value.rstrip()):]

@@ -43,8 +43,9 @@
     against past pits (the lab's own column model, no SNOWPACK). Each run starts from the latest pit at the plot and
     follows the weather since. On the three newest winters, which it never trained on, it scores about 8 points out
     of 100 ahead of plain SNOWPACK, mostly from better facets and depth hoar and fewer false weak layers
-    (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Weather input, and
-    its forecasts are the only forecasts for now.</p>
+    (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Weather input. In the
+    current season the main model also has its own 3-day forecasts (from 11 December 2026), listed under Weather
+    input next to it.</p>
   <p><strong>Inputs and updates.</strong> Measured weather from the Parks Canada stations (at Parker Ridge, the Big
     Bend station 2.9 km away), filled with reanalysis; the
     daily forecast for the next three days (Environment Canada's HRDPS 2.5 km for two days, then NOAA GFS; from
@@ -300,6 +301,12 @@
         forecast's start (00 UTC = 18:00 AT the day before; 17:00 MST before November 2026), then run forward on that day's forecast only: NOAA GFS, and
         from 19 November 2026 Environment Canada's HRDPS (2.5 km) for the first 48 h followed by GFS. This is what the
         model would have predicted that far ahead.</li>
+      <li><strong>Main model forecast</strong> (current season only, from 11 December 2026): the main model run on
+        measured weather up to each day's 00 UTC, then on that day's forecast only (HRDPS 2.5 km for 48 h, then GFS),
+        with snowfall from the forecast precipitation as it is (no snow-depth sensor). Recomputed every day by the
+        current main model, so past days are not kept as first issued. In a test on this season's first 207
+        forecasts, the 2.5 km forecast gave the model about 40% more of the first day's storm snow than GFS, but both
+        still gave about half of what the snow-depth sensors measured.</li>
       <li><strong>Live season</strong> (the current one): updated daily with measured weather to the latest hour; until ERA5 is
         published (about three months later) wind, radiation and gaps come from the first 24 h of each day's GFS run.
         Every day's 00 UTC forecast is kept as it was issued.</li>

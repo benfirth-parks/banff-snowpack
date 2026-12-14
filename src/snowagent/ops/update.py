@@ -191,6 +191,8 @@ STEP_EFFECT = {
     "season": "live season not rebuilt; the site keeps the previous build of this plot, if any",
     "season_final": "finished season not completed from the full forcing; the site keeps its live build; retried at "
                     "the next build",
+    "main_forecast_check": "the main model's forecasts were not checked against the sensors today; the next build "
+                           "keeps and checks them (archive/main_forecast_check)",
     "public": "public-report files not rewritten",
     "index": "sites.json not rewritten; the site lists the previous builds",
     "station_status": "station and GFS staleness not checked",
@@ -697,11 +699,13 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["hrdps"] = step("hrdps", fetch_hrdps, season_start(y), now)  # HRDPS 2.5 km forecasts (ADR-116)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
+        fetch_region_hrdps,
         fetch_region_rdps,
     )
 
     res["region_gfs"] = step("region:gfs", fetch_region_gfs, season_start(y), now)
     res["region_rdps"] = step("region:rdps", fetch_region_rdps, season_start(y), now)  # RDPS at the spots (ADR-205)
+    res["region_hrdps"] = step("region:hrdps", fetch_region_hrdps, season_start(y), now)  # HRDPS day-1 (ADR-221)
     res["era5"] = step("era5", fetch_era5, y, now)
     # the finished season's last months arrive ~3 months late (ADR-054); the cache check is inside the step boundary
     if step("era5:previous", era5_months_missing, y - 1, default=[]):
@@ -711,7 +715,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's inputs (ADR-139)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "region_gfs", "region_rdps", "era5", "era5_previous",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "region_gfs", "region_rdps", "region_hrdps", "era5",
+                                   "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]
     res["warnings"] = [step_failed_warning(f) for f in step.failed] + res["warnings"]
@@ -949,6 +954,12 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_model"] = step("main_model", build_main, y, out_dir, now,
                              default={"model": None, "plots": {}, "warnings": []})
+    from snowagent.ops.forecast_check import (
+        check_main_forecasts,  # its 72 h forecasts vs the sensors (ADR-223)
+    )
+
+    res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
+                                      default={"summary_line": None, "warnings": []})
     from snowagent.ops.blind_test import run_blind_test  # frozen agents on the live season's pits (ADR-090)
 
     res["blind_test"] = step("blind_test", run_blind_test, y, out_dir, now,
@@ -965,6 +976,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
+    warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)
     warnings += finished_season_warnings(res["finished_seasons"])  # the previous season's live build (ADR-054)

@@ -94,19 +94,22 @@
     predict the layers an observer will find in the next pit? We test every idea against real pits it has never
     seen, and keep only what wins there.</p>
   <div class="tiles">
-    <div class="tile"><div class="k">Lead over plain SNOWPACK</div><div class="v">about +8</div>
+    <div class="tile"><div class="k">Lead over plain SNOWPACK</div><div class="v">about +9</div>
       <div class="d">points out of 100, on 3 test winters no model trained on (was +1 in early October)</div></div>
-    <div class="tile"><div class="k">Main model's score</div><div class="v">about 63</div>
-      <div class="d">out of 100 on those test winters, Banff plots, starting from the last pit</div></div>
+    <div class="tile"><div class="k">Main model's score</div><div class="v">about 64.5</div>
+      <div class="d">out of 100 on those test winters, Banff plots, starting from the last pit (62.5 from weather alone)</div></div>
     <div class="tile"><div class="k">One pit "forecasting" another</div><div class="v">61 to 67</div>
       <div class="d">pits at the same plot never fully agree, so about 70 to 75 is the realistic best</div></div>
-    <div class="tile"><div class="k">Blind test</div><div class="v">frozen 3 Dec</div>
-      <div class="d">the main model is locked and will be scored once on this winter's pits</div></div>
+    <div class="tile"><div class="k">Blind test</div><div class="v">2 pits so far</div>
+      <div class="d">the model frozen on 3 Dec scored 63 and 58; standard SNOWPACK 61 and 68</div></div>
   </div>
   <p>The site's main model is <strong>Carver Daniels</strong>, a snowpack model built and evolved in this project's
     lab, with no SNOWPACK inside. It beats standard SNOWPACK, the Swiss physical model used by forecasting services,
     mainly because it finds facets and depth hoar better and raises fewer false weak-layer alarms. Most of the
     remaining error is in the layering itself, and in November and April.</p>
+  <p><strong>Status, 13 December.</strong> The last change that helped went on the site on 9 December. Since then
+    about fifteen more ideas, including nine more training runs, have all tied or lost, so the model sits at a local
+    best. The next gains need new rules or better input data. See <a href="#limits">the path to 70</a>.</p>
 </section>
 
 <section id="method">
@@ -429,20 +432,51 @@
     53.9, the previous Carver 53.5, standard SNOWPACK 47.4. The main model was better than SNOWPACK in 16 of 22.
     Last winter is a locked winter, so this was a check that the pipeline works, not new evidence. Expect about 20 to
     25 scored forecasts this winter, with a lot of noise.</p>
+  <h3>The first pits of 2026-27</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">Pit</th><th class="n">Frozen main model</th><th class="n">Standard SNOWPACK</th><th class="n">Today's main model</th></tr></thead>
+    <tbody>
+      <tr><td class="l">Bow Summit, 9 Dec (48 cm), 3-day forecast</td><td class="n">62.8</td><td class="n">61.3</td><td class="n">43.3</td></tr>
+      <tr><td class="l">Goat's Eye, 11 Dec (85 cm), forecast from 9 Dec</td><td class="n">58.0</td><td class="n">68.4</td><td class="n">58.9</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both pits have soft depth hoar at the base, where our model draws crusts and harder snow. Past winters don't show
+    this miss on average, so it comes from this autumn's weather or how the model reads it; that is being
+    looked into without tuning on these pits. Today's model is not a blind entry; it is shown only for comparison.
+    Two pits are an anecdote, not a verdict.</p>
 </section>
 
 <section id="limits">
-  <h2>Limits and next steps</h2>
+  <h2>Limits, next steps and the path to 70</h2>
   <ul>
     <li>Four plots, all flat and sheltered. Slopes, aspects and wind loading are not modelled yet.</li>
     <li>Scores compare with one observer's pit at one spot, so a few points of every score are observer differences,
       not model error.</li>
     <li>The locked winters hold only 68 Banff pits and 24 at Parker Ridge, so gaps under about 1.5 points can be
       luck.</li>
-    <li>Under way: new rules for weak layers (facets that persist), fewer April melt layers, and the instability
-      graph. Later: extending the model across the wider region using terrain, and a form of the instability graph
-      forecasters can use.</li>
+    <li>Weather alone, without a pit, is weakest in November and April, mainly in the old winters that run on
+      reanalysis weather, which is 2 to 5 °C too cold at the plots.</li>
   </ul>
+  <h3>The path to 70</h3>
+  <p>Today the main model scores about 64.5 on the locked winters from a pit, and 66 to 68 on the practice winters
+    (Parker Ridge closest at 67.7). Two pits dug at the same plot agree only about 61 to 67, so 70 means agreeing
+    with the pit better than a second observer would. That is possible in principle, but it is at the edge of what
+    the pits allow.</p>
+  <p>On Banff weather-only forecasts the model loses about 36 points per forecast: 15 in layers and grain types
+    (mostly the kind of grain, not where the layer sits), 10 in weak layers (8 of them false alarms), 6 in
+    confidence and 5 in depth. More training of the same settings, averaging versions and warming the reanalysis
+    have all stopped paying. The ideas left, best first:</p>
+  <ol>
+    <li><strong>Measure the ceiling directly</strong> with pits dug the same day at the same plot, to learn whether
+      70 is reachable at all.</li>
+    <li><strong>Fix the base of the pack</strong> for this winter's early-season depth hoar (under way).</li>
+    <li><strong>Correct the reanalysis weather against the stations before the model, then retrain</strong>
+      (about +0.5 to +1.5 weather only on old winters, little on the live site).</li>
+    <li><strong>New grain rules</strong>: when facets become depth hoar, and which warm spells leave crusts or ice
+      (about +0.3 to +1 each, if they hold).</li>
+    <li>Better plot weather for surface hoar, and tighter depth ranges (a few tenths each).</li>
+  </ol>
+  <p>Added together, the best cases give about 66 to 68 on the strict test, not 70.</p>
   <p class="small">Every number here comes from the lab's records and reports; decisions are written up in
     <code>docs/decisions.md</code> in the <a href="https://github.com/benfirth-parks/banff-snowpack">repository</a>.
     Research and decision support only: never a substitute for field assessment, professional avalanche forecasting

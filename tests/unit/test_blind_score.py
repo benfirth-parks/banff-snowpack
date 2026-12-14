@@ -207,3 +207,28 @@ def test_standard_snowpack_on_hrdps_is_scored_beside_the_frozen_agents(live_lab,
     again = bt.run_blind_test(2026, tmp_path / "web", files={"a.json": _entry("Omar Balmoral",
                                                                              "2026-11-01T00:00:00+00:00")}, **kw)
     assert again["scored"] == 0
+
+
+def test_an_entry_frozen_with_the_hardness_fix_keeps_its_own_fit_file(tmp_path):
+    """ADR-218: the fix is refit as the main model changes; a frozen entry is scored with the file saved at its freeze."""
+    from types import SimpleNamespace
+
+    import pytest
+
+    from snowagent.ops.blind_test import FROZEN_FIX, frozen_fix
+
+    on, off = SimpleNamespace(genes={"proc_sw_hardfix": "on"}), SimpleNamespace(genes={"proc_sw_hardfix": "off"})
+    assert frozen_fix(tmp_path, "2026-2027", "a", off) is None
+    with pytest.raises(FileNotFoundError):
+        frozen_fix(tmp_path, "2026-2027", "a", on)
+    f = tmp_path / FROZEN_FIX / "2026-2027" / "a.json"
+    f.parent.mkdir(parents=True)
+    f.write_text("{}")
+    assert frozen_fix(tmp_path, "2026-2027", "a", on) == f
+
+
+def test_the_2026_27_main_model_entry_has_its_frozen_fit():
+    from pathlib import Path
+
+    assert (Path(__file__).resolve().parents[2] / "config/blind_test_hardfix/2026-2027/process_settle-991196ba50.json"
+            ).is_file()
