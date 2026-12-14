@@ -6842,3 +6842,18 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-370 This winter's ERA5 added month by month, for spring scoring (owner queue item 17, 2026-12-22)
+**Context.** Spring scoring of the 2026-27 pits needs real sky, wind and temperature backfill for the whole winter. The
+mirror the lab reads runs about three months behind; ADR-234 fetched August to 14 December 2026 once from the
+Copernicus CDS. The owner asked for this to continue monthly.
+**Decision.** `scripts/era5_season.py` keeps one winter's ERA5 in a season folder outside the repository
+(project files `lab/weather/era5-2026-27/`), with one sub-folder per box (`banff`, `north_west`) in the ERA5 cache's
+layout, so `weather.era5_dir` can point at it. Each month: `cds` downloads the finished month (one request pair cut to
+both boxes; `era5_cds.extract_boxes`), `import` adds it, `final` swaps in final ERA5 from the mirror where published and
+records how far the early copy was off, and `check` lists missing months, missing or blank hours and impossible values
+(`status.md`, `history.jsonl`). A month is replaced only by a better copy (complete before partial, then final before
+preliminary) and the replaced copy is kept in `replaced/`.
+**Not changed.** Weather only: no pit is read and nothing is trained or tuned. Nothing is written to `data/interim`, the
+bundle branches or the lab's cases; rebuilding blind-test cases with this weather still needs the owner's yes each time
+(ADR-234). The code sits in `scripts/` because it is an operations tool the lab and the daily run never import.

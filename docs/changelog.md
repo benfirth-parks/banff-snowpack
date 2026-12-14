@@ -283,6 +283,8 @@
 - Docs only: no model, score, site or config change.
 
 ## Unreleased — 2026-12-14
+- ADR-370 `scripts/era5_season.py`: this winter's ERA5 added monthly to a season folder outside the lab cache (Copernicus first, final version from the mirror later), with a gap check. No model or score change.
+- ADR-234 `snowagent ingest era5-cds`: ERA5/ERA5T box months from the Copernicus CDS (~5 days behind) in the mirror's file layout, written to a scratch directory, for rebuilding this winter's blind-test cases with real sky and wind. Not used by the daily run or the lab cache. No model or score change.
 - ADR-232 site fixes from the outside audit: Go to observation shows the scored profile and its scores; failed loads keep the plot shown; weak layer tracker rebuilt daily; Parker/status text updated; previous-model file, regional provenance fields, README banner. No model or score change.
 
 ## 0.1.0 — 2026-09-30
