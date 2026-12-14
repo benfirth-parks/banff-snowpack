@@ -56,7 +56,9 @@ def test_build_writes_index_and_gzipped_spot_files(tmp_path):
                 tf.addfile(info, io.BytesIO(b))
         archives[v] = tgz
     out = tmp_path / "out"
-    idx = build(cols, archives, out, terrain=None, source="test")
+    idx = build(cols, archives, out, terrain=None, source="test", model_config=ROOT / "config" / "site_main_model.json")
+    assert idx["run_id"].startswith("region-map-") and idx["engine"].startswith("lab column model")
+    assert len(idx["model"]["genome_hash"]) == 64 and idx["model"]["code_version"]  # traceability (ADR-232)
     assert idx["default_variant"] == "combined" and list(idx["variants"]) == ["combined", "base"]
     assert idx["winters"] == ["2015-16", "2016-17"] and len(idx["spots"]) == 1
     s = idx["spots"][0]
@@ -74,6 +76,7 @@ def test_region_page_is_linked_and_its_data_is_committed():
     assert "Checked once on held-back winters" in html and "experimental" in html and "region.js" in html and "not an avalanche forecast" in html
     idx = json.loads((ROOT / "web" / "research-data" / "region" / "index.json").read_text())
     assert idx["format"] == "region-map-1" and "Checked once" in idx["label"] and "not instability" in idx["label"]
+    assert idx["run_id"] and idx["model"]["genome_hash"]  # provenance on the committed map data (ADR-232)
     for v in idx["variants"]:
         for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()

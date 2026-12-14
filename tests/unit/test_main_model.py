@@ -56,8 +56,10 @@ def test_the_configured_main_model_is_a_valid_process_genome():
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")
-    g = prev.checked_genome()
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-217 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("2d8cea6ce4")
+    old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
+    g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
 
 

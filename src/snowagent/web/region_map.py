@@ -396,6 +396,7 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
     index = {
         "format": FORMAT, "default_variant": default, "label": LABEL, "built_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        **provenance(columns, model_config, named if named_cols else None, variants),
         "source": source, "model_config_sha256": sha256(model_config) if model_config and model_config.is_file()
         else None, "columns_sha256": sha256(columns),
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
@@ -411,6 +412,28 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
     }
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
+
+
+def provenance(columns: Path, model_config: Path | None, named: Path | None, variants: dict) -> dict[str, Any]:
+    """Traceability (CLAUDE.md principle 2, ADR-232): a run id from the inputs' hashes, the model named in the model
+    config given to the build (name, genome hash) and the column code's version. The map's runs carry no SNOWPACK
+    version: they are the lab's column model; ``engine`` says so."""
+    h = hashlib.sha256()
+    for part in [sha256(columns), sha256(model_config) if model_config and model_config.is_file() else "",
+                 sha256(named) if named else "", *[v["sha256"] for v in variants.values()]]:
+        h.update(part.encode())
+    out: dict[str, Any] = {"run_id": f"region-map-{h.hexdigest()[:16]}", "engine": "lab column model (no SNOWPACK)",
+                           "model": None}
+    if model_config and model_config.is_file():
+        try:
+            from snowagent.ops.main_model import code_version, load_main
+
+            m = load_main(model_config)
+            out["model"] = {"name": m.name, "genome_hash": m.checked_genome().genome_hash,
+                            "code_version": code_version()}
+        except Exception as e:  # noqa: BLE001 - recorded, the map still builds
+            out["model"] = {"error": f"{type(e).__name__}: {e}"[:200]}
+    return out
 
 
 def instability_file(out: Path, variant: str, by_id: dict) -> str | None:
