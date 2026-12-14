@@ -99,7 +99,8 @@ def test_physics_block_is_carried_by_snowpack_and_hybrid_only_and_fully_mapped()
         assert (WEAK_BLOCK in blocks) == (fam in (AgentFamily.snowpack, AgentFamily.hybrid)), fam
     block = physics_block(spec)
     sites = {s.lower() for s in load_lab_config(CONFIG).sites}
-    assert {g for g in block if g.startswith("sp_precip_mult_")} == {f"sp_precip_mult_{s}" for s in sites}
+    # Banff's sites, plus Parker Ridge's area gene (ADR-225)
+    assert {g for g in block if g.startswith("sp_precip_mult_")} == {f"sp_precip_mult_{s}" for s in sites | {"park"}}
     assert {g for g in block if g.startswith("sp_ta_offset_")} == {f"sp_ta_offset_{s}_k" for s in sites}
     assert set(INI_KEYS) <= set(block)
     for fam in (AgentFamily.snowpack, AgentFamily.hybrid):  # the size guard still holds

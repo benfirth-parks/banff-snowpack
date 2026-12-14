@@ -101,7 +101,8 @@ INCUMBENT_INI: dict[str, str] = {
 }
 PRECIP_GENE = "sp_precip_mult_{site}"  # one per lab site code (bow, goat, simp)
 FORCING_GENES = ("sp_rain_snow_mid_c", "sp_rain_snow_width_k", "sp_wind_mult", "sp_ilwr_offset_wm2",
-                 "sp_ground_temp_c", "sp_snowfall_source", "sp_era5_precip")
+                 "sp_ground_temp_c", "sp_snowfall_source", "sp_era5_precip", "sp_sensor_scale_park")
+SENSOR_SCALE_GENE = {"PARK": "sp_sensor_scale_park"}  # ADR-225: Big Bend's sensor to the plot, runs with no pit
 SNOWFALL_SOURCES = ("precipitation", "snow_depth")  # ADR-100: the incumbent's is the first
 ERA5_PRECIP = ("gauge_factor", "era5_factor")  # ADR-106: the incumbent's is the first
 TA_GENE = "sp_ta_offset_{site}_k"  # ADR-092: one per lab site code, like the precipitation factor
@@ -141,6 +142,7 @@ class EnginePhysics:
     ground_temp_c: float | None = None  # ADR-092: TSG lower boundary; None = the builder's 0 degC
     snowfall_source: str = "precipitation"  # ADR-100: or "snow_depth" (the plot's sensor until the forecast starts)
     era5_precip: str = "gauge_factor"  # ADR-106: or "era5_factor" (ERA5 hours take the plot's era5_psum_factor)
+    sensor_scale: float = 1.0  # ADR-225: the snow depth sensor's reading times this, in runs with no visible pit
     genes: dict = field(default_factory=dict, compare=False, hash=False)  # the genes it came from (display)
 
     def __post_init__(self) -> None:
@@ -157,7 +159,8 @@ class EnginePhysics:
     def is_default(self) -> bool:
         return (not self.ini and self.precip_mult == 1.0 and self.wind_mult == 1.0 and self.rain_snow_c is None
                 and self.ta_offset_k == 0.0 and self.ilwr_offset_wm2 == 0.0 and self.ground_temp_c is None
-                and self.snowfall_source == SNOWFALL_SOURCES[0] and self.era5_precip == ERA5_PRECIP[0])
+                and self.snowfall_source == SNOWFALL_SOURCES[0] and self.era5_precip == ERA5_PRECIP[0]
+                and self.sensor_scale == 1.0)
 
     def as_dict(self) -> dict:
         d = {"ini": [list(x) for x in self.ini], "precip_mult": _fmt(self.precip_mult),
@@ -174,6 +177,8 @@ class EnginePhysics:
             d["snowfall_source"] = self.snowfall_source
         if self.era5_precip != ERA5_PRECIP[0]:  # ADR-106: likewise
             d["era5_precip"] = self.era5_precip
+        if self.sensor_scale != 1.0:  # ADR-225: likewise
+            d["sensor_scale"] = _fmt(self.sensor_scale)
         return d
 
     @property
@@ -281,12 +286,15 @@ def engine_physics(genes: dict, site_code: str, spec: GenomeSpec | None = None) 
     gt = float(val("sp_ground_temp_c")) if "sp_ground_temp_c" in block and changed("sp_ground_temp_c") else None
     sf = str(val("sp_snowfall_source")) if "sp_snowfall_source" in block else SNOWFALL_SOURCES[0]
     e5 = str(val("sp_era5_precip")) if "sp_era5_precip" in block else ERA5_PRECIP[0]
+    sg = SENSOR_SCALE_GENE.get(str(site_code).upper())  # ADR-225: Parker Ridge only
+    hs_scale = float(val(sg)) if sg and sg in block and changed(sg) else 1.0
     rs = None
     if any(g in block and changed(g) for g in ("sp_rain_snow_mid_c", "sp_rain_snow_width_k")):
         mid, width = float(val("sp_rain_snow_mid_c")), float(val("sp_rain_snow_width_k"))
         rs = (round(mid - width / 2, 9), round(mid + width / 2, 9))
     return EnginePhysics(ini=tuple(sorted(ini)), precip_mult=precip, wind_mult=wind, rain_snow_c=rs, ta_offset_k=ta,
-                         ilwr_offset_wm2=lw, ground_temp_c=gt, snowfall_source=sf, era5_precip=e5, genes=phys)
+                         ilwr_offset_wm2=lw, ground_temp_c=gt, snowfall_source=sf, era5_precip=e5,
+                         sensor_scale=hs_scale, genes=phys)
 
 
 def engine_patches(binary: str) -> frozenset[str]:

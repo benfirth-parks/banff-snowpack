@@ -159,6 +159,8 @@ genome:
       sp_precip_mult_bow: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Bow Summit: multiplies the adopted gauge factor 1.15 (ADR-024) on measured hours (forcing, not an ini key)"}
       sp_precip_mult_goat: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Goat's Eye: multiplies the adopted gauge factor 0.9 (ADR-038) on measured hours"}
       sp_precip_mult_simp: {min: 0.7, max: 1.5, default: 1.0, unit: "1", doc: "Simpson: multiplies the adopted gauge factor 1.15 (ADR-024) on measured hours"}
+      sp_precip_mult_park: {min: 0.6, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the plot's adopted precipitation factors on measured hours, as the main model's snow_mult_park does (fair-comparison runs, ADR-225)"}
+      sp_sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading in runs with no visible pit of the season, as the main model's sensor_scale_park with scope nopit (ADR-184, ADR-225)"}
       sp_rain_snow_mid_c: {min: -0.5, max: 3.0, default: 1.2, unit: degC, doc: "air temperature of a 50/50 rain-snow mix in the PSUM_PH ramp given to the engine (its THRESH_RAIN is then unused)"}
       sp_rain_snow_width_k: {min: 0.5, max: 4.0, default: 2.0, unit: K, doc: "width of the PSUM_PH ramp (all snow below mid - width/2, all rain above mid + width/2)"}
       sp_wind_mult: {min: 0.5, max: 1.5, default: 1.0, unit: "1", doc: "multiplies measured wind speed given to the engine (station exposure; WIND_SCALING_FACTOR only scales drift)"}

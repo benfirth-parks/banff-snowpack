@@ -572,6 +572,9 @@ class VisiblePackageEngine:
                 t = pd.Timestamp(d["obs_time_utc"]).ceil("D")
                 if start < t < end:
                     updates[t] = d
+        if switch is not None and phys.sensor_scale != 1.0 and not updates:
+            hs_m = hs_m * phys.sensor_scale  # ADR-225: no pit sets the plot's depth, so scale the sensor to the plot
+            smet = smet.assign(HS=hs_m)
         base = sp.EngineSettings(prof_days_between=1.0, snow_days_between=3650.0, first_backup=400.0)
         work = Path(tempfile.mkdtemp(prefix=f"sp_{case.case_key}_", dir=self.work_dir))
         notes = {**fnotes, "updates": []}
