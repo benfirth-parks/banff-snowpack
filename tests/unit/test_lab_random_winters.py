@@ -96,3 +96,32 @@ def test_check_loso_takes_a_genome_file_with_a_random_draw(lab, tmp_path):  # no
     est = loso.check_loso(paths, cfg, str(f), opts(cfg, rounds=1, population=4), source=source, log=quiet,
                           estimate_only=True, random_winters=1, draw_seed=5)
     assert sorted(est.result["estimate"]["folds"]) == loso.draw_winters(list(SEASONS), 1, 5)
+
+
+def test_check_loso_scores_the_main_model_as_a_second_bar(lab, tmp_path):  # noqa: F811
+    """ADR-227: --main-model scores today's main model on every fold, so the check says how the fold winners compare
+    with it, not only with plain SNOWPACK; PASS still follows the SNOWPACK rule."""
+    from snowagent.lab.genome import default_genome
+    from snowagent.lab.schemas.genome import AgentFamily
+
+    cfg, paths, source = lab
+    run_training(paths, cfg, opts(cfg, rounds=1, population=4), run_id="m", log=quiet)
+    f = tmp_path / "main.json"
+    main = default_genome(AgentFamily.process)
+    f.write_text(main.model_dump_json())
+    res = loso.check_loso(paths, cfg, "m/1/1", None, source=source, log=quiet, check_id="mm", random_winters=1,
+                          draw_seed=5, main_ref=str(f))
+    fold = res.folds[0]
+    assert fold["main"]["genome_hash"] == main.genome_hash and fold["main_composite"] is not None
+    assert fold["vs_main"] == pytest.approx(fold["winner_composite"] - fold["main_composite"], abs=2e-4)
+    r = res.result
+    assert r["main_in_sample"] is True and r["pooled_main_composite"] is not None
+    assert r["beats_main"] == (r["pooled_evolved_composite"] > r["pooled_main_composite"])
+    assert "main" in r["pooled_components"] and r["per_season"][0]["vs_main"] == fold["vs_main"]
+    plan = json.loads((res.check_dir / "check.json").read_text())["plan"]
+    assert plan["main"]["genome_hash"] == main.genome_hash
+    # a check without it keeps its old plan (no "main" key) and result
+    plain = loso.check_loso(paths, cfg, "m/1/1", None, source=source, log=quiet, check_id="mp", random_winters=1,
+                            draw_seed=5)
+    assert "beats_main" not in plain.result and "main" not in json.loads(
+        (plain.check_dir / "check.json").read_text())["plan"]
