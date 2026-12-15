@@ -12,7 +12,9 @@ date is the last day the snow surface stood at its top (in mass height), which i
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 
@@ -329,3 +331,35 @@ def summary_text(tr: dict, d: int = -1, site_name: str | None = None) -> str:
     if day["swe3_mm"] is not None:
         parts.append(f"New snow in 3 days: {day['swe3_mm']:.0f} mm water equivalent.")
     return " ".join(parts)
+
+
+def build_files(data: Path, out: Path, seasons: list[str] | None = None) -> dict:
+    """One tracker file per plot and season from ``<data>/sites.json`` and its ``*_main.json`` files, plus
+    ``index.json``. Run by scripts/build_weak_layers.py and by the daily update (ADR-232), so the page follows the
+    main model's live season. Returns the index, with ``built`` (one line per file or missing input)."""
+    index: dict = {"label": None, "sites": {}, "files": {}, "live": None}
+    if not (data / "sites.json").is_file():  # nothing built yet: the page keeps the files it has
+        return index | {"built": [f"missing {data / 'sites.json'}"]}
+    sites = json.loads((data / "sites.json").read_text())
+    out.mkdir(parents=True, exist_ok=True)
+    built: list[str] = []
+    for site in sites["sites"]:
+        for s in site["seasons"]:
+            f = s.get("main")
+            if not f or (seasons and s["season"] not in seasons):
+                continue
+            src = data / Path(f).relative_to("data") if f.startswith("data/") else data / f
+            if not src.is_file():
+                built.append(f"missing {src}")
+                continue
+            tr = season_tracker(json.loads(src.read_text()))
+            name = f"{site['id']}_{s['season']}.json"
+            (out / name).write_text(json.dumps(tr, separators=(",", ":")))
+            index["sites"][site["id"]] = site["name"]
+            index["files"].setdefault(site["id"], {})[s["season"]] = name
+            index["label"] = tr["label"]
+            if s.get("mode") == "live":
+                index["live"] = s["season"]
+            built.append(f"{name}: {len(tr['days'])} days, {len(tr['tracks'])} layers")
+    (out / "index.json").write_text(json.dumps(index, indent=1))
+    return index | {"built": built}

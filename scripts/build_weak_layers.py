@@ -13,35 +13,9 @@ import argparse
 import json
 from pathlib import Path
 
-from snowagent.web.weak_layers import season_tracker
+from snowagent.web.weak_layers import build_files
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def build(data: Path, out: Path, seasons: list[str] | None) -> dict:
-    sites = json.loads((data / "sites.json").read_text())
-    out.mkdir(parents=True, exist_ok=True)
-    index: dict = {"label": None, "sites": {}, "files": {}, "live": None}
-    for site in sites["sites"]:
-        for s in site["seasons"]:
-            f = s.get("main")
-            if not f or (seasons and s["season"] not in seasons):
-                continue
-            src = data / Path(f).relative_to("data") if f.startswith("data/") else data / f
-            if not src.is_file():
-                print(f"missing {src}")
-                continue
-            tr = season_tracker(json.loads(src.read_text()))
-            name = f"{site['id']}_{s['season']}.json"
-            (out / name).write_text(json.dumps(tr, separators=(",", ":")))
-            index["sites"][site["id"]] = site["name"]
-            index["files"].setdefault(site["id"], {})[s["season"]] = name
-            index["label"] = tr["label"]
-            if s.get("mode") == "live":
-                index["live"] = s["season"]
-            print(f"{name}: {len(tr['days'])} days, {len(tr['tracks'])} layers")
-    (out / "index.json").write_text(json.dumps(index, indent=1))
-    return index
 
 
 def preview(out: Path, index: dict, dest: Path) -> None:
@@ -71,7 +45,9 @@ def main() -> None:
     ap.add_argument("--seasons", default=None)
     ap.add_argument("--preview", type=Path, default=None)
     a = ap.parse_args()
-    index = build(a.data, a.out, a.seasons.split(",") if a.seasons else None)
+    index = build_files(a.data, a.out, a.seasons.split(",") if a.seasons else None)
+    for line in index.pop("built"):
+        print(line)
     if a.preview:
         preview(a.out, index, a.preview)
 

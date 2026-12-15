@@ -77,6 +77,8 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert res["spots"] == 2 and not res["failed"]
     idx = json.loads((tmp_path / "out" / "index.json").read_text())
     assert idx["format"] == rl.FORMAT and "not checked" in idx["label"]
+    assert idx["run_id"].startswith("region-live-2026-") and len(idx["config_sha256"]) == 64  # ADR-232
+    assert idx["forcing_hash"] and idx["model"]["genome_hash"] and idx["model"]["code_version"]
     recs = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
     assert [r["id"] for r in recs] == ids
 

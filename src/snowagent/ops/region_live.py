@@ -479,10 +479,19 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     out.mkdir(parents=True, exist_ok=True)
     (out / "spots.json.gz").write_bytes(gzip.compress(json.dumps(ok, separators=(",", ":")).encode(), mtime=0))
     model = load_main()
+    genome = model.checked_genome().genome_hash
+    cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+    forcing = hashlib.sha256()  # the forecast runs on disk the spots could draw on (ADR-232)
+    for key in ("gfs_dir", "rdps_dir", "hrdps_dir"):
+        if cfg.get(key) and Path(cfg[key]).is_dir():
+            for f in sorted(Path(cfg[key]).iterdir()):
+                forcing.update(f"{key}/{f.name}/{f.stat().st_size}".encode())
+    built = datetime.now(UTC)
     index = {"format": FORMAT, "label": LABEL, "season": f"{y}-{y + 1}",
-             "built_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-             "model": {"name": model.name, "genome_hash": model.checked_genome().genome_hash,
-                       "code_version": code_version()},
+             "built_utc": built.isoformat(timespec="seconds"),
+             "run_id": f"region-live-{y}-{genome[:10]}-{cfg_hash[:8]}-{built:%Y%m%dT%H%M}",
+             "config_sha256": cfg_hash, "forcing_hash": forcing.hexdigest()[:16], "engine": "lab column model (no SNOWPACK)",
+             "model": {"name": model.name, "genome_hash": genome, "code_version": code_version()},
              "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "hrdps_ratio",
                                               "boost_per_100m_above_station",
                                               "open_slope_tree_share", "open_slope_genes", "genes",

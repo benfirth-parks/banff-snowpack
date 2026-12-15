@@ -971,6 +971,13 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     res["region_live"] = step("region_live", build_region_live, y, now, default={"spots": 0, "warnings": []})
     res["public"] = step("public", write_public, out_dir)
     step("index", write_index, out_dir, now)
+    from snowagent.web.weak_layers import (
+        build_files as build_weak_layers,  # its tracker page, after sites.json (ADR-194, ADR-232)
+    )
+
+    wl = step("weak_layers", build_weak_layers, Path(out_dir), Path(out_dir).parent / "research-data" / "weak_layers",
+              default=None)
+    res["weak_layers"] = {"files": sum(len(v) for v in wl["files"].values()), "live": wl["live"]} if wl else None
     weather, warnings = step("station_status", _station_status, now, default=({}, []))
     warnings += [w for s in res["seasons"] + res["finished_seasons"] for w in s.get("warnings", [])]  # forcing cuts
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
