@@ -5501,3 +5501,20 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-234 ERA5 temperature corrected hour by hour by its own temperature (quantile map); not adopted (2026-12-15)
+**Context.** The outside audit's last plan item was a retrain on corrected reanalysis weather. ADR-175/176 had
+already corrected ERA5 air temperature by the month's mean (whole day, then nights) and retrained twice: ties or
+losses, from extra false crusts. Owner (2026-12-15) chose one cheap untried version instead of the full retrain.
+**Decision.** `src/snowagent/lab/agents/era5_bias.py` (ported from the ADR-175/176 branch, temperature only) moves
+each ERA5 temperature hour to the station temperature of the same rank in that month (`ta_qmap` in
+`config/era5_bias.yaml`, fitted by `scripts/fit_era5_bias.py` on station winters to 2022-23, never locked or blind).
+Genes in `proc_weather`, fixed and off: `proc_sw_e5ta` (off/month/qmap), `proc_e5ta_frac`, `proc_e5ta_top_c`
+(the correction fades out from that ERA5 temperature to 3 K above). `max_genes` 96 -> 100. A held-out fold's own
+table (`SNOWAGENT_ERA5_BIAS`) joins the prediction cache key.
+**Findings.** Station-minus-ERA5 gap by ERA5 temperature (Nov-Apr): Goat's Eye 5.4 K at -25..-20 C but 0.2 K at
+-3..0 C; Simpson 6.3 vs 1.0; Parker 5.7 vs 2.4 (night 0.8); Bow flat 2-3 K. Against the main model (ce78241e6f)
+on open winters, Banff/Parker, without/with pits: month -1.31/-0.04/-5.41/-1.87; qmap -1.28/-0.08/-5.57/-2.18;
+qmap below -10 C only -0.10/+0.06/-0.99/-0.64 (cold nights warmer -> weaker gradients -> fewer facets at Parker).
+Random-winter draws 2718/5059/7331 all pick the main model. No retrain, no locked look, no site change. The
+weather-correction line is closed. Report: lab/analysis/era5-cold-hours-2026-12-15/report.md (project folder).

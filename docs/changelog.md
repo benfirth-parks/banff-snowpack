@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-14
+- ADR-234: test switches that correct ERA5 air temperature hour by hour by its own temperature (quantile map vs the plot stations), off by default; not adopted (ties or loses, Parker -0.6 to -5.6).
 - ADR-232 site fixes from the outside audit: Go to observation shows the scored profile and its scores; failed loads keep the plot shown; weak layer tracker rebuilt daily; Parker/status text updated; previous-model file, regional provenance fields, README banner. No model or score change.
 
 ## 0.1.0 — 2026-09-30
