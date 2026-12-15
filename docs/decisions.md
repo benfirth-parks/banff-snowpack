@@ -5501,3 +5501,17 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-235 Facet-to-depth-hoar rules by grain size and depth (lab only, off; 2026-12-15)
+**Context.** Path-to-70 idea 4 (owner picked 2026-12-15): about 2.9 points per forecast are lost on facets against
+depth hoar near the ground. On open winters (weather-only, lowest half of the pack) the main model (ce78241e6f) draws
+about 8 cm of facets per forecast where the pit shows depth hoar at Banff and 2.5 cm the other way.
+**Decision.** Four fixed genes, off by default (max_genes 96 -> 100): `col_dh_size_fac` (faceting progress keeps
+growing past 1 and stands in for grain size; facets that reach it become depth hoar where depth hoar is allowed),
+`col_dh_size_mode` (`or`: size alone is enough; `and`: depth hoar needs the gradient hours and the size),
+`col_dh_low_m` and `col_dh_low_grad_frac` (a lower depth hoar gradient threshold near the ground).
+**Result.** Best: size 10 with `col_dh_base_m` 0.2: open weather-only Banff +0.22 (16/25), Parker +0.18 (7/17),
+with-pit runs about 0. Fresh random held-out draws (7776, 7208, 3014): Banff -0.20..+0.36, Parker -0.24..+0.33: tie.
+The gradient-near-the-ground rule and the `and` mode lose. Pit depth hoar is only about half of the model's best
+candidate facets, so the call is close to observer variation. Not adopted; locked winters not used. Report
+`lab/analysis/facet-dh-rules-2026-12-15/report.md` in the project files.

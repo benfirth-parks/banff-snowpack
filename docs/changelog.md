@@ -908,3 +908,8 @@ No model, score, site or config change.
 - CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
 - `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
   default. No model behaviour changed, so verification numbers are unchanged.
+
+## Lab: facet-to-depth-hoar rules by grain size and depth — 2026-12-15 (ADR-235)
+- New fixed genes, off by default: `col_dh_size_fac`, `col_dh_size_mode`, `col_dh_low_m`, `col_dh_low_grad_frac`; `max_genes` 100.
+- Cloud test on today's main model: best rule +0.22 Banff / +0.18 Parker weather-only on open winters, mixed on random held-out winters: tie, not adopted.
+- No change to the site or the main model.
