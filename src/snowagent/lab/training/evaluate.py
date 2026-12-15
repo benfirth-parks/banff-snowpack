@@ -120,6 +120,10 @@ class EvalContext:
         from snowagent.lab.agents.hardness_fix import fix_hash
 
         base["hardfix"] = fix_hash()  # ADR-177: the fit file (or SNOWAGENT_HARDFIX's) is data the code reads
+        from snowagent.lab.agents.era5_bias import override_hash
+
+        if (e5 := override_hash()) is not None:  # ADR-175/234: a held-out fold's own ERA5 fit predicts afresh
+            base["era5_bias"] = e5
         if self.engine.hide_pits:  # ADR-173: every family's predictions differ without pits (keys unchanged otherwise)
             base["hide_pits"] = True
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION

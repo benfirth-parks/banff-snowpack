@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-234)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -351,6 +351,9 @@ genome:
       proc_crust_facet_where: {kind: choice, choices: ["all", "lower"], default: "all", fixed: true, unit: "-", doc: "where crusts break down into facets (ADR-195): anywhere, or only in the lower half of the snowpack"}
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
+      proc_sw_e5ta: {kind: choice, choices: ["off", "month", "qmap"], default: "off", fixed: true, unit: "-", doc: "ERA5 air temperature hours moved to the plot stations' level (config/era5_bias.yaml): month adds the month's mean station-minus-ERA5 gap to every hour (ADR-175); qmap moves each hour to the station temperature of the same rank in that month, so cold hours take the cold-tail gap and mild hours the mild-tail gap (ADR-234)"}
+      proc_e5ta_frac: {min: 0.0, max: 1.5, default: 1.0, fixed: true, unit: "1", doc: "ERA5 temperature: share of the station-minus-ERA5 correction applied (ADR-175/234)"}
+      proc_e5ta_top_c: {min: -20.0, max: 40.0, default: 40.0, fixed: true, unit: degC, doc: "ERA5 temperature: the correction fades out from this ERA5 temperature to 3 K above it (ADR-234), so near-freezing hours can be left as ERA5 has them"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}
