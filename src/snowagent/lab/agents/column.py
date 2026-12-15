@@ -521,7 +521,7 @@ def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     col.gbar = col.gbar + (g_now - col.gbar) / GRAD_AVG_H  # the diurnal swing near the surface largely cancels
     grad = np.abs(col.gbar)
     tf = np.exp(g["col_temp_coeff"] * np.minimum(col.T, 0.0))
-    g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
+    g0, gdh = g["col_facet_gradient_k_m"], dh_gradient(g, col)
     dry = col.water <= 1e-6
     col.age += 1.0
     strong = dry & (grad >= g0)
@@ -541,6 +541,8 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    size_fac = float(g.get("col_dh_size_fac", 0.0))  # ADR-235: 0 = off
+    size_and = size_fac > 0.0 and g.get("col_dh_size_mode", "or") == "and"
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -566,7 +568,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
-        elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
+        elif c == "FC" and dh_ok[i] and _becomes_dh(col, i, size_fac, size_and):
             _set(col, i, "DH")
         elif c == "FC" and col.rnd[i] >= 1.0:
             _set(col, i, "RG")
@@ -583,6 +585,28 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             else:
                 _set(col, i, "RG")
                 col.rnd[i] = max(col.rnd[i], g["col_df_hours"] / g["col_round_hours"])
+
+
+def _becomes_dh(col: Column, i: int, size_fac: float, size_and: bool) -> bool:
+    """Facets turn into depth hoar after enough hours under the depth hoar gradient; with ADR-235's grain-size rule
+    (``size_fac`` > 0) also once their faceting progress, a stand-in for grain size, reaches ``size_fac`` (``or``), or
+    only when both hold (``and``)."""
+    hours = col.dhp[i] >= 1.0
+    if size_fac <= 0.0:
+        return hours
+    big = col.fac[i] >= size_fac
+    return (hours and big) if size_and else (hours or big)
+
+
+def dh_gradient(g: dict, col: Column) -> np.ndarray | float:
+    """The depth hoar gradient threshold per element: ``col_dh_gradient_k_m``, lowered to ``col_dh_low_grad_frac`` of
+    it in elements whose bottom lies within ``col_dh_low_m`` of the ground (ADR-235; at the defaults: unchanged)."""
+    gdh = g["col_dh_gradient_k_m"]
+    low_m = float(g.get("col_dh_low_m", 0.0))
+    if low_m <= 0.0:
+        return gdh
+    bottom = np.cumsum(col.dz) - col.dz
+    return np.where(bottom <= low_m + 1e-9, gdh * float(g.get("col_dh_low_grad_frac", 1.0)), gdh)
 
 
 def dh_allowed(g: dict, col: Column) -> np.ndarray:
