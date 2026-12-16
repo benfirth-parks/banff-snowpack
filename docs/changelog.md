@@ -923,3 +923,8 @@ No model, score, site or config change.
 - CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
 - `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
   default. No model behaviour changed, so verification numbers are unchanged.
+
+## 2026-12-14 — Parker warm-spell melt (ADR-233)
+- Lab only, no site change: experiment genes `col_turb_stable_b`, `col_hold_scheme`, `col_hold_mult`, `col_wet_mf_h`,
+  `col_wet_mf_fc_mult`, `col_albedo_scheme`, `col_albedo_dry_decay_day`, `col_albedo_wet_min`, all fixed and off;
+  `max_genes` 104. None adopted (ties or losses on open winters). Verification numbers unchanged.
