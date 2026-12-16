@@ -928,3 +928,8 @@ No model, score, site or config change.
 - Lab only, no site change: experiment genes `col_turb_stable_b`, `col_hold_scheme`, `col_hold_mult`, `col_wet_mf_h`,
   `col_wet_mf_fc_mult`, `col_albedo_scheme`, `col_albedo_dry_decay_day`, `col_albedo_wet_min`, all fixed and off;
   `max_genes` 104. None adopted (ties or losses on open winters). Verification numbers unchanged.
+## 2026-12-13 — Parker 2023-24 facet misses (ADR-229)
+- Lab only, no site change: experiment genes `sw_scale_park`, `sw_canopy_lw` (Parker canopy shade) and
+  `col_crust_barrier` (water stops on frozen crusts), all fixed and off; `max_genes` 100. None adopted (ties or losses
+  on open winters). Verification numbers unchanged.
+
