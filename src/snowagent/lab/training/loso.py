@@ -61,6 +61,7 @@ from snowagent.lab.settings import LabConfig, holdout_group
 from snowagent.lab.storage.paths import LabPaths
 from snowagent.lab.storage.provenance import git_commit, new_run_id, software_version
 from snowagent.lab.storage.registry import RunRegistry
+from snowagent.lab.training import published
 from snowagent.lab.training.cache import ENGINE_FAMILIES, TrainingCache
 from snowagent.lab.training.estimate import (
     child_families,
@@ -472,6 +473,13 @@ def _fold_result(paths: LabPaths, cfg: LabConfig, key: str, label: str, fold_run
         out["checked_genome_in_sample"] = {"agent_id": checked.agent_id,
                                            "composite": board[checked.agent_id]["composite"],
                                            "note": "in-sample: the checked genome was trained on this season"}
+    # ADR-237: the published similarity beside our score, per (case, genome); reporting only, never a rule input
+    try:
+        sims, why = published.score_pairs(case_refs(cases), genomes, ctx)
+    except Exception as exc:  # noqa: BLE001 - the published column never stops or changes a check
+        sims, why = {}, f"failed ({exc.__class__.__name__})"
+    df["published_sim"] = [sims.get((c, h)) for c, h in zip(df["case_id"], df["genome_hash"], strict=True)]
+    out["published_status"] = why or "ok"
     # one copy of the score rows per role (an agent can hold two roles: a fold that kept SNOWPACK as its winner)
     frames = []
     for role, g in roles.items():
@@ -561,6 +569,14 @@ def pooled_result(folds: list[dict], holdout: pd.DataFrame, cfg: LabConfig) -> d
         out["pooled_start_composite"] = st
         out["pooled_training_gain"] = None if ev is None or st is None else round(ev - st, 4)
         out["pooled_components"]["start"] = {c: pooled["start"].get(c) for c in out["pooled_components"]["evolved"]}
+    if len(holdout):  # ADR-237: shown, not used for picking or for the rule
+        pub = published.summarise(holdout)
+        if pub:
+            out["published"] = pub
+        else:
+            reasons = sorted({f.get("published_status") for f in folds if f.get("published_status") not in
+                              (None, "ok")})
+            out["published"] = {"note": published.NOTE, "unavailable": "; ".join(reasons) or "no scored rows"}
     walls = [w for f in folds for w in f.get("round_wall_s") or []]
     if walls:  # the computing time of the training rounds and of the held-out scoring, whatever was resumed
         later = [w for f in folds for w in (f.get("round_wall_s") or [])[1:]] or walls

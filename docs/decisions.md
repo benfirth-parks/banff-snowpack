@@ -5501,3 +5501,19 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-237 Published similarity beside our score in checks (owner 2026-12-16)
+**Context.** The 13 Dec study (`lab/analysis/scoring-standards-2026-12-13/` in the project files) scored the main
+model on the published profile similarity (Herla et al. 2021, ADR-029) and found our score's lead over SNOWPACK much
+larger than the published measure's. It suggested showing the published measure beside ours in checks, as a second
+look, without using it to pick. The owner chose this on 2026-12-16.
+**Decision.** Every promotion check and winter-by-winter test (`check_loso`) aligns each held-out (case, genome)
+forecast from the evaluation cache with its withheld pit through `r/dtw_similarity.R` (package defaults, as ADR-029)
+and stores `published_sim` (0-1) on the held-out rows. `result.json` gets `published`: per role the mean (x100) and
+cases, and evolved minus SNOWPACK / main model / untrained start with a 90% range from resampling cases. The CLI prints
+one line under the rule. Conversion as in the 13 Dec study (`snowagent.lab.training.published`): pit layers without a
+grain type dropped, forecast layers under 0.5 presence dropped, grain types reduced to the main class with MFcr kept.
+**Not changed.** The pass/fail rule, picking, training, cache keys and plan hashes. Where R or
+sarp.snowprofile.alignment is missing, or `SNOWAGENT_PUBLISHED=off`, the check runs as before and reports why the
+published line is absent. On the Mac this needs R with `sarp.snowprofile` 1.4.1 and `sarp.snowprofile.alignment`
+2.0.2 (CRAN archive); a 945-case check adds about a minute or two of R time per fold.

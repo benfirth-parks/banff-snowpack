@@ -1,5 +1,9 @@
 # Changelog
 
+## Published similarity beside our score in checks — 2026-12-16 (ADR-237)
+- Promotion checks and winter-by-winter tests now also score held-out forecasts on the published profile similarity (Herla et al. 2021) and print it under the rule: per agent, and evolved minus SNOWPACK / main model with a 90% range. Shown for comparison only; the pass/fail rule and picking are unchanged. Skipped with a stated reason when R or the package is missing.
+- No model, score or data contract change; verification numbers unchanged.
+
 ## Lab results: seed-112 early-season full-strength check PASS — 2026-12-16 (ADR-148)
 - Seed-112 early-season winner, full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3, 0 losses. Fold winner is the run's own `r03-x02-process_settle` in all three folds. Recorded in `docs/lab/training.md`.
 - Seed-113 full-strength check queued on the Mac next, under the same settings.
