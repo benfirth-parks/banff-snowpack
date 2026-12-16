@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab results: seed-113 early-season full-strength check PASS — 2026-12-16 (ADR-148)
+- Seed-113 early-season winner, full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6526 vs SNOWPACK 0.4334 (+0.2192), 3 wins of 3, 0 losses. Fold winners are run-produced agents (`r08-m07-process_settle` in 2020-21 and 2021-22, `r10-x01-process_settle` in 2022-23). Recorded in `docs/lab/training.md`.
+- Seeds 111 to 113 now all pass their full-strength checks. Seed-114 retrain queued on the Mac under the same settings (approved on the dashboard).
+- Docs only: no model, score, site or config change.
+
 ## Lab results: seed-112 early-season full-strength check PASS — 2026-12-16 (ADR-148)
 - Seed-112 early-season winner, full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3, 0 losses. Fold winner is the run's own `r03-x02-process_settle` in all three folds. Recorded in `docs/lab/training.md`.
 - Seed-113 full-strength check queued on the Mac next, under the same settings.
