@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab results: seed-112 early-season full-strength check PASS — 2026-12-16 (ADR-148)
+- Seed-112 early-season winner, full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6589 vs SNOWPACK 0.4334 (+0.2255), 3 wins of 3, 0 losses. Fold winner is the run's own `r03-x02-process_settle` in all three folds. Recorded in `docs/lab/training.md`.
+- Seed-113 full-strength check queued on the Mac next, under the same settings.
+- Docs only: no model, score, site or config change.
+
 ## Unreleased — 2026-12-14
 - ADR-232 site fixes from the outside audit: Go to observation shows the scored profile and its scores; failed loads keep the plot shown; weak layer tracker rebuilt daily; Parker/status text updated; previous-model file, regional provenance fields, README banner. No model or score change.
 
