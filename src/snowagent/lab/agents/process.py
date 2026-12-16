@@ -317,7 +317,17 @@ class ProcessExt(ColumnExt):
             self.hard_refreeze(col, dry, rho)
         cm.grain_changes(g, col, dry, tf_round)
         self.crust_facets(g, col, crust, z)
+        self.rain_ice(g, col, crust)
         return True
+
+    def rain_ice(self, g: dict, col: Column, was: np.ndarray) -> None:
+        """ADR-236: a crust that forms after a warm spell with at least ``col_ice_rain_mm`` of rain is reported as an
+        ice layer (IF); 0 (the default) never. Needs the crust gate's spell record (``proc_sw_crustgate`` on)."""
+        mm = float(g.get("col_ice_rain_mm", 0.0))
+        if mm <= 0.0 or not self.on["crustgate"] or len(was) != len(col) or self.spell.rain < mm:
+            return
+        for i in np.flatnonzero(np.array([c == "MFcr" for c in col.cls], dtype=bool) & ~was):
+            col.code[i] = "IF"
 
     @staticmethod
     def crust_facets(g: dict, col: Column, was: np.ndarray, z: np.ndarray) -> None:
@@ -329,6 +339,8 @@ class ProcessExt(ColumnExt):
         now = np.array([c == "MFcr" for c in col.cls], dtype=bool)
         col.fac[now & ~was] = 0.0  # a new crust starts with no faceting progress of its own
         go = now & was & (col.fac >= mult) & (col.water <= 1e-6) & (col.T < -0.1)
+        if str(g.get("col_ice_persist", "off")) == "on":  # ADR-236: ice layers do not break down into facets
+            go &= np.array([c != "IF" for c in col.code], dtype=bool)
         if str(g.get("proc_crust_facet_where", "all")) == "lower":
             go &= z <= 0.5 * col.hs
         for i in np.flatnonzero(go):

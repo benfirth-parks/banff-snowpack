@@ -88,6 +88,7 @@ MAX_DZ_TOP, MAX_DZ = 0.03, 0.06  # element size: new snow and the top 30 cm; dee
 MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
+ICE_MIN_HARD = 5.0  # ADR-236: knife, the softest hardness a model ice layer is reported with
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
@@ -541,6 +542,13 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    ice_rho = float(g.get("col_ice_rho", 0.0))  # ADR-236: 0 = the model makes no ice layers
+    rho = col.rho if ice_rho > 0.0 else None
+    mf_mult = float(g.get("col_mf_facet_mult", 1.0))  # ADR-236: 1 = melt forms facet like rounded grains
+    mf_tmin = float(g.get("col_mf_resist_tmin_c", -99.0))  # ADR-236: the melt-form rule acts only in a pack this warm
+    if mf_mult != 1.0 and mf_tmin > -99.0 and len(col):
+        if float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) < mf_tmin:
+            mf_mult = 1.0
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -558,12 +566,14 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
         if col.T[i] < -0.1:
             col.frz[i] = 0.0
         if c == "MFcr":
+            if ice_rho > 0.0 and rho[i] >= ice_rho and col.code[i] != "IF":
+                col.code[i] = "IF"  # ADR-236: a crust this dense is an ice layer
             continue
         if c == "FC" and old_facets and not col.new[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else mf_mult if c == "MF" else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
         elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
@@ -877,6 +887,8 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
                 hard = 1.0
         if c == "MFcr":
             hard = max(hard, CRUST_MIN_HARD)
+        if col.code[i] == "IF" and not np.isfinite(col.hard0[i]):
+            hard = max(hard, ICE_MIN_HARD)  # ADR-236: a model ice layer is at least knife hard
         hard = float(np.clip(hard, 1.0, 6.0))
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
@@ -886,7 +898,7 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     else:
         merged = merge_engine_layers(els, g["hardness_merge_tol"])
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
-        merged = merge_thin_melt(merged, g["col_melt_merge_m"])
+        merged = merge_thin_melt(merged, g["col_melt_merge_m"], keep_ice=g.get("col_ice_keep_own", "off") == "on")
     nopit = pit is None or not pit_snow_depth(pit)
     if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
         merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
@@ -932,10 +944,11 @@ def _is_melt(grain: str | None) -> bool:
     return bool(grain) and (grain.startswith("MF") or grain.startswith("IF"))
 
 
-def merge_thin_melt(layers: list, max_m: float) -> list:
+def merge_thin_melt(layers: list, max_m: float, keep_ice: bool = False) -> list:
     """ADR-190: a melt layer (MF, MFcr, IF) thinner than ``max_m`` that touches another melt layer joins it (the
     thicker one's grain; thickness-weighted hardness and density), thinnest first, until none is left, so a stack of
-    thin melt and crust layers is reported as one melt zone, as observers draw it."""
+    thin melt and crust layers is reported as one melt zone, as observers draw it. ``keep_ice`` (ADR-236): ice layers
+    (IF) neither join nor take in their neighbours, as observers draw an ice lens on its own."""
     from snowagent.lab.agents.snowpack import _wavg
 
     out = list(layers)
@@ -943,9 +956,10 @@ def merge_thin_melt(layers: list, max_m: float) -> list:
         best = None
         for k, ly in enumerate(out):
             t = ly.bottom_depth_m - ly.top_depth_m
-            if not _is_melt(ly.grain) or t >= max_m:
+            if not _is_melt(ly.grain) or t >= max_m or (keep_ice and _is_ice(ly.grain)):
                 continue
-            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)]
+            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)
+                   and not (keep_ice and _is_ice(out[j].grain))]
             if nbs and (best is None or t < best[0]):
                 best = (t, k, min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m))
         if best is None:
@@ -968,6 +982,10 @@ def _join(la, lb, grain: str | None):
     return la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m, "grain": grain,
                                  "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
                                  "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})
+
+
+def _is_ice(grain: str | None) -> bool:
+    return bool(grain) and grain.startswith("IF")
 
 
 def _is_crust(grain: str | None) -> bool:

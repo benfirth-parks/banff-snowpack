@@ -5501,3 +5501,26 @@ Reports: `lab/analysis/audit-response-2026-12-13/` in the project files.
    `run_id`, `config_sha256`, `forcing_hash` (the forecast run files on disk) and `engine`. README status banner
    updated.
 **Not changed.** No model, score or data contract changes.
+
+## ADR-236 Melt-layer and ice-layer rules for the process families (path-to-70 idea 5; owner 2026-12-15)
+**Context.** Melt layers and ice cost the main model about 3.1 points per forecast. In weather-only runs on the open
+winters the model never reports an ice layer (IF), while the pits hold one in about 1 case in 5 (Banff 172 in 859,
+Parker 74 in 201; median 1-2 cm), and the score's grain class of IF is its own (`major_class` = first two letters), so a
+pit ice layer can only be matched by a model ice layer. Pit melt layers mostly sit where the model has facets, in the
+lower half, often where the model's snow was once a melt form that then faceted. Model crusts are not dense (median
+~326 kg m-3), and `frz` is counted per hour, so a refreeze-share test never marks ice.
+**Decision.** Fixed genes, all off by default (`max_genes` 104):
+- `col_ice_rho` > 0: a crust at least this dense is reported as an ice layer (IF), at least knife hard
+  (`ICE_MIN_HARD`); `col_ice_rain_mm` > 0: a crust that forms after a warm spell with at least this much rain is IF
+  (needs the crust gate's spell record); `col_ice_persist` on: IF does not break down into facets (ADR-195);
+  `col_ice_keep_own` on: the melt-zone merge (ADR-190) leaves IF on its own.
+- `col_mf_facet_mult`: dry melt forms need this much faceting progress to become facets (1 = as rounded grains);
+  `col_mf_resist_tmin_c`: only while the pack's mass-weighted mean temperature is at least this (-99 = always).
+**Result** (open winters, random-winter picking, draw seeds fixed before scoring; report
+`lab/analysis/melt-ice-rules-2026-12-15/`). Ice by density (310-400) and by rain (2-10 mm): -0.27 to +0.04; only about
+1 in 10 model ice layers lies near a pit ice layer. Melt forms slower to facet everywhere: -0.3 to -1.8 (April +1 to
++2); sooner: tie. Melt forms that keep their form while the pack is at least -4 degC (mult 4): Banff weather-only
++0.24 (12 of 25 winters better), with pit +0.12, Parker tie; picked in all 6 draws of two rounds, held-out Banff -0.01
+to +0.77. One locked look: Banff -0.61 weather-only / -0.94 with pit (all from March-April 2024), Parker +2.17 / +0.35.
+**Not adopted** (held-out mixed on the strict test). Recheck the warm-pack melt-form rule on 2026-27 spring pits
+(check only, no training).

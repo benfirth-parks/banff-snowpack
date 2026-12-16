@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — 2026-12-15
+- ADR-236 lab-only melt-layer and ice-layer genes for the process families (ice layers by density or rain, ice that stays put, melt forms that resist faceting in a warm pack), all off; tested on the main model, not adopted. No site or score change.
+
 ## Unreleased — 2026-12-14
 - ADR-232 site fixes from the outside audit: Go to observation shows the scored profile and its scores; failed loads keep the plot shown; weak layer tracker rebuilt daily; Parker/status text updated; previous-model file, regional provenance fields, README banner. No model or score change.
 
