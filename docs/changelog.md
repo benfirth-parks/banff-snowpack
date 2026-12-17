@@ -1,5 +1,10 @@
 # Changelog
 
+## Parker SNOWPACK switch, off by default — 2026-12-17 (ADR-239)
+- `config/parker_snowpack_switch.json` (off): at Parker Ridge, runs that start from a pit could use the best standard SNOWPACK (or Adriana Kensington) instead of the main model. Both pinned as of today.
+- `snowagent lab parker-switch-check`: the one check on the 2026-27 Parker spring pits (1 March to 30 June), after the spring closes; pass rule fixed now. `--rehearsal <open winter>` tries the plumbing.
+- No model, score, site or data contract change; verification numbers unchanged.
+
 ## Published similarity beside our score in checks — 2026-12-16 (ADR-237)
 - Promotion checks and winter-by-winter tests now also score held-out forecasts on the published profile similarity (Herla et al. 2021) and print it under the rule: per agent, and evolved minus SNOWPACK / main model with a 90% range. Shown for comparison only; the pass/fail rule and picking are unchanged. Skipped with a stated reason when R or the package is missing.
 - No model, score or data contract change; verification numbers unchanged.

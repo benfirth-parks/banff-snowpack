@@ -177,6 +177,31 @@ def lab_prepare_area(
     prepare_area(area, Path("."), bundle=bundle, log=typer.echo)
 
 
+@lab_app.command("parker-switch-check")
+def lab_parker_switch_check(
+    data_root: DataRoot = Path("data/lab_jasper"),
+    config: ConfigPath = Path("config/lab_jasper.yaml"),
+    rehearsal: Annotated[str | None, typer.Option(help="an open past winter (e.g. 2021-2022) to try the plumbing on; "
+                                                     "never a locked winter or the check's season; decides nothing")] = None,
+    out: Annotated[Path | None, typer.Option(help="output folder (default archive/parker_switch/<season>, or "
+                                                  "data/lab_rehearsal/... for a rehearsal)")] = None,
+    workers: Annotated[int, typer.Option(help="parallel cases")] = 4,
+    build: Annotated[bool, typer.Option("--build/--no-build", help="import and build the spring pits' cases first")] = True,
+) -> None:
+    """ADR-239: the one check of the Parker SNOWPACK switch (off by default) on the 2026-27 Parker spring pits:
+    main model against best standard SNOWPACK and Adriana on runs that start from a pit. Check only: nothing is
+    trained or tuned. Run from the repository root after `lab prepare-area jasper` with the season's pits filed."""
+    from snowagent.lab.services.parker_switch import report_lines, run_check
+
+    try:
+        s = run_check(data_root, config, workers=workers, rehearsal=rehearsal, out_dir=out, build=build)
+    except (ValueError, FileExistsError, FileNotFoundError) as exc:
+        typer.echo(json.dumps({"status": "error", "message": str(exc)}))
+        raise typer.Exit(code=2) from exc
+    for line in report_lines(s):
+        typer.echo(line)
+
+
 @lab_app.command("import")
 def lab_import(
     source: Annotated[Path, typer.Option(help="checkout whose data/ is read (read only)")] = Path("."),

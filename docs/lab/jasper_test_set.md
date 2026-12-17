@@ -141,3 +141,19 @@ table only when the bundle's copy differs.
 - Bald Hills (site code BALD): the plot's location and height, the Maligne station (the only one nearby, hourly from
   early 2020) and a wider ERA5 box (Bald Hills is north of the north-west box's 52.5 N).
 - Archived GFS at the Jasper plot, for true 72-hour forecast cases.
+
+## The Parker SNOWPACK switch check (ADR-239)
+
+`config/parker_snowpack_switch.json` holds a switch, **off**, that would hand Parker Ridge runs starting from a pit
+(1 March to 30 June) to the best standard SNOWPACK. It is judged once, on the 2026-27 Parker spring pits, check only.
+Run it after 30 June 2027, from the repository root, once the season's Parker pits are filed under
+`profiles/2026-2027/Parker Ridge/` and the area's weather covers the spring (the station tables, and ERA5 through the
+last pit for gap filling; `lab prepare-area jasper` lists missing ERA5 months):
+
+    snowagent obs pits-restore            # pit files are not in git (ADR-165)
+    snowagent lab prepare-area jasper     # observed set + weather bundle; check era5_missing is empty
+    snowagent lab parker-switch-check     # imports, builds the spring cases, runs main + both alternatives
+
+It needs R with `sarp.snowprofile.alignment` for the published measure (ADR-237); without it the check reports
+"published measure missing" and cannot pass. The result goes to `archive/parker_switch/2026-2027/` (commit it); a
+second run is refused. `--rehearsal 2006-2007` (an open winter) tries the plumbing and decides nothing.

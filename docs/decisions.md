@@ -5517,3 +5517,31 @@ grain type dropped, forecast layers under 0.5 presence dropped, grain types redu
 sarp.snowprofile.alignment is missing, or `SNOWAGENT_PUBLISHED=off`, the check runs as before and reports why the
 published line is absent. On the Mac this needs R with `sarp.snowprofile` 1.4.1 and `sarp.snowprofile.alignment`
 2.0.2 (CRAN archive); a 945-case check adds about a minute or two of R time per fold.
+
+## ADR-239 Parker SNOWPACK switch, off by default, judged once on 2026-27 Parker spring pits (owner 2026-12-17)
+**Context.** On the held-out (locked) Parker Ridge winters with pits, the best standard SNOWPACK (`snowpack-era5-fix`)
+beats the main model by about 7 on the published measure (58.7 against 51.7, 16 Dec) and the SNOWPACK-tuned agent
+Adriana Kensington by about 7 too (59.0, 17 Dec), mostly from six March-April 2024 pits. The idea of handing Parker
+runs to SNOWPACK therefore came from a locked look and can't be judged on those winters, and the 14 Dec blend study
+found every always-SNOWPACK rule loses on the open winters. The owner picked (card, 2026-12-17) building the switch,
+off, and testing it only on 2026-27 Parker spring pits, check only.
+**Decision.** `config/parker_snowpack_switch.json`: `enabled: false`; at `PARK`, a run that starts from a pit (visible
+pits, pits not hidden) valid 1 March to 30 June (`spring_only`, so what is applied is what is tested) would use `use`
+(best standard SNOWPACK) instead of the main model. Both alternatives are pinned
+by genome fingerprint (best SNOWPACK `1fdd0e82`, Adriana `754f6808`); a changed genome is refused.
+`snowagent.lab.services.parker_switch.model_for` is the decision. `snowagent lab parker-switch-check` runs the check:
+the area lab's cases of the 2026-27 Parker pits dug 1 March to 30 June (season added to `config/lab_jasper.yaml`'s
+seasons for that run only), with pits visible, main model (from `config/site_main_model.json` at check time) against
+both alternatives, our score and the published measure (ADR-237). The rule, fixed now before any of those pits exist:
+an alternative passes if there are at least 5 spring pits, it is ahead of the main model on our score and on the
+published measure (mean over cases both have), and it wins at least half the cases on our score. If both pass, the
+switch takes best standard SNOWPACK (the simpler, untuned one). 95% ranges (resampled by pit) are reported, not used.
+Parker spring pits are few (1 to 5 a winter in the archive, 3 in 2023-24), so the check may not reach 5 pits;
+then it reports "fail" for want of pits and the switch stays off (pooling with 2027-28 would be a new decision).
+The check runs once, after 30 June 2027, and writes `archive/parker_switch/2026-2027/` (`result.json`, `report.md`,
+`cases.csv`); it refuses a second run over a written result. `--rehearsal <winter>` tries the plumbing on an open past
+winter (never a locked winter or 2026-27), writes under `data/lab_rehearsal/`, and decides nothing.
+**Not changed.** Nothing is trained, tuned or picked on 2026-27 pits. The site's main-model step does not read the
+switch (it runs the lab column model only); handing site runs at Parker to SNOWPACK is follow-up work only if the
+check passes, with the owner's go. No genome family or data contract change: the lab scores the switch by running the
+models side by side on the same cases, since the choice depends only on the plot and whether a pit is visible.
