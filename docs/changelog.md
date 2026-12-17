@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab results: seed-114 early-season winner checks PASS (reduced and full) — 2026-12-17 (ADR-148)
+- Seed-114 early-season winner (`train-early-main-s114-2026-12-16`, genome `/10/1`). Reduced check (5 rounds of 6, 3 fixed winters): PASS, pooled 0.6544 vs SNOWPACK 0.4334 (+0.2210), 3 wins of 3, 0 losses. Full-strength check (10 rounds of 12, same winters): PASS, pooled 0.6594 vs SNOWPACK 0.4334 (+0.2260), 3 wins of 3, 0 losses.
+- Fold winners are run-produced agents in both checks (`r04-x01-process_settle` in every fold for the reduced check; `r03-x02-process_settle` in 2020-21 and 2022-23 and `r07-m01-process_settle` in 2021-22 for the full check), not the start genome. Recorded in `docs/lab/training.md`.
+- Docs only: no model, score, site or config change. No promotion claimed.
+
 ## Published similarity beside our score in checks — 2026-12-16 (ADR-237)
 - Promotion checks and winter-by-winter tests now also score held-out forecasts on the published profile similarity (Herla et al. 2021) and print it under the rule: per agent, and evolved minus SNOWPACK / main model with a 90% range. Shown for comparison only; the pass/fail rule and picking are unchanged. Skipped with a stated reason when R or the package is missing.
 - No model, score or data contract change; verification numbers unchanged.
