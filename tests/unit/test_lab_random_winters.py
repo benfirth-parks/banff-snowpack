@@ -120,6 +120,13 @@ def test_check_loso_scores_the_main_model_as_a_second_bar(lab, tmp_path):  # noq
     assert "main" in r["pooled_components"] and r["per_season"][0]["vs_main"] == fold["vs_main"]
     plan = json.loads((res.check_dir / "check.json").read_text())["plan"]
     assert plan["main"]["genome_hash"] == main.genome_hash
+    # ADR-237: the published similarity is reported beside the score (or why it was not run), never in the rule
+    from snowagent.lab.training import published
+
+    assert "published" in r and "not used for picking" in r["published"]["note"]
+    if published.unavailable_reason() is None and "roles" in r["published"]:
+        assert {"incumbent", "main"} <= set(r["published"]["roles"])  # fixture forecasts without grains drop out
+        assert all(0 <= v["mean"] <= 100 for v in r["published"]["roles"].values())
     # a check without it keeps its old plan (no "main" key) and result
     plain = loso.check_loso(paths, cfg, "m/1/1", None, source=source, log=quiet, check_id="mp", random_winters=1,
                             draw_seed=5)

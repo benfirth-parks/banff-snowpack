@@ -856,6 +856,8 @@ def lab_check_loso(
     typer.echo(f"pooled over {r['pooled_cases']} held-out cases: evolved {r['pooled_evolved_composite']} vs SNOWPACK "
                f"{r['pooled_incumbent_composite']}; wins {r['wins']}, losses {r['losses']}, ties {r['ties']}")
     typer.echo(f"rule: {r['rule']}")
+    if line := published_line(r):
+        typer.echo(line)
     if r.get("differs_from_training_run"):
         typer.echo("note: reduced configuration ("
                    + ", ".join(f"{k} {v['check']} instead of {v['training_run']}"
@@ -919,9 +921,27 @@ def lab_winter_test(
     for w in r.get("per_winter") or []:
         typer.echo(f"{w['season']:<11}{str(w['fold']):<10}{w['cases']:>6}{pts(w['evolved']):>9}{pts(w['start']):>10}"
                    f"{pts(w['snowpack']):>10}{signed(w['difference']):>13}{signed(w['training_gain']):>16}")
-    for line in [*plain_summary(r), took(r)]:
+    for line in [*plain_summary(r), published_line(r), took(r)]:
         if line:
             typer.echo(line)
+
+
+def published_line(r: dict) -> str | None:
+    """ADR-237: the published similarity beside our score (0-100), shown only, not used for picking."""
+    p = r.get("published")
+    if not p:
+        return None
+    if p.get("unavailable"):
+        return f"published measure: not run ({p['unavailable']})"
+    roles = p.get("roles") or {}
+    names = {"evolved": "evolved", "incumbent": "SNOWPACK", "main": "main model", "start": "untrained"}
+    parts = [f"{names.get(k, k)} {v['mean']:.1f}" for k, v in roles.items()]
+    line = "published measure (Herla 2021, x100; shown, not used for picking): " + ", ".join(parts)
+    for bar, name in (("incumbent", "SNOWPACK"), ("main", "main model")):
+        d = p.get(f"evolved_minus_{bar}")
+        if d:
+            line += f"; evolved vs {name} {d['mean']:+.1f} (90% range {d['range90'][0]:+.1f} to {d['range90'][1]:+.1f})"
+    return line
 
 
 @lab_app.command("group-check")

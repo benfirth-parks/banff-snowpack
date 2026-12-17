@@ -1703,3 +1703,11 @@ Research and decision support only, not an avalanche forecast.
 The seed-111 and seed-112 full checks now both pass with the run's own winners. The seed-113 full check is queued next under the same settings. No promotion is claimed here.
 
 Research and decision support only, not an avalanche forecast.
+
+## Full-strength promotion check of the seed-113 early-season winner (2026-12-16)
+
+**Full check** (`check-loso-train-early-main-s113-2026-12-12-full-3s`, genome `train-early-main-s113-2026-12-12/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 10 rounds of 12; ADR-148): **PASS** on the rule. Pooled 0.6526 against SNOWPACK 0.4334 on 50 held-out cases (+0.2192); 3 wins of 3, 0 losses, 0 ties (2020-21 +0.259 on 16 cases, fold winner `r08-m07-process_settle`; 2021-22 +0.218 on 20, fold winner `r08-m07-process_settle`; 2022-23 +0.156 on 14, fold winner `r10-x01-process_settle`). The folds use agents the run produced, not the start genome. Ran on the Mac from 01:26 UTC to 09:58 UTC on 16 December, about 8 h 30 min (the estimate was about 6.4 h for this check).
+
+With seeds 111, 112 and 113 all passing their full-strength checks, the seed-114 retrain is queued on the Mac under the same settings, approved on the dashboard. No promotion is claimed here.
+
+Research and decision support only, not an avalanche forecast.
