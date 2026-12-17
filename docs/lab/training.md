@@ -1711,3 +1711,13 @@ Research and decision support only, not an avalanche forecast.
 With seeds 111, 112 and 113 all passing their full-strength checks, the seed-114 retrain is queued on the Mac under the same settings, approved on the dashboard. No promotion is claimed here.
 
 Research and decision support only, not an avalanche forecast.
+
+## Promotion checks of the seed-114 early-season winner (2026-12-17)
+
+**Reduced check** (`check-loso-train-early-main-s114-2026-12-16-reduced-3s`, genome `train-early-main-s114-2026-12-16/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 5 rounds of 6; ADR-148): **PASS** on the rule. Pooled 0.6544 against SNOWPACK 0.4334 on 50 held-out cases (+0.2210); 3 wins of 3, 0 losses (2020-21 +0.254, fold winner `r04-x01-process_settle`; 2021-22 +0.213, `r04-x01-process_settle`; 2022-23 +0.183, `r04-x01-process_settle`). Finished 07:54 UTC on 17 December, about 45 minutes after its start at 07:10 UTC. This check tests the cheaper reduced procedure, so it is a weaker test of the training run.
+
+**Full-strength check** (`check-loso-train-early-main-s114-2026-12-16-full-3s`, same genome and winters, 10 rounds of 12; ADR-148): **PASS** on the rule. Pooled 0.6594 against SNOWPACK 0.4334 on 50 held-out cases (+0.2260); 3 wins of 3, 0 losses (2020-21 +0.258, fold winner `r03-x02-process_settle`; 2021-22 +0.220, `r07-m01-process_settle`; 2022-23 +0.184, `r03-x02-process_settle`). Finished 07:07 UTC on 17 December, about 7 h 26 min after its start at 23:41 UTC on 16 December.
+
+The folds use agents the run produced, not the start genome, which the seed-111 to 113 checks could not show. The seed-114 training run's own winner (`r03-x02-process_settle`, training composite 0.6428) sits at the start's round-1 composite, so the training run itself shows no measured gain over the start. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
+
+Research and decision support only, not an avalanche forecast.
