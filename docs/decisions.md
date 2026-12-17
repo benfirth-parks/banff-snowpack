@@ -5517,3 +5517,11 @@ grain type dropped, forecast layers under 0.5 presence dropped, grain types redu
 sarp.snowprofile.alignment is missing, or `SNOWAGENT_PUBLISHED=off`, the check runs as before and reports why the
 published line is absent. On the Mac this needs R with `sarp.snowprofile` 1.4.1 and `sarp.snowprofile.alignment`
 2.0.2 (CRAN archive); a 945-case check adds about a minute or two of R time per fold.
+
+## ADR-238 Small-hoar rule variants (owner card pick 2026-12-17)
+Context: held-out Banff 2025-26 loses to best SNOWPACK on the published measure because the ADR-171 small-hoar rule
+turned a persistent 2-6 mm buried hoar layer from the start pit into facets. Decision: test rule off, gentler size
+limits (4, 3 mm) and a new fixed gene `proc_pitsh_keep_deep_m` (small hoar deeper than this below the pit surface
+stays hoar, 0 = off) on the main model, picking only on open winters (random draws 5521/3307/7740), with pits (the rule
+does nothing without a pit). Result: all versions lose on our score at Banff and Parker; all three draws keep the main
+model; published measure ties. Not adopted; gene stays off. Recheck on 2026-27 pits only as a check.

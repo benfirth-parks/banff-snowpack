@@ -1,5 +1,11 @@
 # Changelog
 
+## Small-hoar rule test on open winters — 2026-12-17 (ADR-238)
+- New fixed gene `proc_pitsh_keep_deep_m` (default 0, off): small start-pit hoar deeper than this stays hoar. `max_genes` 104.
+- Rule off, 4 mm, 3 mm, keep below 30 cm and 60 cm all lose to the main model's rule on open winters with pits
+  (Banff -0.09 to -0.66, Parker -0.28 to -0.84); every draw keeps the main model. Not adopted; main model unchanged,
+  verification numbers unchanged.
+
 ## Published similarity beside our score in checks — 2026-12-16 (ADR-237)
 - Promotion checks and winter-by-winter tests now also score held-out forecasts on the published profile similarity (Herla et al. 2021) and print it under the rule: per agent, and evolved minus SNOWPACK / main model with a 90% range. Shown for comparison only; the pass/fail rule and picking are unchanged. Skipped with a stated reason when R or the package is missing.
 - No model, score or data contract change; verification numbers unchanged.

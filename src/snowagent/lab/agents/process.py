@@ -57,6 +57,8 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
+  ``proc_pitsh_keep_deep_m`` (ADR-238): small hoar buried deeper than this below the pit surface stays hoar, since a
+  layer already that deep has outlasted at least one storm (Banff 2025-26). 0 (the default) keeps none.
 """
 
 from __future__ import annotations
@@ -157,16 +159,19 @@ class Spell:
         return self.rain >= g["proc_cg_rain_mm"] or self.warm_h >= g["proc_cg_warm_h"]
 
 
-def small_hoar_to_facets(col: Column, pit, min_mm: float) -> int:
+def small_hoar_to_facets(col: Column, pit, min_mm: float, keep_deep_m: float = 0.0) -> int:
     """ADR-171: surface hoar the observer drew in the start pit with grains smaller than ``min_mm`` starts as
     facets. Small buried hoar is seldom found again in the next pit (where the pits show it gone, they mostly show
-    facets at that depth); large hoar is. A layer without a recorded size stays surface hoar. Returns the elements
-    changed."""
+    facets at that depth); large hoar is. A layer without a recorded size stays surface hoar. With ``keep_deep_m`` > 0,
+    a small layer whose top is deeper than that below the surface stays surface hoar too (ADR-238). Returns the
+    elements changed."""
     hs = cm.pit_snow_depth(pit) or 0.0
     small = []
     for ly in pit.layers:
         size = ly.grain_size_mm if ly.grain_size_mm is not None else ly.grain_size_max_mm
         if (ly.grain_primary or "")[:2] == "SH" and size is not None and size < min_mm:
+            if keep_deep_m > 0.0 and ly.top_depth_m > keep_deep_m:
+                continue
             small.append((ly.top_depth_m, ly.bottom_depth_m))
     if not small or hs <= 0.0:
         return 0
@@ -196,13 +201,14 @@ class ProcessExt(ColumnExt):
         self.melt_refreeze = mk == "refreeze"
         self.pit_sh = str(g.get("proc_sw_pitsh", "off"))  # ADR-171, likewise
         self.pit_sh_min = float(g.get("proc_pitsh_min_mm", 6.0))
+        self.pit_sh_keep_deep = float(g.get("proc_pitsh_keep_deep_m", 0.0))  # ADR-238
         self.catch_k = 1.0
         self.ta_bar: float | None = None
         self.spell = Spell()
 
     def start(self, g: dict, col: Column, pit) -> None:
         if self.pit_sh == "facets" and pit is not None:
-            small_hoar_to_facets(col, pit, self.pit_sh_min)
+            small_hoar_to_facets(col, pit, self.pit_sh_min, self.pit_sh_keep_deep)
         if not self.melt_crust:
             return
         for i in range(len(col)):  # ADR-156: a hard, dry melt form of the start pit is a melt-freeze crust

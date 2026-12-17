@@ -63,3 +63,20 @@ def test_large_or_unsized_hoar_stays_and_max_size_is_used_when_alone():
     assert small_hoar_to_facets(c, _pit(None), 6.0) == 0 and c.cls[1] == "SH"
     c = _column()
     assert small_hoar_to_facets(c, _pit(None, 4.0), 6.0) == 1 and c.cls[1] == "FC"
+
+
+def test_keep_deep_small_hoar_stays_hoar_adr238():
+    # hoar top 30 cm down: kept when the keep depth is shallower, converted when it is deeper or 0 (off)
+    c = _column()
+    assert small_hoar_to_facets(c, _pit(3.0), 6.0, keep_deep_m=0.2) == 0 and c.cls[1] == "SH"
+    c = _column()
+    assert small_hoar_to_facets(c, _pit(3.0), 6.0, keep_deep_m=0.5) == 1 and c.cls[1] == "FC"
+    c = _column()
+    assert small_hoar_to_facets(c, _pit(3.0), 6.0, keep_deep_m=0.0) == 1 and c.cls[1] == "FC"
+
+
+def test_keep_deep_default_keeps_ids():
+    g = default_genome(AgentFamily.process)
+    assert g.genes["proc_pitsh_keep_deep_m"] == 0.0
+    legacy = make_genome(AgentFamily.process, {k: v for k, v in g.genes.items() if k != "proc_pitsh_keep_deep_m"})
+    assert legacy.genome_hash == g.genome_hash
