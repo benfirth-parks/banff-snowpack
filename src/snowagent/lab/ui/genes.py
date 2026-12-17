@@ -55,6 +55,7 @@ PLAIN = {
     "sensor_scale_scope": "Parker Ridge sensor scale: all runs or only without a pit",
     "sensor_use_park": "Parker Ridge uses the Big Bend snow sensor",
     "sw_scale_park": "Parker Ridge tree shade on sunshine", "sw_canopy_lw": "Parker Ridge trees' own warmth",
+    "turb_wind_park": "Parker Ridge tree shelter from the warm air",
     "col_crust_barrier": "meltwater stops on frozen crusts",
     "col_precip_mult_bow": "Bow Summit snowfall", "col_precip_mult_goat": "Goat's Eye snowfall",
     "col_precip_mult_simp": "Simpson snowfall", "col_rain_snow_mid_c": "rain/snow temperature",

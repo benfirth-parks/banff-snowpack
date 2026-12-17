@@ -106,6 +106,15 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 PLOT_SW_GENE = {"PARK": "sw_scale_park"}  # ADR-229
+PLOT_TURB_GENE = {"PARK": "turb_wind_park"}  # ADR-238
+
+
+def plot_turb_wind(g: dict, plot: str) -> float:
+    """The share of the forcing's wind speed that drives the air-snow heat exchange at the plot (ADR-238): Parker
+    Ridge's plot lies in the trees, while its wind is Big Bend's (an open, windier site) or ERA5's 10 m wind; 1
+    elsewhere. Only the heat exchange uses it; new-snow density, drift and surface hoar keep the forcing's wind."""
+    name = PLOT_TURB_GENE.get(plot)
+    return float(g.get(name, 1.0)) if name else 1.0
 
 
 def plot_sw_scale(g: dict, plot: str) -> float:
@@ -770,6 +779,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg)
     sw_f = plot_sw_scale(g, plot)
+    turb_f = plot_turb_wind(g, plot)  # ADR-238
     if sw_f != 1.0:  # ADR-229: canopy shade at a plot in the trees
         wx = replace(wx, sw=wx.sw * sw_f)
         if str(g.get("sw_canopy_lw", "off")) == "on":  # the trees' own longwave (at air temperature) fills the gap
@@ -857,7 +867,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         else:
             albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
                 -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        ts, q_melt = _surface_temperature(g, col, ta, vw * turb_f, float(wx.sw[i]), float(wx.lw[i]), albedo)
         if douville:
             amin = float(g.get("col_albedo_wet_min", 0.5))
             if q_melt > 0.0:  # melting surface: fast exponential decay towards amin

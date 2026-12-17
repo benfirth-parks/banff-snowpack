@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 112                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 112 with ADR-229 + ADR-233 experiments)
+  max_genes: 112                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 112 with ADR-229/233/238 experiments)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -314,6 +314,7 @@ genome:
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
       sw_scale_park: {min: 0.2, max: 1.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: share of the open-sky incoming shortwave that reaches the plot's snow under the trees (canopy shade; ADR-229)"}
       sw_canopy_lw: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, area: jasper, unit: "-", doc: "with sw_scale_park below 1: the sky the trees hide sends longwave at air temperature instead (ADR-229)"}
+      turb_wind_park: {min: 0.1, max: 1.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: share of the forcing's wind speed (Big Bend or ERA5 10 m, both open sites) that drives the air-snow heat exchange at the plot in the trees (canopy shelter; ADR-238)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:

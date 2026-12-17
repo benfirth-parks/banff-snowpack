@@ -5538,3 +5538,17 @@ with pit -0.15..-0.28); shade with canopy longwave loses everywhere; the crust b
 weather-only -0.27, with pit +0.04; Parker +0.26/+0.21; held-out mixed) while lifting the locked Parker winters
 (+4.5 weather-only, +2.0 with pit). None is adopted: the gain is one winter's spell, not borne out on open winters.
 `max_genes` rises to 100 for the extra genes. Report: lab/analysis/parker-facet-misses-2026-12-13/report.md.
+
+## ADR-238 Parker gap on the published measure: tree wind shelter and earlier warm-spell genes, none adopted (2026-12-17)
+
+**Context.** On the published similarity measure (Herla et al. 2021, ADR-237) held-out Parker Ridge winters with pits
+score the main model about 7 below best standard SNOWPACK. Breakdown: 5.6 of it is the six March-April 2024 pits (the
+warm-spell soak of ADR-229/233); the other 18 held-out pits nearly tie.
+
+**Decision.** New experiment gene `turb_wind_park` (Parker area gene, fixed, default 1 = off and out of the hash):
+share of the forcing wind that drives the air-snow heat exchange at the plot in the trees. Tested with the ADR-229 and
+ADR-233 genes (merged onto this branch) on open winters, scored on both measures; three random-winter draws
+(2417/8833/5096, fixed before scoring). Picks differed by draw and held-out results were mixed, so nothing is adopted.
+One locked look at the end: less-melt versions close part of the Parker gap (damping 5 +2.7 with pits, +6.4
+weather-only) but the open winters do not support them. Recheck on 2026-27 Parker spring pits (checking only).
+Report: project folder `lab/analysis/parker-gap-published-2026-12-17/`.
