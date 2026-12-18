@@ -6,6 +6,21 @@
 - Seed-117 early-season retrain queued on the Mac under the same settings (approved on the dashboard).
 - Docs only: no model, score, site or config change. No promotion claimed.
 
+## Lab results: seed-116 early-season reduced check PASS — 2026-12-18 (ADR-148)
+- Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `train-early-main-s116-2026-12-17/10/1`, training composite 0.6449). Reduced check (5 rounds of 6, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Fold winners: `r04-m02-process_settle` (2020-21, 0.7223 vs 0.4642), `basemerge-main` (2021-22, 0.6142 vs 0.3943), `r04-m02-process_settle` (2022-23, 0.6815 vs 0.5004).
+- Ran 14:58 to 16:52 UTC on 18 December (about 2 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+- Queued on the Mac: the full-strength check of this winner, and a random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166).
+
+## Lab results: seed-115 early-season full-strength check PASS — 2026-12-18 (ADR-148)
+- Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Full-strength check (10 rounds of 12, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6550 vs SNOWPACK 0.4334 (+0.2216 on 50 held-out cases), 3 wins of 3, 0 losses. Fold winners: `r09-m01-process_settle` (2020-21, 0.7223 vs 0.4642), `r06-x01-process_settle` (2021-22, 0.6042 vs 0.3943), `r09-m01-process_settle` (2022-23, 0.6852 vs 0.5004).
+- Ran 07:55 to 14:56 UTC on 18 December (about 7 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+- Docs only: no model, score, site or config change. No promotion claimed.
+
+## Parker SNOWPACK switch, off by default — 2026-12-17 (ADR-239)
+- `config/parker_snowpack_switch.json` (off): at Parker Ridge, runs that start from a pit could use the best standard SNOWPACK (or Adriana Kensington) instead of the main model. Both pinned as of today.
+- `snowagent lab parker-switch-check`: the one check on the 2026-27 Parker spring pits (1 March to 30 June), after the spring closes; pass rule fixed now. `--rehearsal <open winter>` tries the plumbing.
+- No model, score, site or data contract change; verification numbers unchanged.
+
 ## Lab results: seed-114 early-season winner checks PASS (reduced and full) — 2026-12-17 (ADR-148)
 - Seed-114 early-season winner (`train-early-main-s114-2026-12-16`, genome `/10/1`). Reduced check (5 rounds of 6, 3 fixed winters): PASS, pooled 0.6544 vs SNOWPACK 0.4334 (+0.2210), 3 wins of 3, 0 losses. Full-strength check (10 rounds of 12, same winters): PASS, pooled 0.6594 vs SNOWPACK 0.4334 (+0.2260), 3 wins of 3, 0 losses.
 - Fold winners are run-produced agents in both checks (`r04-x01-process_settle` in every fold for the reduced check; `r03-x02-process_settle` in 2020-21 and 2022-23 and `r07-m01-process_settle` in 2021-22 for the full check), not the start genome. Recorded in `docs/lab/training.md`.
