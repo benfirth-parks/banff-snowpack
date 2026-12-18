@@ -1,0 +1,89 @@
+{
+ "enabled": false,
+ "site_codes": [
+  "PARK"
+ ],
+ "when": "pit",
+ "spring_only": true,
+ "use": "best_snowpack",
+ "alternatives": {
+  "best_snowpack": {
+   "name": "best standard SNOWPACK",
+   "named": "snowpack-era5-fix",
+   "genome_hash": "1fdd0e82159796247a5f142026fd0891784f65c7df7318ecd5838af90dc067f1"
+  },
+  "adriana": {
+   "name": "Adriana Kensington",
+   "genome": {
+    "schema_version": "lab-genome-8",
+    "family": "snowpack",
+    "genes": {
+     "hardness_merge_tol": 0.5,
+     "depth_spread_frac": 0.10794358678638773,
+     "depth_spread_floor_m": 0.018426330691604383,
+     "boundary_spread_m": 0.05,
+     "presence_confidence": 0.7,
+     "sp_precip_mult_bow": 1.0,
+     "sp_precip_mult_goat": 1.112168452469416,
+     "sp_precip_mult_simp": 0.911091005744475,
+     "sp_rain_snow_mid_c": 1.3160699943481775,
+     "sp_rain_snow_width_k": 2.9647046077986676,
+     "sp_wind_mult": 1.0232809915582084,
+     "sp_hn_density": "PARAMETERIZED",
+     "sp_hn_density_parameterization": "NIED",
+     "sp_hn_density_fixed_kg_m3": 100.0,
+     "sp_viscosity_model": "DEFAULT",
+     "sp_roughness_length_m": 0.00046504102817486286,
+     "sp_hoar_thresh_ta_c": 1.2,
+     "sp_hoar_thresh_rh": 0.9831273286737289,
+     "sp_hoar_thresh_vw_ms": 2.356760976333707,
+     "sp_hoar_density_buried_kg_m3": 138.19995908206047,
+     "sp_hoar_min_size_buried_mm": 2.0646356057274384,
+     "sp_ta_offset_bow_k": -0.010149551992173045,
+     "sp_ta_offset_goat_k": -0.44197684323384134,
+     "sp_ta_offset_simp_k": 0.0,
+     "sp_ilwr_offset_wm2": 0.0,
+     "sp_ground_temp_c": -0.22644740485214232,
+     "sp_atmospheric_stability": "MO_SCHLOEGL_MULTI_OFFSET",
+     "sp_vapour_transport": "true",
+     "sp_hoar_density_surf_kg_m3": 101.57860674619067,
+     "sp_hoar_min_size_surf_mm": 0.40685823588478376,
+     "sp_facet_dpdz_hpa_m": 5.0,
+     "sp_facet_rate": 0.5928733584762735,
+     "sp_crust_facet": 1.1897960075675538,
+     "sp_dh_growth": 0.6760682660390945,
+     "sp_dh_size_mm": 1.4495493927919887,
+     "sp_snowfall_source": "snow_depth",
+     "sp_new_weak_factor": 1.0,
+     "sp_era5_precip": "era5_factor",
+     "sp_dh_base": "off",
+     "sp_dh_base_m": 0.5,
+     "sp_dh_base_frac": 0.5
+    },
+    "label": "r17-x01-snowpack",
+    "origin": "crossover",
+    "parents": [
+     "c761c9c2b3a0bff570f1ca0be624e979f1f6dc6d305dc7a5dfd809e295f30d08",
+     "46697d9359a0ce6291fd4c00d559df94c2616ecf8f60c971b896a614c0e2f30b"
+    ]
+   },
+   "genome_hash": "754f68084bdb99fb895523b5801183be2f482b7a7ec0cecb2b189554560f1583"
+  }
+ },
+ "check": {
+  "season": "2026-2027",
+  "spring_from": "03-01",
+  "spring_to": "06-30",
+  "min_pits": 5,
+  "min_win_share": 0.5,
+  "primary": "best_snowpack",
+  "seed": 2027,
+  "locked_seasons": [
+   "2023-2024",
+   "2024-2025",
+   "2025-2026"
+  ]
+ },
+ "decision": "ADR-239",
+ "chosen_utc": "2026-12-17T17:00:00+00:00"
+}
