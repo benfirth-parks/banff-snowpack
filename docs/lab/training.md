@@ -1722,6 +1722,12 @@ The folds use agents the run produced, not the start genome, which the seed-111 
 
 Research and decision support only, not an avalanche forecast.
 
+## Reduced promotion check of the seed-116 early-season winner (2026-12-18)
+
+**Seed-116 reduced check** (`check-loso-train-early-main-s116-2026-12-17-reduced-3s`, genome `train-early-main-s116-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 5 rounds of 6; ADR-148): **PASS** on the rule. Pooled 0.6586 against SNOWPACK 0.4334 on 50 held-out cases (+0.2252); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r04-m02-process_settle`; 2021-22 +0.220 on 20 cases, `basemerge-main`; 2022-23 +0.181 on 14 cases, `r04-m02-process_settle`). Ran 14:58 to 16:52 UTC on 18 December, about 2 h. This is the cheaper reduced procedure, so it is a weaker test of the training run. The published measure was not run: the R package `sarp.snowprofile.alignment` is not installed.
+
+The full-strength check of this winner is queued on the Mac, and a random-winter draw (draw seed 7127, ADR-166) is queued behind it. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
+
 ## Full-strength promotion check of the seed-115 early-season winner (2026-12-18)
 
 **Seed-115 full check** (`check-loso-train-early-main-s115-2026-12-17-full-3s`, genome `train-early-main-s115-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 10 rounds of 12; ADR-148): **PASS** on the rule. Pooled 0.6550 against SNOWPACK 0.4334 on 50 held-out cases (+0.2216); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r09-m01-process_settle`; 2021-22 +0.210 on 20 cases, `r06-x01-process_settle`; 2022-23 +0.185 on 14 cases, `r09-m01-process_settle`). Ran 07:55 to 14:56 UTC on 18 December, about 7 h. The reduced check (PASS, 3 of 3) came first, so this completes the same pattern as seeds 111 to 114. The published measure was not run: the R package `sarp.snowprofile.alignment` is not installed.

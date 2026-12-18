@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab results: seed-116 early-season reduced check PASS — 2026-12-18 (ADR-148)
+- Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `train-early-main-s116-2026-12-17/10/1`, training composite 0.6449). Reduced check (5 rounds of 6, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Fold winners: `r04-m02-process_settle` (2020-21, 0.7223 vs 0.4642), `basemerge-main` (2021-22, 0.6142 vs 0.3943), `r04-m02-process_settle` (2022-23, 0.6815 vs 0.5004).
+- Ran 14:58 to 16:52 UTC on 18 December (about 2 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+- Queued on the Mac: the full-strength check of this winner, and a random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166).
+
 ## Lab results: seed-115 early-season full-strength check PASS — 2026-12-18 (ADR-148)
 - Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Full-strength check (10 rounds of 12, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6550 vs SNOWPACK 0.4334 (+0.2216 on 50 held-out cases), 3 wins of 3, 0 losses. Fold winners: `r09-m01-process_settle` (2020-21, 0.7223 vs 0.4642), `r06-x01-process_settle` (2021-22, 0.6042 vs 0.3943), `r09-m01-process_settle` (2022-23, 0.6852 vs 0.5004).
 - Ran 07:55 to 14:56 UTC on 18 December (about 7 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
