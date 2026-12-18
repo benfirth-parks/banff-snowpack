@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab results: seed-115 early-season full-strength check PASS — 2026-12-18 (ADR-148)
+- Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Full-strength check (10 rounds of 12, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6550 vs SNOWPACK 0.4334 (+0.2216 on 50 held-out cases), 3 wins of 3, 0 losses. Fold winners: `r09-m01-process_settle` (2020-21, 0.7223 vs 0.4642), `r06-x01-process_settle` (2021-22, 0.6042 vs 0.3943), `r09-m01-process_settle` (2022-23, 0.6852 vs 0.5004).
+- Ran 07:55 to 14:56 UTC on 18 December (about 7 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+- Docs only: no model, score, site or config change. No promotion claimed.
+
 ## Parker SNOWPACK switch, off by default — 2026-12-17 (ADR-239)
 - `config/parker_snowpack_switch.json` (off): at Parker Ridge, runs that start from a pit could use the best standard SNOWPACK (or Adriana Kensington) instead of the main model. Both pinned as of today.
 - `snowagent lab parker-switch-check`: the one check on the 2026-27 Parker spring pits (1 March to 30 June), after the spring closes; pass rule fixed now. `--rehearsal <open winter>` tries the plumbing.
