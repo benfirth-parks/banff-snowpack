@@ -1721,3 +1721,13 @@ Research and decision support only, not an avalanche forecast.
 The folds use agents the run produced, not the start genome, which the seed-111 to 113 checks could not show. The seed-114 training run's own winner (`r03-x02-process_settle`, training composite 0.6428) sits at the start's round-1 composite, so the training run itself shows no measured gain over the start. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
 
 Research and decision support only, not an avalanche forecast.
+
+## Promotion check of the seed-115 early-season winner, and the seed-116 retrain (2026-12-18)
+
+**Seed-115 reduced check** (`check-loso-train-early-main-s115-2026-12-17-reduced-3s`, genome `train-early-main-s115-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 5 rounds of 6; ADR-148): **PASS** on the rule. Pooled 0.6555 against SNOWPACK 0.4334 on 50 held-out cases (+0.2221); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r05-x01-process_settle`; 2021-22 +0.210 on 20 cases, `r05-x01-process_settle`; 2022-23 +0.184 on 14 cases, `r05-x01-process_settle`). Started 23:59 UTC on 17 December and finished 01:50 UTC on 18 December, about 1 h 51 min. This check tests the cheaper reduced procedure, so it is a weaker test of the training run.
+
+**Seed-116 early-season retrain** (`train-early-main-s116-2026-12-17`, 10 rounds of 12, 3 survivors, seed 116, same start genome and settings as seed 115): finished 05:12 UTC on 18 December, about 3 h 20 min after its start at 01:52 UTC. Its winner, `r05-x02-process_settle` (genome `63ad02705b`), has training composite 0.6449, against the round-1 start composite of 0.6428 (+0.0021). The winner was first found in round 9. Its reduced promotion check is queued on the Mac, and its full-strength check follows once that passes.
+
+The seed-115 full-strength check (`check-loso-train-early-main-s115-2026-12-17-full-3s`, same genome and winters, 10 rounds of 12) is queued on the Mac alongside the seed-116 reduced check; the two are the Mac's pending heavy jobs. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
+
+Research and decision support only, not an avalanche forecast.
