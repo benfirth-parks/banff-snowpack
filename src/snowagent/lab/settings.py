@@ -227,6 +227,10 @@ class WeatherImportSettings(LabModel):
 
     era5_backfill: bool = True
     era5_dir: str = "data/interim/era5"  # relative to the source checkout (read only)
+    # ADR-207: hours without a sensor reading take the plot's GHCN-Daily snow depth (plot_forcing.yaml
+    # ``hs_check_ghcnd``, first station first) at 15 UTC of its day, sourced ``ghcnd_<id>``; off by default.
+    hs_standin_ghcnd: bool = False
+    ghcnd_dir: str = "archive/ghcnd"  # relative to the source checkout (read only)
 
 
 class TrainingSettings(LabModel):

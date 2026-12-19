@@ -54,6 +54,7 @@ PLAIN = {
     "sensor_scale_park": "Parker Ridge snow sensor to plot",
     "sensor_scale_scope": "Parker Ridge sensor scale: all runs or only without a pit",
     "sensor_use_park": "Parker Ridge uses the Big Bend snow sensor",
+    "col_standin_depth": "Old winters use a nearby station's daily snow depth as the sensor",
     "col_precip_mult_bow": "Bow Summit snowfall", "col_precip_mult_goat": "Goat's Eye snowfall",
     "col_precip_mult_simp": "Simpson snowfall", "col_rain_snow_mid_c": "rain/snow temperature",
     "col_rain_snow_width_k": "rain/snow transition width", "col_sensor_add_m": "snow depth sensor: when to add snow",
