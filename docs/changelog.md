@@ -1,5 +1,11 @@
 # Changelog
 
+## Lab results: seed-116 early-season full-strength check PASS — 2026-12-18 (ADR-148)
+- Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6565 vs SNOWPACK 0.4334 (+0.2231), 3 wins of 3, 0 losses. Fold winners are run-produced agents (`r06-x01-process_settle` in 2020-21; `r09-x02-process_settle` in 2021-22 and 2022-23), not the start genome.
+- Its reduced check passed earlier (PASS, pooled 0.6586); its random-winter draw (seed 7127) is queued on the Mac.
+- Seed-117 early-season retrain queued on the Mac under the same settings (approved on the dashboard).
+- Docs only: no model, score, site or config change. No promotion claimed.
+
 ## Lab results: seed-116 early-season reduced check PASS — 2026-12-18 (ADR-148)
 - Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `train-early-main-s116-2026-12-17/10/1`, training composite 0.6449). Reduced check (5 rounds of 6, same three fixed winters 2020-21, 2021-22, 2022-23): PASS, pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Fold winners: `r04-m02-process_settle` (2020-21, 0.7223 vs 0.4642), `basemerge-main` (2021-22, 0.6142 vs 0.3943), `r04-m02-process_settle` (2022-23, 0.6815 vs 0.5004).
 - Ran 14:58 to 16:52 UTC on 18 December (about 2 h) on the Mac. Its published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
