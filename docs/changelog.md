@@ -1,5 +1,9 @@
 # Changelog
 
+## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
+- A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
+  `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
+
 ## Fix: Parker Ridge training pits no longer leak held-out, locked or blind winters into check folds — 2026-12-19 (ADR-244)
 - Audit finding: `check-loso` folds of training runs with `--train-area` (seed 111 onward) trained on the area's pits
   from the held-out winter and the locked winters 2023-25; only the Banff cases were held out. The area's 2026-27 cases

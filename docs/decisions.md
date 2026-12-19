@@ -5615,3 +5615,12 @@ the locked-winter handling of ordinary training runs, are unchanged. Tests added
 **Not changed.** No model, genome, case or site output. Past check verdicts of plans with a training area (seed 111
 onward) were optimistic by an unknown amount and stay as recorded; a fold resumed from before this ADR fails with
 "exists with another plan" and has to start again.
+
+## ADR-245 `check-loso --hardfix FILE`: a queued check can use a hardness fix refitted without its held-out winters (2026-12-19)
+**Context.** ADR-243 states the caveat that the hardness fix (ADR-177) was fitted on the held-out winters and names
+the remedy: refit with `scripts/fit_hardness_fix.py fit --exclude-season` and set `SNOWAGENT_HARDFIX`. Mac queue
+entries are argument lists and cannot set environment variables (ADR-148), so no queued check could use the remedy.
+**Decision.** `check-loso` takes `--hardfix FILE`, which sets `SNOWAGENT_HARDFIX` for the whole check (its workers
+inherit it). A missing file stops the check. The fit's hash is already in every cache key and the caveat reads the
+fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
+**Not changed.** Default behaviour, models, scores and site output.
