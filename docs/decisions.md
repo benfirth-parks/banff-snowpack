@@ -5599,3 +5599,19 @@ three are present; `BLIND_FROM = "2026-2027"`: that winter and later are dropped
 (owner 2026-12-11). Moving either is an owner decision.
 **Not changed.** No model, genome, score, case or site output. Existing check results stay as recorded. A check
 started before this ADR resumes with `--include-locked --main-model none` (its plan hash is unchanged that way).
+
+## ADR-244 A training area's pits obey the run's held-out, excluded and blind winters (2026-12-19)
+**Context.** Second pass of the owner's audit (2026-12-19). `prepare` built a `--train-area` run's area training list
+(ADR-138, Parker Ridge) as every area case outside the run's locked winters. In a `check-loso` fold `locked_seasons`
+is 0 and the held-out and locked winters reach the fold only as its case set's splits and `exclude_seasons`, which
+were applied to the Banff cases alone. So folds of plans with a training area trained on the area's pits from the
+held-out winter itself and from the locked winters 2023-25 (seen in the seed-116 and draw-7127 fold plans), and
+nothing barred a 2026-27 area case once that season enters the area's case set (ADR-239 adds it to Jasper's). A fold's
+`seasons_trained` listed only the Banff winters, so the records did not show it.
+**Decision.** `prepare` drops the area cases of the blind winter and later (`BLIND_FROM`), of the run's
+`exclude_seasons`, and of every winter of the run's case set with a case outside the selected splits (a fold's
+held-out winters). The plan's `train_area` records them as `excluded_seasons`. Runs without a training area, and
+the locked-winter handling of ordinary training runs, are unchanged. Tests added.
+**Not changed.** No model, genome, case or site output. Past check verdicts of plans with a training area (seed 111
+onward) were optimistic by an unknown amount and stay as recorded; a fold resumed from before this ADR fails with
+"exists with another plan" and has to start again.
