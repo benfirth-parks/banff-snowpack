@@ -5546,6 +5546,32 @@ switch (it runs the lab column model only); handing site runs at Parker to SNOWP
 check passes, with the owner's go. No genome family or data contract change: the lab scores the switch by running the
 models side by side on the same cases, since the choice depends only on the plot and whether a pit is visible.
 
+## ADR-242 Regional spots: HRDPS snowfall factor re-matched half-way to the station sensors every day (2026-12-19)
+**Context.** The regional daily spots (ADR-201) take day-1 snowfall from HRDPS times a per-station factor
+(`hrdps_ratio`, ADR-221) fitted once to the five Parks depth sensors, 21 Oct to 9 Dec. In the 11 and 18-19 Dec storms
+the station check spots fell further behind (19 Dec: Bosworth 59 against 94 cm, Stanley 41 against 55, Simpson 70
+against 81). Rerunning the check spots at a grid of factors showed every station wanted 15-60% more snowfall in
+10-19 Dec than its fitted factor: the forecast's snowfall error drifts from storm to storm, and Bosworth's 0.55 came
+from a few early storms. Storm-by-storm factors from the other stations did not carry over (season error 3.17 cm
+own static against 3.21-3.41 cm with the neighbours' storm factors), as on old winters (2026-12-10).
+**Decision.** `config/region_live.yaml` `hrdps_anchor`: every build reruns each station check spot at factors 0.4 to
+2.0 (step 0.1), picks the one with the smallest mean depth difference from the station's sensor from 1 Nov to
+yesterday (`fit`), and uses `0.5 x fit + 0.5 x 1.0` (half-way back to the old-winter station boost alone) for that
+station's spots in that run (`ops.region_live.anchor_hrdps`). Fewer than 20 sensor days or no HRDPS on disk: the
+configured `hrdps_ratio` stays as the fallback. The index records `hrdps_anchor` (fit, used, days, configured) and the
+factors used; `config_sha256` stays the hash of the configuration file. About 85 extra check-spot runs a day (~1 min).
+**Evidence.** This winter, walk-forward (fit through each day, judged on the next 7 days, station sensors only, no
+pits): factor as configured 5.9 cm mean depth error (11.1 cm for fits from 9-18 Dec), full season refit 5.1 (7.5),
+last-14-day refit 4.3 (6.3), half-way refit 4.2 (5.2); weights 0.25-0.75 all beat 0 and 1. Training winters
+2015-16 to 2022-23 with ERA5 (`scripts/region_terrain/anchor_test.py`, variant `anchor_station_half`, against
+`fixed_other`, the fair fixed boosts): Parks pits away from the plots -0.3 cm depth error (28 better, 20 worse), grain
+agreement +1.2 points; plot pits -2.7 cm (56 better, 26 worse), grain +0.7 points; leave-one-station-out depth
+35.1 -> 31.1 cm (16 of 25 station-winters better). The full refit was +1.1 cm worse on away pits.
+**Not changed.** The main model, the study plots, the blind test and the past-winter map. No 2026-27 pit is read. The
+fit uses this winter's station depth sensors, as ADR-221 did. The forecast hours (newest RDPS run x `rdps_ratio`) are
+unchanged. The fit depends on the season's start: a check spot whose late-October snow is wrong (e.g. HRDPS archive
+lost) fits a biased factor; fitting on depth change instead was better then but worse with a good start, so not used.
+
 ## ADR-240 Stuck gauge after a storm: rise from the run's low, pillow veto (2026-12-19, awaiting owner)
 Context: the owner reported that the site's Bow Summit precipitation for the 18 Dec 2026 storm was wrong (about
 30 cm of storm snow observed). The Bow Summit AB Env gauge has read 266.0-266.1 mm since 11 Dec 21 UTC, right after

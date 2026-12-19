@@ -13,6 +13,7 @@ This script asks whether anchoring is safe AWAY from the stations, on training w
   anchor_station  nearest station's scale fitted to its sensor from 1 Nov to the day before (live_boost.py style)
   anchor_pooled   geometric mean of the five stations' season-so-far scales (one correction for the whole region)
   anchor_half     square root of anchor_pooled (half-way, shrunk towards no correction)
+  anchor_station_half  square root of anchor_station (each station's own scale, half-way; the live rule tried 2026-12-19)
   e20 / e28       fixed rule with 0.20 / 0.28 per 100 m above the station instead of 0.14 (elevation term)
 
 Anchored scales multiply fixed_other's boosts, so they correct the winter's departure from the old-winter fit. Because
@@ -50,7 +51,7 @@ MIN_DAYS = 20
 RUNS = Path("data/raw/region_terrain/anchor_station_runs.pkl")
 OUT = Path("data/raw/region_terrain/anchor_pits.csv")
 LOSO = Path("data/raw/region_terrain/anchor_loso.csv")
-VARIANTS = ["fixed", "fixed_other", "anchor_station", "anchor_pooled", "anchor_half", "e20", "e28"]
+VARIANTS = ["fixed", "fixed_other", "anchor_station", "anchor_pooled", "anchor_half", "anchor_station_half", "e20", "e28"]
 
 
 def station_run(job):
@@ -136,6 +137,7 @@ def pit_jobs(an: Anchors):
                 "anchor_station": oth * (live_k if live_k else 1.0),
                 "anchor_pooled": oth * (pool if pool else 1.0),
                 "anchor_half": oth * (float(np.sqrt(pool)) if pool else 1.0),
+                "anchor_station_half": oth * (float(np.sqrt(live_k)) if live_k else 1.0),
                 "e20": 1.0, "e28": 1.0}
         for v in VARIANTS:
             extra = {"e20": 0.06, "e28": 0.14}.get(v, 0.0)
@@ -202,7 +204,8 @@ def loso():
                 pl = an.pooled(y, t, skip=k)
                 for v, f in {"fixed": b_rule / NEED[k], "fixed_other": base,
                              "anchor_station": base * (ln or 1.0), "anchor_pooled": base * (pl or 1.0),
-                             "anchor_half": base * (np.sqrt(pl) if pl else 1.0)}.items():
+                             "anchor_half": base * (np.sqrt(pl) if pl else 1.0),
+                             "anchor_station_half": base * (np.sqrt(ln) if ln else 1.0)}.items():
                     h, clipped = hs_at(an, k, y, f, t)
                     rows.append({"station": k, "winter": y, "t": t, "variant": v, "scale": f, "clipped": clipped,
                                  "hs_obs": ov, "hs_model": h})
@@ -246,7 +249,7 @@ def report():
         print("winters better than fixed_other:",
               {v: int((s[s.variant == v].groupby(["station", "winter"]).err.mean()
                        < s[s.variant == "fixed_other"].groupby(["station", "winter"]).err.mean()).sum())
-               for v in ["anchor_station", "anchor_pooled", "anchor_half", "fixed"]},
+               for v in ["anchor_station", "anchor_pooled", "anchor_half", "anchor_station_half", "fixed"]},
               "of", s[s.variant == "fixed"].groupby(["station", "winter"]).ngroups)
 
 

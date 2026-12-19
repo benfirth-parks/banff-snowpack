@@ -1,5 +1,12 @@
 # Changelog
 
+## Regional map: this winter's snowfall re-matched to the stations every day — 2026-12-19 (ADR-242)
+- The daily regional spots now refit each station's HRDPS snowfall factor to its depth sensor every run and use it
+  half-way. Judged on the week after each fit, station depth error 5.9 -> 4.2 cm (11.1 -> 5.2 cm since 9 Dec). Old
+  winters (ERA5 analogue): away pits unchanged, plot pits -2.7 cm, held-out stations -4.0 cm.
+- Region page and this winter's label: the "runs short after storms" note is replaced by a note on the daily re-match.
+- Main model, plots, blind test and past-winter map unchanged. `anchor_test.py` gains the `anchor_station_half` variant.
+
 ## Stuck-gauge check catches a gauge that stops after a storm — 2026-12-19 (ADR-240)
 - Bow Summit's precipitation gauge has read 266.1 mm since 11 Dec; the 18 Dec storm (depth sensors +14 to +16 cm) went in as 0 mm because the ADR-113 check compared start and end of a run that began on a settling pack.
 - `ingest.fts360.stuck_gauge_hours` also measures the rise from the run's lowest depth, with a snow-pillow veto. On 2020-26 records it adds Bow 15-19 Dec 2026 and Bow 25 Dec 2025-7 Jan 2026; nothing at Sunshine.
