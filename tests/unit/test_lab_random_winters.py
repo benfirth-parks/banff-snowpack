@@ -53,6 +53,12 @@ def test_check_args_carry_the_draw_and_a_resume_repeats_it(tmp_path):
     (d / "check.json").write_text(json.dumps({"plan": plan}))
     r = resume_check_args(paths, "c1")
     assert "--season" not in r and r[r.index("--draw-seed") + 1] == "77" and r[r.index("--random-winters") + 1] == "2"
+    # ADR-243: a check from before 19 Dec resumes as it was (locked winters in, no main model); a new one keeps its own
+    assert "--include-locked" in r and r[r.index("--main-model") + 1] == "none"
+    plan |= {"excluded_seasons": LOCKED, "main": {"genome_ref": "config/site_main_model.json"}}
+    (d / "check.json").write_text(json.dumps({"plan": plan}))
+    r = resume_check_args(paths, "c1")
+    assert "--include-locked" not in r and r[r.index("--main-model") + 1] == "config/site_main_model.json"
 
 
 def test_the_report_asks_for_a_random_draw():
