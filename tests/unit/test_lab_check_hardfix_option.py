@@ -28,7 +28,9 @@ def test_hardfix_option_sets_the_fit_for_the_check(tmp_path, monkeypatch):
                                          "--estimate-only"])
     assert r.exit_code == 0, r.output
     assert seen["env"] == str(fit.resolve())
-    monkeypatch.delenv("SNOWAGENT_HARDFIX", raising=False)
+    # the CLI set it outside monkeypatch: drop it here (a monkeypatch.delenv would restore it at teardown and the
+    # bogus fit would leak into later tests)
+    os.environ.pop("SNOWAGENT_HARDFIX", None)
 
 
 def test_missing_hardfix_file_stops_the_check(tmp_path, monkeypatch):
