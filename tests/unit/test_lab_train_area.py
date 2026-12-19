@@ -111,3 +111,42 @@ def test_no_plots_option_holds_no_genes():
     assert "sp_precip_mult_goat" in held_out_plot_genes(cfg, ["BOW", "SIMP"], init)
     process = [default_genome(AgentFamily("process"), cfg.genome)]
     assert held_out_plot_genes(cfg, ["BOW", "GOAT"], process) == ["snow_mult_simp"]
+
+
+def test_area_never_trains_on_excluded_held_out_or_blind_winters(run):
+    """ADR-244: the area's pits obey the run's excluded winters (a check-loso fold's held-out and locked winters) and
+    the blind winter, like the run's own cases."""
+    from snowagent.lab.training.loop import TrainOptions, area_season_ok, prepare
+
+    paths, area, cfg = run
+    opts = TrainOptions.from_config(cfg, rounds=2, population=4, locked_seasons=0, plots=["BOW", "GOAT"],
+                                    train_area="jasper", exclude_seasons=["2021-2022"],
+                                    area_config=str(REPO / "config/lab.yaml"), area_data_root=str(area.root))
+    _, plan, _, _ = prepare(paths, cfg, opts, "tarea-excl")
+    ta = plan["train_area"]
+    assert ta["excluded_seasons"] == ["2021-2022"]
+    assert ta["seasons"] == ["2022-2023", "2023-2024"]
+    assert ta["case_ids"] and not ta["locked_case_ids"]
+    season_of = {r.case_id: r.manifest.season for r in area_refs(area)}
+    assert {season_of[c] for c in ta["case_ids"]} == {"2022-2023", "2023-2024"}
+    assert area_season_ok("2025-2026", set()) and not area_season_ok("2026-2027", set())
+    assert not area_season_ok("2027-2028", set()) and not area_season_ok("2020-2021", {"2020-2021"})
+
+
+def test_area_barred_seasons_include_the_case_sets_held_out_winters(run):
+    from snowagent.lab.competition.runner import select_cases
+    from snowagent.lab.training.loop import TrainOptions, area_barred_seasons
+
+    paths, _, cfg = run
+    seasons = {m.season for _, m in select_cases(paths, "all")}
+    assert area_barred_seasons(paths, TrainOptions.from_config(cfg, exclude_seasons=["2020-2021"])) == {"2020-2021"}
+    opts = TrainOptions.from_config(cfg, splits=["training"])  # winters with a non-training case are held out
+    training = {m.case_id for _, m in select_cases(paths, "all", ["training"])}
+    held = {m.season for _, m in select_cases(paths, "all") if m.case_id not in training}
+    assert area_barred_seasons(paths, opts) == held and held <= seasons
+
+
+def area_refs(area):
+    from snowagent.lab.training import area_check
+
+    return area_check.load_area("jasper", REPO / "config/lab.yaml", area.root).refs

@@ -5600,6 +5600,31 @@ three are present; `BLIND_FROM = "2026-2027"`: that winter and later are dropped
 **Not changed.** No model, genome, score, case or site output. Existing check results stay as recorded. A check
 started before this ADR resumes with `--include-locked --main-model none` (its plan hash is unchanged that way).
 
+## ADR-244 A training area's pits obey the run's held-out, excluded and blind winters (2026-12-19)
+**Context.** Second pass of the owner's audit (2026-12-19). `prepare` built a `--train-area` run's area training list
+(ADR-138, Parker Ridge) as every area case outside the run's locked winters. In a `check-loso` fold `locked_seasons`
+is 0 and the held-out and locked winters reach the fold only as its case set's splits and `exclude_seasons`, which
+were applied to the Banff cases alone. So folds of plans with a training area trained on the area's pits from the
+held-out winter itself and from the locked winters 2023-25 (seen in the seed-116 and draw-7127 fold plans), and
+nothing barred a 2026-27 area case once that season enters the area's case set (ADR-239 adds it to Jasper's). A fold's
+`seasons_trained` listed only the Banff winters, so the records did not show it.
+**Decision.** `prepare` drops the area cases of the blind winter and later (`BLIND_FROM`), of the run's
+`exclude_seasons`, and of every winter of the run's case set with a case outside the selected splits (a fold's
+held-out winters). The plan's `train_area` records them as `excluded_seasons`. Runs without a training area, and
+the locked-winter handling of ordinary training runs, are unchanged. Tests added.
+**Not changed.** No model, genome, case or site output. Past check verdicts of plans with a training area (seed 111
+onward) were optimistic by an unknown amount and stay as recorded; a fold resumed from before this ADR fails with
+"exists with another plan" and has to start again.
+
+## ADR-245 `check-loso --hardfix FILE`: a queued check can use a hardness fix refitted without its held-out winters (2026-12-19)
+**Context.** ADR-243 states the caveat that the hardness fix (ADR-177) was fitted on the held-out winters and names
+the remedy: refit with `scripts/fit_hardness_fix.py fit --exclude-season` and set `SNOWAGENT_HARDFIX`. Mac queue
+entries are argument lists and cannot set environment variables (ADR-148), so no queued check could use the remedy.
+**Decision.** `check-loso` takes `--hardfix FILE`, which sets `SNOWAGENT_HARDFIX` for the whole check (its workers
+inherit it). A missing file stops the check. The fit's hash is already in every cache key and the caveat reads the
+fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
+**Not changed.** Default behaviour, models, scores and site output.
+
 ## ADR-240 Stuck gauge after a storm: rise from the run's low, pillow veto (2026-12-19, awaiting owner)
 Context: the owner reported that the site's Bow Summit precipitation for the 18 Dec 2026 storm was wrong (about
 30 cm of storm snow observed). The Bow Summit AB Env gauge has read 266.0-266.1 mm since 11 Dec 21 UTC, right after

@@ -735,7 +735,19 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
                              f"`snowagent lab prepare-area {key}`), or start without it")
         if a.cfg.scoring_weights.model_dump() != cfg.scoring_weights.model_dump():
             raise ValueError(f"{a.name} is scored with other weights than this lab: its config must extend this one")
-        entry = area_check.plan_entry(a)
+        barred_note: dict = {}
+        if role == "train_area":
+            # ADR-244: the area never trains on a winter this run must not see: the blind winter and later, the
+            # run's excluded winters, and the winters its case set holds out (a check-loso fold's held-out winter)
+            barred = area_barred_seasons(paths, opts)
+            kept = [r for r in a.refs if area_season_ok(r.manifest.season, barred)]
+            if len(kept) < len(a.refs):
+                barred_note = {"excluded_seasons": sorted({r.manifest.season for r in a.refs
+                                                           if not area_season_ok(r.manifest.season, barred)})}
+                a = replace(a, refs=kept)
+            if not a.refs:
+                raise ValueError(f"no {a.name} cases left once the winters this run must not see are left out")
+        entry = area_check.plan_entry(a) | barred_note
         if role == "train_area":  # its locked winters are this run's locked winters, tested after selection
             lock = set(locked)
             entry = entry | {"case_ids": sorted(r.case_id for r in a.refs if r.manifest.season not in lock),
@@ -752,6 +764,22 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
             raise ValueError(f"training run {run_id} exists with another plan; use --resume to continue it, or "
                              "start a new run")
     return run_id, plan, refs, locked_refs
+
+
+def area_barred_seasons(paths: LabPaths, opts: TrainOptions) -> set[str]:
+    """ADR-244: winters a training area's pits must not train in (besides the blind winter and later, which
+    ``area_season_ok`` bars): the run's excluded winters, and every winter of the run's case set with a case outside
+    the selected splits (in a check-loso fold, the held-out winters)."""
+    barred = set(opts.exclude_seasons or ())
+    if opts.splits:
+        chosen = {m.case_id for _, m in select_cases(paths, opts.case_set, opts.splits)}
+        barred |= {m.season for _, m in select_cases(paths, opts.case_set) if m.case_id not in chosen}
+    return barred
+
+
+def area_season_ok(season: str, barred: set[str]) -> bool:
+    """ADR-244: may a training area's pit of this winter train? Never the blind winter or later, nor a barred one."""
+    return season < BLIND_FROM and season not in barred
 
 
 def latest_unfinished(paths: LabPaths) -> str | None:

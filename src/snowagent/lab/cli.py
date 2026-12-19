@@ -5,6 +5,7 @@ extra."""
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Annotated
 
@@ -840,6 +841,10 @@ def lab_check_loso(
         "--include-locked", help="let each fold train on the locked test winters too, as checks did before ADR-243 "
                                  "(needed to resume such a check); default: kept out, like the training runs")]
     = False,
+    hardfix: Annotated[Path | None, typer.Option(
+        "--hardfix", help="the hardness-fix file to use (ADR-177), e.g. one refitted without the held-out winters "
+                          "(scripts/fit_hardness_fix.py fit --exclude-season); same as setting SNOWAGENT_HARDFIX for "
+                          "the run, so a queued check can use it (ADR-245). Give it again on a resume")] = None,
     workers: Workers = 1,
     check_id: Annotated[str | None, typer.Option(help="resume this check, or name a new one")] = None,
     estimate_only: Annotated[bool, typer.Option("--estimate-only", help="print the estimate and stop")] = False,
@@ -855,6 +860,11 @@ def lab_check_loso(
     from snowagent.lab.training.loso import check_loso
 
     cfg = load_lab_config(config)
+    if hardfix is not None:  # ADR-245: workers inherit the environment, so the whole check uses this fit
+        if not hardfix.is_file():
+            typer.echo(json.dumps({"status": "error", "message": f"--hardfix: no file {hardfix}"}, indent=1))
+            raise typer.Exit(code=2)
+        os.environ["SNOWAGENT_HARDFIX"] = str(hardfix.resolve())
     try:
         opts = _train_options(cfg, None, None, None, None, None, seed or 0, plots, case_types, initial, None, None,
                               engine, snowpack_bin, weather_sources=weather_sources, hide_pits=hide_pits)
