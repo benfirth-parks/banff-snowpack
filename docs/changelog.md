@@ -4,6 +4,13 @@
 - Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Reduced check (5 rounds of 6, 3 fixed winters): PASS, pooled 0.6555 vs SNOWPACK 0.4334 (+0.2221), 3 wins of 3, 0 losses. The fold winner is the run-produced agent `r05-x01-process_settle` in all three folds, not the start genome.
 - Seed-116 early-season retrain (`train-early-main-s116-2026-12-17`, 10 rounds of 12, same settings as seed 115): finished, winner `r05-x02-process_settle` at training composite 0.6449 (round-1 start 0.6428). Its reduced check (5 rounds of 6, same winters) passed: pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Its full-strength check passed (see the entry below).
 
+## Regional map: this winter's snowfall re-matched to the stations every day — 2026-12-19 (ADR-242)
+- The daily regional spots now refit each station's HRDPS snowfall factor to its depth sensor every run and use it
+  half-way. Judged on the week after each fit, station depth error 5.9 -> 4.2 cm (11.1 -> 5.2 cm since 9 Dec). Old
+  winters (ERA5 analogue): away pits unchanged, plot pits -2.7 cm, held-out stations -4.0 cm.
+- Region page and this winter's label: the "runs short after storms" note is replaced by a note on the daily re-match.
+- Main model, plots, blind test and past-winter map unchanged. `anchor_test.py` gains the `anchor_station_half` variant.
+
 ## Lab results: seed-116 draw 7127 PASS and seed-117 retrain — 2026-12-19 (ADR-148)
 - Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166; 3 of 25 winters): PASS, pooled 0.6352 vs SNOWPACK 0.4510 (+0.1842) on 57 held-out cases, 3 wins of 3, 0 losses. Reduced configuration (5 rounds of 6), so a weaker test than the full-strength check.
 - Seed-117 early-season retrain (`train-early-main-s117-2026-12-18`, same settings as seeds 111 to 116): winner `r03-x01-process_settle` (genome `/10/1`), training composite 0.6447, level with seed 116 (0.6449). Flat from round 3. Its reduced promotion check is queued on the Mac.

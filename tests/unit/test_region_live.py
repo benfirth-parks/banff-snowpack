@@ -13,7 +13,8 @@ from snowagent.ops import region_live as rl
 
 def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
-    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out")}
+    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
+                  "hrdps_dir": str(tmp_path / "hrdps")}
 
 
 def _fake_extract(run, leads, points):
@@ -150,3 +151,32 @@ def test_hrdps_first_then_rdps_then_gfs(tmp_path):
     assert rec["weather_hours"]["gfs"] > 0
     assert set(rec["boost_by_source"]) == {"gfs", "rdps", "hrdps"}
     assert rec["boost_by_source"]["hrdps"] == pytest.approx(rl.spot_boost(spot, cfg, "hrdps"), abs=1e-3)
+
+
+def test_hrdps_factor_matched_half_way_to_station_sensor(tmp_path, monkeypatch):
+    """ADR-242: each station's HRDPS factor is refitted to its sensor every run, then moved half-way to the prior."""
+    cfg = _cfg(tmp_path) | {"hrdps_anchor": {"from": "09-15", "grid": [0.5, 1.5, 0.5], "weight": 0.5, "prior": 1.0,
+                                             "min_days": 3}}
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    rl.fetch_region_gfs(start, now, cfg, workers=2, extract=_fake_extract)
+    assert rl.anchor_hrdps(2026, now, cfg, workers=1) == {}  # no HRDPS on disk yet: configured factors stay
+    rl.fetch_region_hrdps(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-15", tz="UTC")))
+    # a "sensor" that reads what the check spot gives at factor 1.5 (Bow) or 0.5 (every other station)
+    truth = {}
+    for s in rl.check_spots(cfg):
+        st, f = s["station"], 1.5 if s["station"] == "bow_summit" else 0.5
+        truth[st] = rl._hs_at((s, 2026, now.isoformat(), cfg, f))[2]
+    res = rl.anchor_hrdps(2026, now, cfg, workers=1, obs_fn=lambda st, a, b: truth[st])
+    assert res["bow_summit"]["fit"] == 1.5 and res["bow_summit"]["used"] == pytest.approx(1.25)
+    assert res["simpson_lower"]["fit"] == 0.5 and res["simpson_lower"]["used"] == pytest.approx(0.75)
+    assert res["bow_summit"]["configured"] == cfg["hrdps_ratio"]["bow_summit"] and res["bow_summit"]["days"] >= 3
+    short = rl.anchor_hrdps(2026, now, cfg | {"hrdps_anchor": cfg["hrdps_anchor"] | {"min_days": 30}}, workers=1,
+                            obs_fn=lambda st, a, b: truth[st])
+    assert short["bow_summit"]["fit"] is None and short["bow_summit"]["used"] == cfg["hrdps_ratio"]["bow_summit"]
+    # the build uses the matched factors for this run and records them; the config hash is the file's
+    monkeypatch.setattr(rl, "station_depth", lambda st, a, b: truth[st])
+    rl.build_region_live(2026, now, cfg, workers=1, only=["station-bow_summit"])
+    idx = json.loads((tmp_path / "out" / "index.json").read_text())
+    assert idx["settings"]["hrdps_ratio"]["bow_summit"] == pytest.approx(1.25)
+    assert idx["settings"]["hrdps_anchor"]["bow_summit"]["fit"] == 1.5
