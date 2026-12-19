@@ -1,5 +1,9 @@
 # Changelog
 
+## Fix: the main model file loads as a check's second bar — 2026-12-19 (ADR-243)
+- `check-loso`'s default `--main-model config/site_main_model.json` stopped every check at the start: that file holds
+  the genome under `genome`. Genome files of that shape now load. Test added. No model or score change.
+
 ## Promotion checks made honest: locked winters out, main model scored, caveats stated — 2026-12-19 (ADR-243)
 - Audit finding: all 46 recent promotion checks (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
   2023-26, and none scored the main model, so every one passed against plain SNOWPACK without saying anything about
