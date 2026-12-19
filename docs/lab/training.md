@@ -194,6 +194,14 @@ run's winters minus the locked test winters, anything later, and winters the run
 draw (number, pool, winters drawn, winters never drawn) is in the check's `check.json` plan and `result.json`; a
 resumed check repeats it. The app's Promotion check page draws at random by default.
 
+ADR-243 (audit 2026-12-19): each fold trains without the locked test winters, like the training runs
+(`--include-locked` resumes a check started before 19 Dec, with `--main-model none`). Today's main model
+(`--main-model`, default `config/site_main_model.json`) is scored on every fold and the same rule is applied against
+it (`passed_vs_main`, printed under the SNOWPACK result). It trained on every open winter, so that comparison is tilted
+towards it; a retrain that cannot beat it there has not shown a gain. The result's `caveats` say what makes the
+held-out winters less than unseen: a hardness fix fitted on them (refit with `scripts/fit_hardness_fix.py fit
+--exclude-season ...` and point `SNOWAGENT_HARDFIX` at it), or a start genome that already trained on them.
+
 It re-runs the whole training (same options and seed) once per season with that season held out (split mode `loso`;
 one fold per season with training cases: 28 with the older seasons, 11 without;
 missing case sets are built from the checkout's archived GFS runs, about 4-5 minutes each), scores each fold's best

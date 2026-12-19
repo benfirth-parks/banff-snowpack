@@ -5571,3 +5571,31 @@ agreement +1.2 points; plot pits -2.7 cm (56 better, 26 worse), grain +0.7 point
 fit uses this winter's station depth sensors, as ADR-221 did. The forecast hours (newest RDPS run x `rdps_ratio`) are
 unchanged. The fit depends on the season's start: a check spot whose late-October snow is wrong (e.g. HRDPS archive
 lost) fits a biased factor; fitting on depth change instead was better then but worse with a good start, so not used.
+
+## ADR-243 Promotion checks: locked winters kept out of fold training, main model scored with the same rule, caveats stated; blind winter never trained on (2026-12-19)
+**Context.** Audit of the model and training path (owner, 2026-12-19: "run a full audit and system check"). Three gaps
+in the promotion check (`snowagent lab check-loso`, ADR-068/166/227), confirmed on the Mac's own check records:
+1. Each fold re-trains on every season of its loso case set except the held-out ones. The CLI never passed
+   `exclude_locked`, so all 46 recent checks read (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
+   2023-24 to 2025-26 (`seasons_trained` lists them in every fold), unlike the training runs being checked
+   (`LOCKED_SEASONS = 3`). No fold winner was ever adopted, so the site model is not affected, but the check tested a
+   different procedure from the one it was meant to test.
+2. PASS compares the fold winner with plain SNOWPACK (ADR-068). Since ADR-137 the incumbent of CLAUDE.md principle 3
+   is the main model. `--main-model` (ADR-227) was optional and none of the 46 checks used it, so all 46 passed (by
+   about +0.2) without saying anything about beating the main model.
+3. Checks of main-model retrains start from the main model, which trained on every open winter, and its learned
+   hardness fix (ADR-177) was fitted on every open winter: the "held-out" winters were seen by both. Not stated in the
+   result. Separately, the locked winters were the 3 newest seasons of the cases, so adding 2026-27 to the case sets
+   would have made 2023-24 a training winter and the blind winter a locked one.
+**Decision.** (a) `check-loso` keeps the locked test winters out of every fold's training by default, like the training
+runs (`--include-locked` restores the old behaviour, needed to resume a check started before this ADR). (b)
+`--main-model` defaults to `config/site_main_model.json` (`none` skips it) and the result adds `passed_vs_main`,
+`vs_main_wins`, `vs_main_losses`: the ADR-068 rule against the main model, printed under the SNOWPACK result and marked
+in-sample. PASS/FAIL itself still follows ADR-068. (c) The result lists `caveats`: hardness fix fitted on the held-out
+winters (and how to refit it: `scripts/fit_hardness_fix.py fit --exclude-season`, `SNOWAGENT_HARDFIX`), start genomes
+whose training history is not recorded, locked winters included, main model not scored. (d) `training.loop`
+names the locked winters (`LOCKED_TEST_WINTERS`) and refuses a new run whose newest three would differ while all
+three are present; `BLIND_FROM = "2026-2027"`: that winter and later are dropped from every training run and check
+(owner 2026-12-11). Moving either is an owner decision.
+**Not changed.** No model, genome, score, case or site output. Existing check results stay as recorded. A check
+started before this ADR resumes with `--include-locked --main-model none` (its plan hash is unchanged that way).

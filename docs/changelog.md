@@ -1,5 +1,16 @@
 # Changelog
 
+## Promotion checks made honest: locked winters out, main model scored, caveats stated — 2026-12-19 (ADR-243)
+- Audit finding: all 46 recent promotion checks (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
+  2023-26, and none scored the main model, so every one passed against plain SNOWPACK without saying anything about
+  beating the main model. No fold winner was adopted, so the site model is unaffected.
+- `check-loso` now keeps the locked winters out of fold training (`--include-locked` to resume an older check),
+  scores today's main model by default and prints the same rule against it (`passed_vs_main`), and lists caveats
+  (hardness fix fitted on the held-out winters, start genome history not recorded).
+- Training runs and checks drop the 2026-27 blind winter and later; the locked winters are named and cannot move
+  quietly when a season is added.
+- No model, score, site or data contract change; verification numbers unchanged.
+
 ## Regional map: this winter's snowfall re-matched to the stations every day — 2026-12-19 (ADR-242)
 - The daily regional spots now refit each station's HRDPS snowfall factor to its depth sensor every run and use it
   half-way. Judged on the week after each fit, station depth error 5.9 -> 4.2 cm (11.1 -> 5.2 cm since 9 Dec). Old

@@ -831,10 +831,15 @@ def lab_check_loso(
     draw_seed: Annotated[int | None, typer.Option(help="the draw number of --random-winters: the same number "
                                                        "repeats a draw (default: a new one, printed)")] = None,
     hide_pits: HidePits = False,
-    main_model: Annotated[str | None, typer.Option(
-        "--main-model", help="also score this genome file (normally config/site_main_model.json) on every fold as "
-                             "a second bar (ADR-227); it trained on those winters, so the comparison favours it")]
-    = None,
+    main_model: Annotated[str, typer.Option(
+        "--main-model", help="also score this genome file on every fold as a second bar, with the same rule "
+                             "(ADR-227, ADR-243; default today's main model); it trained on those winters, so the "
+                             "comparison favours it. 'none' skips it")]
+    = "config/site_main_model.json",
+    include_locked: Annotated[bool, typer.Option(
+        "--include-locked", help="let each fold train on the locked test winters too, as checks did before ADR-243 "
+                                 "(needed to resume such a check); default: kept out, like the training runs")]
+    = False,
     workers: Workers = 1,
     check_id: Annotated[str | None, typer.Option(help="resume this check, or name a new one")] = None,
     estimate_only: Annotated[bool, typer.Option("--estimate-only", help="print the estimate and stop")] = False,
@@ -858,7 +863,8 @@ def lab_check_loso(
         res = check_loso(LabPaths(data_root), cfg, genome, opts, workers=workers, check_id=check_id,
                          source=source.resolve(), seasons=season, log=typer.echo, estimate_only=estimate_only,
                          overrides=over, random_winters=random_winters, draw_seed=draw_seed,
-                         main_ref=main_model)
+                         main_ref=None if main_model.strip().lower() in ("", "none") else main_model,
+                         exclude_locked=not include_locked)
     except ValueError as exc:
         typer.echo(json.dumps({"status": "error", "message": str(exc)}, indent=1))
         raise typer.Exit(code=2) from exc
@@ -888,9 +894,16 @@ def lab_check_loso(
                    + ", ".join(f"{k} {v['check']} instead of {v['training_run']}"
                                for k, v in r["differs_from_training_run"].items())
                    + "): the check tests that cheaper procedure, a weaker test of the training run")
-    typer.echo(f"RESULT: {'PASS' if r['passed'] else 'FAIL'}"
-               + ("" if r["passed"] else " (the evolved agent stays a research entry; SNOWPACK remains the site "
-                                         "model)"))
+    typer.echo(f"RESULT: {'PASS' if r['passed'] else 'FAIL'} against SNOWPACK"
+               + ("" if r["passed"] else " (the evolved agent stays a research entry)"))
+    from snowagent.lab.services.winter_test import signed
+
+    if "passed_vs_main" in r:  # ADR-243: the same rule against today's main model (in-sample, so tilted to it)
+        typer.echo(f"against today's main model (same rule; it trained on these winters): "
+                   f"{'PASS' if r['passed_vs_main'] else 'FAIL'}, pooled {signed(r.get('pooled_vs_main'))}, "
+                   f"wins {r.get('vs_main_wins')}, losses {r.get('vs_main_losses')}")
+    for c in r.get("caveats") or []:
+        typer.echo(f"caveat: {c}")
 
 
 @lab_app.command("winter-test")

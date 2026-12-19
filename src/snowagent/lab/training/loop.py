@@ -91,6 +91,17 @@ GAP_NOTE = ("warning signal only: the monitor season is also training data (spli
 # them after selection. `--locked-seasons 0` trains on every season. Kept here rather than in config/lab.yaml so that
 # the setting, like every training option, stays outside the prediction cache's code hash (ADR-080).
 LOCKED_SEASONS = 3
+# ADR-243 (audit 2026-12-19): the locked test winters are named, so adding a season to the case sets can never quietly
+# move them (with the newest three chosen by date, adding 2026-27 would have made 2023-24 a training winter), and
+# the live blind-test winter and anything later never enter a training run or a check (owner 2026-12-11: no training
+# on 2026-27 pits until the season ends). Moving either is an owner decision: edit here, with an ADR.
+LOCKED_TEST_WINTERS = ("2023-2024", "2024-2025", "2025-2026")
+BLIND_FROM = "2026-2027"
+
+
+def drop_blind(cases: list) -> list:
+    """ADR-243: the cases of a training run or check without the blind-test winter (``BLIND_FROM``) and later."""
+    return [c for c in cases if c[1].season < BLIND_FROM]
 # ADR-087: new runs choose survivors by the composite less a penalty for uneven results across winters and plots
 SELECTION = "consistent"
 CONSISTENCY_K = 0.5  # penalty per unit of spread (standard deviation of season-plot residuals)
@@ -659,8 +670,8 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
             raise ValueError(f"no training run {run_id} to resume")
         plan = json.loads(f.read_text())["plan"]
         opts = _opts_from_plan(plan)
-    cases = select_cases(paths, opts.case_set, opts.splits, opts.plots, opts.case_types,
-                         weather_sources=opts.weather_sources)
+    cases = drop_blind(select_cases(paths, opts.case_set, opts.splits, opts.plots, opts.case_types,
+                                    weather_sources=opts.weather_sources))
     if opts.exclude_seasons:  # ADR-125: never trained, selected or locked on
         cases = [c for c in cases if c[1].season not in set(opts.exclude_seasons)]
     cases = periods.filter_cases(cases, opts.period)  # ADR-136: one part of the winter, training and locked alike
@@ -671,6 +682,11 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
         raise ValueError(f"cases of several split modes {sorted(modes)}")
     cases, locked_cases, locked = split_locked(cases, opts.locked_seasons,
                                                (plan.get("locked_seasons") or []) if resume else None)
+    have = {m.season for _, m in [*cases, *locked_cases]}
+    if not resume and opts.locked_seasons == LOCKED_SEASONS and set(LOCKED_TEST_WINTERS) <= have \
+            and sorted(locked) != sorted(LOCKED_TEST_WINTERS):  # ADR-243: never a quiet move of the locked winters
+        raise ValueError(f"the locked test winters would be {', '.join(locked)} instead of "
+                         f"{', '.join(LOCKED_TEST_WINTERS)}: moving them is an owner decision (training.loop)")
     refs, locked_refs = case_refs(cases), case_refs(locked_cases)
     if resume:
         if case_set_hash(cases) != plan["case_set_hash"] or \
