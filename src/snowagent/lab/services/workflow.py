@@ -189,6 +189,12 @@ def resume_check_args(paths: LabPaths, check_id: str, workers: int = 1, engine: 
     for k in ("rounds", "population", "survivors", "mutation_strength", "crossover_share", "seed"):
         if k in over:
             args += [f"--{k.replace('_', '-')}", str(over[k]["check"])]
+    # ADR-243: resume with the plan's own main-model bar and locked-winter choice, so its plan hash is unchanged
+    args += ["--main-model", (plan.get("main") or {}).get("genome_ref") or "none"]
+    from snowagent.lab.training.loop import LOCKED_TEST_WINTERS
+
+    if not set(LOCKED_TEST_WINTERS) <= set(plan.get("excluded_seasons") or []):
+        args.append("--include-locked")
     return args
 
 
