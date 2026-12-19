@@ -178,3 +178,14 @@ def test_caveats_name_an_in_sample_hardness_fix_and_an_unrecorded_start(monkeypa
     assert not any("locked" in c for c in cav)
     assert any("locked" in c for c in loso.check_caveats([], None, None, g, TrainOptions.from_config(cfg), cfg,
                                                          locked_kept_out=False))
+
+
+def test_the_default_main_model_file_loads_as_a_genome():
+    """ADR-243: check-loso's default --main-model is config/site_main_model.json, which holds the genome under
+    "genome" beside its name and source; it must load (it did not, so every default check stopped at the start)."""
+    from snowagent.lab.genome import load_genome
+    from snowagent.lab.settings import load_lab_config
+
+    d = json.loads(open("config/site_main_model.json").read())
+    g = load_genome("config/site_main_model.json", load_lab_config("config/lab.yaml").genome)
+    assert g.family.value == d["genome"]["family"] and g.genes["proc_sw_hardfix"] == d["genome"]["genes"]["proc_sw_hardfix"]
