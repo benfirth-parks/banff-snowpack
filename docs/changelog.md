@@ -1,5 +1,16 @@
 # Changelog
 
+## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
+- A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
+  `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
+
+## Fix: Parker Ridge training pits no longer leak held-out, locked or blind winters into check folds — 2026-12-19 (ADR-244)
+- Audit finding: `check-loso` folds of training runs with `--train-area` (seed 111 onward) trained on the area's pits
+  from the held-out winter and the locked winters 2023-25; only the Banff cases were held out. The area's 2026-27 cases
+  were not barred either. Area cases of the blind winter, the run's excluded winters and the case set's held-out
+  winters are now left out and listed in the plan. Tests added. No model or score change; past check verdicts of those
+  runs were optimistic and need re-checking.
+
 ## Fix: the main model file loads as a check's second bar — 2026-12-19 (ADR-243)
 - `check-loso`'s default `--main-model config/site_main_model.json` stopped every check at the start: that file holds
   the genome under `genome`. Genome files of that shape now load. Test added. No model or score change.
