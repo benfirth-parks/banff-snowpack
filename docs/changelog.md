@@ -1,5 +1,10 @@
 # Changelog
 
+## Stuck-gauge check catches a gauge that stops after a storm — 2026-12-19 (ADR-240)
+- Bow Summit's precipitation gauge has read 266.1 mm since 11 Dec; the 18 Dec storm (depth sensors +14 to +16 cm) went in as 0 mm because the ADR-113 check compared start and end of a run that began on a settling pack.
+- `ingest.fts360.stuck_gauge_hours` also measures the rise from the run's lowest depth, with a snow-pillow veto. On 2020-26 records it adds Bow 15-19 Dec 2026 and Bow 25 Dec 2025-7 Jan 2026; nothing at Sunshine.
+- Site forcing only; lab weather and scores unchanged. Not on the site yet.
+
 ## Lab results: seed-116 draw 7127 PASS and seed-117 retrain — 2026-12-19 (ADR-148)
 - Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166; 3 of 25 winters): PASS, pooled 0.6352 vs SNOWPACK 0.4510 (+0.1842) on 57 held-out cases, 3 wins of 3, 0 losses. Reduced configuration (5 rounds of 6), so a weaker test than the full-strength check.
 - Seed-117 early-season retrain (`train-early-main-s117-2026-12-18`, same settings as seeds 111 to 116): winner `r03-x01-process_settle` (genome `/10/1`), training composite 0.6447, level with seed 116 (0.6449). Flat from round 3. Its reduced promotion check is queued on the Mac.
