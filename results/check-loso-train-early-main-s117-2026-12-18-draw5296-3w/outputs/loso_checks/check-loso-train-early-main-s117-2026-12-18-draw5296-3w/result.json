@@ -1,0 +1,233 @@
+{
+ "seasons": 3,
+ "wins": 3,
+ "losses": 0,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6565,
+ "pooled_incumbent_composite": 0.5019,
+ "pooled_difference": 0.1546,
+ "pooled_cases": 58,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.5403,
+   "layer_structure": 0.6086,
+   "critical_layers": 0.7213,
+   "uncertainty": 0.6823,
+   "robustness": 0.6984,
+   "depth_mae_m": 0.116
+  },
+  "incumbent": {
+   "snow_depth": 0.3197,
+   "layer_structure": 0.4716,
+   "critical_layers": 0.5984,
+   "uncertainty": 0.4519,
+   "robustness": 0.5984,
+   "depth_mae_m": 0.2199
+  },
+  "main": {
+   "snow_depth": 0.5403,
+   "layer_structure": 0.6052,
+   "critical_layers": 0.7082,
+   "uncertainty": 0.6823,
+   "robustness": 0.6889,
+   "depth_mae_m": 0.116
+  }
+ },
+ "pooled_main_composite": 0.6505,
+ "pooled_vs_main": 0.006,
+ "beats_main": true,
+ "main_in_sample": true,
+ "vs_main_wins": 2,
+ "vs_main_losses": 0,
+ "passed_vs_main": true,
+ "published": {
+  "note": "published measure (Herla et al. 2021), shown for comparison, not used for picking (ADR-237)",
+  "unavailable": "R package sarp.snowprofile.alignment is not installed"
+ },
+ "work_s": 8647.4,
+ "round_s_median": 256.2,
+ "per_winter": [
+  {
+   "season": "2000-2001",
+   "cases": 20,
+   "fold": "2000-2001",
+   "evolved": 0.6356,
+   "snowpack": 0.4978,
+   "start": null,
+   "difference": 0.1378,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6356,
+   "vs_main": 0.0
+  },
+  {
+   "season": "2003-2004",
+   "cases": 19,
+   "fold": "2003-2004",
+   "evolved": 0.6413,
+   "snowpack": 0.5394,
+   "start": null,
+   "difference": 0.1019,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6248,
+   "vs_main": 0.0165
+  },
+  {
+   "season": "2013-2014",
+   "cases": 19,
+   "fold": "2013-2014",
+   "evolved": 0.7029,
+   "snowpack": 0.4681,
+   "start": null,
+   "difference": 0.2348,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6957,
+   "vs_main": 0.0072
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 3,
+  "mean": 0.1582,
+  "sd": 0.0688,
+  "lowest": 0.1019,
+  "highest": 0.2348,
+  "better": 3,
+  "worse": 0,
+  "range90": [
+   0.1139,
+   0.2025
+  ]
+ },
+ "vs_main": {
+  "winters": 3,
+  "mean": 0.0079,
+  "sd": 0.0083,
+  "lowest": 0.0,
+  "highest": 0.0165,
+  "better": 2,
+  "worse": 0,
+  "range90": [
+   0.0024,
+   0.0134
+  ]
+ },
+ "check_id": "check-loso-train-early-main-s117-2026-12-18-draw5296-3w",
+ "genome_ref": "train-early-main-s117-2026-12-18/10/1",
+ "checked_agent_id": "process_settle-98401fdb0b",
+ "kind": "promotion",
+ "folds": 3,
+ "excluded_seasons": [
+  "2023-2024",
+  "2024-2025",
+  "2025-2026"
+ ],
+ "differs_from_training_run": {
+  "rounds": {
+   "training_run": 10,
+   "check": 5
+  },
+  "population": {
+   "training_run": 12,
+   "check": 6
+  }
+ },
+ "rounds": 5,
+ "population": 6,
+ "held_out": [
+  "2000-2001",
+  "2003-2004",
+  "2013-2014"
+ ],
+ "draw": {
+  "winters": 3,
+  "seed": 5296,
+  "pool": [
+   "1997-1998",
+   "1998-1999",
+   "1999-2000",
+   "2000-2001",
+   "2001-2002",
+   "2003-2004",
+   "2004-2005",
+   "2005-2006",
+   "2006-2007",
+   "2007-2008",
+   "2008-2009",
+   "2009-2010",
+   "2010-2011",
+   "2011-2012",
+   "2012-2013",
+   "2013-2014",
+   "2014-2015",
+   "2015-2016",
+   "2016-2017",
+   "2017-2018",
+   "2018-2019",
+   "2019-2020",
+   "2020-2021",
+   "2021-2022",
+   "2022-2023"
+  ],
+  "drawn": [
+   "2000-2001",
+   "2003-2004",
+   "2013-2014"
+  ],
+  "never_drawn": [
+   "2023-2024",
+   "2024-2025",
+   "2025-2026"
+  ]
+ },
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "caveats": [
+  "the learned hardness fix in use was fitted on the held-out winters (2000-2001, 2003-2004, 2013-2014); refit it without them (scripts/fit_hardness_fix.py fit --exclude-season ...) and set SNOWAGENT_HARDFIX for a clean check",
+  "the run started from given genomes (basemerge-main, start-m01-process_settle, start-m02-process_settle, start-m03-process_settle, start-m04-process_settle, start-m05-process_settle, start-m06-process_settle, start-m07-process_settle, start-m08-process_settle, start-m09-process_settle, start-m10-process_settle, start-m11-process_settle) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them"
+ ],
+ "wall_s": 8782.3,
+ "build_s": null,
+ "per_season": [
+  {
+   "season": "2000-2001",
+   "holdout_cases": 20,
+   "outcome": "win",
+   "winner_composite": 0.6356,
+   "incumbent_composite": 0.4978,
+   "difference": 0.1378,
+   "main_composite": 0.6356,
+   "vs_main": 0.0,
+   "winner": "r02-x01-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2003-2004",
+   "holdout_cases": 19,
+   "outcome": "win",
+   "winner_composite": 0.6413,
+   "incumbent_composite": 0.5394,
+   "difference": 0.1019,
+   "main_composite": 0.6248,
+   "vs_main": 0.0165,
+   "winner": "r02-x01-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2013-2014",
+   "holdout_cases": 19,
+   "outcome": "win",
+   "winner_composite": 0.7029,
+   "incumbent_composite": 0.4681,
+   "difference": 0.2349,
+   "main_composite": 0.6957,
+   "vs_main": 0.0073,
+   "winner": "r02-x01-process_settle",
+   "winner_family": "process_settle"
+  }
+ ]
+}
