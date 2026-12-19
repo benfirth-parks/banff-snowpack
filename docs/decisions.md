@@ -5571,3 +5571,26 @@ agreement +1.2 points; plot pits -2.7 cm (56 better, 26 worse), grain +0.7 point
 fit uses this winter's station depth sensors, as ADR-221 did. The forecast hours (newest RDPS run x `rdps_ratio`) are
 unchanged. The fit depends on the season's start: a check spot whose late-October snow is wrong (e.g. HRDPS archive
 lost) fits a biased factor; fitting on depth change instead was better then but worse with a good start, so not used.
+
+## ADR-244 Second opinion from the weather-driven column for pit-started runs; near-surface faceting re-tried (2026-12-19)
+**Context.** Hand rewrite of the main model's rules (thread "Rewrite Carver's rules by hand", no paid API). On the open
+winters, main model `ce78241e6f`, grain at the 20 scoring depths: started from a pit the model scores 0.599, on weather
+alone 0.621. Where the pit-run says rounded grains (RG) and the weather-only run says facets (FC), the next pit says FC
+636 times and RG 302 times (Banff); pit-run DF against weather-only FC: FC 255, DF 91. The pit start knows the
+observer's call but none of the winter's gradient history.
+**Decision.** Fixed genes, off: `proc_pit_second` (off/rg/rgdf/rgdfmf), `proc_pit_second_frac` (0.5),
+`proc_pit_second_prob` (0 = unchanged). With a start pit the agent also runs the same genome on the case without its
+pits (`runner.without_pits`); a pit-run layer of the named classes (never a crust) with at least `frac` of its
+relative depth faceted (FC/DH) in the weather-only column is drawn as FC, presence capped at `prob`.
+`max_genes` 96 -> 104. Not on the site: `ops.main_model` unchanged.
+**Results** (composite x100, change vs main, pits mode; hide mode unaffected by construction). Prob uncapped: layer
+structure +0.85..+1.46 but critical layers -1.8..-2.8 (every relabelled layer a facet weak layer): Banff -0.09..-0.36,
+Parker -0.85..-1.03. Prob 0.45: Banff open +0.34..+0.58 (rgdf +0.57, 22/25 winters; grain +3.1, F1 +1.0, weak
+layers 0), Parker -0.12..+0.08. Random-winter draws 5813/2947/7461 (fixed before scoring) all picked a second-opinion
+version (rgdfmf, rgdf 0.75, rgdf 0.75); held-out Banff +1.03/+0.50/+0.82, Parker -1.19/+0.02/+0.31. Locked, one look,
+rgdf frac 0.75 prob 0.45 fixed in advance: Banff +0.18 (11 cases better, 4 worse; 3/3 winters >= main), Parker +1.70
+(6/3; 2023-24 +2.15). Published Herla similarity (ADR-029 tooling): open Banff +0.21 (13/25 winters), Parker +0.07;
+locked Banff +0.13, Parker -0.84. Our score's gain is FC-vs-RG labels, which our grain agreement scores 0/1 and the
+published measure gives partial credit: a tie there. **Not adopted**; recheck on 2026-27 pits (check only).
+Near-surface faceting (`proc_sw_surface` on, gradient 78/50/30 K/m), weather-only Banff open: -5.6/-6.5/-7.7 (false
+facet weak layers, critical -13 to -15). Closed.

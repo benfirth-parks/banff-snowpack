@@ -1,5 +1,12 @@
 # Changelog
 
+## Lab: second-opinion rule for pit-started runs, near-surface faceting re-tried — 2026-12-19 (ADR-244)
+- New fixed genes, off: `proc_pit_second`, `proc_pit_second_frac`, `proc_pit_second_prob`. A pit-run layer of rounded
+  grains or fragments that the weather-only run has faceted is drawn as facets (below the weak-layer line).
+- Open Banff with a pit +0.57 (22/25 winters), Parker tie; random draws held-out Banff +0.5..+1.0; locked Banff +0.18,
+  Parker +1.70; published similarity a tie (locked Parker -0.84). Not adopted. Near-surface faceting on: -5.6 to -7.7.
+- Main model, site and scores unchanged (`max_genes` 104).
+
 ## Regional map: this winter's snowfall re-matched to the stations every day — 2026-12-19 (ADR-242)
 - The daily regional spots now refit each station's HRDPS snowfall factor to its depth sensor every run and use it
   half-way. Judged on the week after each fit, station depth error 5.9 -> 4.2 cm (11.1 -> 5.2 cm since 9 Dec). Old
