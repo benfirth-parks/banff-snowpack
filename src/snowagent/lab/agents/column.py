@@ -101,6 +101,44 @@ PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 
 
+SENSOR_START_DAYS = 14  # ADR-241: the window at a weather-only run's start that sets the sensor's bare-ground offset
+SENSOR_START_MIN_M = 0.02  # offsets smaller than this are sensor noise and left alone
+SENSOR_START_MAX_M = 0.30  # larger "offsets" are real snow or a broken sensor: capped
+
+
+def sensor_start_offset(g: dict, hs: np.ndarray, i0: int) -> np.ndarray | None:
+    """The snow depth sensor's bare-ground offset (m, in its own reading) that a weather-only run removes, per hour
+    from ``i0`` on (ADR-241); None when ``sensor_start_offset`` is off or finds none. The offset starts as the lowest
+    (``min``, ``min_signed``) or middle (``median``) daily median reading of the run's first SENSOR_START_DAYS days and
+    then follows the lowest daily median read so far, so an offset that goes away (the sensor reads bare ground again)
+    stops being removed, while one that stays under the winter's snow keeps being removed. Under SENSOR_START_MIN_M
+    counts as none, more than SENSOR_START_MAX_M is capped; only ``min_signed`` removes a negative offset (adds back
+    a sensor that reads below zero)."""
+    mode = str(g.get("sensor_start_offset", "off"))
+    if mode == "off":
+        return None
+    x = np.asarray(hs[i0:], dtype=float)
+    n_day = -(-len(x) // 24)
+    daily = np.full(n_day, np.nan)
+    for k in range(n_day):
+        d = x[24 * k: 24 * k + 24]
+        if np.isfinite(d).any():
+            daily[k] = np.nanmedian(d)
+    first = daily[:SENSOR_START_DAYS]
+    if np.isfinite(first).sum() < 3:
+        return None
+    off0 = float(np.nanmin(first) if mode in ("min", "min_signed") else np.nanmedian(first))
+    run = np.fmin.accumulate(np.where(np.isfinite(daily), daily, np.inf))
+    run[:SENSOR_START_DAYS] = np.inf  # the first window's value holds through it (no look-back past the start)
+    off = np.minimum(off0, run)
+    if mode != "min_signed":
+        off = np.maximum(off, 0.0)
+    off = np.where(np.abs(off) < SENSOR_START_MIN_M, 0.0, np.clip(off, -SENSOR_START_MAX_M, SENSOR_START_MAX_M))
+    if not off.any():
+        return None
+    return np.r_[np.zeros(i0), np.repeat(off, 24)[: len(x)]]
+
+
 def plot_sensor_used(g: dict, plot: str) -> bool:
     """False when the genome turns the plot's snow depth sensor off (ADR-184): the column then takes its new snow from
     precipitation (gauge, ERA5 or GFS with the plot's factors) as in a winter without a sensor; True elsewhere."""
@@ -725,6 +763,12 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     hs_off = 0.0
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
+    start_off = None
+    if wx.hs is not None and pit is None:
+        start_off = sensor_start_offset(g, wx.hs, i0)  # ADR-241 (None unless the switch is on)
+        if start_off is not None:
+            start_off = start_off * hs_scale
+            notes["sensor_start_offset_m"] = round(float(start_off[i0]), 3)
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
     since_snow = 240.0
@@ -746,7 +790,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
         dz_new = 0.0
         if np.isfinite(sensor):
-            gap = (sensor - hs_off) - col.hs
+            gap = (sensor - hs_off - (start_off[i] if start_off is not None else 0.0)) - col.hs
             if gap > g["col_sensor_add_m"] and sf > 0.0:
                 dz_new = gap
                 notes["sensor_snow_m"] += gap

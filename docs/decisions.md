@@ -5545,3 +5545,24 @@ winter (never a locked winter or 2026-27), writes under `data/lab_rehearsal/`, a
 switch (it runs the lab column model only); handing site runs at Parker to SNOWPACK is follow-up work only if the
 check passes, with the owner's go. No genome family or data contract change: the lab scores the switch by running the
 models side by side on the same cases, since the choice depends only on the plot and whether a pit is visible.
+
+## ADR-241 Snow depth sensor bare-ground offset in weather-only runs, a switch, off by default (owner 2026-12-19)
+**Why.** The Sunshine Village depth sensor (Goat's Eye's `hs_check`) read 5 to 9 cm all summer 2026 with QC ok, and
+about 4 to 6 cm more than the station's second sensor (SD2) right through November. A weather-only run (no start
+pit) adds snow whenever the sensor reads `col_sensor_add_m` above the model on a snowy hour, so from 15 September it
+kept adding phantom snow and melting it again, which left false crusts at the base of Goat's Eye (blind-test rescore
+with real reanalysis, 2026-12-19). A test on 2026-12-13 that took the July to September median off only until
+1 November did worse on 14 past Goat's Eye pits (4 better, 8 worse); it also put the offset back as a jump on
+1 November, while this year's offset stayed under the snow. Other plots show the same thing on a smaller scale
+(Simpson lower 2 to 4 cm in 2021-2023; 10 to 12 cm in September 2024 that went away on 29 September).
+**Decision.** New genome switch `sensor_start_offset` (`plot_snowfall` block, `fixed: true`, every plot): `off`
+(default, today's behaviour, genome ids unchanged), `min`, `median` or `min_signed`. In a run with no start pit, the
+offset starts as the lowest (`min`, `min_signed`) or middle (`median`) daily median reading of the run's first
+14 days and from then on follows the lowest daily median read so far, so an offset that goes away stops being
+removed and one that stays under the snow keeps being removed. Under 2 cm counts as none, more than 30 cm is capped;
+only `min_signed` also adds back a sensor that reads below zero (Sunshine 2024 read about -25 cm in September). It
+uses only readings up to each hour's own past or the run's first 14 days, which lie before every case's issue time.
+A run that starts from a pit keeps the existing pit offset (`col_sensor_offset_weight`). `max_genes` 96 -> 104.
+**Test.** The three settings against today's main model, same genome otherwise, on past winters (Banff and Parker,
+pits hidden and shown), picked with random held-out winters (ADR-166); locked winters looked at once at the end.
+No 2026-27 pit is used. The switch goes onto the site only if it clearly helps and the owner says "merge".

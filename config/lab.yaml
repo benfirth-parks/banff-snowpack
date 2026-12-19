@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 104                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 104 since ADR-241)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -304,6 +304,9 @@ genome:
       sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
+      # ADR-241: a depth sensor that reads a few cm on bare ground (Sunshine Village, summer 2026: 5-9 cm) makes a
+      # weather-only run add phantom snow on every cold hour and melt it again. Off keeps today's behaviour.
+      sensor_start_offset: {kind: choice, choices: ["off", "min", "median", "min_signed"], default: "off", fixed: true, unit: "-", doc: "weather-only runs (no start pit): the snow depth sensor's bare-ground offset, from its lowest (min) or middle (median) daily reading over the run's first 14 days and then the lowest daily reading so far, is removed from its readings; under 2 cm is ignored, over 30 cm capped; min_signed also adds back a sensor that reads below zero (ADR-241)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:
       proc_sw_kinetics: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faceting depends on snow temperature and density (Marbouty 1980)"}

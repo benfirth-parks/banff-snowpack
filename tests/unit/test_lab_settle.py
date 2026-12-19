@@ -199,3 +199,27 @@ def test_parker_sensor_switches_are_neutral_by_default_and_parker_only():
     base = default_genome(AgentFamily.process_settle)
     same = base.genes | {"sensor_use_park": "on", "sensor_scale_scope": "all"}
     assert make_genome(AgentFamily.process_settle, same).genome_hash == base.genome_hash
+
+
+def test_sensor_start_offset_is_neutral_by_default_and_follows_the_lowest_reading():
+    """ADR-241: off by default (hash unchanged); start from the first 14 daily medians, then the running lowest."""
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    hs = np.r_[np.full(24 * 7, 0.08), np.full(24 * 7, 0.05), np.full(24 * 30, 0.6)]
+    assert column.sensor_start_offset({}, hs, 0) is None
+    off = column.sensor_start_offset({"sensor_start_offset": "min"}, hs, 0)
+    assert len(off) == len(hs) and np.allclose(off, 0.05)
+    off = column.sensor_start_offset({"sensor_start_offset": "median"}, hs, 0)
+    assert np.allclose(off[: 24 * 14], 0.065) and np.allclose(off[24 * 14:], 0.05)  # then the lowest read so far
+    assert column.sensor_start_offset({"sensor_start_offset": "median"}, np.full(24 * 20, 0.01), 0) is None
+    neg = np.full(24 * 20, -0.2)
+    assert column.sensor_start_offset({"sensor_start_offset": "min"}, neg, 0) is None
+    assert np.allclose(column.sensor_start_offset({"sensor_start_offset": "min_signed"}, neg, 0), -0.2)
+    assert column.sensor_start_offset({"sensor_start_offset": "min"}, np.full(24 * 2, 0.1), 0) is None  # too few days
+    gone = np.r_[np.full(24 * 20, 0.1), np.zeros(24 * 5), np.full(24 * 10, 0.5)]  # the sensor reads bare ground again
+    off = column.sensor_start_offset({"sensor_start_offset": "min"}, gone, 24)
+    assert off[0] == 0.0 and np.allclose(off[24: 24 * 20], 0.1) and np.allclose(off[24 * 20:], 0.0)
+    base = default_genome(AgentFamily.process_settle)
+    assert make_genome(AgentFamily.process_settle, base.genes | {"sensor_start_offset": "off"}).genome_hash == base.genome_hash
