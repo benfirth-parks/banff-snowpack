@@ -1,0 +1,194 @@
+{
+ "round": 8,
+ "run_id": "train-early-main-s118-2026-12-19",
+ "agents": [
+  "process_settle-d77fed77d5",
+  "process_settle-d59602f9ec",
+  "process_settle-78e24244e3",
+  "process_settle-1a562899a9",
+  "process_settle-55322133cf",
+  "process_settle-b20fd8fcd5",
+  "process_settle-eeb174444a",
+  "process_settle-51553458bf",
+  "process_settle-2b345570e5",
+  "process_settle-c5148be315",
+  "process_settle-a149781437",
+  "process_settle-e93ef91903"
+ ],
+ "roles": [
+  "survivor",
+  "survivor",
+  "survivor",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child"
+ ],
+ "best": {
+  "agent_id": "process_settle-d77fed77d5",
+  "label": "r07-m01-process_settle",
+  "family": "process_settle",
+  "genome_hash": "d77fed77d5c6fee4e39ca5ba0d87e299913822a99e30c9d2ef471b574598820c",
+  "composite": 0.6451,
+  "composite_exact": 0.6450657358954236,
+  "case_composite": 0.647,
+  "robustness": 0.6273
+ },
+ "survivors_next": [
+  "process_settle-d77fed77d5",
+  "process_settle-78e24244e3",
+  "process_settle-d59602f9ec"
+ ],
+ "eval": {
+  "pairs": 5616,
+  "cache_hits": 1404,
+  "cache_misses": 4212,
+  "cache_hit_rate": 0.25,
+  "rescored": 0,
+  "cases_run": 468,
+  "engine_runs": 0,
+  "engine_cache_hits": 0,
+  "engine_s": 0.0,
+  "segments_run": 0,
+  "segments_reused": 0,
+  "segment_reuse_rate": null,
+  "wall_s": 908.5
+ },
+ "estimate_s": 712.8,
+ "wall_s": 1578.2,
+ "gap": {
+  "monitor_season": "2022-2023",
+  "agents": {
+   "process_settle-d77fed77d5": {
+    "label": "r07-m01-process_settle",
+    "train_composite": 0.643,
+    "heldout_composite": 0.7142,
+    "gap": -0.0712,
+    "train_cases": 644,
+    "heldout_cases": 27
+   },
+   "process_settle-78e24244e3": {
+    "label": "r07-x01-process_settle",
+    "train_composite": 0.6431,
+    "heldout_composite": 0.7142,
+    "gap": -0.0711,
+    "train_cases": 644,
+    "heldout_cases": 27
+   }
+  },
+  "gap": -0.0711,
+  "widening": true,
+  "streak": 5,
+  "flag": true,
+  "note": "warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`"
+ },
+ "committed_at": "2026-12-19T18:04:17.629512+00:00",
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "train_area": {
+  "lab": "jasper",
+  "name": "Parker Ridge (Jasper)",
+  "cases": 203,
+  "missing_cases": 0,
+  "eval": {
+   "pairs": 2436,
+   "cache_hits": 609,
+   "cache_misses": 1827,
+   "cache_hit_rate": 0.25,
+   "rescored": 0,
+   "cases_run": 203,
+   "engine_runs": 0,
+   "engine_cache_hits": 0,
+   "engine_s": 0.0,
+   "segments_run": 0,
+   "segments_reused": 0,
+   "segment_reuse_rate": null,
+   "wall_s": 666.8
+  }
+ },
+ "new_physics_scored": 0,
+ "locked_test": {
+  "seasons": [
+   "2023-2024",
+   "2024-2025",
+   "2025-2026"
+  ],
+  "cases": 62,
+  "agents": [
+   {
+    "agent_id": "process_settle-d77fed77d5",
+    "label": "r07-m01-process_settle",
+    "family": "process_settle",
+    "genome_hash": "d77fed77d5c6fee4e39ca5ba0d87e299913822a99e30c9d2ef471b574598820c",
+    "default": false,
+    "reference": false,
+    "composite": 0.5827,
+    "case_composite": 0.5892,
+    "snow_depth": 0.6239,
+    "layer_structure": 0.508,
+    "critical_layers": 0.6347,
+    "uncertainty": 0.6645,
+    "robustness": 0.5239,
+    "scored": 62,
+    "failures": 0,
+    "depth_mae_m": 0.1926
+   },
+   {
+    "agent_id": "process_settle-78e24244e3",
+    "label": "r07-x01-process_settle",
+    "family": "process_settle",
+    "genome_hash": "78e24244e3f0d3735b537a6e164122a86a58860a2c29222982f83b0d960b8ae2",
+    "default": false,
+    "reference": false,
+    "composite": 0.5826,
+    "case_composite": 0.5891,
+    "snow_depth": 0.6239,
+    "layer_structure": 0.5078,
+    "critical_layers": 0.6347,
+    "uncertainty": 0.6646,
+    "robustness": 0.524,
+    "scored": 62,
+    "failures": 0,
+    "depth_mae_m": 0.1926
+   },
+   {
+    "agent_id": "process_settle-d59602f9ec",
+    "label": "r06-m01-process_settle",
+    "family": "process_settle",
+    "genome_hash": "d59602f9ece198187d3c872707823517739998980898c74a1d0c45c5f44000ec",
+    "default": false,
+    "reference": false,
+    "composite": 0.5827,
+    "case_composite": 0.5892,
+    "snow_depth": 0.6239,
+    "layer_structure": 0.508,
+    "critical_layers": 0.6347,
+    "uncertainty": 0.6645,
+    "robustness": 0.5239,
+    "scored": 62,
+    "failures": 0,
+    "depth_mae_m": 0.1926
+   }
+  ],
+  "eval": {
+   "pairs": 114,
+   "cache_hits": 114,
+   "cache_misses": 0,
+   "cache_hit_rate": 1.0,
+   "rescored": 0,
+   "cases_run": 0,
+   "engine_runs": 0,
+   "engine_cache_hits": 0,
+   "engine_s": 0,
+   "segments_run": 0,
+   "segments_reused": 0,
+   "segment_reuse_rate": null,
+   "wall_s": 0.3
+  },
+  "note": "scored after selection: never used to choose agents"
+ }
+}
