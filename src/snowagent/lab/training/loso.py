@@ -79,6 +79,7 @@ from snowagent.lab.training.loop import (
     TrainOptions,
     _opts_from_plan,
     committed_rounds,
+    drop_blind,
     load_round,
     rank_agents,
     run_standard,
@@ -563,6 +564,14 @@ def pooled_result(folds: list[dict], holdout: pd.DataFrame, cfg: LabConfig) -> d
         out["pooled_vs_main"] = None if ev is None or mn is None else round(ev - mn, 4)
         out["beats_main"] = ev is not None and mn is not None and ev > mn
         out["main_in_sample"] = True
+        # ADR-243: the same rule against today's main model, the incumbent of CLAUDE.md principle 3 since ADR-137.
+        # Shown beside PASS/FAIL (still the SNOWPACK rule of ADR-068); tilted towards the main model (in-sample)
+        mw = [w for f in folds for w in (f.get("winters") or [])]
+        m_scored = [w for w in mw if w.get("vs_main") is not None]
+        m_losses = sum(w["vs_main"] < -TIE_TOLERANCE for w in m_scored)
+        out["vs_main_wins"] = sum(w["vs_main"] > TIE_TOLERANCE for w in m_scored)
+        out["vs_main_losses"] = m_losses
+        out["passed_vs_main"] = bool(out["beats_main"] and m_scored and m_losses <= len(m_scored) // 2)
         out["pooled_components"]["main"] = {c: pooled["main"].get(c) for c in out["pooled_components"]["evolved"]}
     if "start" in pooled:
         st = pooled["start"].get("composite")
@@ -636,6 +645,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
     t0 = time.time()
     checked, plan = resolve_genome(paths, genome_ref, cfg) if genome_ref else (None, None)
     main = resolve_genome(paths, main_ref, cfg)[0] if main_ref else None
+    caveats: list[str] = []  # ADR-243: what makes this check weaker than a clean held-out test, stated in the result
     reduced: dict = {}
     if plan is not None:
         opts = _opts_from_plan(plan, opts.engine if opts else None)
@@ -656,8 +666,8 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
 
     if opts.initial is None:
         opts.initial = default_genomes(cfg.genome)
-    all_cases = select_cases(paths, "all", None, opts.plots, opts.case_types,
-                             weather_sources=opts.weather_sources)
+    all_cases = drop_blind(select_cases(paths, "all", None, opts.plots, opts.case_types,
+                                        weather_sources=opts.weather_sources))
     if not all_cases:
         raise ValueError("no training cases in case set 'all' (build them with snowagent lab build-cases)")
     locked: list[str] = []
@@ -677,6 +687,9 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
         log(f"held-out winters drawn at random (draw {draw_seed}, {len(seasons)} of {len(pool)} that can be held "
             f"out): {', '.join(seasons)}; never drawn: {', '.join(locked_all) or 'none'} (locked test winters)")
     seasons = seasons or sorted({m.season for _, m in all_cases} - out_s)
+    caveats += check_caveats(seasons, plan, checked, main, opts, cfg, locked_kept_out=bool(locked))
+    for c in caveats:
+        log(f"caveat: {c}")
     if bad := sorted(set(seasons) & out_s):
         raise ValueError(f"{', '.join(bad)} cannot be held out: kept out of the test (the locked test winters)")
     groups = fold_groups(seasons, folds)
@@ -741,7 +754,9 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
     if (cdir / "check.json").is_file():
         old = json.loads((cdir / "check.json").read_text())
         if old["plan_hash"] != plan_hash:
-            raise ValueError(f"check {check_id} exists with another plan; start a new check")
+            raise ValueError(f"check {check_id} exists with another plan; start a new check (a promotion check "
+                             "started before ADR-243 resumes with --include-locked --main-model none, or with the "
+                             "--main-model it was started with)")
         created = datetime.fromisoformat(old["created_at"])
     else:
         created = datetime.now(UTC)
@@ -806,7 +821,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
         "check_id": check_id, "genome_ref": genome_ref, "checked_agent_id": checked.agent_id if checked else None,
         "kind": plan_c.get("kind", "promotion"), "folds": len(keys), "excluded_seasons": sorted(out_s),
         "differs_from_training_run": reduced, "rounds": opts.rounds, "population": opts.population,
-        "held_out": seasons, "draw": plan_c.get("draw"), "label": LAB_DISCLAIMER,
+        "held_out": seasons, "draw": plan_c.get("draw"), "label": LAB_DISCLAIMER, "caveats": caveats,
         "wall_s": round(time.time() - t0, 1), "build_s": _read_status(cdir).get("build_s"),
         "per_season": [{k: f.get(k) for k in ("season", "holdout_cases", "outcome", "winner_composite",
                                               "incumbent_composite", "difference", "main_composite", "vs_main")
@@ -833,6 +848,59 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
             runtime_s=result["wall_s"]))
     _status(cdir, state="finished", phase="finished", done=[f["season"] for f in done])
     return CheckResult(check_id, cdir, done, result)
+
+
+def hardfix_seasons() -> list[str]:
+    """The winters the hardness fix in use (ADR-177; ``SNOWAGENT_HARDFIX`` or config/hardness_fix.json) was fitted on,
+    [] when there is no fit file or it names none."""
+    from snowagent.lab.agents.hardness_fix import fix_file
+
+    f = fix_file()
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return []
+    return sorted(set(d.get("seasons") or []) - set(d.get("excluded") or []))
+
+
+def _hardfix_on(g: AgentGenome | None) -> bool:
+    return g is not None and str(g.genes.get("proc_sw_hardfix", "off")) == "on"
+
+
+def check_caveats(seasons: list[str], plan: dict | None, checked: AgentGenome | None, main: AgentGenome | None,
+                  opts: TrainOptions, cfg: LabConfig, locked_kept_out: bool) -> list[str]:
+    """ADR-243 (audit 2026-12-19): plain statements of what makes a check's held-out winters less than unseen, so a
+    PASS is not read as more than it is. Nothing here changes the rule or the scores."""
+    out = []
+    held = set(seasons)
+    starts = list(opts.initial or [])
+    if any(_hardfix_on(g) for g in (*starts, checked, main)):
+        fitted = held & set(hardfix_seasons())
+        if fitted:
+            out.append("the learned hardness fix in use was fitted on the held-out winters "
+                       f"({', '.join(sorted(fitted))}); refit it without them (scripts/fit_hardness_fix.py fit "
+                       "--exclude-season ...) and set SNOWAGENT_HARDFIX for a clean check")
+    defaults = {g.genome_hash for g in default_genomes_safe(cfg)}
+    given = [g for g in starts if g.genome_hash not in defaults and g.family != AgentFamily.snowpack]
+    if given and not (plan or {}).get("seeded_from"):
+        out.append("the run started from given genomes (" + ", ".join(g.display_name or g.agent_id for g in given)
+                   + ") whose training history is not recorded: if they trained on the held-out winters (the site's "
+                     "main model trained on every open winter), the folds start from agents that already saw them")
+    if not locked_kept_out:
+        out.append("the locked test winters were in each fold's training (--include-locked), unlike the training "
+                   "runs themselves")
+    if main is None:
+        out.append("today's main model was not scored (--main-model none): PASS says nothing about beating it")
+    return out
+
+
+def default_genomes_safe(cfg: LabConfig) -> list[AgentGenome]:
+    from snowagent.lab.genome import default_genomes
+
+    try:
+        return list(default_genomes(cfg.genome))
+    except Exception:  # noqa: BLE001 - a caveat never stops a check
+        return []
 
 
 def _read_status(cdir: Path) -> dict:
