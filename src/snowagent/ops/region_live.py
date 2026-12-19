@@ -37,9 +37,9 @@ CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
-         "from HRDPS and RDPS forecast weather. This winter the spots run short of snow after storms (6-23 cm below the station "
-         "sensors on 9 December): read depths after storms as too low. Decision support only, not an avalanche "
-         "forecast.")
+         "from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the five "
+         "station sensors so far this winter (ADR-242); spots can still run short or deep for a day or two after "
+         "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 NOWCAST_LEADS = list(range(0, 25, 3))
 
@@ -442,6 +442,57 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                   "profiles": profiles, "pmax": pmax, "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16]}
 
 
+def _hs_at(args):
+    spot, y, now_iso, cfg, f = args
+    c = json.loads(json.dumps(cfg))
+    c["hrdps_ratio"][spot["station"]] = f
+    try:
+        return spot["station"], f, run_spot(spot, y, pd.Timestamp(now_iso), c)["hs_cm_daily"]
+    except Exception:  # noqa: BLE001 - a failed trial run counts as no fit at that factor
+        return spot["station"], f, {}
+
+
+def anchor_hrdps(y: int, now: pd.Timestamp, cfg: dict, workers: int = 4, obs_fn=None) -> dict:
+    """ADR-242: each station's HRDPS snowfall factor re-matched to its own depth sensor every day.
+
+    The station check spot runs at each factor of ``hrdps_anchor.grid``; ``fit`` is the factor with the smallest mean
+    depth difference from the sensor over ``from`` (month-day) to the day before ``now``. The factor used is
+    ``weight x fit + (1 - weight) x prior``: half-way back to the old-winter station boost alone (prior 1.0), because
+    a full refit chases each station's last storms (walk-forward this winter: 4.2 cm next-week error half-way vs 5.1
+    full refit and 5.9 fixed; training winters 2015-23: Parks pits away from the plots unchanged, plot pits 2.7 cm
+    and held-out stations 4.0 cm closer). Fewer than ``min_days`` sensor days: the configured ``hrdps_ratio`` stays.
+    Returns {station: {"fit", "used", "days", "configured"}}."""
+    a = cfg.get("hrdps_anchor") or {}
+    if not a or not cfg.get("hrdps_dir") or not _rdps_runs(Path(cfg["hrdps_dir"]), "hrdps"):
+        return {}  # no HRDPS runs on disk: nothing to re-match
+    obs_fn = obs_fn or station_depth
+    lo, hi, step = (float(v) for v in a["grid"])
+    grid = [round(float(v), 3) for v in np.arange(lo, hi + step / 2, step)]
+    first = pd.Timestamp(f"{y}-{a['from']}", tz="UTC")
+    last = (now - pd.Timedelta(days=1)).normalize()
+    sp = check_spots(cfg)
+    with ProcessPoolExecutor(workers) as ex:
+        runs = list(ex.map(_hs_at, [(s, y, now.isoformat(), cfg, f) for s in sp for f in grid]))
+    out = {}
+    for s in sp:
+        st = s["station"]
+        obs = {k: v for k, v in obs_fn(st, first, last + pd.Timedelta(hours=23)).items()
+               if first.strftime("%Y-%m-%d") <= k <= last.strftime("%Y-%m-%d")}
+        errs = {}
+        for st_, f, hs in runs:
+            d = [k for k in obs if k in hs] if st_ == st else []
+            if len(d) >= int(a["min_days"]):
+                errs[f] = float(np.mean([abs(hs[k] - obs[k]) for k in d]))
+        conf = float(cfg["hrdps_ratio"][st])
+        if not errs:
+            out[st] = {"fit": None, "used": conf, "days": len(obs), "configured": conf}
+            continue
+        fit = min(errs, key=errs.get)
+        used = round(float(a["weight"]) * fit + (1 - float(a["weight"])) * float(a["prior"]), 3)
+        out[st] = {"fit": fit, "used": used, "days": len(obs), "configured": conf}
+    return out
+
+
 def _one(args):
     spot, y, now_iso, cfg = args
     try:
@@ -457,6 +508,11 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
 
     cfg = cfg or settings()
     now = now or pd.Timestamp.now(tz="UTC")
+    cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
+    anchor = anchor_hrdps(y, now, cfg, workers)
+    if anchor:  # ADR-242: today's station-matched HRDPS factors replace the configured ones for this run only
+        cfg = json.loads(json.dumps(cfg))
+        cfg["hrdps_ratio"] = {**cfg["hrdps_ratio"], **{k: v["used"] for k, v in anchor.items()}}
     sp = [s for s in spots() + check_spots(cfg) if only is None or s["id"] in only]
     with ProcessPoolExecutor(workers) as ex:
         recs = list(ex.map(_one, [(s, y, now.isoformat(), cfg) for s in sp]))
@@ -480,7 +536,6 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     (out / "spots.json.gz").write_bytes(gzip.compress(json.dumps(ok, separators=(",", ":")).encode(), mtime=0))
     model = load_main()
     genome = model.checked_genome().genome_hash
-    cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True, default=str).encode()).hexdigest()
     forcing = hashlib.sha256()  # the forecast runs on disk the spots could draw on (ADR-232)
     for key in ("gfs_dir", "rdps_dir", "hrdps_dir"):
         if cfg.get(key) and Path(cfg[key]).is_dir():
@@ -495,7 +550,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "hrdps_ratio",
                                               "boost_per_100m_above_station",
                                               "open_slope_tree_share", "open_slope_genes", "genes",
-                                              "forecast_hours")},
+                                              "forecast_hours")} | {"hrdps_anchor": anchor},
              "weather": ("ECCC HRDPS 2.5 km (MSC Datamart): day-1 composite for the season so far (ADR-221); RDPS 10 km "
                          "where HRDPS is missing and for the newest run ahead; GFS 0.25 deg (AWS open data) before the "
                          "oldest run kept and as the fallback"),
