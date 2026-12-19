@@ -4,6 +4,11 @@
 - `check-loso`'s default `--main-model config/site_main_model.json` stopped every check at the start: that file holds
   the genome under `genome`. Genome files of that shape now load. Test added. No model or score change.
 
+## Lab results: seed-115 early-season reduced check PASS; seed-116 retrain finished — 2026-12-18 (ADR-148)
+- Caveat (ADR-243, 19 Dec): the PASS verdicts in this entry and in the next two came from checks that trained their folds on the locked winters 2023-26 and did not score the main model. They are not a promotion case; the honest rule is `check-loso` as of ADR-243, and these runs need re-checking under it before any claim.
+- Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Reduced check (5 rounds of 6, 3 fixed winters): PASS, pooled 0.6555 vs SNOWPACK 0.4334 (+0.2221), 3 wins of 3, 0 losses. The fold winner is the run-produced agent `r05-x01-process_settle` in all three folds, not the start genome.
+- Seed-116 early-season retrain (`train-early-main-s116-2026-12-17`, 10 rounds of 12, same settings as seed 115): finished, winner `r05-x02-process_settle` at training composite 0.6449 (round-1 start 0.6428). Its reduced check (5 rounds of 6, same winters) passed: pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Its full-strength check passed (see the entry below).
+
 ## Promotion checks made honest: locked winters out, main model scored, caveats stated — 2026-12-19 (ADR-243)
 - Audit finding: all 46 recent promotion checks (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
   2023-26, and none scored the main model, so every one passed against plain SNOWPACK without saying anything about
