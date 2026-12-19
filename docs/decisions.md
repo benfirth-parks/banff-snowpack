@@ -5599,3 +5599,25 @@ three are present; `BLIND_FROM = "2026-2027"`: that winter and later are dropped
 (owner 2026-12-11). Moving either is an owner decision.
 **Not changed.** No model, genome, score, case or site output. Existing check results stay as recorded. A check
 started before this ADR resumes with `--include-locked --main-model none` (its plan hash is unchanged that way).
+
+## ADR-240 Stuck gauge after a storm: rise from the run's low, pillow veto (2026-12-19, awaiting owner)
+Context: the owner reported that the site's Bow Summit precipitation for the 18 Dec 2026 storm was wrong (about
+30 cm of storm snow observed). The Bow Summit AB Env gauge has read 266.0-266.1 mm since 11 Dec 21 UTC, right after
+the 8-11 Dec storm it caught normally (211 -> 266 mm). In the 18 Dec storm its own depth sensor rose 55 -> 69 cm and
+the Bow Summit station sensor 58 -> 74 cm; Sunshine's gauge added about 15 mm. ADR-113 compares the run's last-24 h
+depth median with its first-24 h median. The run began on a fresh pack that then settled 75 -> 55 cm, so start-to-end
+showed a loss, the flat hours stayed `ok`, and the storm went in as 0 mm. The main model takes snowfall from the depth
+sensor (ADR-102) until the last nowcast, so its storm layer (about 14 cm, 18 mm water) was not affected.
+
+Decision: `stuck_gauge_hours` takes the larger of the ADR-113 gain and the run's last-24 h median minus the lowest
+trailing 24 h median inside the run; both end on the run's last day. Where the station has a QC-ok snow pillow, a
+pillow gain under 5 mm over the run vetoes the flag (`STUCK_GAUGE_SWE_RISE_MM`). On the FTS360 records 2020-10 to
+now (Bow gauge, Sunshine) the rule marks: Bow 22 Oct-26 Nov 2026 (already marked), Bow 15-19 Dec 2026 (new: this
+storm), Bow 25 Dec 2025-7 Jan 2026 (new: gauge flat at 966.5 mm while the 4-7 Jan storm added about 20 cm and
+Sunshine's gauge 29 mm), and nothing at Sunshine. Without the pillow veto it also marked Sunshine 11-14 Jan 2025
+(depth +8 cm from a low, pillow flat), so the veto stays. The ADR-113 synthetic noisy-dry case now carries Sunshine's
+flat pillow: a station with a noisy depth sensor and no pillow could be marked, which no station in the record shows.
+
+Consequences: site forcing only (suspect hours take the reanalysis or GFS day-1 composite times the catch ratio, as
+ADR-113). Lab canonical weather keeps suspect values with flags (ADR-056), so lab cases and scores do not change.
+No tuning, no 2026-27 pit involved. Goes on the site only on the owner's word.
