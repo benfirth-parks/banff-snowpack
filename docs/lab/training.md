@@ -1742,4 +1742,12 @@ The full-strength check of this winner is queued on the Mac, and a random-winter
 
 The seed-116 reduced check passed (see the seed-116 paragraph above), and its full-strength check is queued on the Mac. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
 
+## Random-winter draw of the seed-116 winner, and the seed-117 retrain (2026-12-19)
+
+**Seed-116 random-winter draw** (`check-loso-train-early-main-s116-2026-12-17-draw7127-3w`, genome `train-early-main-s116-2026-12-17/10/1`, `--engine auto`, `--random-winters 3 --draw-seed 7127`, 5 rounds of 6; ADR-148, ADR-166): **PASS** on the rule. Pooled 0.6352 against SNOWPACK 0.4510 on 57 held-out cases (+0.1842); 3 wins of 3, 0 losses (2001-02 +0.086 on 18 cases, fold winner `r04-m02-process_settle`; 2013-14 +0.214 on 19 cases, `r04-m02-process_settle`; 2021-22 +0.220 on 20 cases, `basemerge-main`). The reduced configuration makes this a weaker test of the training run. Ran 23:33 UTC on 18 December to 00:54 UTC on 19 December, about 1 h 20 min. The published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+
+**Seed-117 early-season retrain** (`train-early-main-s117-2026-12-18`, `--rounds 10 --population 12 --survivors 3 --seed 117`, start genome `config/lab_starts/site-main-ce78241e6f.json`, pits hidden): ran 00:58 to 04:15 UTC on 19 December, about 3 h 17 min. Winner `r03-x01-process_settle` (genome `train-early-main-s117-2026-12-18/10/1`), training composite 0.6447, level with seed 116 (0.6449). The leader was unchanged from round 3 onward. The run's `events.jsonl` (41 MB) was not published, as it is over the size limit. Its reduced promotion check is queued on the Mac. The full-strength check and a random-winter draw follow only if the reduced check passes (dashboard decision `snowpack-104-p20`).
+
+Docs only. No model, score, site or config change. No promotion is claimed, and the site stays on the current main model (`config/site_main_model.json`).
+
 Research and decision support only, not an avalanche forecast.
