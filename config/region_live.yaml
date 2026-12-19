@@ -31,6 +31,12 @@ hrdps_ratio:              # ADR-221: factor on HRDPS day-1 precipitation (before
   bosworth_lower: 0.55    # 7.1 cm for RDPS as configured and 9.4 cm for RDPS refitted the same way.
   sunshine_village_ab_env: 0.81
   simpson_lower: 0.86
+hrdps_anchor:             # ADR-242: every run refits each station's hrdps_ratio to its own depth sensor from `from` to
+  from: "11-01"           # yesterday (check spot at each grid factor, smallest mean depth difference), then uses
+  grid: [0.4, 2.0, 0.1]   # weight x fit + (1 - weight) x prior: half-way back to the station boost alone. hrdps_ratio
+  weight: 0.5             # above stays the fallback (fewer than min_days sensor days, or no HRDPS). Walk-forward this
+  prior: 1.0              # winter (fit to each day, judged on the next 7): 4.2 cm vs 5.9 fixed; training winters
+  min_days: 20            # 2015-23 (ERA5 analogue): away pits unchanged, plots -2.7 cm, held-out stations -4.0 cm.
 station_elevation_m:
   bow_summit: 2040
   stanley_lower: 1930
