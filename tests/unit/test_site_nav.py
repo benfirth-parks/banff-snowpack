@@ -9,6 +9,7 @@ PAGES = {
     "research.html": "research.html",
     "region.html": "region.html",
     "weak-layers.html": "weak-layers.html",
+    "deep-slab.html": "deep-slab.html",
 }
 
 
