@@ -63,6 +63,8 @@ KINDS: dict[str, tuple[bool, str | None, bool]] = {
     "sensitivity": (True, None, True),
     "rescore": (False, "--new-run-id", True),
     "build-cases": (False, None, True),
+    # ADR-246: refits the learned hardness fix without the named winters (no --config: the fit reads no config)
+    "hardness-fit": (True, "--fit-id", False),
 }
 RUNNER_OPTIONS = ("--data-root", "--config", "--workers")
 MAX_ATTEMPTS = 3

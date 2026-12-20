@@ -1,5 +1,29 @@
 # Changelog
 
+## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-254)
+- `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
+  share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80
+  and 0.83 on the two halves). Study only; no site or model change.
+
+## Deep slab flags on the research site (experimental) — 2026-12-20 (ADR-253)
+- `deep-slab.html` in the site menu and the research notes; the daily main-model run writes its day files
+  (`web/research-data/deep_slab/`), so this winter follows each morning's update. `*_main.json` unchanged. Tests added.
+
+## Research preview: deep slab flags (Conlan and Jamieson 2017) — 2026-12-20 (ADR-251)
+- `snowagent.web.deep_slab`: the paper's 11-question checklist; nine questions answered from the main model's layers
+  and the plot's hourly weather, two left for the forecaster. Sum, the paper's bands and a measured chance from ten
+  winters of bulletins. `scripts/deep_slab/` (daily runs, held-out check), `scripts/build_deep_slab.py`,
+  `web/deep-slab.html` (not linked or deployed yet). Tests added.
+- Verification (bulletins 2012-13 to 2021-22, one winter held out): rank skill 0.65 against 0.61 for plain weather,
+  not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
+- ADR-252: looser "softer" and depth rules, picked on 2012-17 and tested on 2017-22, did not hold up (0.59 against
+  0.62); the paper's rules stay. `scripts/deep_slab/refine.py`.
+## Mac queue kind `hardness-fit`: refit the hardness fix without named winters — 2026-12-20 (ADR-246)
+- New `snowagent lab hardness-fit --fit-id ID --exclude-season S ...`, and the Mac queue kind `hardness-fit`, which
+  runs it on the Mac (owner's choice B on snowpack-104-p23). It builds the training table once, fits without the named
+  winters and publishes `hardness_fix.json` for `check-loso --hardfix` (ADR-245). Tests added. No model, score or
+  site change.
+
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
   `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
@@ -37,6 +61,11 @@
   winters (ERA5 analogue): away pits unchanged, plot pits -2.7 cm, held-out stations -4.0 cm.
 - Region page and this winter's label: the "runs short after storms" note is replaced by a note on the daily re-match.
 - Main model, plots, blind test and past-winter map unchanged. `anchor_test.py` gains the `anchor_station_half` variant.
+
+## Stuck-gauge check catches a gauge that stops after a storm — 2026-12-19 (ADR-240)
+- Bow Summit's precipitation gauge has read 266.1 mm since 11 Dec; the 18 Dec storm (depth sensors +14 to +16 cm) went in as 0 mm because the ADR-113 check compared start and end of a run that began on a settling pack.
+- `ingest.fts360.stuck_gauge_hours` also measures the rise from the run's lowest depth, with a snow-pillow veto. On 2020-26 records it adds Bow 15-19 Dec 2026 and Bow 25 Dec 2025-7 Jan 2026; nothing at Sunshine.
+- Site forcing only; lab weather and scores unchanged. Not on the site yet.
 
 ## Lab results: seed-116 draw 7127 PASS and seed-117 retrain — 2026-12-19 (ADR-148)
 - Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166; 3 of 25 winters): PASS, pooled 0.6352 vs SNOWPACK 0.4510 (+0.1842) on 57 held-out cases, 3 wins of 3, 0 losses. Reduced configuration (5 rounds of 6), so a weaker test than the full-strength check.
