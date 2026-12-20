@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Deep slab flags (experimental)</title>
+<meta name="description" content="Research preview: the Conlan and Jamieson (2017) deep slab avalanche flags, filled in from the main snowpack model and plot weather. Decision support only.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
+  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
+  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
+  .rs .muted { color: var(--text-secondary); }
+  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
+  .ds-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .ds-bar select, .ds-bar button { font: inherit; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .ds-bar input[type=range] { flex: 1 1 260px; }
+  #ds-date { font-weight: 600; min-width: 110px; }
+  .ds-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 10px 0; }
+  .ds-tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+  .ds-tile .k { font-size: 12px; color: var(--text-secondary); }
+  .ds-tile .v { font-size: 26px; font-weight: 650; line-height: 1.2; }
+  .ds-tile .s { font-size: 12.5px; color: var(--text-secondary); }
+  .rs table { font-size: 13.5px; border-collapse: collapse; width: 100%; }
+  .rs td, .rs th { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+  .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
+  #ds-table td { white-space: normal; }
+  #ds-table td.small { min-width: 230px; }
+  .rs th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+  .rs tr.grp td { font-weight: 600; background: var(--surface-1); }
+  .ds-yes { font-weight: 650; }
+  .ds-no, .ds-open { color: var(--text-secondary); }
+  #ds-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #ds-chart text { font-size: 11.5px; fill: var(--text-muted); }
+  #ds-tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12.5px; display: none; z-index: 5; }
+  .table-wrap { overflow-x: auto; }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html">Research notes</a><a href="region.html">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html" aria-current="page">Deep slab flags</a></span></div>
+</nav>
+<div class="rs">
+  <p class="small"><a href="research.html#instability">← Research notes</a></p>
+  <h1>Deep slab flags <span class="muted" style="font-weight:400">(experimental)</span></h1>
+  <p class="warn">Research and decision support only. Not an avalanche forecast or a danger rating. The snowpack
+    answers are the main model's layers at one flat study plot, with no slope, aspect or wind loading. Check them in
+    the field.</p>
+  <p>Conlan and Jamieson (2017) built a checklist for natural deep slab avalanches on persistent weak layers from
+    western Canadian avalanches and a survey of forecasters: eleven yes/no questions about the snowpack, the weather
+    and recent avalanches. Each "yes" adds points. Their reading of the total: 0 to 5 unlikely, 6 or 7 possible, 8 or
+    more likely. This page fills in nine of the questions from the main model and the plot's weather. The other two
+    need a person: tick them if they apply. This winter's season is rebuilt with each morning's site update.</p>
+
+  <div class="ds-bar">
+    <label>Plot <select id="ds-site"></select></label>
+    <label>Season <select id="ds-season"></select></label>
+    <button id="ds-prev" aria-label="Previous day">◀</button><span id="ds-date"></span><button id="ds-next" aria-label="Next day">▶</button>
+    <input id="ds-slider" type="range" min="0" max="0" value="0" aria-label="Day">
+  </div>
+
+  <div class="ds-tiles">
+    <div class="ds-tile"><div class="k">Points</div><div class="v" id="ds-sum">–</div><div class="s" id="ds-sum-s"></div></div>
+    <div class="ds-tile"><div class="k">The paper's reading: natural deep slab avalanches</div><div class="v" id="ds-band">–</div><div class="s" id="ds-band-s"></div></div>
+    <div class="ds-tile"><div class="k">Measured chance the bulletin calls deep slab avalanches likely</div><div class="v" id="ds-chance">–</div><div class="s" id="ds-chance-s"></div></div>
+  </div>
+  <p id="ds-layer"></p>
+
+  <h2>The eleven questions on this day</h2>
+  <div class="table-wrap"><table id="ds-table">
+    <thead><tr><th>Question</th><th>Answer</th><th class="n">Points</th><th>What it was read from</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+
+  <h2>The season's daily points</h2>
+  <div id="ds-chart"></div>
+  <p class="small">One bar per day: the points from the nine questions the model and weather answer. The two lines
+    mark the paper's "possible" (6) and "likely" (8). Click a bar to pick that day.</p>
+
+  <h2>How much to trust this</h2>
+  <p>Checked on ten winters (2012-13 to 2021-22) against Avalanche Canada's public bulletins for
+    Banff-Yoho-Kootenay, with every fitted number made with one winter held out. No pits, no locked winter and nothing
+    from this winter was used. The bulletin is a stand-in: we have no record of the deep slab avalanches themselves.</p>
+  <ul>
+    <li><b>The total never reached "likely".</b> In 1,737 days the nine answered questions gave 6 or 7 points on 12
+      days and never 8. The paper's bands need the two field questions (6 of the 23 points) to get there.</li>
+    <li><b>It carries a little signal.</b> The bulletin called deep slab avalanches "likely" or higher on 10% of
+      days: 2% of days with 0 points, 10% with 2, 21% with 4 or 5, 25% with 6 or 7. That is the "measured chance" above.
+      It ranks days about as well as snow depth, new snow and temperature alone (0.65 against 0.61, where 0.5 is a coin
+      toss; the gap is within the noise).</li>
+    <li><b>Loading is the flag that works.</b> On heavy-snowfall days the bulletin said "likely" 30% of the time,
+      against 7% on other days. First sun after a storm: 21% against 9%.</li>
+    <li><b>"Softer than the layer under it" never fires.</b> The model's facets and depth hoar come out too hard, so
+      that question is always answered no. Fixing that is the first refinement.</li>
+    <li><b>No grain size.</b> The paper asks for facets of 2 mm or surface or depth hoar of 4 mm. The model has no
+      grain size, so any buried facet or hoar layer counts.</li>
+    <li>One plot is one spot. A bulletin covers a whole region, and the paper's thresholds were set for the
+      Columbia Mountains and Rockies start zones, not flat study plots.</li>
+  </ul>
+  <p class="small">Reference: Conlan, M. and Jamieson, B. (2017). A decision support tool for dry persistent deep slab
+    avalanches for the transitional snow climate of western Canada. Cold Regions Science and Technology 144, 16-27.
+    Snowfall limits are the paper's weather-station values (15, 38 and 68 cm). The paper's solar warming estimate is
+    replaced by its other wording, the first sun after a storm.</p>
+  <p class="small" id="ds-meta"></p>
+</div>
+<div id="ds-tip"></div>
+<script src="deep-slab.js"></script>
+</body>
+</html>

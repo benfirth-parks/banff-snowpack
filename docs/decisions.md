@@ -5625,6 +5625,52 @@ inherit it). A missing file stops the check. The fit's hash is already in every 
 fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
 **Not changed.** Default behaviour, models, scores and site output.
 
+## ADR-251 Deep slab flags: the Conlan and Jamieson (2017) checklist read from the main model and plot weather (2026-12-20)
+**Context.** Owner (2026-12-20): add a deep slab avalanche predictor from the paper on flags for deep slab release
+("major step changes etc."), with an estimate of probability. The paper is Conlan and Jamieson (2017), *A decision
+support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada*, Cold
+Regions Science and Technology 144, 16-27 (background: their 2016 Journal of Glaciology pair and the 2014 ISSW
+expert survey). It is a threshold sum: 11 yes/no questions, points 1-3 from the survey, sum 0-5 natural deep slab
+avalanches unlikely, 6-7 possible, 8+ likely (on the authors' own 103 days: 16 of 18 avalanche days at 8+, false
+alarm ratio 60%).
+**Decision.** `snowagent.web.deep_slab` answers the questions it can and leaves the rest open: three snowpack
+questions from the main model's published layers (persistent grain form buried 80 cm or more; one hand-hardness step
+softer than the layer under it; a pencil-hard melt-freeze crust directly under it), six weather questions from the
+plot's hourly forcing up to the profile hour (snowfall 15/38/68 cm in 24 h/3 d/7 d, the paper's station values, at
+1 cm per mm with the model's rain/snow split; rain 13 mm; daily high up 8 C in 24 h or 13 C in 3 d reaching -2 C;
+14 C fall within 12 h; first 24 h without a freeze; first sunny day after a storm). The field-test question and the
+recent-avalanches question are `None` unless a person answers them. No layer or property is invented. Departures
+from the paper, stated on the page: no grain size in the model, so its 2 mm / 4 mm limits are not applied; wind
+loading is not counted; its SWarm solar warming regression is replaced by its alternative wording (first sun after a
+storm), from the forcing's shortwave.
+**Probability.** The paper gives bands, not a probability. `deep_slab_chance.json` holds the share of days, by sum,
+on which Avalanche Canada's Banff-Yoho-Kootenay bulletin rated a deep persistent slab problem "likely" or higher
+(2012-13 to 2021-22, the highest sum of the three Banff plots, pooled so it never falls as the sum rises). It is a
+measured frequency against a regional bulletin, not against avalanches, and it is labelled so.
+**Check (bulletins, one winter held out; no pits, no locked or 2026-27 data).** 1,737 Banff days. Sum never reached
+8; 6-7 on 12 days. Bulletin "likely or higher" (10% of days): 2% at 0 points, 10% at 2, 21% at 4-5, 25% at 6-7. Rank
+skill of the sum 0.65 against 0.61 for a fitted snow depth / new snow / temperature baseline (gain -0.05 to +0.12,
+not shown to beat it); flags added to the baseline 0.70 (gain +0.04 to +0.14) with pit restarts, but 0.57 on
+weather-only runs. Brier skill of the chance table +0.01. Problem merely listed: no skill (0.54). Parker Ridge
+against Jasper: no skill. The "softer" question never fires (the model's facets and depth hoar are 1F or harder).
+Loading is the one flag with clear signal (30% against 7%).
+**Status.** Research preview only: `web/deep-slab.html`, `scripts/build_deep_slab.py`, `scripts/deep_slab/`. Not
+linked from the site menu, not in the deploy list and not in the daily update until the owner decides. No model,
+genome, score or site output changes.
+
+## ADR-252 Deep slab flags: looser "softer" and depth rules do not hold up; the paper's rules stay (2026-12-20)
+**Context.** ADR-251: the "softer than the layer under it" question never fires on the main model's layers, and the
+authors suggest scaling the 80 cm depth to local snow depth. `scripts/deep_slab/refine.py` tried 54 versions on the
+saved daily rows (no model runs): depth 80 or 60 cm, optionally capped at 50% or 60% of snow depth; the layer
+compared with the layer under it, the layer above it or either; a step of 1, 2/3 or 1/3 of a hand hardness. Picked
+on bulletin winters 2012-13 to 2016-17 (rank skill against "deep persistent slab likely or higher"), tested once on
+2017-18 to 2021-22. No pits, no locked or 2026-27 data.
+**Result.** Picked: 80 cm, the layer under it, a third of a step. First five winters 0.74 against 0.67 for the paper's
+rule; the next five 0.59 against 0.62 (difference -0.05 to +0.03). It does not hold up. Depth scaling and
+comparing with the slab above were worse already on the first five winters.
+**Decision.** Defaults unchanged (80 cm, one full step, the layer under it). `weak_layers` and `snowpack_answers`
+keep `softer` and `step` as study options. The test winters have now been used once for this question; a further
+version needs a different check (for example real avalanche records) rather than a second look.
 ## ADR-246 Mac queue kind `hardness-fit`: a refit of the hardness fix without named winters, run on the Mac (2026-12-20)
 **Context.** ADR-245 lets a queued check use a hardness fix refitted without its held-out winters, but the refit itself
 (`scripts/fit_hardness_fix.py table`, then `fit --exclude-season`) could only be run by hand in Terminal. The owner chose
@@ -5662,3 +5708,37 @@ flat pillow: a station with a noisy depth sensor and no pillow could be marked, 
 Consequences: site forcing only (suspect hours take the reanalysis or GFS day-1 composite times the catch ratio, as
 ADR-113). Lab canonical weather keeps suspect values with flags (ADR-056), so lab cases and scores do not change.
 No tuning, no 2026-27 pit involved. Goes on the site only on the owner's word.
+
+## ADR-253 Deep slab flags on the research site, marked experimental, rebuilt with the daily update (2026-12-20)
+**Context.** Owner (2026-12-20): "put the deep slab tool on the site". ADR-251 left the page unlinked. Standing rule
+(2026-12-05): instability work goes on the snowpack research pages, never the weather explorer.
+**Decision.** `web/deep-slab.html` joins the site menu and the research notes' instability section, titled
+"experimental", with the measured chances and the held-out check stated on the page. `run_main_season` returns the
+day rows under `_deep_slab` (computed from the run's own profiles and forcing; a failure leaves it out and never stops
+the run); `build_main` pops it, as it does `_forecasts`, and writes `web/research-data/deep_slab/<plot>_<season>.json`
+and `index.json`. So the live season follows the main model each morning with no extra model run, and each file
+carries the run id, model hash, weather hash and the pits the run started from. The `*_main.json` files and
+`sites.json` are unchanged (no data contract change). The page, its script and the index are in the deploy's static
+list; a snapshot of 2025-26 and 2026-27 (cloud data to 25 Nov) is committed so the page works before the next update.
+**Not changed.** No model, genome, score or profile output. Nothing on the weather explorer pages.
+
+## ADR-254 Deep slab flags at the regional map's steep high spots: the share of spots at 6+ points tracks the bulletin (2026-12-20)
+**Context.** Owner picked "run it on regional start zones" (2026-12-20). The paper's flags are for start zones; the
+plots are flat and sheltered. `scripts/deep_slab/region_daily.py` ran the 96 steep columns at 2,200 m and above of
+`scripts/region_terrain/region_columns.json` (three east-west bands, two height bands, eight aspects, two each) as
+the regional map does (`combined_v3` snowfall rule, open-slope settings), winters 2012-13 to 2021-22, 960 runs, with
+the tool read on every 18 UTC column from the column's own weather. These columns are read without the plots'
+hardness correction (ADR-177 is fitted at plots). No pits, no locked winter, nothing from 2026-27.
+**Result (1,754 days against the Banff-Yoho-Kootenay bulletin's "deep persistent slab, likely or higher", 10% of
+days).** The share of spots at 6 or more points (the paper's "possible"): rank skill 0.81, against 0.56 for a fitted
+snow depth / new snow / temperature baseline (gain +0.12 to +0.35, better in 6 of 8 winters with such days); 0.80 on
+2012-17 and 0.83 on 2017-22. Bulletin "likely or higher": 1% of days when no spot is at 6+, 3% under a tenth of
+spots, 13% at 10-30%, 37% at 30% or more. Held-out Brier skill 0.11. The plain mean of the sums is weaker (0.65).
+The "softer" question fires here (11% of spot-days) and is the strongest single flag (0.78). Plots re-run without
+the hardness correction: "softer" fires and the sum reaches 8+ on 91 days (bulletin "likely" on 30% of them), but
+rank skill stays 0.65, so the gain is mostly from reading many start-zone spots, not the hardness alone.
+Caveats: four summaries were looked at (mean, highest, share at 4+, share at 6+) and the best is reported; 6 is the
+paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. The bulletin is a stand-in for
+avalanches.
+**Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
+regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.

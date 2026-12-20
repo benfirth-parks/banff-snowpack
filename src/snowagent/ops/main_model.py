@@ -301,6 +301,12 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
         dt_h = (t - pd.Timestamp(near["t"] + ":00", tz="UTC")) / pd.Timedelta(hours=1)
         pit_scores.append({"id": rec["id"], "pit_t": rec["t"], "t": near["t"],
                            **(_score(o, near["L"]) if dt_h <= 13 and near["L"] else {})})
+    try:  # the deep slab flags of each day (research page, ADR-251): never stops the run
+        from snowagent.web.deep_slab import season_days
+
+        deep_slab = season_days(nowcast, wx, smet.index, g)
+    except Exception:  # noqa: BLE001
+        deep_slab = None
     fh = hashlib.sha256()
     for a in (wx.t, wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.measured.astype(float),
               wx.hs if wx.hs is not None else np.zeros(0)):
@@ -322,7 +328,7 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
             "restarts": {"method": "layers", "pits": used, "profile_ids": [u["id"] for u in used]},
             "daily": {"d0": days[0].strftime("%Y-%m-%d"),
                       "hs_model": [None if pd.isna(v) else round(v * 100, 1) for v in hs_daily.reindex(days)]},
-            "pits": pit_scores} | (
+            "pits": pit_scores} | ({"_deep_slab": deep_slab} if deep_slab is not None else {}) | (
         {"_forecasts": main_forecasts(plot, cfg, unit, smet, wx, ref, starts, g, new_ext, site_code,
                                       {"genome_hash": ghash, "code_version": cver, "id": genome.agent_id,
                                        "name": model.name},
@@ -429,6 +435,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
         return {"model": None, "plots": {}, "warnings": warnings}
     built: dict[str, list[str]] = {}
     fc_built: list[str] = []
+    deep_built = False
     for yy in seasons or [y]:
         season = f"{yy}-{yy + 1}"
         for plot in SITES:
@@ -451,6 +458,15 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                 continue
             f = out_dir / plot / f"{season}_main.json"
             f.parent.mkdir(parents=True, exist_ok=True)
+            deep = run.pop("_deep_slab", None)  # the research page's deep slab flags (ADR-251)
+            if deep is not None:
+                try:
+                    from snowagent.web import deep_slab as ds
+
+                    ds.write_season(out_dir.parent / "research-data" / "deep_slab", plot, season, run, deep)
+                    deep_built = True
+                except OSError:
+                    pass
             fcs = run.pop("_forecasts", None)
             if fcs is not None:
                 reused = fcs.pop("reused", 0)
@@ -462,6 +478,10 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                                      "generated_utc": now.isoformat(timespec="seconds"), "main": run},
                                     separators=(",", ":")))
             built.setdefault(plot, []).append(season)
+    if deep_built:
+        from snowagent.web import deep_slab as ds
+
+        ds.write_index(out_dir.parent / "research-data" / "deep_slab", dict(SITES))
     index = {"label": LABEL, "generated_utc": now.isoformat(timespec="seconds"),
              "model": {"id": genome.agent_id, "name": model.name, "family": genome.family.value,
                        "genome_hash": genome.genome_hash, "source": model.source.model_dump(),

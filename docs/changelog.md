@@ -1,5 +1,24 @@
 # Changelog
 
+## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-254)
+- `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
+  share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80
+  and 0.83 on the two halves). Study only; no site or model change.
+
+## Deep slab flags on the research site (experimental) — 2026-12-20 (ADR-253)
+- `deep-slab.html` in the site menu and the research notes; the daily main-model run writes its day files
+  (`web/research-data/deep_slab/`), so this winter follows each morning's update. `*_main.json` unchanged. Tests added.
+
+## Research preview: deep slab flags (Conlan and Jamieson 2017) — 2026-12-20 (ADR-251)
+- `snowagent.web.deep_slab`: the paper's 11-question checklist; nine questions answered from the main model's layers
+  and the plot's hourly weather, two left for the forecaster. Sum, the paper's bands and a measured chance from ten
+  winters of bulletins. `scripts/deep_slab/` (daily runs, held-out check), `scripts/build_deep_slab.py`,
+  `web/deep-slab.html` (not linked or deployed yet). Tests added.
+- Verification (bulletins 2012-13 to 2021-22, one winter held out): rank skill 0.65 against 0.61 for plain weather,
+  not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
+- ADR-252: looser "softer" and depth rules, picked on 2012-17 and tested on 2017-22, did not hold up (0.59 against
+  0.62); the paper's rules stay. `scripts/deep_slab/refine.py`.
+
 ## Lab results: seed-117 ADR-243 reduced re-run and seed-118 reduced check, both PASS against SNOWPACK — 2026-12-20 (ADR-148)
 - Seed-117 reduced re-run under ADR-243: pooled 0.6595 vs SNOWPACK 0.4334 (+0.2261), 3 wins of 3; against the main model
   +0.0006 (PASS, inside the spread). Seed-118 reduced check: pooled 0.6580 vs 0.4334 (+0.2246), 3 of 3; against the main
