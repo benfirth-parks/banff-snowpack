@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 98                 # size guard: a genome holds a few dozen numbers (96 since ADR-188, 98 since ADR-257)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -280,6 +280,8 @@ genome:
       col_df_max_days: {min: 0.0, max: 60.0, default: 0.0, fixed: true, unit: d, doc: "fragments of new snow (DF) at least this old turn into facets if their faceting progress reached col_df_old_fac, else into rounded grains; 0 = off (ADR-216)"}
       col_df_old_fac: {min: 0.0, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "faceting progress at which old fragments become facets rather than rounds, with col_df_max_days (ADR-216)"}
       col_young_facet_prob: {min: 0.5, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "facet layers that are mostly young facets (new snow turned to facets before full faceting progress) get their presence times this, after the hardness fix; 1 = off (ADR-216)"}
+      col_facet_doubt: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "weather-only runs (no pit): a facet or depth hoar layer valid in April, lying on rounds, fragments or new snow, or with mean snow temperature above -0.5 degC is drawn but held below the weak-layer line (presence at most col_facet_doubt_p) (ADR-257)"}
+      col_facet_doubt_p: {min: 0.3, max: 0.5, default: 0.45, fixed: true, unit: "1", doc: "presence of a doubted facet layer under col_facet_doubt (ADR-257)"}
       col_df_facet_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "new snow and its fragments (PP, DF) turn into facets once their faceting progress reaches this share of what other snow needs; 1 = same as other snow (ADR-216)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}

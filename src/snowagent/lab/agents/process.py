@@ -68,7 +68,8 @@ import numpy as np
 from snowagent.lab.agents import column as cm
 from snowagent.lab.agents import hardness_fix as hf
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
-from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient, latest_season_pit
+from snowagent.lab.agents.common import (MIN_THICKNESS_M, Lyr, block_defaults, build_prediction, insufficient,
+                                         latest_season_pit, pit_snow_depth)
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
 from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
 from snowagent.lab.schemas.prediction import SnowpackPrediction
@@ -432,10 +433,45 @@ class ProcessAgent:
             for ly in layers:
                 if ly.extra.get("young_facet"):
                     ly.prob *= yp
+        pit0 = latest_season_pit(case)
+        if str(g.get("col_facet_doubt", "off")) == "on" and (pit0 is None or not pit_snow_depth(pit0)):  # ADR-257
+            n = facet_doubt(layers, col, float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0,
+                            float(g.get("col_facet_doubt_p", 0.45)))
+            notes["facet_doubt_layers"] = n
         if case.forecast_source == ForecastSource.archived_gfs:
             limits.append("forecast hours are raw GFS at the plot (no correction)")
         notes["processes_on"] = ",".join(k for k, v in sorted(ext.on.items()) if v)
         return build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits, meta | notes)
 
 
-__all__ = ["ProcessAgent", "ProcessExt", "genes_of"]
+APRIL_DOY = (91.0, 121.0)  # 1 to 30 April (day of year, non-leap)
+DOUBT_BELOW = ("RG", "DF", "PP")
+DOUBT_WARM_C = -0.5
+
+
+def facet_doubt(layers: list[Lyr], col: Column, valid_doy: float, p_low: float) -> int:
+    """ADR-257: weather-only runs give each facet or depth hoar layer its own confidence. A layer the next pit
+    usually calls rounded snow is drawn but held below the weak-layer line (presence at most ``p_low``): in April
+    (spring warmth rounds and wets facets), on a layer of rounds, fragments or new snow (a facet layer on rounded
+    snow), or with a mean snow temperature above -0.5 degC (near-isothermal snow). Returns how many were lowered."""
+    doy = valid_doy - 365.0 if valid_doy >= 366.0 else valid_doy
+    april = APRIL_DOY[0] <= doy < APRIL_DOY[1]
+    hs = col.hs
+    shown = [ly for ly in sorted(layers, key=lambda x: (x.top, x.bottom))
+             if min(hs, ly.bottom) - max(0.0, ly.top) >= MIN_THICKNESS_M]  # as build_prediction keeps them
+    etop = hs - np.cumsum(col.dz)
+    ebot = etop + col.dz
+    n = 0
+    for k, ly in enumerate(shown):
+        if ly.grain[:2] not in ("FC", "DH") or ly.prob <= p_low:
+            continue
+        below = shown[k + 1].grain[:2] if k + 1 < len(shown) else ""
+        ov = np.clip(np.minimum(ebot, ly.bottom) - np.maximum(etop, ly.top), 0.0, None)
+        warm = ov.sum() > 0 and float((ov * col.T).sum() / ov.sum()) > DOUBT_WARM_C
+        if april or below in DOUBT_BELOW or warm:
+            ly.prob = min(ly.prob, p_low)
+            n += 1
+    return n
+
+
+__all__ = ["ProcessAgent", "ProcessExt", "facet_doubt", "genes_of"]

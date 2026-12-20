@@ -5742,3 +5742,29 @@ paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. T
 avalanches.
 **Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
 regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.
+
+## ADR-257 Per-layer facet confidence in weather-only runs: doubted facets held below the weak-layer line (2026-12-20)
+**Context.** Owner picked "give each facet layer its own confidence" (2026-12-20). Every facet layer of the main model
+(ce78241e6f) carries `presence_confidence` 0.552 (young facets x 0.83, ADR-216), so false facets (the biggest loss,
+pit-misses report 2026-12-20) count as forecast weak layers like real ones. ADR-204 (6 Dec) tried a fixed rule and a
+learned score; neither held.
+**Findings (open winters only, exact offline rescoring of the main model's own predictions, layer histories kept).**
+A layer's presence matters only at the 0.5 line: under scoring version 5 the critical-layer score counts layers at
+0.5 or more, and the Brier part barely moves (all false facets to 0.45 or to 0.05: +5.77 / +5.80 Banff weather-only).
+So per-layer confidence is a keep-or-doubt choice per layer. Ceiling with a perfect sorter: +5.8 Banff, +4.5 Parker
+(weather-only). Learned sorters (logistic, boosted trees; 27 features incl. hardness, depth, month, faceting progress,
+strong-gradient hours, hours since the last strong gradient, peak gradient, wet hours, neighbours) reach AUC
+0.74-0.78 for false vs hit, yet leave-one-winter-out gains stay at Banff +0.2 to +0.9 and Parker -0.4 to +0.5: only
+10% of flagged layers are worth doubting (mean +5.4) and doubting a real one costs about twice that (-11.6). A
+learner of that gain directly: Banff +0.5, Parker 0. A per-profile cap (keep the k strongest) loses everywhere.
+With a pit, doubting hurts (pit-started facets are mostly real), so the rule is for weather-only runs.
+**Rule.** `col_facet_doubt` (off by default) and `col_facet_doubt_p` (0.45): in a run without a pit, a facet or depth
+hoar layer valid in April, lying on rounds, fragments or new snow, or with mean snow temperature above -0.5 degC is
+drawn but held at presence 0.45. Picked from 63 combinations of seven clues and the learned versions on three random
+draws (seeds 8701, 1487, 1764, fixed before scoring); all three picked it. `max_genes` 98.
+**Result.** Open winters (real compete runs, same as offline): Banff weather-only +0.59 (16 of 25 winters; false facet
+layers 527 to 353, found 669 to 645), Parker +0.32 (5 of 17), with pits -0.06 / +0.03. Held-out winters: Banff
++2.53 / +0.85 / +2.26, Parker -3.49 / 0.00 / -0.74. Most of the Banff gain is April (+4.5 per test). Locked winters,
+read once after the pick: Banff weather-only -1.25 (68 tests; 2023-24 -3.2), Parker +1.90 (24), with pits 0.
+**Decision.** Not adopted; the switch stays off. Same outcome as ADR-204: false facets can be sorted from real ones
+only weakly from what the model knows about a layer. The April part overlaps the April/November rounding work.
