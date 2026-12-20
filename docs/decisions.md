@@ -5779,3 +5779,19 @@ viewer with its controls first and the model and forecast day as two choices, th
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
 
+
+## ADR-259 Facets at the wrong depth: cold faceting and the faceted band reaching up (lab only, off) (2026-12-20)
+Context: Ben picked "facets at the wrong depth" from the ranked pit misses (payoff 0.5 to 1.4 points). Diagnosis on
+open winters, weather only, element by element: the misses are pit facets 13 to 32 cm under the surface where the
+main model still has fragments (at Parker also melt forms); the model's nearest facets lie about 16 cm deeper, usually
+the old surface it already has right. It is not a burial or settling error: across all tests the model's top facet
+layer is as often too high as too low (median 0 cm). Among the model's fragments in the top 40% of the pack only 20%
+are facets in the pit, and a learned classifier held out by winter could not pick fragments that are more than half
+likely to be facets. Two places looked open: fragments just above a facet element are facets in the pit 42% of the time
+(0-2 cm) against 22% higher up, and the pit-facet fragments are colder, while the model slows faceting by
+exp(0.05 T).
+Decision: two fixed genes, off by default (genome ids unchanged): `col_facet_temp_coeff` (faceting's own cold
+slowdown, apart from rounding; below 0 = the shared `col_temp_coeff`) and `col_facet_up_m` (the reported profile shows
+dry fragments or rounds within this distance above a facet or depth hoar element as facets). `max_genes` 96 -> 98.
+Tested on open winters against the main model with random-winter draws fixed before scoring; locked winters only for a
+winner. Result: see the report `lab/analysis/facet-wrong-depth-2026-12-20/`.

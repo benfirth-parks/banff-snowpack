@@ -1,5 +1,9 @@
 # Changelog
 
+## Lab: facets at the wrong depth, two test settings (off) — 2026-12-20 (ADR-259)
+- New fixed genes, off by default: `col_facet_temp_coeff` (faceting's own cold slowdown) and `col_facet_up_m`
+  (fragments or rounds just above a facet element reported as facets). `max_genes` 98. No site change.
+
 ## Site overhaul step 3: research notes brought to 20 December — 2026-12-20 (ADR-256)
 - `web/research.html`: opens on "Where things stand, 20 December" with the model against a second observer part by
   part; new "What we tested this week" (published yardstick, Parker Ridge loss, 19 Dec system check, ranked misses,

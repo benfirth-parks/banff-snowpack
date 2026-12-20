@@ -862,10 +862,11 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
             take = min(need, dzs[i - 1] * 0.5)
             dzs[i] += take
             dzs[i - 1] -= take
+    up = facet_band_up(col, float(g.get("col_facet_up_m", 0.0)))
     for i in range(len(col) - 1, -1, -1):
         top, bot = hs - z, hs - z + dzs[i]
         z -= dzs[i]
-        c = col.cls[i]
+        c = "FC" if up[i] else col.cls[i]
         if np.isfinite(col.hard0[i]):
             base = col.rho0[i] if np.isfinite(col.rho0[i]) else rho[i]
             hard = col.hard0[i] + (hardness_from_density(rho[i]) - hardness_from_density(base))
@@ -878,7 +879,7 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         if c == "MFcr":
             hard = max(hard, CRUST_MIN_HARD)
         hard = float(np.clip(hard, 1.0, 6.0))
-        els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
+        els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=_BASE["FC"] if up[i] else col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
     if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
         merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
@@ -908,6 +909,26 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         out.append(lyr)
     if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
         mark_young_facets(col, out)
+    return out
+
+
+def facet_band_up(col: Column, up_m: float) -> np.ndarray:
+    """ADR-259: elements reported as facets because they lie, dry, within ``up_m`` above the top of a facet or depth hoar
+    element (fragments and rounds only; crusts, melt forms, new snow and hoar stop the band). All False when 0."""
+    out = np.zeros(len(col), dtype=bool)
+    if up_m <= 0.0:
+        return out
+    run = math.inf  # height above the top of the nearest faceted element below, through fragments and rounds only
+    for i in range(len(col)):  # ground first
+        c = col.cls[i]
+        if c in ("FC", "DH"):
+            run = 0.0
+            continue
+        if c in ("DF", "RG") and col.water[i] <= 1e-6 and run < up_m:
+            out[i] = run + 0.5 * col.dz[i] <= up_m
+            run += col.dz[i]
+        else:
+            run = math.inf
     return out
 
 

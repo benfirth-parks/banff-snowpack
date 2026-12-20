@@ -285,6 +285,9 @@ class ProcessExt(ColumnExt):
         excess = (grad - g0) / g0
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
             excess = np.minimum(excess, g["proc_facet_excess_cap"])
+        ftc = float(g.get("col_facet_temp_coeff", -1.0))
+        if ftc >= 0.0:  # ADR-259: faceting's own cold slowdown, apart from rounding (below 0: the shared one)
+            tf = np.exp(ftc * t_snow) if not self.on["kinetics"] else tf
         col.fac = np.where(strong, col.fac + excess * tf * room * rate / g["col_facet_hours"], col.fac)
         slow_f = float(g.get("col_slow_facet_frac", 1.0))
         if slow_f < 1.0:  # ADR-188: slow faceting under a moderate gradient, between slow_f x g0 and g0

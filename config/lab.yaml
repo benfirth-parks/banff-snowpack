@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 98                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -281,6 +281,8 @@ genome:
       col_df_old_fac: {min: 0.0, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "faceting progress at which old fragments become facets rather than rounds, with col_df_max_days (ADR-216)"}
       col_young_facet_prob: {min: 0.5, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "facet layers that are mostly young facets (new snow turned to facets before full faceting progress) get their presence times this, after the hardness fix; 1 = off (ADR-216)"}
       col_df_facet_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "new snow and its fragments (PP, DF) turn into facets once their faceting progress reaches this share of what other snow needs; 1 = same as other snow (ADR-216)"}
+      col_facet_temp_coeff: {min: -1.0, max: 0.15, default: -1.0, fixed: true, unit: K-1, doc: "faceting progress slows by exp(coeff x T) below 0 degC, apart from rounding; below 0 = col_temp_coeff, as before (ADR-259)"}
+      col_facet_up_m: {min: 0.0, max: 0.2, default: 0.0, fixed: true, unit: m, doc: "reported profile: dry fragments or rounds within this distance above a facet or depth hoar element are reported as facets (the faceted band reaches up into the snow above it); 0 = off (ADR-259)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
       col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
