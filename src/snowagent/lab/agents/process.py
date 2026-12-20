@@ -68,8 +68,15 @@ import numpy as np
 from snowagent.lab.agents import column as cm
 from snowagent.lab.agents import hardness_fix as hf
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
-from snowagent.lab.agents.common import (MIN_THICKNESS_M, Lyr, block_defaults, build_prediction, insufficient,
-                                         latest_season_pit, pit_snow_depth)
+from snowagent.lab.agents.common import (
+    MIN_THICKNESS_M,
+    Lyr,
+    block_defaults,
+    build_prediction,
+    insufficient,
+    latest_season_pit,
+    pit_snow_depth,
+)
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
 from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
 from snowagent.lab.schemas.prediction import SnowpackPrediction
