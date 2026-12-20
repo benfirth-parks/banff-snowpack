@@ -16,6 +16,7 @@
   .rm .muted { color: var(--text-secondary); }
   .notchecked { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-ink); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; }
+  .filters-wrap summary { cursor: pointer; font-size: 14px; color: var(--accent); margin: 6px 0; }
   .warnbox p { margin: 6px 0 0; max-width: 80ch; }
   .warnbox summary { cursor: pointer; font-weight: 600; }
   .warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; margin: 12px 0; max-width: none !important; }
@@ -70,7 +71,7 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html">Research notes</a><a href="region.html" aria-current="page">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html" aria-current="page">Regional map</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <header class="page-head">
   <div>
@@ -100,7 +101,9 @@
     <label><input type="checkbox" id="heat"> Heat map</label>
     <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
   </div>
+  <details class="filters-wrap"><summary>Filter spots by zone, height, aspect and steepness</summary>
   <div class="filters" id="filters"></div>
+  </details>
 
   <div class="grid2">
     <div class="card">

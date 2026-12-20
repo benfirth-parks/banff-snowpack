@@ -4,12 +4,16 @@ import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "web"
+# page -> the menu item it marks as current (ADR-256: five items; deep slab sits under Weak layers and
+# "How it works" under Research)
 PAGES = {
     "index.html": "./",
+    "profiles.html": "profiles.html",
     "research.html": "research.html",
+    "how-it-works.html": "research.html",
     "region.html": "region.html",
     "weak-layers.html": "weak-layers.html",
-    "deep-slab.html": "deep-slab.html",
+    "deep-slab.html": "weak-layers.html",
 }
 
 
@@ -23,7 +27,7 @@ def _nav(name: str) -> str:
 def test_menu_links_every_page_and_marks_current() -> None:
     for name, href in PAGES.items():
         nav = _nav(name)
-        for other in PAGES.values():
+        for other in set(PAGES.values()):
             assert f'href="{other}"' in nav, f"{name}: menu misses {other}"
         current = re.findall(r'<a href="([^"]+)" aria-current="page"', nav)
         assert current == [href], f"{name}: current page marked as {current}"
@@ -43,3 +47,20 @@ def test_every_page_shows_the_update_stamp() -> None:
         html = (WEB / name).read_text(encoding="utf-8")
         assert 'id="site-upd"' in _nav(name), f"{name}: no update stamp in the menu"
         assert '<script src="site.js" defer></script>' in html, f"{name}: does not load site.js"
+
+
+def test_old_front_page_links_still_land() -> None:
+    """ADR-256: the front page is now "Today"; old profile links and method anchors are sent on."""
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert 'location.replace("profiles.html"' in html and 'location.replace("how-it-works.html"' in html
+    for anchor in ("agent-lab", "modules", "about"):
+        assert f'id="{anchor}"' in (WEB / "how-it-works.html").read_text(encoding="utf-8")
+    prof = (WEB / "profiles.html").read_text(encoding="utf-8")
+    for el in ('id="model"', 'id="view"', 'id="mode"', 'id="upload-form"', 'src="app.js"'):
+        assert el in prof
+
+
+def test_weak_layer_pages_share_tabs() -> None:
+    for name in ("weak-layers.html", "deep-slab.html"):
+        html = (WEB / name).read_text(encoding="utf-8")
+        assert 'class="tabs"' in html and 'href="weak-layers.html"' in html and 'href="deep-slab.html"' in html
