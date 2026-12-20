@@ -847,7 +847,7 @@ def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]
 
 def layers_from_column(col: Column, g: dict, pit, site: str | None = None) -> list[Lyr]:
     """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way.
-    ``site``: the plot code, for rules that act only at some plots (ADR-256)."""
+    ``site``: the plot code, for rules that act only at some plots (ADR-258)."""
     from snowagent.lab.agents.snowpack import EngineLayer, merge_engine_layers
 
     hs = col.hs
@@ -1008,11 +1008,11 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
     return out
 
 
-BANFF_PLOTS = ("BOW", "GOAT", "SIMP")  # ADR-256: plots whose observers draw about ten layers at most
+BANFF_PLOTS = ("BOW", "GOAT", "SIMP")  # ADR-258: plots whose observers draw about ten layers at most
 
 
 def merge_to_cap(layers: list, cap: int, pen: float = 1.5) -> list:
-    """ADR-256: while the reported profile has more than ``cap`` layers, the most alike touching pair is drawn as one
+    """ADR-258: while the reported profile has more than ``cap`` layers, the most alike touching pair is drawn as one
     layer (the thicker one's grain; thickness-weighted hardness and density), as an observer draws about ten layers
     in a pit however deep the snow. How alike a pair is: their hand hardness step, plus ``pen`` if their grain class
     (first two letters) differs, plus the thinner layer's thickness in tenths of a metre, so thin slivers go first.

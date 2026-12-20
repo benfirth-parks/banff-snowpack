@@ -1,6 +1,6 @@
 # Changelog
 
-## Layer-count cap for the column model (lab, off) — 2026-12-20 (ADR-256)
+## Layer-count cap for the column model (lab, off) — 2026-12-20 (ADR-258)
 - Genes `col_layer_cap`, `col_layer_cap_pen`, `col_layer_cap_scope`, `col_layer_cap_sites`: join the most alike
   touching layers until at most N are left. Banff +0.3 to +0.4 on open winters but loses on held-out winters in all
   three random draws; Parker loses. Not adopted; main model unchanged. Tests added.

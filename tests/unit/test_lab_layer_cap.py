@@ -1,4 +1,4 @@
-"""ADR-256 layer-count cap: the most alike touching pair is drawn as one until the profile has at most N layers.
+"""ADR-258 layer-count cap: the most alike touching pair is drawn as one until the profile has at most N layers.
 Fixed genes, off by default, left out of the genome hash at their defaults."""
 
 from __future__ import annotations

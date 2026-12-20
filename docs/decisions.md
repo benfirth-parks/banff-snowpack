@@ -5743,7 +5743,7 @@ avalanches.
 **Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
 regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.
 
-## ADR-256 Layer-count cap for the column model's reported profile: lab genes, off; does not hold up (2026-12-20)
+## ADR-258 Layer-count cap for the column model's reported profile: lab genes, off; does not hold up (2026-12-20)
 **Context.** Owner picked "cut the model's extra thin layers" (2026-12-20) after the pit-misses report: the main model
 (ce78241e6f) draws 10.5 layers per Banff pit against 8.6 observed. ADR-199 (thin-layer and basal merges) and
 ADR-219 (gentler basal merge) were not repeated, except the thin-layer merge, rerun on today's model.

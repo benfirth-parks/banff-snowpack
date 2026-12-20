@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-256)
+  max_genes: 100                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 100 since ADR-258)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -289,10 +289,10 @@ genome:
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
       col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
       col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
-      col_layer_cap: {min: 0.0, max: 30.0, default: 0.0, fixed: true, unit: "1", doc: "layer count: while the reported profile has more layers than this, the most alike touching pair (hardness step, grain class, thinner layer first) is drawn as one, as observers draw about ten layers however deep the snow; 0 = off (ADR-256)"}
-      col_layer_cap_pen: {min: 0.0, max: 99.0, default: 1.5, fixed: true, unit: hand-hardness index, doc: "layer count: how much less alike two touching layers of different grain class count; 99 = only the same class is joined (ADR-256)"}
-      col_layer_cap_sites: {kind: choice, choices: ["all", "banff"], default: "all", fixed: true, unit: "-", doc: "layer count: all caps every plot, banff only Bow Summit, Goat's Eye and Simpson (Parker Ridge observers draw more layers in deep snow) (ADR-256)"}
-      col_layer_cap_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "layer count: nopit caps only runs without a start pit (weather-only forecasts), all every run (ADR-256)"}
+      col_layer_cap: {min: 0.0, max: 30.0, default: 0.0, fixed: true, unit: "1", doc: "layer count: while the reported profile has more layers than this, the most alike touching pair (hardness step, grain class, thinner layer first) is drawn as one, as observers draw about ten layers however deep the snow; 0 = off (ADR-258)"}
+      col_layer_cap_pen: {min: 0.0, max: 99.0, default: 1.5, fixed: true, unit: hand-hardness index, doc: "layer count: how much less alike two touching layers of different grain class count; 99 = only the same class is joined (ADR-258)"}
+      col_layer_cap_sites: {kind: choice, choices: ["all", "banff"], default: "all", fixed: true, unit: "-", doc: "layer count: all caps every plot, banff only Bow Summit, Goat's Eye and Simpson (Parker Ridge observers draw more layers in deep snow) (ADR-258)"}
+      col_layer_cap_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "layer count: nopit caps only runs without a start pit (weather-only forecasts), all every run (ADR-258)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}
