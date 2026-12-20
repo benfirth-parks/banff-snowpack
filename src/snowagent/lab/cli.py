@@ -1265,6 +1265,48 @@ def feedback_decide(rule_id: str, verdict: Annotated[str, typer.Argument(help="a
     typer.echo(json.dumps({"status": "ok", "rule": rule_id, "now": status}))
 
 
+@lab_app.command("hardness-fit")
+def lab_hardness_fit(
+    fit_id: Annotated[str, typer.Option("--fit-id", help="name of this refit; its files go to outputs/hardness_fit/<id>/")],
+    exclude_season: Annotated[list[str] | None, typer.Option(
+        "--exclude-season", help="a winter the fit leaves out (repeat), so a check of it can use this fit (ADR-246)")]
+    = None,
+    workers: Annotated[int, typer.Option(help="workers for building the training table")] = 1,
+    data_root: DataRoot = Path("data/lab"),
+) -> None:
+    """Refit the learned hardness fix (ADR-177) without the given winters, as scripts/fit_hardness_fix.py does: builds
+    the training table (the main model on every Banff and Parker Ridge case, with and without pits; slow) once, then
+    fits. Writes hardness_fix.json for `check-loso --hardfix` (ADR-245). Resumable: an existing table is reused.
+    Research and decision support only, not an avalanche forecast."""
+    import subprocess
+    import sys
+
+    script = Path(__file__).resolve().parents[3] / "scripts" / "fit_hardness_fix.py"
+    if not script.is_file():
+        typer.echo(json.dumps({"status": "error", "message": f"no {script}"}, indent=1))
+        raise typer.Exit(code=2)
+    out_dir = Path(data_root) / "outputs" / "hardness_fit" / fit_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    table = out_dir / "table.parquet"
+    fit_file = out_dir / "hardness_fix.json"
+    steps = []
+    if not table.exists():
+        steps.append([sys.executable, str(script), "table", str(table), "--workers", str(workers)])
+    fit_cmd = [sys.executable, str(script), "fit", str(table), "--out", str(fit_file)]
+    for s in exclude_season or []:
+        fit_cmd += ["--exclude-season", s]
+    steps.append(fit_cmd)
+    for cmd in steps:
+        if subprocess.run(cmd).returncode != 0:
+            typer.echo(json.dumps({"status": "error", "message": "fit step failed", "step": cmd[2]}, indent=1))
+            raise typer.Exit(code=1)
+    summary = {"status": "ok", "fit_id": fit_id, "excluded_seasons": exclude_season or [],
+               "hardness_fix": str(fit_file), "table": str(table),
+               "use": f"check-loso ... --hardfix {fit_file}"}
+    (out_dir / "fit.json").write_text(json.dumps(summary, indent=1) + "\n")
+    typer.echo(json.dumps(summary, indent=1))
+
+
 mac_queue_app = typer.Typer(help="The Mac queue (ADR-148): heavy lab jobs the cloud queues for the owner's Mac. "
                                  "scripts/mac_runner/install.sh runs `tick` every 30 minutes.", no_args_is_help=True)
 lab_app.add_typer(mac_queue_app, name="mac-queue")

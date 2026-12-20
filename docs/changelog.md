@@ -1,5 +1,11 @@
 # Changelog
 
+## Mac queue kind `hardness-fit`: refit the hardness fix without named winters — 2026-12-20 (ADR-246)
+- New `snowagent lab hardness-fit --fit-id ID --exclude-season S ...`, and the Mac queue kind `hardness-fit`, which
+  runs it on the Mac (owner's choice B on snowpack-104-p23). It builds the training table once, fits without the named
+  winters and publishes `hardness_fix.json` for `check-loso --hardfix` (ADR-245). Tests added. No model, score or
+  site change.
+
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
   `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
