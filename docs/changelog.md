@@ -1,5 +1,15 @@
 # Changelog
 
+## Site overhaul step 3: research notes brought to 20 December — 2026-12-20 (ADR-256)
+- `web/research.html`: opens on "Where things stand, 20 December" with the model against a second observer part by
+  part; new "What we tested this week" (published yardstick, Parker Ridge loss, 19 Dec system check, ranked misses,
+  facet hardness); measured ceiling (about 67) in "How we test"; new "The main model's 3-day forecasts" section;
+  blind test re-scored with this winter's reanalysis; path to 70 rewritten as the outcome of the 13 Dec list;
+  regional deep slab result. Changes table gains 13-20 Dec rows (`web/research.js`). Long tables and older
+  instability checks fold into summaries.
+- Phones: no page is wider than the screen any more (long menu choices wrap, genome strip, regional map columns and
+  station table, deep slab run details).
+
 ## Site overhaul step 2: Today front page, simpler profile viewer, How it works page — 2026-12-20 (ADR-256)
 - `web/index.html` is now "Today": one card per study plot (snow depth, 7-day change, the main model's depth in
   3 days on the forecast, the top buried weak layer from the tracker, last plot pit, a small layer column), built by

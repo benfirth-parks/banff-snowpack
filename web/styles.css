@@ -223,3 +223,6 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .pc-go a { color: var(--accent); }
 .today-about { margin-top: 18px; }
 .controls label[hidden] { display: none; }
+/* nothing widens a phone screen: long menu choices wrap inside their box */
+.controls label { max-width: 100%; }
+.controls select { max-width: 100%; }

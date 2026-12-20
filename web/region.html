@@ -21,7 +21,8 @@
   .warnbox summary { cursor: pointer; font-weight: 600; }
   .warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; margin: 12px 0; max-width: none !important; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0; font-size: 13.5px; }
-  .bar select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .bar select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+  .bar label { max-width: 100%; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 10px; font-size: 13px; }
   .fgroup { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .fgroup > span { color: var(--text-secondary); margin-right: 2px; }
@@ -29,7 +30,7 @@
   .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--page); }
   .fchip.clear { border-style: dashed; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
   #map { position: relative; height: 640px; overflow: hidden; border-radius: 6px; background: var(--grid); touch-action: none; cursor: grab; user-select: none; }
   #map.drag { cursor: grabbing; }
@@ -127,7 +128,7 @@
       </div>
       <div class="card" style="margin-top:12px">
         <h3 style="margin-top:0" id="zone-h">By zone and height</h3>
-        <div id="zonetable"></div>
+        <div id="zonetable" style="overflow-x:auto"></div>
       </div>
       <div class="card" style="margin-top:12px" id="named-card" hidden>
         <h3 style="margin-top:0">Named places</h3>
