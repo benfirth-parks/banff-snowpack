@@ -1,21 +1,21 @@
 # Main model 3-day forecasts vs station sensors, 2026-2027
 
-Updated 2026-12-19T13:17:08+00:00. Decision support only, not an avalanche forecast.
+Updated 2026-12-20T13:16:23+00:00. Decision support only, not an avalanche forecast.
 
 Each day's forecast is kept as first seen, then checked against the plot's snow depth sensor and temperature station once its hours have passed. "Day 1" is the first 24 hours after the forecast starts (00 UTC, 6 pm the evening before in Banff), "day 3" the 48-72 hours. Depth change is counted from the forecast start, so a day-3 error includes days 1 and 2. The morning update makes each forecast about 13 hours after its start, so on the site part of day 1 has already happened; the check still scores the whole day. A snow day caught means the forecast gave at least half of what the sensor measured that day.
 
 ## Forecasts kept as issued
 
-7 forecasts, each checked as it was on the day it was made.
+8 forecasts, each checked as it was on the day it was made.
 
-- Day 1: 28 checks (one per forecast and plot). Snow depth change off by 1.8 cm on average ("no change" would be off by 4.9 cm), too little snow by 0.8 cm on average. Snow days (sensor up 5 cm or more that day): 4, sensor 58 cm, forecast 35 cm; 4 of 4 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 21. Temperature off by 2.8 °C on average (cold by 2.7 °C).
-- Day 2: 24 checks (one per forecast and plot). Snow depth change off by 2.2 cm on average ("no change" would be off by 6.2 cm). Snow days (sensor up 5 cm or more that day): 4, sensor 58 cm, forecast 45 cm; 4 of 4 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 17. Temperature off by 2.9 °C on average (cold by 2.8 °C).
-- Day 3: 20 checks (one per forecast and plot). Snow depth change off by 3.5 cm on average ("no change" would be off by 6.8 cm), too little snow by 1.7 cm on average. Snow days (sensor up 5 cm or more that day): 4, sensor 58 cm, forecast 20 cm; 0 of 4 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 13. Temperature off by 3.7 °C on average (cold by 3.5 °C).
+- Day 1: 31 checks (one per forecast and plot). Snow depth change off by 2.1 cm on average ("no change" would be off by 5.0 cm), too little snow by 0.8 cm on average. Snow days (sensor up 5 cm or more that day): 5, sensor 64 cm, forecast 37 cm; 4 of 5 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 23. Temperature off by 2.7 °C on average (cold by 2.5 °C).
+- Day 2: 27 checks (one per forecast and plot). Snow depth change off by 2.6 cm on average ("no change" would be off by 7.1 cm), too little snow by 0.5 cm on average. Snow days (sensor up 5 cm or more that day): 5, sensor 64 cm, forecast 59 cm; 5 of 5 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 19. Temperature off by 2.8 °C on average (cold by 2.7 °C).
+- Day 3: 23 checks (one per forecast and plot). Snow depth change off by 3.7 cm on average ("no change" would be off by 7.5 cm), too little snow by 1.4 cm on average. Snow days (sensor up 5 cm or more that day): 5, sensor 64 cm, forecast 22 cm; 0 of 5 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 15. Temperature off by 3.7 °C on average (cold by 3.4 °C).
 
-- Bow Summit, day 1: depth off 2.1 cm (no change 5.9), temperature off 2.0 °C.
-- Goat's Eye, day 1: depth off 1.3 cm (no change 3.9), temperature off 2.4 °C.
-- Parker Ridge, day 1: depth off 2.0 cm (no change 5.8), temperature off 4.2 °C.
-- Simpson, day 1: depth off 1.9 cm (no change 4.1), temperature off 2.5 °C.
+- Bow Summit, day 1: depth off 2.7 cm (no change 6.3), temperature off 2.0 °C.
+- Goat's Eye, day 1: depth off 1.3 cm (no change 3.9), temperature off 2.2 °C.
+- Parker Ridge, day 1: depth off 2.3 cm (no change 5.0), temperature off 4.0 °C.
+- Simpson, day 1: depth off 2.2 cm (no change 4.4), temperature off 2.4 °C.
 
 ## Earlier forecasts, recomputed
 
@@ -32,6 +32,6 @@ Each day's forecast is kept as first seen, then checked against the plot's snow 
 
 ## Forecasts started in the last 10 days (both kinds)
 
-- Day 1: 36 checks (one per forecast and plot). Snow depth change off by 2.9 cm on average ("no change" would be off by 6.7 cm), too little snow by 1.8 cm on average. Snow days (sensor up 5 cm or more that day): 10, sensor 156 cm, forecast 94 cm; 7 of 10 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 21. Temperature off by 2.5 °C on average (cold by 2.4 °C).
-- Day 2: 32 checks (one per forecast and plot). Snow depth change off by 4.5 cm on average ("no change" would be off by 9.2 cm), too little snow by 2.9 cm on average. Snow days (sensor up 5 cm or more that day): 8, sensor 126 cm, forecast 64 cm; 4 of 8 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 21. Temperature off by 2.6 °C on average (cold by 2.4 °C).
-- Day 3: 28 checks (one per forecast and plot). Snow depth change off by 5.1 cm on average ("no change" would be off by 8.8 cm), too little snow by 3.4 cm on average. Snow days (sensor up 5 cm or more that day): 4, sensor 58 cm, forecast 20 cm; 0 of 4 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 21. Temperature off by 4.1 °C on average (cold by 3.9 °C).
+- Day 1: 35 checks (one per forecast and plot). Snow depth change off by 2.8 cm on average ("no change" would be off by 6.3 cm), too little snow by 1.3 cm on average. Snow days (sensor up 5 cm or more that day): 9, sensor 132 cm, forecast 82 cm; 7 of 9 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 23. Temperature off by 2.5 °C on average (cold by 2.3 °C).
+- Day 2: 31 checks (one per forecast and plot). Snow depth change off by 3.0 cm on average ("no change" would be off by 7.6 cm), too little snow by 0.9 cm on average. Snow days (sensor up 5 cm or more that day): 5, sensor 64 cm, forecast 59 cm; 5 of 5 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 23. Temperature off by 2.8 °C on average (cold by 2.6 °C).
+- Day 3: 27 checks (one per forecast and plot). Snow depth change off by 3.9 cm on average ("no change" would be off by 7.7 cm), too little snow by 1.5 cm on average. Snow days (sensor up 5 cm or more that day): 5, sensor 64 cm, forecast 22 cm; 0 of 5 got at least half. Dry days with a false 5 cm+ snowfall: 0 of 19. Temperature off by 3.9 °C on average (cold by 3.7 °C).
