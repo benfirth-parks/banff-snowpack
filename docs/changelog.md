@@ -7,6 +7,8 @@
   `web/deep-slab.html` (not linked or deployed yet). Tests added.
 - Verification (bulletins 2012-13 to 2021-22, one winter held out): rank skill 0.65 against 0.61 for plain weather,
   not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
+- ADR-247: looser "softer" and depth rules, picked on 2012-17 and tested on 2017-22, did not hold up (0.59 against
+  0.62); the paper's rules stay. `scripts/deep_slab/refine.py`.
 
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set

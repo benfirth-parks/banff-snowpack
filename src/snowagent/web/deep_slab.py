@@ -35,6 +35,7 @@ REFERENCE = ("Conlan, M. and Jamieson, B. (2017). A decision support tool for dr
 
 PERSISTENT = ("FC", "DH", "SH")
 MIN_DEPTH_CM = 80.0  # the paper's "buried at least 80 cm" (approximate; the authors suggest scaling to local depth)
+SOFTER = "below"  # the layer is compared with the layer under it (the paper); "above" or "either" are study options
 STEP = 1.0  # hand-hardness steps (F 1 ... K 5) the weak layer is softer than the layer under it
 CRUST_HARD = 4.0  # pencil
 SNOW_CM = (15.0, 38.0, 68.0)  # 24 h, 3 day, 7 day snowfall at weather stations (the paper's Table 3 and 4)
@@ -85,7 +86,8 @@ def _is_crust(grain: str, flags: int) -> bool:
     return bool(flags & 1) or grain.startswith(("MFcr", "IF"))
 
 
-def weak_layers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM) -> list[WeakLayer]:
+def weak_layers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM, softer: str = SOFTER,
+                step: float = STEP) -> list[WeakLayer]:
     """The deep persistent weak layers in a site profile (rows surface first: top cm, bottom cm, grain, hardness
     index, density, temp, water %, flags; heights above ground). Rows of one persistent grain form that touch are one
     layer: its hardness is its softest row and the layer under it is the first row of another kind."""
@@ -109,19 +111,24 @@ def weak_layers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM) -> list[We
             below = rows[j + 1] if j + 1 < len(rows) else None  # None: the layer sits on the ground
             b_grain = None if below is None else str(below[2] or "")
             b_hard = None if below is None or below[3] is None else float(below[3])
-            softer = hard is not None and b_hard is not None and b_hard - hard >= STEP
+            above = rows[i - 1] if i > 0 else None
+            a_hard = None if above is None or above[3] is None else float(above[3])
+            s_below = hard is not None and b_hard is not None and b_hard - hard >= step - 1e-9
+            s_above = hard is not None and a_hard is not None and a_hard - hard >= step - 1e-9
+            is_softer = {"below": s_below, "above": s_above, "either": s_below or s_above}[softer]
             crust = below is not None and _is_crust(b_grain, int(below[7] or 0)) and (b_hard or 0.0) >= CRUST_HARD
             thick_kind = max(rows[i:j + 1], key=lambda r: float(r[0]) - float(r[1]))
             out.append(WeakLayer(str(thick_kind[2])[:2], round(depth, 1), round(float(rows[i][0]) - float(rows[j][1]), 1),
-                                 hard, b_grain, b_hard, softer, crust))
+                                 hard, b_grain, b_hard, is_softer, crust))
         i = j + 1
     return out
 
 
-def snowpack_answers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM) -> tuple[dict, WeakLayer | None]:
+def snowpack_answers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM, softer: str = SOFTER,
+                     step: float = STEP) -> tuple[dict, WeakLayer | None]:
     """The snowpack questions for the deep weak layer with the most points (the shallowest of equals, the one
     loading and warming reach first)."""
-    layers = weak_layers(rows, min_depth_cm)
+    layers = weak_layers(rows, min_depth_cm, softer, step)
     if not layers:
         return {"weak_layer": False, "softer": False, "crust_bed": False, "sudden": None}, None
     best = max(layers, key=lambda w: (w.points, -w.depth_cm))

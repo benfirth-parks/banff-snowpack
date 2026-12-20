@@ -5657,3 +5657,17 @@ Loading is the one flag with clear signal (30% against 7%).
 **Status.** Research preview only: `web/deep-slab.html`, `scripts/build_deep_slab.py`, `scripts/deep_slab/`. Not
 linked from the site menu, not in the deploy list and not in the daily update until the owner decides. No model,
 genome, score or site output changes.
+
+## ADR-247 Deep slab flags: looser "softer" and depth rules do not hold up; the paper's rules stay (2026-12-20)
+**Context.** ADR-246: the "softer than the layer under it" question never fires on the main model's layers, and the
+authors suggest scaling the 80 cm depth to local snow depth. `scripts/deep_slab/refine.py` tried 54 versions on the
+saved daily rows (no model runs): depth 80 or 60 cm, optionally capped at 50% or 60% of snow depth; the layer
+compared with the layer under it, the layer above it or either; a step of 1, 2/3 or 1/3 of a hand hardness. Picked
+on bulletin winters 2012-13 to 2016-17 (rank skill against "deep persistent slab likely or higher"), tested once on
+2017-18 to 2021-22. No pits, no locked or 2026-27 data.
+**Result.** Picked: 80 cm, the layer under it, a third of a step. First five winters 0.74 against 0.67 for the paper's
+rule; the next five 0.59 against 0.62 (difference -0.05 to +0.03). It does not hold up. Depth scaling and
+comparing with the slab above were worse already on the first five winters.
+**Decision.** Defaults unchanged (80 cm, one full step, the layer under it). `weak_layers` and `snowpack_answers`
+keep `softer` and `step` as study options. The test winters have now been used once for this question; a further
+version needs a different check (for example real avalanche records) rather than a second look.

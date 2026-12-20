@@ -93,3 +93,10 @@ def test_assess_sum_bands_and_open_questions():
 def test_chance_reads_the_table():
     t = {"sums": [0, 4, 8], "share": [0.1, 0.3, 0.5]}
     assert ds.chance(6, t) == 0.4 and ds.chance(20, t) == 0.5 and ds.chance(3, None) is None
+
+
+def test_softer_study_options():
+    rows = [[150, 60, "RG", 3.0, 250, -5, 0, 0], [60, 50, "FC", 2.0, 280, -3, 0, 2], [50, 0, "RG", 2.4, 300, -1, 0, 0]]
+    assert ds.snowpack_answers(rows)[0]["softer"] is False  # 0.4 of a step under it: not the paper's full step
+    assert ds.snowpack_answers(rows, step=0.34)[0]["softer"] is True
+    assert ds.snowpack_answers(rows, softer="above")[0]["softer"] is True  # the slab above is a full step harder
