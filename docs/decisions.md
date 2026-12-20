@@ -5742,3 +5742,29 @@ paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. T
 avalanches.
 **Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
 regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.
+
+## ADR-255 Deep slab flags: a daily regional number from the spots the site already runs (2026-12-20)
+
+Context: ADR-254 found that the share of steep high spots at 6 or more of the paper's points follows the bulletin's
+"deep persistent slab likely" days (0.81 against 0.56 for plain weather; ten winters), where a single plot does not
+(ADR-251). The owner asked for that reading on the deep slab page every day.
+
+Decision:
+- `region_live.run_spot` reads the tool (`deep_slab.region_day`) on each 18 UTC column of a spot that is steep, at or
+  above 2,200 m and not a station check spot (`deep_slab.region_spot`; 88 of the 150 named spots). Layers are the
+  site's display layers without the hardness fix, as in ADR-254 (the fix is fitted at the plots). A spot counts on a
+  day from 30 cm of snow. Days after the end of the measured-weather composite are kept apart as forecast days.
+- `build_region_live` takes those readings out of the map's spot records (`spots.json.gz` is unchanged) and writes
+  `deep_slab.json` beside it: per day the number of spots, the share at 6+ points, the ladder step, mean and highest
+  sum and the share of spots answering yes to each question; the spots on the newest measured day; the regional run's
+  run id, config hash, forcing hash and model. No day gets a reading with fewer than 20 spots (the rule of the check).
+- The measured chance is the ADR-254 ladder as counted (no spot 1%, under 1 in 10 spots 3%, 1 to 3 in 10 13%, 3 in
+  10 or more 37%; all days 10%), stored as constants. It is not refitted here and nothing from 2026-27 sets it.
+- `deep-slab.html` shows the regional reading first and keeps the plot view under it. The section is hidden when the
+  file is missing.
+
+Limits, stated on the page: the ladder was the best of four regional summaries; the bulletin is a stand-in for
+avalanche records; the live spots are the map's named places, not the 96 columns of the check, and run on forecast
+weather (HRDPS, RDPS, GFS) with this winter's station-matched snowfall factors, not ERA5; the two field questions
+are not counted. Research preview and decision support only.
+

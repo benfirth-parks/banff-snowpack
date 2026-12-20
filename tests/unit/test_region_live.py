@@ -82,6 +82,10 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert idx["forcing_hash"] and idx["model"]["genome_hash"] and idx["model"]["code_version"]
     recs = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
     assert [r["id"] for r in recs] == ids
+    slab = json.loads((tmp_path / "out" / rl.DEEP_SLAB_FILE).read_text())  # ADR-255
+    assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
+    assert all("deep_slab" not in r for r in recs)  # the map's spot file is unchanged
+    assert res["deep_slab"]["latest"] is None  # two spots: under the 20 needed for a regional reading
 
 
 def test_station_check_spots_are_flat_and_sheltered():
