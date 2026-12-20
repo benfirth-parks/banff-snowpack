@@ -5545,3 +5545,82 @@ winter (never a locked winter or 2026-27), writes under `data/lab_rehearsal/`, a
 switch (it runs the lab column model only); handing site runs at Parker to SNOWPACK is follow-up work only if the
 check passes, with the owner's go. No genome family or data contract change: the lab scores the switch by running the
 models side by side on the same cases, since the choice depends only on the plot and whether a pit is visible.
+
+## ADR-242 Regional spots: HRDPS snowfall factor re-matched half-way to the station sensors every day (2026-12-19)
+**Context.** The regional daily spots (ADR-201) take day-1 snowfall from HRDPS times a per-station factor
+(`hrdps_ratio`, ADR-221) fitted once to the five Parks depth sensors, 21 Oct to 9 Dec. In the 11 and 18-19 Dec storms
+the station check spots fell further behind (19 Dec: Bosworth 59 against 94 cm, Stanley 41 against 55, Simpson 70
+against 81). Rerunning the check spots at a grid of factors showed every station wanted 15-60% more snowfall in
+10-19 Dec than its fitted factor: the forecast's snowfall error drifts from storm to storm, and Bosworth's 0.55 came
+from a few early storms. Storm-by-storm factors from the other stations did not carry over (season error 3.17 cm
+own static against 3.21-3.41 cm with the neighbours' storm factors), as on old winters (2026-12-10).
+**Decision.** `config/region_live.yaml` `hrdps_anchor`: every build reruns each station check spot at factors 0.4 to
+2.0 (step 0.1), picks the one with the smallest mean depth difference from the station's sensor from 1 Nov to
+yesterday (`fit`), and uses `0.5 x fit + 0.5 x 1.0` (half-way back to the old-winter station boost alone) for that
+station's spots in that run (`ops.region_live.anchor_hrdps`). Fewer than 20 sensor days or no HRDPS on disk: the
+configured `hrdps_ratio` stays as the fallback. The index records `hrdps_anchor` (fit, used, days, configured) and the
+factors used; `config_sha256` stays the hash of the configuration file. About 85 extra check-spot runs a day (~1 min).
+**Evidence.** This winter, walk-forward (fit through each day, judged on the next 7 days, station sensors only, no
+pits): factor as configured 5.9 cm mean depth error (11.1 cm for fits from 9-18 Dec), full season refit 5.1 (7.5),
+last-14-day refit 4.3 (6.3), half-way refit 4.2 (5.2); weights 0.25-0.75 all beat 0 and 1. Training winters
+2015-16 to 2022-23 with ERA5 (`scripts/region_terrain/anchor_test.py`, variant `anchor_station_half`, against
+`fixed_other`, the fair fixed boosts): Parks pits away from the plots -0.3 cm depth error (28 better, 20 worse), grain
+agreement +1.2 points; plot pits -2.7 cm (56 better, 26 worse), grain +0.7 points; leave-one-station-out depth
+35.1 -> 31.1 cm (16 of 25 station-winters better). The full refit was +1.1 cm worse on away pits.
+**Not changed.** The main model, the study plots, the blind test and the past-winter map. No 2026-27 pit is read. The
+fit uses this winter's station depth sensors, as ADR-221 did. The forecast hours (newest RDPS run x `rdps_ratio`) are
+unchanged. The fit depends on the season's start: a check spot whose late-October snow is wrong (e.g. HRDPS archive
+lost) fits a biased factor; fitting on depth change instead was better then but worse with a good start, so not used.
+
+## ADR-243 Promotion checks: locked winters kept out of fold training, main model scored with the same rule, caveats stated; blind winter never trained on (2026-12-19)
+**Context.** Audit of the model and training path (owner, 2026-12-19: "run a full audit and system check"). Three gaps
+in the promotion check (`snowagent lab check-loso`, ADR-068/166/227), confirmed on the Mac's own check records:
+1. Each fold re-trains on every season of its loso case set except the held-out ones. The CLI never passed
+   `exclude_locked`, so all 46 recent checks read (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
+   2023-24 to 2025-26 (`seasons_trained` lists them in every fold), unlike the training runs being checked
+   (`LOCKED_SEASONS = 3`). No fold winner was ever adopted, so the site model is not affected, but the check tested a
+   different procedure from the one it was meant to test.
+2. PASS compares the fold winner with plain SNOWPACK (ADR-068). Since ADR-137 the incumbent of CLAUDE.md principle 3
+   is the main model. `--main-model` (ADR-227) was optional and none of the 46 checks used it, so all 46 passed (by
+   about +0.2) without saying anything about beating the main model.
+3. Checks of main-model retrains start from the main model, which trained on every open winter, and its learned
+   hardness fix (ADR-177) was fitted on every open winter: the "held-out" winters were seen by both. Not stated in the
+   result. Separately, the locked winters were the 3 newest seasons of the cases, so adding 2026-27 to the case sets
+   would have made 2023-24 a training winter and the blind winter a locked one.
+**Decision.** (a) `check-loso` keeps the locked test winters out of every fold's training by default, like the training
+runs (`--include-locked` restores the old behaviour, needed to resume a check started before this ADR). (b)
+`--main-model` defaults to `config/site_main_model.json` (`none` skips it) and the result adds `passed_vs_main`,
+`vs_main_wins`, `vs_main_losses`: the ADR-068 rule against the main model, printed under the SNOWPACK result and marked
+in-sample. PASS/FAIL itself still follows ADR-068. (c) The result lists `caveats`: hardness fix fitted on the held-out
+winters (and how to refit it: `scripts/fit_hardness_fix.py fit --exclude-season`, `SNOWAGENT_HARDFIX`), start genomes
+whose training history is not recorded, locked winters included, main model not scored. (d) `training.loop`
+names the locked winters (`LOCKED_TEST_WINTERS`) and refuses a new run whose newest three would differ while all
+three are present; `BLIND_FROM = "2026-2027"`: that winter and later are dropped from every training run and check
+(owner 2026-12-11). Moving either is an owner decision.
+**Not changed.** No model, genome, score, case or site output. Existing check results stay as recorded. A check
+started before this ADR resumes with `--include-locked --main-model none` (its plan hash is unchanged that way).
+
+## ADR-244 A training area's pits obey the run's held-out, excluded and blind winters (2026-12-19)
+**Context.** Second pass of the owner's audit (2026-12-19). `prepare` built a `--train-area` run's area training list
+(ADR-138, Parker Ridge) as every area case outside the run's locked winters. In a `check-loso` fold `locked_seasons`
+is 0 and the held-out and locked winters reach the fold only as its case set's splits and `exclude_seasons`, which
+were applied to the Banff cases alone. So folds of plans with a training area trained on the area's pits from the
+held-out winter itself and from the locked winters 2023-25 (seen in the seed-116 and draw-7127 fold plans), and
+nothing barred a 2026-27 area case once that season enters the area's case set (ADR-239 adds it to Jasper's). A fold's
+`seasons_trained` listed only the Banff winters, so the records did not show it.
+**Decision.** `prepare` drops the area cases of the blind winter and later (`BLIND_FROM`), of the run's
+`exclude_seasons`, and of every winter of the run's case set with a case outside the selected splits (a fold's
+held-out winters). The plan's `train_area` records them as `excluded_seasons`. Runs without a training area, and
+the locked-winter handling of ordinary training runs, are unchanged. Tests added.
+**Not changed.** No model, genome, case or site output. Past check verdicts of plans with a training area (seed 111
+onward) were optimistic by an unknown amount and stay as recorded; a fold resumed from before this ADR fails with
+"exists with another plan" and has to start again.
+
+## ADR-245 `check-loso --hardfix FILE`: a queued check can use a hardness fix refitted without its held-out winters (2026-12-19)
+**Context.** ADR-243 states the caveat that the hardness fix (ADR-177) was fitted on the held-out winters and names
+the remedy: refit with `scripts/fit_hardness_fix.py fit --exclude-season` and set `SNOWAGENT_HARDFIX`. Mac queue
+entries are argument lists and cannot set environment variables (ADR-148), so no queued check could use the remedy.
+**Decision.** `check-loso` takes `--hardfix FILE`, which sets `SNOWAGENT_HARDFIX` for the whole check (its workers
+inherit it). A missing file stops the check. The fit's hash is already in every cache key and the caveat reads the
+fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
+**Not changed.** Default behaviour, models, scores and site output.

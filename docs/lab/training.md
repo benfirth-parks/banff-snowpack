@@ -194,6 +194,14 @@ run's winters minus the locked test winters, anything later, and winters the run
 draw (number, pool, winters drawn, winters never drawn) is in the check's `check.json` plan and `result.json`; a
 resumed check repeats it. The app's Promotion check page draws at random by default.
 
+ADR-243 (audit 2026-12-19): each fold trains without the locked test winters, like the training runs
+(`--include-locked` resumes a check started before 19 Dec, with `--main-model none`). Today's main model
+(`--main-model`, default `config/site_main_model.json`) is scored on every fold and the same rule is applied against
+it (`passed_vs_main`, printed under the SNOWPACK result). It trained on every open winter, so that comparison is tilted
+towards it; a retrain that cannot beat it there has not shown a gain. The result's `caveats` say what makes the
+held-out winters less than unseen: a hardness fix fitted on them (refit with `scripts/fit_hardness_fix.py fit
+--exclude-season ...` and point `SNOWAGENT_HARDFIX` at it), or a start genome that already trained on them.
+
 It re-runs the whole training (same options and seed) once per season with that season held out (split mode `loso`;
 one fold per season with training cases: 28 with the older seasons, 11 without;
 missing case sets are built from the checkout's archived GFS runs, about 4-5 minutes each), scores each fold's best
@@ -1722,6 +1730,16 @@ The folds use agents the run produced, not the start genome, which the seed-111 
 
 Research and decision support only, not an avalanche forecast.
 
+## Promotion check of the seed-115 early-season winner, and the seed-116 retrain (2026-12-18)
+
+**Caveat (ADR-243, 19 December).** The checks in this and the next two sections ran before `check-loso` kept the locked winters out of fold training and scored the main model. Their folds may have trained on the locked winters 2023-26, and they did not state a result against the main model. Their PASS verdicts are therefore not a promotion case. They need re-running under the current rule before any claim.
+
+**Seed-115 reduced check** (`check-loso-train-early-main-s115-2026-12-17-reduced-3s`, genome `train-early-main-s115-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 5 rounds of 6; ADR-148): **PASS** on the rule. Pooled 0.6555 against SNOWPACK 0.4334 on 50 held-out cases (+0.2221); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r05-x01-process_settle`; 2021-22 +0.210 on 20 cases, `r05-x01-process_settle`; 2022-23 +0.184 on 14 cases, `r05-x01-process_settle`). Started 23:59 UTC on 17 December and finished 01:50 UTC on 18 December, about 1 h 51 min. This check tests the cheaper reduced procedure, so it is a weaker test of the training run.
+
+**Seed-116 early-season retrain** (`train-early-main-s116-2026-12-17`, 10 rounds of 12, 3 survivors, seed 116, same start genome and settings as seed 115): finished 05:12 UTC on 18 December, about 3 h 20 min after its start at 01:52 UTC. Its winner, `r05-x02-process_settle` (genome `63ad02705b`), has training composite 0.6449, against the round-1 start composite of 0.6428 (+0.0021). The winner was first found in round 9. Its reduced promotion check passed 3 of 3 (pooled 0.6586 against SNOWPACK 0.4334 on 50 held-out cases, +0.2252; finished 16:56 UTC on 18 December), and its full-strength check is queued on the Mac.
+
+The seed-115 full-strength check is recorded in its own section, titled Full-strength promotion check of the seed-115 early-season winner.
+
 ## Reduced promotion check of the seed-116 early-season winner (2026-12-18)
 
 **Seed-116 reduced check** (`check-loso-train-early-main-s116-2026-12-17-reduced-3s`, genome `train-early-main-s116-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 5 rounds of 6; ADR-148): **PASS** on the rule. Pooled 0.6586 against SNOWPACK 0.4334 on 50 held-out cases (+0.2252); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r04-m02-process_settle`; 2021-22 +0.220 on 20 cases, `basemerge-main`; 2022-23 +0.181 on 14 cases, `r04-m02-process_settle`). Ran 14:58 to 16:52 UTC on 18 December, about 2 h. This is the cheaper reduced procedure, so it is a weaker test of the training run. The published measure was not run: the R package `sarp.snowprofile.alignment` is not installed.
@@ -1732,6 +1750,14 @@ The full-strength check of this winner is queued on the Mac, and a random-winter
 
 **Seed-115 full check** (`check-loso-train-early-main-s115-2026-12-17-full-3s`, genome `train-early-main-s115-2026-12-17/10/1`, `--engine auto`, seasons 2020-2021, 2021-2022 and 2022-2023, 10 rounds of 12; ADR-148): **PASS** on the rule. Pooled 0.6550 against SNOWPACK 0.4334 on 50 held-out cases (+0.2216); 3 wins of 3, 0 losses (2020-21 +0.258 on 16 cases, fold winner `r09-m01-process_settle`; 2021-22 +0.210 on 20 cases, `r06-x01-process_settle`; 2022-23 +0.185 on 14 cases, `r09-m01-process_settle`). Ran 07:55 to 14:56 UTC on 18 December, about 7 h. The reduced check (PASS, 3 of 3) came first, so this completes the same pattern as seeds 111 to 114. The published measure was not run: the R package `sarp.snowprofile.alignment` is not installed.
 
-The seed-116 reduced check is queued on the Mac with a full-strength check after it. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
+The seed-116 reduced check passed (see the seed-116 paragraph above), and its full-strength check is queued on the Mac. No promotion is claimed here, and the site stays on the current main model (`config/site_main_model.json`).
+
+## Random-winter draw of the seed-116 winner, and the seed-117 retrain (2026-12-19)
+
+**Seed-116 random-winter draw** (`check-loso-train-early-main-s116-2026-12-17-draw7127-3w`, genome `train-early-main-s116-2026-12-17/10/1`, `--engine auto`, `--random-winters 3 --draw-seed 7127`, 5 rounds of 6; ADR-148, ADR-166): **PASS** on the rule. Pooled 0.6352 against SNOWPACK 0.4510 on 57 held-out cases (+0.1842); 3 wins of 3, 0 losses (2001-02 +0.086 on 18 cases, fold winner `r04-m02-process_settle`; 2013-14 +0.214 on 19 cases, `r04-m02-process_settle`; 2021-22 +0.220 on 20 cases, `basemerge-main`). The reduced configuration makes this a weaker test of the training run. Ran 23:33 UTC on 18 December to 00:54 UTC on 19 December, about 1 h 20 min. The published measure was not run (the R package `sarp.snowprofile.alignment` is not installed).
+
+**Seed-117 early-season retrain** (`train-early-main-s117-2026-12-18`, `--rounds 10 --population 12 --survivors 3 --seed 117`, start genome `config/lab_starts/site-main-ce78241e6f.json`, pits hidden): ran 00:58 to 04:15 UTC on 19 December, about 3 h 17 min. Winner `r03-x01-process_settle` (genome `train-early-main-s117-2026-12-18/10/1`), training composite 0.6447, level with seed 116 (0.6449). The leader was unchanged from round 3 onward. The run's `events.jsonl` (41 MB) was not published, as it is over the size limit. Its reduced promotion check is queued on the Mac. The full-strength check and a random-winter draw follow only if the reduced check passes (dashboard decision `snowpack-104-p20`).
+
+Docs only. No model, score, site or config change. No promotion is claimed, and the site stays on the current main model (`config/site_main_model.json`).
 
 Research and decision support only, not an avalanche forecast.

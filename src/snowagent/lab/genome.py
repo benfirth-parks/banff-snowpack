@@ -107,6 +107,8 @@ def load_genome(path: Path, spec: GenomeSpec | None = None, upgrade: bool = True
     """A genome file; one of an earlier schema version (e.g. a milestone-4 winner) is upgraded (``upgrade_genome``)
     unless ``upgrade`` is False."""
     d = json.loads(Path(path).read_text())
+    if isinstance(d.get("genome"), dict) and "genes" not in d:  # config/site_main_model.json holds it under "genome"
+        d = d["genome"]
     d.setdefault("origin", "file")
     g = AgentGenome.model_validate(d, context={"spec": _spec(spec)})
     return upgrade_genome(g, spec) if upgrade else g

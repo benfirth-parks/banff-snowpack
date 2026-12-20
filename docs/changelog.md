@@ -1,5 +1,48 @@
 # Changelog
 
+## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
+- A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
+  `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
+
+## Fix: Parker Ridge training pits no longer leak held-out, locked or blind winters into check folds — 2026-12-19 (ADR-244)
+- Audit finding: `check-loso` folds of training runs with `--train-area` (seed 111 onward) trained on the area's pits
+  from the held-out winter and the locked winters 2023-25; only the Banff cases were held out. The area's 2026-27 cases
+  were not barred either. Area cases of the blind winter, the run's excluded winters and the case set's held-out
+  winters are now left out and listed in the plan. Tests added. No model or score change; past check verdicts of those
+  runs were optimistic and need re-checking.
+
+## Fix: the main model file loads as a check's second bar — 2026-12-19 (ADR-243)
+- `check-loso`'s default `--main-model config/site_main_model.json` stopped every check at the start: that file holds
+  the genome under `genome`. Genome files of that shape now load. Test added. No model or score change.
+
+## Lab results: seed-115 early-season reduced check PASS; seed-116 retrain finished — 2026-12-18 (ADR-148)
+- Caveat (ADR-243, 19 Dec): the PASS verdicts in this entry and in the next two came from checks that trained their folds on the locked winters 2023-26 and did not score the main model. They are not a promotion case; the honest rule is `check-loso` as of ADR-243, and these runs need re-checking under it before any claim.
+- Seed-115 early-season winner (`train-early-main-s115-2026-12-17`, genome `train-early-main-s115-2026-12-17/10/1`). Reduced check (5 rounds of 6, 3 fixed winters): PASS, pooled 0.6555 vs SNOWPACK 0.4334 (+0.2221), 3 wins of 3, 0 losses. The fold winner is the run-produced agent `r05-x01-process_settle` in all three folds, not the start genome.
+- Seed-116 early-season retrain (`train-early-main-s116-2026-12-17`, 10 rounds of 12, same settings as seed 115): finished, winner `r05-x02-process_settle` at training composite 0.6449 (round-1 start 0.6428). Its reduced check (5 rounds of 6, same winters) passed: pooled 0.6586 vs SNOWPACK 0.4334 (+0.2252), 3 wins of 3, 0 losses. Its full-strength check passed (see the entry below).
+
+## Promotion checks made honest: locked winters out, main model scored, caveats stated — 2026-12-19 (ADR-243)
+- Audit finding: all 46 recent promotion checks (27 Nov to 18 Dec, about 142 Mac hours) trained their folds on the locked winters
+  2023-26, and none scored the main model, so every one passed against plain SNOWPACK without saying anything about
+  beating the main model. No fold winner was adopted, so the site model is unaffected.
+- `check-loso` now keeps the locked winters out of fold training (`--include-locked` to resume an older check),
+  scores today's main model by default and prints the same rule against it (`passed_vs_main`), and lists caveats
+  (hardness fix fitted on the held-out winters, start genome history not recorded).
+- Training runs and checks drop the 2026-27 blind winter and later; the locked winters are named and cannot move
+  quietly when a season is added.
+- No model, score, site or data contract change; verification numbers unchanged.
+
+## Regional map: this winter's snowfall re-matched to the stations every day — 2026-12-19 (ADR-242)
+- The daily regional spots now refit each station's HRDPS snowfall factor to its depth sensor every run and use it
+  half-way. Judged on the week after each fit, station depth error 5.9 -> 4.2 cm (11.1 -> 5.2 cm since 9 Dec). Old
+  winters (ERA5 analogue): away pits unchanged, plot pits -2.7 cm, held-out stations -4.0 cm.
+- Region page and this winter's label: the "runs short after storms" note is replaced by a note on the daily re-match.
+- Main model, plots, blind test and past-winter map unchanged. `anchor_test.py` gains the `anchor_station_half` variant.
+
+## Lab results: seed-116 draw 7127 PASS and seed-117 retrain — 2026-12-19 (ADR-148)
+- Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), random-winter draw (`--random-winters 3 --draw-seed 7127`, ADR-166; 3 of 25 winters): PASS, pooled 0.6352 vs SNOWPACK 0.4510 (+0.1842) on 57 held-out cases, 3 wins of 3, 0 losses. Reduced configuration (5 rounds of 6), so a weaker test than the full-strength check.
+- Seed-117 early-season retrain (`train-early-main-s117-2026-12-18`, same settings as seeds 111 to 116): winner `r03-x01-process_settle` (genome `/10/1`), training composite 0.6447, level with seed 116 (0.6449). Flat from round 3. Its reduced promotion check is queued on the Mac.
+- Docs only: no model, score, site or config change. No promotion claimed.
+
 ## Lab results: seed-116 early-season full-strength check PASS — 2026-12-18 (ADR-148)
 - Seed-116 early-season winner (`train-early-main-s116-2026-12-17`, genome `/10/1`), full-strength promotion check (10 rounds of 12, 3 fixed winters): PASS, pooled 0.6565 vs SNOWPACK 0.4334 (+0.2231), 3 wins of 3, 0 losses. Fold winners are run-produced agents (`r06-x01-process_settle` in 2020-21; `r09-x02-process_settle` in 2021-22 and 2022-23), not the start genome.
 - Its reduced check passed earlier (PASS, pooled 0.6586); its random-winter draw (seed 7127) is queued on the Mac.
