@@ -1758,6 +1758,16 @@ The seed-116 reduced check passed (see the seed-116 paragraph above), and its fu
 
 **Seed-117 early-season retrain** (`train-early-main-s117-2026-12-18`, `--rounds 10 --population 12 --survivors 3 --seed 117`, start genome `config/lab_starts/site-main-ce78241e6f.json`, pits hidden): ran 00:58 to 04:15 UTC on 19 December, about 3 h 17 min. Winner `r03-x01-process_settle` (genome `train-early-main-s117-2026-12-18/10/1`), training composite 0.6447, level with seed 116 (0.6449). The leader was unchanged from round 3 onward. The run's `events.jsonl` (41 MB) was not published, as it is over the size limit. Its reduced promotion check is queued on the Mac. The full-strength check and a random-winter draw follow only if the reduced check passes (dashboard decision `snowpack-104-p20`).
 
-Docs only. No model, score, site or config change. No promotion is claimed, and the site stays on the current main model (`config/site_main_model.json`).
+## Reduced promotion checks of the seed-117 and seed-118 early-season winners (2026-12-20)
+
+**Seed-117 reduced re-run under ADR-243** (`check-loso-train-early-main-s117-2026-12-18-reduced-3s-adr243`, genome `train-early-main-s117-2026-12-18/10/1`, 5 rounds of 6 on the same three fixed winters 2020-21, 2021-22 and 2022-23): **PASS** against SNOWPACK. Pooled 0.6595 against 0.4334 on 50 held-out cases (+0.2261); 3 wins of 3, 0 losses. Against today's main model (same rule, pooled 0.6589): **PASS**, pooled +0.0006, 1 win and 1 loss, a margin inside the fold-to-fold spread (sd 0.0013). Ran 07:55 to 08:18 UTC on 20 December.
+
+**Seed-118 early-season winner** (`train-early-main-s118-2026-12-19`, same settings as seed 117, start genome `ce78241e6f`; winner `r10-m07-process_settle`, training composite 0.6454): its reduced check (`check-loso-train-early-main-s118-2026-12-19-reduced-3s`, same three winters, 5 rounds of 6) **PASSED against SNOWPACK**: pooled 0.6580 against 0.4334 (+0.2246), 3 wins of 3, 0 losses. Against today's main model: **FAIL**, pooled −0.0009, 0 wins and 1 loss (fold differences mean −0.0014, sd 0.0025). Ran 08:21 to 10:06 UTC on 20 December.
+
+Both checks carry the ADR-243 caveats. The hardness fix in use was fitted on the held-out winters (2020-21, 2021-22 and 2022-23), and the start genomes' training history is not recorded. The fixed-winter checks are therefore not clean. A refit without the winters of the draw 5296 (2000-01, 2003-04, 2013-14) is approved (dashboard decision `snowpack-104-p22`) and its code is in review (PR #234, ADR-246); the clean check follows the merge.
+
+No promotion is claimed. Against SNOWPACK both winners pass clearly, but against the main model they are level with it (seed 117 at +0.0006, seed 118 at −0.0009, both inside the spread), so neither is a measured gain over the main model, and the site stays on the current main model (`config/site_main_model.json`). Seeds 119 and 120 are queued on the Mac as the same family.
+
+Docs only. No model, score, site or config change.
 
 Research and decision support only, not an avalanche forecast.

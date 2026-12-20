@@ -1,5 +1,11 @@
 # Changelog
 
+## Lab results: seed-117 ADR-243 reduced re-run and seed-118 reduced check, both PASS against SNOWPACK — 2026-12-20 (ADR-148)
+- Seed-117 reduced re-run under ADR-243: pooled 0.6595 vs SNOWPACK 0.4334 (+0.2261), 3 wins of 3; against the main model
+  +0.0006 (PASS, inside the spread). Seed-118 reduced check: pooled 0.6580 vs 0.4334 (+0.2246), 3 of 3; against the main
+  model −0.0009 (FAIL). Both carry the ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion.
+  Details in `docs/lab/training.md`. Docs only.
+
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
   `SNOWAGENT_HARDFIX`). Tests added. No model or score change.
