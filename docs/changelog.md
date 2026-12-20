@@ -1,5 +1,16 @@
 # Changelog
 
+## Site overhaul step 1: quick fixes — 2026-12-20 (ADR-256)
+- Every page: an "Updated" stamp in the top menu from `data/status.json` (new shared `web/site.js`, deployed); on phones
+  the menu is one row that scrolls sideways instead of wrapping.
+- Profiles page: season menu says "+ forecasts" (not "+ GFS", which has been HRDPS first since 19 Nov), status line says
+  "latest forecast run" and "1 pit"/"N pits"; stale "status as of 22 Nov" and "13 Dec" labels removed; the main-model
+  summary adds the published-yardstick lead over the best SNOWPACK and the Parker Ridge loss.
+- Regional map: the two data warnings fold into one "How far to trust this map" box; the live label drops its internal
+  decision number. Weak layer tracker: plain column names; it and the deep slab page drop their back links.
+- Research notes: summary tiles and status brought to 20 December.
+- Page text only; no data file, model or score changes. Test added (update stamp on every page).
+
 ## Daily regional deep slab number on the deep slab page — 2026-12-20 (ADR-255)
 - The daily regional run (`region_live`) answers the deep slab questions at its steep named spots at or above 2,200 m
   and writes `web/research-data/region/live/deep_slab.json`: per day the share of spots at 6+ points, the ladder step

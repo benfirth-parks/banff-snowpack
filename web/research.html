@@ -70,13 +70,13 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html" aria-current="page">Research notes</a><a href="region.html">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html" aria-current="page">Research notes</a><a href="region.html">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <header class="page-head">
   <div>
     <h1>Research notes: predicting the snowpack</h1>
     <p class="sub">What the Banff snowpack project has found so far, how it is tested, and how the models improved.
-      Status 13 December 2026. <a href="./">Back to the profiles</a>.</p>
+      Status 20 December 2026. <a href="./">Back to the profiles</a>.</p>
   </div>
   <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -94,22 +94,28 @@
     predict the layers an observer will find in the next pit? We test every idea against real pits it has never
     seen, and keep only what wins there.</p>
   <div class="tiles">
-    <div class="tile"><div class="k">Lead over plain SNOWPACK</div><div class="v">about +9</div>
-      <div class="d">points out of 100, on 3 test winters no model trained on (was +1 in early October)</div></div>
-    <div class="tile"><div class="k">Main model's score</div><div class="v">about 64.5</div>
-      <div class="d">out of 100 on those test winters, Banff plots, starting from the last pit (62.5 from weather alone)</div></div>
-    <div class="tile"><div class="k">One pit "forecasting" another</div><div class="v">61 to 67</div>
-      <div class="d">pits at the same plot never fully agree, so about 70 to 75 is the realistic best</div></div>
+    <div class="tile"><div class="k">Main model's score</div><div class="v">64.5</div>
+      <div class="d">out of 100 on 3 Banff winters no model trained on, starting from the last pit (62.5 from weather
+        alone); plain SNOWPACK scores 8.4 points less</div></div>
+    <div class="tile"><div class="k">A second observer, same plot, same day</div><div class="v">about 67</div>
+      <div class="d">two pits dug side by side never fully agree (likely 60 to 75), so this is the realistic best</div></div>
+    <div class="tile"><div class="k">On the research papers' yardstick</div><div class="v">+1.1</div>
+      <div class="d">ahead of the best SNOWPACK set-up with a pit (+3.8 from weather alone); at Parker Ridge SNOWPACK
+        is ahead with a pit</div></div>
     <div class="tile"><div class="k">Blind test</div><div class="v">2 pits so far</div>
-      <div class="d">the model frozen on 3 Dec scored 63 and 58; standard SNOWPACK 61 and 68</div></div>
+      <div class="d">the model frozen on 3 Dec scored 63 and 58; standard SNOWPACK 61 and 68. Re-scored with this
+        winter's real weather on 19 Dec: same order</div></div>
   </div>
   <p>The site's main model is <strong>Carver Daniels</strong>, a snowpack model built and evolved in this project's
     lab, with no SNOWPACK inside. It beats standard SNOWPACK, the Swiss physical model used by forecasting services,
     mainly because it finds facets and depth hoar better and raises fewer false weak-layer alarms. Most of the
     remaining error is in the layering itself, and in November and April.</p>
-  <p><strong>Status, 13 December.</strong> The last change that helped went on the site on 9 December. Since then
-    about fifteen more ideas, including nine more training runs, have all tied or lost, so the model sits at a local
-    best. The next gains need new rules or better input data. See <a href="#limits">the path to 70</a>.</p>
+  <p><strong>Status, 20 December.</strong> The last change that helped went on the site on 9 December. Since then
+    about thirty more ideas, including several training runs, have tied or lost, so the model sits at a local best,
+    a few points under a second observer. On layers and weak layers it already matches a second pit; the gap is in
+    snow depth. A full check on 19 December found the scoring and the leak checks sound, and fixed the Mac's
+    promotion checks, which had been compared with plain SNOWPACK only. Parker Ridge's one clear loss, a warm March
+    2024 spell, waits for this spring's pits. See <a href="#limits">the path to 70</a>.</p>
 </section>
 
 <section id="method">
@@ -496,5 +502,6 @@
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="research-genome.js"></script>
 <script src="research.js"></script>
+<script src="site.js" defer></script>
 </body>
 </html>

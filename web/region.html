@@ -16,6 +16,8 @@
   .rm .muted { color: var(--text-secondary); }
   .notchecked { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-ink); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; }
+  .warnbox p { margin: 6px 0 0; max-width: 80ch; }
+  .warnbox summary { cursor: pointer; font-weight: 600; }
   .warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; margin: 12px 0; max-width: none !important; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0; font-size: 13.5px; }
   .bar select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
@@ -68,20 +70,22 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html">Research notes</a><a href="region.html" aria-current="page">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Profiles</a><a href="research.html">Research notes</a><a href="region.html" aria-current="page">Regional map</a><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <header class="page-head">
   <div>
     <h1>Regional snowpack map <span class="notchecked">Checked once on held-back winters</span></h1>
     <p class="sub">The main snowpack model run at sample spots across Banff, Yoho and Kootenay.
-      <a href="research.html#region">← Research notes</a></p>
+      <a href="research.html#region">What we found</a></p>
   </div>
   <p class="label">Research preview. Snow depth, facets and melt-out were checked once on three held-back winters (2023-24 to 2025-26); instability and the persistent-slab signal did not hold up and stay experimental. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
 
 <div class="rm">
-  <p class="warnbox" id="label">Loading…</p>
-  <p class="warnbox" id="live-label" hidden></p>
+  <details class="warnbox" id="checks"><summary>How far to trust this map</summary>
+    <p id="label">Loading…</p>
+    <p id="live-label" hidden></p>
+  </details>
   <p>Each dot is a real 30 m patch of slope, picked to cover every mix of zone, height, aspect and steepness. The
     model grew a snowpack at each one for every past winter from reanalysis weather, with snowfall scaled to the
     nearest snow station. Colour the dots by a season number, narrow them down with the filters, then click a dot to
@@ -237,5 +241,6 @@
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="region.js"></script>
+<script src="site.js" defer></script>
 </body>
 </html>

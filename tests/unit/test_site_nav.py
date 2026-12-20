@@ -32,3 +32,14 @@ def test_menu_links_every_page_and_marks_current() -> None:
 def test_menu_identical_apart_from_current_marker() -> None:
     menus = {re.sub(r' aria-current="page"', "", _nav(n)) for n in PAGES}
     assert len(menus) == 1
+
+
+def test_every_page_shows_the_update_stamp() -> None:
+    """The shared site.js fills the menu's "Updated" stamp from data/status.json, and is deployed."""
+    from snowagent.ops.deploy import STATIC_FILES
+
+    assert "site.js" in STATIC_FILES and (WEB / "site.js").is_file()
+    for name in PAGES:
+        html = (WEB / name).read_text(encoding="utf-8")
+        assert 'id="site-upd"' in _nav(name), f"{name}: no update stamp in the menu"
+        assert '<script src="site.js" defer></script>' in html, f"{name}: does not load site.js"

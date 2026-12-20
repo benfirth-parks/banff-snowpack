@@ -5768,3 +5768,14 @@ avalanche records; the live spots are the map's named places, not the 96 columns
 weather (HRDPS, RDPS, GFS) with this winter's station-matched snowfall factors, not ERA5; the two field questions
 are not counted. Research preview and decision support only.
 
+## ADR-256 Site overhaul: Today page, simpler profile viewer, research page brought up to date (2026-12-20)
+Context: Ben (2026-12-20) asked for an audit of the public site and a more user-friendly version; he picked "all three
+steps" of the proposal. The front page showed the first profile 1,076 px down on a laptop (2,274 px on a phone), its
+"Weather input" menu mixed the model with the forecast day (11 options), and the research page stopped on 13 December.
+Decision: three page-only steps, each its own pull request: (1) quick fixes (labels, update stamp, phone menu, one
+regional warning, research summary to 20 Dec); (2) a Today front page built from the existing data files, the profile
+viewer with its controls first and the model and forecast day as two choices, the method text on its own page;
+(3) the research page rebuilt around a one-screen "where things stand". No file under `data/` changes (the weather
+explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
+this research site, and old anchors keep working.
+
