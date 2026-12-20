@@ -1,5 +1,18 @@
 # Changelog
 
+## Site overhaul step 2: Today front page, simpler profile viewer, How it works page — 2026-12-20 (ADR-256)
+- `web/index.html` is now "Today": one card per study plot (snow depth, 7-day change, the main model's depth in
+  3 days on the forecast, the top buried weak layer from the tracker, last plot pit, a small layer column), built by
+  `web/today.js` from files the site already publishes. No data file changes.
+- The profile viewer moves to `web/profiles.html`, controls first (pinned on wide screens). The "Weather input" menu
+  is shown as two choices, Model and View (now, forecast day 1-3); test versions sit under "Other model versions".
+  `#mode` stays the record of the choice, so `?mode=` links and the app's logic are unchanged.
+- The method text moves to `web/how-it-works.html`. Old links still land: front-page links with a plot, season, time
+  or model go to `profiles.html`, and `#agent-lab`, `#modules`, `#about` go to "How it works".
+- Menu: Today, Profiles, Weak layers (tracker and deep slab flags as tabs), Regional map, Research. Regional map:
+  spot filters folded under one summary line.
+- Tests: menu pages and current markers, old-link redirects, weak-layer tabs; deploy list gains the new files.
+
 ## Site overhaul step 1: quick fixes — 2026-12-20 (ADR-256)
 - Every page: an "Updated" stamp in the top menu from `data/status.json` (new shared `web/site.js`, deployed); on phones
   the menu is one row that scrolls sideways instead of wrapping.

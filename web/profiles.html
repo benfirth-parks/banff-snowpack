@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Profiles</title>
+<meta name="description" content="Simulated snowpack structure at the Goat's Eye, Simpson, Bow Summit and Parker Ridge study plots, compared with observed snow profiles. Experimental.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://banff-app-portal.netlify.app/t.js" data-app="banff-snowpack"></script>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html" aria-current="page">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+</nav>
+<header class="page-head">
+  <div>
+    <h1>Snowpack profiles</h1>
+    <p class="sub" id="main-brief">Pick a plot and a time to see the simulated layers beside the pit dug there. Shown first:
+      <strong id="main-brief-name">the main model</strong>, the site's evolved snowpack model, with standard SNOWPACK one
+      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a></p>
+  </div>
+  <p class="label" id="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
+</header>
+
+<form class="controls sticky-controls" id="controls" onsubmit="return false">
+  <label>Plot <select id="site"></select></label>
+  <label>Season <select id="season"></select></label>
+  <label>Date <input type="date" id="date"></label>
+  <label>Time <select id="time"></select></label>
+  <label>Model <select id="model"></select></label>
+  <label>View <select id="view"></select></label>
+  <label>Jump to pit <select id="pit"></select></label>
+  <button type="button" class="btn" id="now-btn" hidden>Latest</button>
+  <label hidden>Weather input <select id="mode"></select></label>
+</form>
+<p class="status" id="status" role="status">Loading…</p>
+<section class="data-warnings" id="data-warnings" aria-label="Data warnings" hidden></section>
+
+<main>
+  <section class="card" id="compare-card">
+    <h2>Side by side <span class="h2-sub" id="compare-when"></span></h2>
+    <p class="meta">The site's main model, the best evolved SNOWPACK agent and the observed pit at the selected time,
+      on the same height scale. Where no evolved SNOWPACK agent ran for this plot and season, standard SNOWPACK takes
+      its place. Simulations, not observations: research and decision support only, not an avalanche forecast.</p>
+    <div class="trio">
+      <div class="cmp-col" id="cmp-a-col">
+        <h3 id="cmp-a-title">Main model</h3>
+        <p class="note" id="cmp-a-sub"></p>
+        <div class="profile" id="cmp-a-profile"></div>
+        <p class="meta" id="cmp-a-meta"></p>
+      </div>
+      <div class="cmp-col" id="cmp-b-col">
+        <h3 id="cmp-b-title">Evolved SNOWPACK</h3>
+        <p class="note" id="cmp-b-sub"></p>
+        <div class="profile" id="cmp-b-profile"></div>
+        <p class="meta" id="cmp-b-meta"></p>
+      </div>
+      <div class="cmp-col" id="cmp-obs-col">
+        <h3>Observed</h3>
+        <p class="note" id="cmp-obs-sub"></p>
+        <div class="profile" id="cmp-obs-profile"></div>
+        <p class="meta" id="cmp-obs-meta"></p>
+      </div>
+    </div>
+    <h3>Layers through the season, each simulated model <span class="h2-sub">click to pick a date or a pit</span></h3>
+    <div id="compare-timelines"></div>
+  </section>
+
+  <section class="pair">
+    <article class="card" id="sim-card">
+      <h2>Simulated <span class="h2-sub" id="sim-when"></span></h2>
+      <div>
+        <p class="meta" id="sim-meta"></p>
+        <p class="label exp" id="sim-main" hidden>Main simulated snowpack: an evolved model from the Snowpack Agent Lab (the lab's own column model, no SNOWPACK). Research and decision support only, not an avalanche forecast. Standard SNOWPACK is one choice away in the Weather input menu.</p>
+        <p class="label exp" id="sim-exp" hidden>Experimental evolved agent from the Snowpack Agent Lab. It has not passed the promotion check, so it is not validated: compare it with standard SNOWPACK and the pits, and do not rely on it. Research and decision support only, not an avalanche forecast.</p>
+      </div>
+      <div class="profile" id="sim-profile"></div>
+      <details><summary>Layers as a table</summary><div class="table-wrap" id="sim-table"></div></details>
+      <p class="note trace" id="sim-trace"></p>
+    </article>
+    <article class="card" id="obs-card">
+      <h2>Observed <span class="h2-sub" id="obs-when"></span></h2>
+      <p class="meta" id="obs-meta"></p>
+      <div class="profile" id="obs-profile"></div>
+      <details><summary>Layers and tests as a table</summary><div class="table-wrap" id="obs-table"></div></details>
+    </article>
+  </section>
+
+  <section class="card" id="scores-card">
+    <h2>Simulated vs observed</h2>
+    <div class="tiles" id="scores"></div>
+    <p class="note" id="scores-note"></p>
+  </section>
+
+  <section class="card" id="public-card">
+    <h2>Public reports nearby <span class="h2-sub">Avalanche Canada Mountain Information Network</span></h2>
+    <p class="note" id="public-note"></p>
+    <ul class="pub-list" id="public-list"></ul>
+  </section>
+
+  <section class="card" id="inputs-card">
+    <h2>Weather that drove this simulation <span class="h2-sub">at the plot, 7 days before the selected time</span></h2>
+    <div class="legend" id="inputs-legend"></div>
+    <div id="inputs"></div>
+  </section>
+
+  <section class="card" id="timeline-card">
+    <h2>Layers through the season <span class="h2-sub">click to pick a date or a pit</span></h2>
+    <p class="meta">Every simulated profile of the season side by side: time runs across, height up, and colour shows the
+      grain form (colours as in Grain forms below). Shown: <span id="timeline-what"></span>. Outlined strips with a
+      marker above are the observed pits, drawn with their own layers, so you can see where a pit agreed with the model.
+      Faded layers are weak layers marked unlikely by the new-snow check.</p>
+    <div id="timeline-chart"></div>
+  </section>
+
+  <section class="card" id="season-card">
+    <h2>Snow depth through the season <span class="h2-sub">click to pick a date</span></h2>
+    <div class="legend" id="season-legend"></div>
+    <div id="season-chart"></div>
+  </section>
+
+  <section class="card" id="grain-legend-card">
+    <h2>Grain forms <span class="h2-sub">IACS colour standard</span></h2>
+    <div class="legend grains" id="grain-legend"></div>
+  </section>
+
+  <section class="card" id="upload-card">
+    <h2>Add an observation <span class="h2-sub">snow profile PDF, CAAML or SnowPilot XML, or a photo of a profile</span></h2>
+    <form class="upload" name="observation-upload" id="upload-form" method="POST" data-netlify="true"
+          netlify-honeypot="bot-field" enctype="multipart/form-data">
+      <input type="hidden" name="form-name" value="observation-upload">
+      <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <label>File <input type="file" name="file" accept=".pdf,.xml,.caaml,.jpg,.jpeg,.png" required></label>
+      <label>Site <select name="site">
+        <option value="goats_eye">Sunshine Village - Goat's Eye</option>
+        <option value="simpson">Simpson</option>
+        <option value="bow_summit">Bow Summit</option>
+        <option value="parker_ridge">Parker Ridge (Jasper)</option>
+        <option value="other">Somewhere else (give the location in the notes)</option>
+      </select></label>
+      <label>Date observed <input type="date" name="observed_date"></label>
+      <label class="wide">Notes (optional) <textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <button type="submit" class="btn">Upload</button>
+    </form>
+    <p class="note" id="upload-status" role="status"></p>
+    <p class="note">Uploads are added at the next daily update. CAAML and SnowPilot XML files are read exactly; PDFs (Snow Scope,
+      Avalanche Lab, SnowPilot) and photos are transcribed by a vision model and marked “transcribed”. Every file is kept
+      unchanged in the project archive.</p>
+    <p class="note">Only a photo of the pit wall? The <a href="https://snowpack-translator.netlify.app/">Snowpack Translator</a> turns it into a profile: set the scale from the ruler, detect the layers from the pixels, record hand hardness, and send it here with Send to Snowpack.</p>
+    <details><summary>Recently added</summary><div id="inbox-list"></div></details>
+  </section>
+
+  <section class="card" id="status-card">
+    <h2>Data status <span class="h2-sub">updated daily</span></h2>
+    <ul class="status-list" id="status-list"></ul>
+  </section>
+
+  <p class="note" id="build-info"></p>
+  <p class="note">How the models are built and tested, the plots, the weather they use and the known limits:
+    <a href="how-it-works.html">How it works</a>.</p>
+</main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+<script src="site.js" defer></script>
+</body>
+</html>

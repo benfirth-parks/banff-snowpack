@@ -1041,6 +1041,31 @@ function modeOptions() {
   }
   S.mode = [...sel.options].some((o) => o.value === keep) ? keep : firstMode();
   sel.value = S.mode;
+  syncSplit();
+}
+// ADR-256: the "Weather input" menu (#mode, now hidden) is shown as two plain choices: which model, and now or a
+// forecast day. #mode stays the one record of the choice, so links (?mode=) and everything that reads S.mode are as before.
+const FC_FAMILY = { main: ["main", "mfc1", "mfc2", "mfc3"], nowcast: ["nowcast", "fc1", "fc2", "fc3"] };
+const familyOf = (m) => (m === "main" || isMainFc(m) ? "main" : m === "nowcast" || /^fc[123]$/.test(m) ? "nowcast" : m);
+const VIEWS = ["Now", "Forecast, day 1", "Forecast, day 2", "Forecast, day 3"];
+function syncSplit() {
+  const have = new Set([...$("mode").options].map((o) => o.value));
+  const fam = familyOf(S.mode), mr = mainRun();
+  const ms = $("model"); ms.replaceChildren();
+  if (have.has("main")) ms.append(el("option", { value: "main" }, `Main model${mr ? ` (${mr.name})` : ""}`));
+  if (have.has("nowcast")) ms.append(el("option", { value: "nowcast" }, measured() ? "Standard SNOWPACK" : "Standard SNOWPACK (ERA5 reanalysis)"));
+  for (const a of (S.agentData ? S.agentData.agents : [])) if (have.has(`agent:${a.id}`)) ms.append(el("option", { value: `agent:${a.id}` }, `${a.name}: tuned SNOWPACK (not validated)`));
+  const other = [["free", "Check: SNOWPACK without pit updates"], ["precip", "Check: SNOWPACK, previous snowfall"]].filter(([v]) => have.has(v));
+  if (other.length) { const g = el("optgroup", { label: "Other model versions" }); for (const [v, l] of other) g.append(el("option", { value: v }, l)); ms.append(g); }
+  ms.value = fam;
+  const vs = $("view"); vs.replaceChildren();
+  const fam4 = FC_FAMILY[fam] || [fam];
+  fam4.forEach((m, i) => { if (have.has(m)) vs.append(el("option", { value: m }, VIEWS[i])); });
+  vs.value = S.mode; vs.disabled = vs.options.length < 2;
+}
+function pickSplit(mode) {
+  if (!mode || mode === S.mode) return;
+  S.mode = mode; $("mode").value = mode; syncSplit(); ensureForecast().then(render);
 }
 function pitOptions() {
   const sel = $("pit"); sel.replaceChildren(el("option", { value: "" }, `— ${S.data.pits.length} in this season —`));
@@ -1181,9 +1206,16 @@ async function init() {
     setTarget(localToUtc(y, m - 1, d, currentLocalHour()));
   });
   $("mode").addEventListener("change", () => { S.mode = $("mode").value; ensureForecast().then(render); });
+  $("model").addEventListener("change", () => {
+    // keep the forecast day when the new model has one, else show it now
+    const m = $("model").value, day = (FC_FAMILY[familyOf(S.mode)] || []).indexOf(S.mode), fam = FC_FAMILY[m];
+    const have = new Set([...$("mode").options].map((o) => o.value));
+    pickSplit(fam && day > 0 && have.has(fam[day]) ? fam[day] : m);
+  });
+  $("view").addEventListener("change", () => pickSplit($("view").value));
   $("now-btn").addEventListener("click", () => {
     if (!S.data) return;
-    S.mode = firstMode(); $("mode").value = S.mode;
+    S.mode = firstMode(); $("mode").value = S.mode; syncSplit();
     setTarget(fromKey(S.data.nowcast[S.data.nowcast.length - 1].t));
   });
   initUpload();

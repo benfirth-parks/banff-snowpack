@@ -5,8 +5,9 @@
 > (Goat's Eye, Simpson and Bow Summit in Banff; Parker Ridge in Jasper). Its main simulated snowpack is an evolved lab
 > column model, Carver Daniels (`config/site_main_model.json`, ADR-137), with standard SNOWPACK one choice away; the
 > Snowpack Agent Lab (`src/snowagent/lab`) evolves and tests challengers against past pits, and the 2026-27 pits are a
-> blind test nothing is trained on. Research pages: profiles (`web/index.html`), research notes, the weak layer
-> tracker and a regional map (`web/research.html`, `web/weak-layers.html`, `web/region.html`). The quickstart below
+> blind test nothing is trained on. Site pages: Today (`web/index.html`), profiles (`web/profiles.html`), how it
+> works, research notes, the weak layer tracker and deep slab flags, and a regional map (`web/how-it-works.html`,
+> `web/research.html`, `web/weak-layers.html`, `web/deep-slab.html`, `web/region.html`). The quickstart below
 > is the original synthetic demo.
 
 ## Quickstart
