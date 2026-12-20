@@ -34,6 +34,18 @@ def test_parse_entry_accepts_a_training_and_sets_the_runner_options():
     assert e.ref_ids() == ["night-r6-p8"]
 
 
+def test_a_hardness_fit_entry_names_its_fit_and_takes_no_config():
+    # ADR-246: the refit a promotion check needs without the draw's winters (ADR-245)
+    e = mq.parse_entry({"id": "fit-draw5296", "kind": "hardness-fit",
+                        "args": ["--exclude-season", "2000-2001", "--exclude-season", "2003-2004"]})
+    args = e.command_args(6, Path("/d"), Path("/c.yaml"))
+    assert args[0] == "hardness-fit"
+    assert args[args.index("--fit-id") + 1] == "fit-draw5296"
+    assert args[args.index("--workers") + 1] == "6"
+    assert "--config" not in args
+    assert e.ref_ids() == ["fit-draw5296"]
+
+
 def test_an_entry_that_names_its_own_id_keeps_it():
     e = mq.parse_entry({"id": "q1", "kind": "check-loso", "args": ["--genome", "r/6/1", "--check-id", "r-loso"]})
     args = e.command_args(4, Path("d"), Path("c"))
