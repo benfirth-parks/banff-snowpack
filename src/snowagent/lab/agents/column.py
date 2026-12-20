@@ -87,6 +87,7 @@ DT = 3600.0
 MAX_DZ_TOP, MAX_DZ = 0.03, 0.06  # element size: new snow and the top 30 cm; deeper pit layers
 MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
+SH_STORE_MIN_M = 2.5 * MIN_DZ  # ADR-256: hoar is kept apart until this thick, then becomes an element that survives _tidy
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
@@ -541,6 +542,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    release = warm_release(g, col, dry, tf)
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -559,9 +561,11 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.frz[i] = 0.0
         if c == "MFcr":
             continue
-        if c == "FC" and old_facets and not col.new[i]:
+        if c == "FC" and release[i]:
+            pass  # ADR-255: in a warm pack, facets under a weak gradient may round back
+        elif c == "FC" and old_facets and not col.new[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
-        if c == "FC" and persist:
+        if c == "FC" and persist and not release[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
@@ -583,6 +587,35 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             else:
                 _set(col, i, "RG")
                 col.rnd[i] = max(col.rnd[i], g["col_df_hours"] / g["col_round_hours"])
+
+
+def warm_release(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> np.ndarray:
+    """ADR-255 warm-pack release: elements whose facets may round back this hour. Off (all False) unless the
+    snowpack's mass-weighted mean temperature is at or above ``col_warm_release_c`` (default 1 degC = never); then
+    the dry facet elements under a smoothed gradient below ``col_facet_gradient_k_m`` (in the upper half only with
+    ``col_warm_release_where`` upper). Released elements gain extra rounding progress at
+    ``col_warm_release_mult`` - 1 times the usual weak-gradient rate. With ``col_warm_release_days`` the pack must have
+    stayed that warm for that many days in a row (spring, not a midwinter warm spell)."""
+    n = len(col)
+    tmin = float(g.get("col_warm_release_c", 1.0))
+    if tmin > 0.5 or n == 0:
+        return np.zeros(n, dtype=bool)
+    warm = float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) >= tmin
+    col.warm_h = (getattr(col, "warm_h", 0.0) + 1.0) if warm else 0.0  # hours the pack has stayed warm in a row
+    if not warm or col.warm_h < 24.0 * float(g.get("col_warm_release_days", 0.0)):
+        return np.zeros(n, dtype=bool)
+    g0 = g["col_facet_gradient_k_m"]
+    grad = np.abs(col.gbar)
+    fc = np.array([c == "FC" for c in col.cls], dtype=bool)
+    out = fc & dry & (grad < g0)
+    if str(g.get("col_warm_release_where", "all")) == "upper":
+        z = np.cumsum(col.dz) - col.dz / 2
+        out &= z > 0.5 * col.hs
+    mult = float(g.get("col_warm_release_mult", 1.0))
+    if mult > 1.0:
+        weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0)
+        col.rnd = np.where(out, col.rnd + (mult - 1.0) * tf * weak / g["col_round_hours"], col.rnd)
+    return out
 
 
 def dh_allowed(g: dict, col: Column) -> np.ndarray:
@@ -731,6 +764,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    sh_store_on = g.get("col_sh_store", "off") == "on"  # ADR-256
+    sh_store = 0.0  # ADR-256: hoar grown this spell but still too thin to be its own element (m)
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -813,6 +848,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 7 surface hoar
         if len(col):
             top_sh = col.cls[-1] == "SH"
+            if sh_store_on and (vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0 or p > 0.01):
+                sh_store = 0.0  # ADR-256: thin hoar not yet an element is lost (or buried) like a hoar layer
             if top_sh and (vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0):
                 if len(col) > 1:
                     col.merge(len(col) - 2)
@@ -827,11 +864,16 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                     if top_sh:
                         col.dz[-1] += grow
                         col.ice[-1] += grow * 100.0
+                    elif sh_store_on and sh_store + grow <= SH_STORE_MIN_M:
+                        sh_store += grow  # ADR-256: too thin for an element yet (it would be tidied away)
                     else:
+                        grow, sh_store = grow + sh_store, 0.0
                         col.append(grow, grow * 100.0, ts, "SH", "SH", new=True)
                 elif top_sh and ts > td:  # sublimation in the day
                     col.dz[-1] -= d
                     col.ice[-1] = max(col.ice[-1] - d * 100.0, 0.0)
+                elif sh_store > 0.0 and ts > td:
+                    sh_store = max(sh_store - d, 0.0)
         _tidy(col)
         yield col, notes, i
     rounded = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in notes.items()}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Lab genes: warm-pack facet release and overnight surface hoar build-up, both off — 2026-12-20 (ADR-255, ADR-256)
+- Two experiments from the 20 Dec pit-miss ranking, as fixed genes that are off by default (main genome unchanged).
+  Warm-pack release tied on open winters; the hoar build-up lost (-2.5 or worse without pits). Not on the site.
+  Tests added.
+
 ## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-254)
 - `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
   share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80

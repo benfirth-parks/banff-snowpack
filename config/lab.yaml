@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 104                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 104 since ADR-255/256)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -283,6 +283,11 @@ genome:
       col_df_facet_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "new snow and its fragments (PP, DF) turn into facets once their faceting progress reaches this share of what other snow needs; 1 = same as other snow (ADR-216)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
+      col_warm_release_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack release: while the snowpack's mass-weighted mean temperature is at or above this, dry facets (model-made or from the start pit) under a gradient below col_facet_gradient_k_m may round back to rounded grains, lifting col_facet_persist and col_old_facets; 1 = never (ADR-255)"}
+      col_warm_release_where: {kind: choice, choices: ["all", "upper"], default: "all", fixed: true, unit: "-", doc: "warm-pack release: all dry facets, or only those in the upper half of the snowpack (ADR-255)"}
+      col_warm_release_days: {min: 0.0, max: 30.0, default: 0.0, fixed: true, unit: d, doc: "warm-pack release acts only once the snowpack has stayed at or above col_warm_release_c for this many days in a row; 0 = at once (ADR-255)"}
+      col_warm_release_mult: {min: 1.0, max: 20.0, default: 1.0, fixed: true, unit: "1", doc: "warm-pack release: released facets round back this many times faster than col_round_hours (ADR-255)"}
+      col_sh_store: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "surface hoar grown in hours too small for an element of its own (under 0.5 mm) is kept and added up instead of being tidied away, so hoar can build over a night; off = the old behaviour, where hoar grew only in hours that made 0.2 mm or more at once (ADR-256)"}
       col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
       col_thin_merge_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "thin layers: a reported layer thinner than this joins the neighbour nearest in hardness (same grain class first), thinnest first, as observers rarely draw layers of a centimetre or two; 0 = off (ADR-199)"}
       col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}

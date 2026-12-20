@@ -5742,3 +5742,29 @@ paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. T
 avalanches.
 **Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
 regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.
+
+## ADR-255 Warm-pack release of facets (2026-12-20, tested, not adopted)
+Context: the owner picked "April and November facets" from the 20 Dec ranking of the main model's pit misses
+(`lab/analysis/pit-misses-2026-12-20`). False facet layers are the largest loss in bad pits, and April and November
+carry about a fifth of it. With `col_facet_persist` on, a facet element never rounds back in dry snow.
+Decision: fixed genes, off by default (the main genome hash is unchanged): `col_warm_release_c` (while the
+mass-weighted pack temperature is at or above it, dry facets under a smoothed gradient below
+`col_facet_gradient_k_m` may round back, lifting `col_facet_persist` and `col_old_facets`), `col_warm_release_where`
+(all or upper half), `col_warm_release_days` (the pack must have stayed warm that many days in a row) and
+`col_warm_release_mult` (faster rounding). `max_genes` goes to 104.
+Result (open winters, weather only): whole pack -0.06 to -0.37 at Banff, 0 to +0.25 at Parker (Parker April +3.4,
+Banff March and April worse); upper half +0.00 to +0.01; waiting 3 to 14 days changes nothing. Runs that start from a
+pit: no change. November packs are never warm enough to trigger it. Random-winter draws 9598/1150/6080 (fixed before
+scoring): 0.00 to +0.05 on held-out winters. A tie, so no locked look and no site change.
+
+## ADR-256 Surface hoar builds up over a night (2026-12-20, tested, not adopted)
+Context: in weather-only runs the main model never reports surface hoar (0 layers in 943 Banff tests; pits have 257).
+Cause: each hour's deposit (`col_sh_growth_m_h` times the wind and vapour terms, usually under 0.2 mm) is appended as
+its own element and removed by `_tidy` (`MIN_DZ` 0.2 mm) in the same hour, so hoar only grew in rare hours with a
+large deposit and was never buried at 2 mm or more.
+Decision: fixed switch `col_sh_store`, off by default: deposits under 0.5 mm add up in a store that becomes an
+element once thick enough; snowfall, rain, melt or strong wind empties it, and daytime sublimation shrinks it.
+Result (open winters): with the trained growth rate x0.6 to x4, weather only Banff -2.5 to -12.9, Parker -2.2 to
+-12.5; with pits -0.4 to -3.2. Even the slowest makes about 12 false hoar layers per real one found (Banff 222 false,
+19 found; Parker 45 false, 1 found). All draws keep the main model. The switch stays off; the old behaviour, though
+accidental, scores better because the weather does not tell which hoar survives burial.
