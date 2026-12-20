@@ -1,5 +1,10 @@
 # Changelog
 
+## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-249)
+- `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
+  share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80
+  and 0.83 on the two halves). Study only; no site or model change.
+
 ## Deep slab flags on the research site (experimental) — 2026-12-20 (ADR-248)
 - `deep-slab.html` in the site menu and the research notes; the daily main-model run writes its day files
   (`web/research-data/deep_slab/`), so this winter follows each morning's update. `*_main.json` unchanged. Tests added.

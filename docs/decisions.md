@@ -5706,3 +5706,24 @@ carries the run id, model hash, weather hash and the pits the run started from. 
 `sites.json` are unchanged (no data contract change). The page, its script and the index are in the deploy's static
 list; a snapshot of 2025-26 and 2026-27 (cloud data to 25 Nov) is committed so the page works before the next update.
 **Not changed.** No model, genome, score or profile output. Nothing on the weather explorer pages.
+
+## ADR-249 Deep slab flags at the regional map's steep high spots: the share of spots at 6+ points tracks the bulletin (2026-12-20)
+**Context.** Owner picked "run it on regional start zones" (2026-12-20). The paper's flags are for start zones; the
+plots are flat and sheltered. `scripts/deep_slab/region_daily.py` ran the 96 steep columns at 2,200 m and above of
+`scripts/region_terrain/region_columns.json` (three east-west bands, two height bands, eight aspects, two each) as
+the regional map does (`combined_v3` snowfall rule, open-slope settings), winters 2012-13 to 2021-22, 960 runs, with
+the tool read on every 18 UTC column from the column's own weather. These columns are read without the plots'
+hardness correction (ADR-177 is fitted at plots). No pits, no locked winter, nothing from 2026-27.
+**Result (1,754 days against the Banff-Yoho-Kootenay bulletin's "deep persistent slab, likely or higher", 10% of
+days).** The share of spots at 6 or more points (the paper's "possible"): rank skill 0.81, against 0.56 for a fitted
+snow depth / new snow / temperature baseline (gain +0.12 to +0.35, better in 6 of 8 winters with such days); 0.80 on
+2012-17 and 0.83 on 2017-22. Bulletin "likely or higher": 1% of days when no spot is at 6+, 3% under a tenth of
+spots, 13% at 10-30%, 37% at 30% or more. Held-out Brier skill 0.11. The plain mean of the sums is weaker (0.65).
+The "softer" question fires here (11% of spot-days) and is the strongest single flag (0.78). Plots re-run without
+the hardness correction: "softer" fires and the sum reaches 8+ on 91 days (bulletin "likely" on 30% of them), but
+rank skill stays 0.65, so the gain is mostly from reading many start-zone spots, not the hardness alone.
+Caveats: four summaries were looked at (mean, highest, share at 4+, share at 6+) and the best is reported; 6 is the
+paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. The bulletin is a stand-in for
+avalanches.
+**Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
+regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.

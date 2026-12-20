@@ -90,7 +90,7 @@ if __name__ == "__main__":
     todo = todo[:LIMIT] if LIMIT else todo
     print(len(cols), "columns,", len(todo), "runs", flush=True)
     n = 0
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ProcessPoolExecutor(max_workers=workers, max_tasks_per_child=8) as pool:  # the forcing caches grow
         for fu in as_completed([pool.submit(job, t) for t in todo]):
             r = fu.result()
             n += 1
