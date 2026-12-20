@@ -1,5 +1,13 @@
 # Changelog
 
+## Research preview: deep slab flags (Conlan and Jamieson 2017) — 2026-12-20 (ADR-246)
+- `snowagent.web.deep_slab`: the paper's 11-question checklist; nine questions answered from the main model's layers
+  and the plot's hourly weather, two left for the forecaster. Sum, the paper's bands and a measured chance from ten
+  winters of bulletins. `scripts/deep_slab/` (daily runs, held-out check), `scripts/build_deep_slab.py`,
+  `web/deep-slab.html` (not linked or deployed yet). Tests added.
+- Verification (bulletins 2012-13 to 2021-22, one winter held out): rank skill 0.65 against 0.61 for plain weather,
+  not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
+
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
   `SNOWAGENT_HARDFIX`). Tests added. No model or score change.

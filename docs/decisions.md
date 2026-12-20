@@ -5624,3 +5624,36 @@ entries are argument lists and cannot set environment variables (ADR-148), so no
 inherit it). A missing file stops the check. The fit's hash is already in every cache key and the caveat reads the
 fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
 **Not changed.** Default behaviour, models, scores and site output.
+
+## ADR-246 Deep slab flags: the Conlan and Jamieson (2017) checklist read from the main model and plot weather (2026-12-20)
+**Context.** Owner (2026-12-20): add a deep slab avalanche predictor from the paper on flags for deep slab release
+("major step changes etc."), with an estimate of probability. The paper is Conlan and Jamieson (2017), *A decision
+support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada*, Cold
+Regions Science and Technology 144, 16-27 (background: their 2016 Journal of Glaciology pair and the 2014 ISSW
+expert survey). It is a threshold sum: 11 yes/no questions, points 1-3 from the survey, sum 0-5 natural deep slab
+avalanches unlikely, 6-7 possible, 8+ likely (on the authors' own 103 days: 16 of 18 avalanche days at 8+, false
+alarm ratio 60%).
+**Decision.** `snowagent.web.deep_slab` answers the questions it can and leaves the rest open: three snowpack
+questions from the main model's published layers (persistent grain form buried 80 cm or more; one hand-hardness step
+softer than the layer under it; a pencil-hard melt-freeze crust directly under it), six weather questions from the
+plot's hourly forcing up to the profile hour (snowfall 15/38/68 cm in 24 h/3 d/7 d, the paper's station values, at
+1 cm per mm with the model's rain/snow split; rain 13 mm; daily high up 8 C in 24 h or 13 C in 3 d reaching -2 C;
+14 C fall within 12 h; first 24 h without a freeze; first sunny day after a storm). The field-test question and the
+recent-avalanches question are `None` unless a person answers them. No layer or property is invented. Departures
+from the paper, stated on the page: no grain size in the model, so its 2 mm / 4 mm limits are not applied; wind
+loading is not counted; its SWarm solar warming regression is replaced by its alternative wording (first sun after a
+storm), from the forcing's shortwave.
+**Probability.** The paper gives bands, not a probability. `deep_slab_chance.json` holds the share of days, by sum,
+on which Avalanche Canada's Banff-Yoho-Kootenay bulletin rated a deep persistent slab problem "likely" or higher
+(2012-13 to 2021-22, the highest sum of the three Banff plots, pooled so it never falls as the sum rises). It is a
+measured frequency against a regional bulletin, not against avalanches, and it is labelled so.
+**Check (bulletins, one winter held out; no pits, no locked or 2026-27 data).** 1,737 Banff days. Sum never reached
+8; 6-7 on 12 days. Bulletin "likely or higher" (10% of days): 2% at 0 points, 10% at 2, 21% at 4-5, 25% at 6-7. Rank
+skill of the sum 0.65 against 0.61 for a fitted snow depth / new snow / temperature baseline (gain -0.05 to +0.12,
+not shown to beat it); flags added to the baseline 0.70 (gain +0.04 to +0.14) with pit restarts, but 0.57 on
+weather-only runs. Brier skill of the chance table +0.01. Problem merely listed: no skill (0.54). Parker Ridge
+against Jasper: no skill. The "softer" question never fires (the model's facets and depth hoar are 1F or harder).
+Loading is the one flag with clear signal (30% against 7%).
+**Status.** Research preview only: `web/deep-slab.html`, `scripts/build_deep_slab.py`, `scripts/deep_slab/`. Not
+linked from the site menu, not in the deploy list and not in the daily update until the owner decides. No model,
+genome, score or site output changes.
