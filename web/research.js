@@ -256,6 +256,18 @@
     ["9 Dec", "November fixes: warmer reanalysis air, warm ground melting early snow", "Tie or worse (Parker down to −5.7).", "no"],
     ["8-13 Dec", "Nine more retrains on the Mac (all new rules, wide starts, early season counted 3 times)", "All tie with the main model (within ±0.35).", "no"],
     ["12 Dec", "Storm-snow boost for 3-day forecasts; Goat's Eye depth scaled from the Sunshine sensor", "Both worse on past winters.", "no"],
+    ["13 Dec", "Situational depth ranges; keeping the hardness contrast at crusts and depth hoar", "Both tie or lose.", "no"],
+    ["13-17 Dec", "Parker Ridge's March 2024 warm spell: tree shade, meltwater stopping at crusts, less heat from warm calm air", "All tie on practice winters; kept switched off until this spring's Parker pits.", "wip"],
+    ["14 Dec", "Regional map: snowfall on steep slopes (a real bug)", "Fixed version matches field pits no better.", "no"],
+    ["15 Dec", "Warming only the coldest hours of the old reanalysis weather", "Ties at Banff, loses at Parker. Weather-correction line closed.", "no"],
+    ["15 Dec", "Facets turning to depth hoar near the ground by size and depth", "+0.2 on practice winters, mixed on held-back ones: tie.", "no"],
+    ["15 Dec", "Melt-layer and ice rules", "Ice closed; a warm-pack melt rule loses on held-back Banff and waits for spring pits.", "wip"],
+    ["17 Dec", "Tuned SNOWPACK (Adriana Kensington) against the main model", "Main model wins at Banff by 5 to 6; Adriana wins only Parker with a pit.", "no"],
+    ["17 Dec", "Small buried surface hoar rule off or gentler", "All lose; the rule stays.", "no"],
+    ["19 Dec", "Two rules rewritten by hand (a weather-only second opinion; near-surface faceting)", "First wins on our score, ties on the published one; second much worse.", "no"],
+    ["19 Dec", "Snow-depth sensor bare-ground offset", "Tie on past winters.", "no"],
+    ["19 Dec", "Stuck Bow Summit gauge check (daily site weather)", "Catches the gauge stalled since 11 Dec; data fix.", "yes"],
+    ["20 Dec", "Keeping the hardness step under facets", "Ties or slightly worse.", "no"],
   ];
   const TAG = { yes: '<span class="tag yes">On the site</span>', no: '<span class="tag no">Dropped</span>', wip: '<span class="tag wip">Testing</span>' };
   document.querySelector("#tb-changes tbody").innerHTML = CH.map((r) =>
