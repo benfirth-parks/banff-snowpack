@@ -100,3 +100,27 @@ def test_softer_study_options():
     assert ds.snowpack_answers(rows)[0]["softer"] is False  # 0.4 of a step under it: not the paper's full step
     assert ds.snowpack_answers(rows, step=0.34)[0]["softer"] is True
     assert ds.snowpack_answers(rows, softer="above")[0]["softer"] is True  # the slab above is a full step harder
+
+
+def test_season_files_and_index(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    times = pd.date_range("2025-10-01", periods=24 * 40, freq="h", tz="UTC")
+    ta, p, sw = quiet(len(times))
+    p[-30:] = 1.0
+    wx = SimpleNamespace(ta=ta, psum=p, sw=sw)
+    key = times[-6].strftime("%Y-%m-%dT%H")
+    assert key.endswith("T18")
+    days = ds.season_days([{"t": key, "hs": 150.0, "L": DEEP}, {"t": key[:-2] + "12", "hs": 150.0, "L": DEEP}], wx, times, {})
+    assert len(days) == 1 and days[0]["t"] == key[:10] and len(days[0]["a"]) == 11
+    a = dict(zip(ds.KEYS, days[0]["a"], strict=True))
+    assert a["weak_layer"] == 1 and a["loading"] == 1 and a["avalanches"] is None and a["sudden"] is None
+    name = ds.write_season(tmp_path, "bow_summit", "2025-2026", {"run_id": "r", "restarts": {"profile_ids": ["p1"]}}, days)
+    index = ds.write_index(tmp_path, {"bow_summit": "Bow Summit"})
+    assert index["files"] == {"bow_summit": {"2025-2026": name}} and index["sites"] == {"bow_summit": "Bow Summit"}
+    f = json.loads((tmp_path / name).read_text())
+    assert f["profile_ids"] == ["p1"] and f["tool"] == ds.VERSION and len(index["questions"]) == 11
+    assert index["chance"]["likely"]["share"][0] < index["chance"]["likely"]["share"][-1]

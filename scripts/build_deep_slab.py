@@ -17,32 +17,19 @@ from snowagent.web import deep_slab as ds
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {"bow_summit": "Bow Summit", "goats_eye": "Goat's Eye", "simpson": "Simpson", "parker_ridge": "Parker Ridge"}
-CHANCE = Path(ds.__file__).with_name("deep_slab_chance.json")
 
 
 def build(daily: Path, out: Path) -> dict:
-    out.mkdir(parents=True, exist_ok=True)
-    keys = list(ds.POINTS)
-    files: dict[str, dict[str, str]] = {}
     for f in sorted(daily.glob("*_*.json")):
         d = json.loads(f.read_text())
         if not d.get("days"):
             continue
-        days = [{"t": t, "hs": v["hs"], "a": [None if v["answers"][k] is None else int(bool(v["answers"][k])) for k in keys],
+        days = [{"t": t, "hs": v["hs"], "a": [None if v["answers"][k] is None else int(bool(v["answers"][k])) for k in ds.KEYS],
                  "layer": v["layer"], "n": v["numbers"]} for t, v in sorted(d["days"].items())]
-        name = f"{d['plot']}_{d['season']}.json"
-        (out / name).write_text(json.dumps({"plot": d["plot"], "season": d["season"], "run_id": d["run_id"],
-                                            "genome_hash": d["genome"], "forcing_hash": d["forcing_hash"],
-                                            "profile_ids": d["restarts"], "tool": d["tool"], "keys": keys,
-                                            "days": days}, separators=(",", ":")))
-        files.setdefault(d["plot"], {})[d["season"]] = name
-    index = {"label": ds.LABEL, "version": ds.VERSION, "reference": ds.REFERENCE,
-             "sites": {p: NAMES.get(p, p) for p in files}, "files": files,
-             "questions": [{"key": k, "group": g, "points": p, "text": q, "open": k in ds.OPEN} for k, g, p, q in ds.QUESTIONS],
-             "bands": {"possible": ds.POSSIBLE, "likely": ds.LIKELY, "trigger_note": ds.TRIGGER_NOTE},
-             "chance": json.loads(CHANCE.read_text())}
-    (out / "index.json").write_text(json.dumps(index, indent=1))
-    return index
+        ds.write_season(out, d["plot"], d["season"], {"run_id": d["run_id"], "genome_hash": d["genome"],
+                                                      "forcing_hash": d["forcing_hash"],
+                                                      "restarts": {"profile_ids": d["restarts"]}}, days)
+    return ds.write_index(out, NAMES)
 
 
 def preview(out: Path, index: dict, dest: Path) -> None:

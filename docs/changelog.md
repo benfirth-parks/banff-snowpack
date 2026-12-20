@@ -1,5 +1,9 @@
 # Changelog
 
+## Deep slab flags on the research site (experimental) — 2026-12-20 (ADR-248)
+- `deep-slab.html` in the site menu and the research notes; the daily main-model run writes its day files
+  (`web/research-data/deep_slab/`), so this winter follows each morning's update. `*_main.json` unchanged. Tests added.
+
 ## Research preview: deep slab flags (Conlan and Jamieson 2017) — 2026-12-20 (ADR-246)
 - `snowagent.web.deep_slab`: the paper's 11-question checklist; nine questions answered from the main model's layers
   and the plot's hourly weather, two left for the forecaster. Sum, the paper's bands and a measured chance from ten

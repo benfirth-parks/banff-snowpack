@@ -23,7 +23,9 @@ answer says so. Research page only, decision support only: not an avalanche fore
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -239,3 +241,54 @@ def chance(total: int, table: dict | None) -> float | None:
         return None
     sums, share = table["sums"], table["share"]
     return float(np.interp(total, sums, share))
+
+
+# --------------------------------------------------------------------------------------------- site files
+KEYS = tuple(POINTS)
+CHANCE_FILE = Path(__file__).with_name("deep_slab_chance.json")
+
+
+def season_days(nowcast: list[dict], wx, times, g: dict) -> list[dict]:
+    """The tool on each 18 UTC profile of a main-model season run (``nowcast``: its profiles; ``wx``: the run's hourly
+    forcing on ``times``), as the page's compact day rows: date, snow depth, the answers in ``KEYS`` order (1, 0 or
+    None), the deep weak layer read and the weather numbers."""
+    pos = {t.strftime("%Y-%m-%dT%H"): i for i, t in enumerate(times)}
+    days = []
+    for p in nowcast:
+        if not p["t"].endswith("T18") or not p.get("L") or p["t"] not in pos:
+            continue
+        a = assess(p["L"], wx.ta, wx.psum, wx.sw, pos[p["t"]], rain_snow_mid_c=float(g.get("col_rain_snow_mid_c", 1.0)),
+                   rain_snow_width_k=float(g.get("col_rain_snow_width_k", 2.0)))
+        days.append({"t": p["t"][:10], "hs": p["hs"],
+                     "a": [None if a["answers"][k] is None else int(bool(a["answers"][k])) for k in KEYS],
+                     "layer": a["layer"], "n": a["numbers"]})
+    return days
+
+
+def write_season(out: Path, plot: str, season: str, run: dict, days: list[dict]) -> str:
+    """One plot and season's page file, with the run's traceability (run id, model, weather hash, pits used)."""
+    out.mkdir(parents=True, exist_ok=True)
+    name = f"{plot}_{season}.json"
+    (out / name).write_text(json.dumps(
+        {"plot": plot, "season": season, "run_id": run.get("run_id"), "genome_hash": run.get("genome_hash"),
+         "forcing_hash": run.get("forcing_hash"), "engine": run.get("engine"),
+         "profile_ids": (run.get("restarts") or {}).get("profile_ids", []), "tool": VERSION, "keys": list(KEYS),
+         "days": days}, separators=(",", ":")))
+    return name
+
+
+def write_index(out: Path, site_names: dict[str, str]) -> dict:
+    """``index.json`` for the page from the season files present in ``out``: the paper's questions and points, the
+    bands, the measured chance table and the label."""
+    files: dict[str, dict[str, str]] = {}
+    for f in sorted(out.glob("*_*-*.json")):
+        plot, season = f.stem.rsplit("_", 1)
+        files.setdefault(plot, {})[season] = f.name
+    index = {"label": LABEL, "version": VERSION, "reference": REFERENCE,
+             "sites": {p: site_names.get(p, p) for p in files}, "files": files,
+             "questions": [{"key": k, "group": g, "points": p, "text": q, "open": k in OPEN} for k, g, p, q in QUESTIONS],
+             "bands": {"possible": POSSIBLE, "likely": LIKELY, "trigger_note": TRIGGER_NOTE},
+             "chance": json.loads(CHANCE_FILE.read_text())}
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.json").write_text(json.dumps(index, indent=1))
+    return index

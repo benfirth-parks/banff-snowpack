@@ -5693,3 +5693,16 @@ flat pillow: a station with a noisy depth sensor and no pillow could be marked, 
 Consequences: site forcing only (suspect hours take the reanalysis or GFS day-1 composite times the catch ratio, as
 ADR-113). Lab canonical weather keeps suspect values with flags (ADR-056), so lab cases and scores do not change.
 No tuning, no 2026-27 pit involved. Goes on the site only on the owner's word.
+
+## ADR-248 Deep slab flags on the research site, marked experimental, rebuilt with the daily update (2026-12-20)
+**Context.** Owner (2026-12-20): "put the deep slab tool on the site". ADR-246 left the page unlinked. Standing rule
+(2026-12-05): instability work goes on the snowpack research pages, never the weather explorer.
+**Decision.** `web/deep-slab.html` joins the site menu and the research notes' instability section, titled
+"experimental", with the measured chances and the held-out check stated on the page. `run_main_season` returns the
+day rows under `_deep_slab` (computed from the run's own profiles and forcing; a failure leaves it out and never stops
+the run); `build_main` pops it, as it does `_forecasts`, and writes `web/research-data/deep_slab/<plot>_<season>.json`
+and `index.json`. So the live season follows the main model each morning with no extra model run, and each file
+carries the run id, model hash, weather hash and the pits the run started from. The `*_main.json` files and
+`sites.json` are unchanged (no data contract change). The page, its script and the index are in the deploy's static
+list; a snapshot of 2025-26 and 2026-27 (cloud data to 25 Nov) is committed so the page works before the next update.
+**Not changed.** No model, genome, score or profile output. Nothing on the weather explorer pages.
