@@ -301,7 +301,7 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
         dt_h = (t - pd.Timestamp(near["t"] + ":00", tz="UTC")) / pd.Timedelta(hours=1)
         pit_scores.append({"id": rec["id"], "pit_t": rec["t"], "t": near["t"],
                            **(_score(o, near["L"]) if dt_h <= 13 and near["L"] else {})})
-    try:  # the deep slab flags of each day (research page, ADR-246): never stops the run
+    try:  # the deep slab flags of each day (research page, ADR-251): never stops the run
         from snowagent.web.deep_slab import season_days
 
         deep_slab = season_days(nowcast, wx, smet.index, g)
@@ -458,7 +458,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                 continue
             f = out_dir / plot / f"{season}_main.json"
             f.parent.mkdir(parents=True, exist_ok=True)
-            deep = run.pop("_deep_slab", None)  # the research page's deep slab flags (ADR-246)
+            deep = run.pop("_deep_slab", None)  # the research page's deep slab flags (ADR-251)
             if deep is not None:
                 try:
                     from snowagent.web import deep_slab as ds

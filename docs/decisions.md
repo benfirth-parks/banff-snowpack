@@ -5625,7 +5625,7 @@ inherit it). A missing file stops the check. The fit's hash is already in every 
 fit's `excluded` list, so the result records which fit was used. A resume must give the same option.
 **Not changed.** Default behaviour, models, scores and site output.
 
-## ADR-246 Deep slab flags: the Conlan and Jamieson (2017) checklist read from the main model and plot weather (2026-12-20)
+## ADR-251 Deep slab flags: the Conlan and Jamieson (2017) checklist read from the main model and plot weather (2026-12-20)
 **Context.** Owner (2026-12-20): add a deep slab avalanche predictor from the paper on flags for deep slab release
 ("major step changes etc."), with an estimate of probability. The paper is Conlan and Jamieson (2017), *A decision
 support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada*, Cold
@@ -5658,8 +5658,8 @@ Loading is the one flag with clear signal (30% against 7%).
 linked from the site menu, not in the deploy list and not in the daily update until the owner decides. No model,
 genome, score or site output changes.
 
-## ADR-247 Deep slab flags: looser "softer" and depth rules do not hold up; the paper's rules stay (2026-12-20)
-**Context.** ADR-246: the "softer than the layer under it" question never fires on the main model's layers, and the
+## ADR-252 Deep slab flags: looser "softer" and depth rules do not hold up; the paper's rules stay (2026-12-20)
+**Context.** ADR-251: the "softer than the layer under it" question never fires on the main model's layers, and the
 authors suggest scaling the 80 cm depth to local snow depth. `scripts/deep_slab/refine.py` tried 54 versions on the
 saved daily rows (no model runs): depth 80 or 60 cm, optionally capped at 50% or 60% of snow depth; the layer
 compared with the layer under it, the layer above it or either; a step of 1, 2/3 or 1/3 of a hand hardness. Picked
@@ -5671,6 +5671,21 @@ comparing with the slab above were worse already on the first five winters.
 **Decision.** Defaults unchanged (80 cm, one full step, the layer under it). `weak_layers` and `snowpack_answers`
 keep `softer` and `step` as study options. The test winters have now been used once for this question; a further
 version needs a different check (for example real avalanche records) rather than a second look.
+## ADR-246 Mac queue kind `hardness-fit`: a refit of the hardness fix without named winters, run on the Mac (2026-12-20)
+**Context.** ADR-245 lets a queued check use a hardness fix refitted without its held-out winters, but the refit itself
+(`scripts/fit_hardness_fix.py table`, then `fit --exclude-season`) could only be run by hand in Terminal. The owner chose
+(dashboard, snowpack-104-p23, option B) to add a fit kind to the Mac queue, which changes the queue contract, so it is
+recorded here. The draw of ADR-166 (seed 5296) needs it: its winters 2000-2001, 2003-2004 and 2013-2014 must be left out
+of the fit before its check counts as clean.
+**Decision.** A queue kind `hardness-fit` runs `snowagent lab hardness-fit --fit-id <id> [--exclude-season S]... --workers N`.
+It builds the training table once (reused on a resume), fits without the named winters, and writes
+`outputs/hardness_fit/<id>/hardness_fix.json` and `fit.json`, both published to `mac-results`. The queue passes `--fit-id`
+and `--workers`, takes no `--config` (the fit reads none), and the fit's table is built from the repository's `data/lab` and
+`data/lab_jasper` folders exactly as the script reads them. A check then names the file with `--hardfix` (ADR-245).
+**Not changed.** The fit's features, trees, settings, the scoring, the site model and the default behaviour of every
+command. The script stays the one place the fit is made.
+**Consequence.** Queue entries of this kind must wait until the change is on `main` (the Mac runs the code on `main`);
+an older runner rejects an unknown kind.
 
 ## ADR-240 Stuck gauge after a storm: rise from the run's low, pillow veto (2026-12-19, awaiting owner)
 Context: the owner reported that the site's Bow Summit precipitation for the 18 Dec 2026 storm was wrong (about
@@ -5694,8 +5709,8 @@ Consequences: site forcing only (suspect hours take the reanalysis or GFS day-1 
 ADR-113). Lab canonical weather keeps suspect values with flags (ADR-056), so lab cases and scores do not change.
 No tuning, no 2026-27 pit involved. Goes on the site only on the owner's word.
 
-## ADR-248 Deep slab flags on the research site, marked experimental, rebuilt with the daily update (2026-12-20)
-**Context.** Owner (2026-12-20): "put the deep slab tool on the site". ADR-246 left the page unlinked. Standing rule
+## ADR-253 Deep slab flags on the research site, marked experimental, rebuilt with the daily update (2026-12-20)
+**Context.** Owner (2026-12-20): "put the deep slab tool on the site". ADR-251 left the page unlinked. Standing rule
 (2026-12-05): instability work goes on the snowpack research pages, never the weather explorer.
 **Decision.** `web/deep-slab.html` joins the site menu and the research notes' instability section, titled
 "experimental", with the measured chances and the held-out check stated on the page. `run_main_season` returns the
@@ -5707,7 +5722,7 @@ carries the run id, model hash, weather hash and the pits the run started from. 
 list; a snapshot of 2025-26 and 2026-27 (cloud data to 25 Nov) is committed so the page works before the next update.
 **Not changed.** No model, genome, score or profile output. Nothing on the weather explorer pages.
 
-## ADR-249 Deep slab flags at the regional map's steep high spots: the share of spots at 6+ points tracks the bulletin (2026-12-20)
+## ADR-254 Deep slab flags at the regional map's steep high spots: the share of spots at 6+ points tracks the bulletin (2026-12-20)
 **Context.** Owner picked "run it on regional start zones" (2026-12-20). The paper's flags are for start zones; the
 plots are flat and sheltered. `scripts/deep_slab/region_daily.py` ran the 96 steep columns at 2,200 m and above of
 `scripts/region_terrain/region_columns.json` (three east-west bands, two height bands, eight aspects, two each) as

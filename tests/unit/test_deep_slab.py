@@ -1,4 +1,4 @@
-"""Deep slab flags (ADR-246): the Conlan and Jamieson (2017) tool read from model layers and hourly weather."""
+"""Deep slab flags (ADR-251): the Conlan and Jamieson (2017) tool read from model layers and hourly weather."""
 import numpy as np
 
 from snowagent.web import deep_slab as ds

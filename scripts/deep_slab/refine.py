@@ -1,4 +1,4 @@
-"""Refining the snowpack questions of the deep slab flags (ADR-247): versions of the "softer" and depth rules, picked
+"""Refining the snowpack questions of the deep slab flags (ADR-252): versions of the "softer" and depth rules, picked
 on the first five bulletin winters (2012-13 to 2016-17) and tested once on the next five (2017-18 to 2021-22).
 usage: python scripts/deep_slab/refine.py DAILY_DIR BULLETIN_CSV OUT_JSON
 

@@ -1,4 +1,4 @@
-"""The deep slab flags (ADR-246, snowagent.web.deep_slab) on every 18 UTC profile of the site's main model, past
+"""The deep slab flags (ADR-251, snowagent.web.deep_slab) on every 18 UTC profile of the site's main model, past
 winters. usage: python scripts/deep_slab/daily.py OUT_DIR [--workers 4] [--plots a,b] [--years 2012-2021] [--no-pits]
 
 One JSON per plot and winter: for each day the tool's answers, numbers and sum, and the profile rows it read.

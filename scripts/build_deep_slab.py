@@ -1,4 +1,4 @@
-"""Deep slab flag files for the research page (ADR-246), from scripts/deep_slab/daily.py output.
+"""Deep slab flag files for the research page (ADR-251), from scripts/deep_slab/daily.py output.
 
 usage: python scripts/build_deep_slab.py DAILY_DIR [--out web/research-data/deep_slab] [--preview preview.html]
 

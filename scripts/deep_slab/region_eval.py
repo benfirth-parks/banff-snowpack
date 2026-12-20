@@ -1,4 +1,4 @@
-"""Deep slab flags at the regional steep high columns against the Banff-Yoho-Kootenay bulletins (ADR-249).
+"""Deep slab flags at the regional steep high columns against the Banff-Yoho-Kootenay bulletins (ADR-254).
 usage: python scripts/deep_slab/region_eval.py REGION_DAILY_DIR BULLETIN_CSV OUT_JSON [PLOTS_DAYS_CSV]
 
 One regional value a day from all columns (mean sum, share of columns at 4+ and 6+, share of columns with each flag).

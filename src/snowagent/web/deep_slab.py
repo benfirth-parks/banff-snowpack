@@ -1,4 +1,4 @@
-"""Deep slab avalanche flags (ADR-246): the Conlan and Jamieson (2017) decision support tool for dry persistent deep
+"""Deep slab avalanche flags (ADR-251): the Conlan and Jamieson (2017) decision support tool for dry persistent deep
 slab avalanches, filled in from the main model's layers and the plot's weather.
 
 Reference: Conlan, M. and Jamieson, B. (2017). A decision support tool for dry persistent deep slab avalanches for
@@ -236,7 +236,7 @@ def assess(rows: list[list], ta, psum, sw, i: int, *, sudden: bool | None = None
 
 def chance(total: int, table: dict | None) -> float | None:
     """The locally measured share of days at this sum on which the regional bulletin listed a deep persistent slab
-    problem (``table``: {"sums": [...], "share": [...]} from the held-out check, ADR-246). None without a table."""
+    problem (``table``: {"sums": [...], "share": [...]} from the held-out check, ADR-251). None without a table."""
     if not table:
         return None
     sums, share = table["sums"], table["share"]

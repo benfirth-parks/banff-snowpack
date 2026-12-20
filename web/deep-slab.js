@@ -1,4 +1,4 @@
-// Deep slab flags (ADR-246): research page preview. Reads research-data/deep_slab/index.json and one file per plot and
+// Deep slab flags (ADR-251): research page preview. Reads research-data/deep_slab/index.json and one file per plot and
 // season, written by scripts/build_deep_slab.py. Decision support only.
 (function () {
   "use strict";

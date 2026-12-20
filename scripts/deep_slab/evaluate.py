@@ -1,4 +1,4 @@
-"""Deep slab flags against Avalanche Canada's public bulletins (ADR-246).
+"""Deep slab flags against Avalanche Canada's public bulletins (ADR-251).
 usage: python scripts/deep_slab/evaluate.py DAILY_DIR BULLETIN_CSV OUT_DIR
 
 DAILY_DIR: scripts/deep_slab/daily.py output. BULLETIN_CSV: one row per area and day with the persistent / deep

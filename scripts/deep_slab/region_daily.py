@@ -1,4 +1,4 @@
-"""The deep slab flags (ADR-246) at the regional map's steep high columns, past winters (ADR-249).
+"""The deep slab flags (ADR-251) at the regional map's steep high columns, past winters (ADR-254).
 usage: python scripts/deep_slab/region_daily.py OUT_DIR [--workers 4] [--years 2012-2021] [--variant combined_v3]
        [--min-z 2200] [--limit N]
 
