@@ -893,6 +893,8 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
+    if g.get("col_layer_cap", 0.0) >= 1.0 and (nopit or g.get("col_layer_cap_scope", "nopit") == "all"):  # ADR-256
+        merged = merge_to_cap(merged, int(round(g["col_layer_cap"])), g.get("col_layer_cap_pen", 1.5))
     prob = g["presence_confidence"]
     floor = None
     if pit is not None and pit_snow_depth(pit):
@@ -1001,6 +1003,33 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
         joined = _join(out[a], out[b], nb.grain)
         out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
                         if nb.hardness_index is not None else joined]
+    return out
+
+
+def merge_to_cap(layers: list, cap: int, pen: float = 1.5) -> list:
+    """ADR-256: while the reported profile has more than ``cap`` layers, the most alike touching pair is drawn as one
+    layer (the thicker one's grain; thickness-weighted hardness and density), as an observer draws about ten layers
+    in a pit however deep the snow. How alike a pair is: their hand hardness step, plus ``pen`` if their grain class
+    (first two letters) differs, plus the thinner layer's thickness in tenths of a metre, so thin slivers go first.
+    Surface hoar is never joined; ``pen`` 99 or more joins only layers of the same class."""
+    out = list(layers)
+    while len(out) > max(cap, 1):
+        best = None
+        for k in range(len(out) - 1):
+            a, b = out[k], out[k + 1]
+            ga, gb = (a.grain or "")[:2], (b.grain or "")[:2]
+            if "SH" in (ga, gb) or (pen >= 99.0 and ga != gb):
+                continue
+            cost = (abs((a.hardness_index or 0.0) - (b.hardness_index or 0.0)) + (pen if ga != gb else 0.0)
+                    + min(a.bottom_depth_m - a.top_depth_m, b.bottom_depth_m - b.top_depth_m) / 0.1)
+            if best is None or cost < best[0]:
+                best = (cost, k)
+        if best is None:
+            return out
+        k = best[1]
+        a, b = out[k], out[k + 1]
+        ta, tb = a.bottom_depth_m - a.top_depth_m, b.bottom_depth_m - b.top_depth_m
+        out[k:k + 2] = [_join(a, b, a.grain if ta >= tb else b.grain)]
     return out
 
 
