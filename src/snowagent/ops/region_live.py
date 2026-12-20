@@ -398,6 +398,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     want = weekly | {end, fc_end} | {end + pd.Timedelta(hours=h) for h in (24, 48, 72) if h <= fc_h}
     hs = np.full(len(idx), np.nan)
     profiles, pmax, forecast = {}, {}, {}
+    from snowagent.ops.main_model import site_rows
     from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
 
     slab = {"days": {}, "forecast": {}} if deep_slab.region_spot(spot) else None
@@ -407,7 +408,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
         hs[i] = col.hs
         t = idx[i]
         if slab is not None and t.hour == 18:
-            v = deep_slab.region_day(col, wx, i, g)
+            v = deep_slab.region_day(site_rows(col, g, None), col.hs * 100.0, wx, i, g) if len(col) else None
             if v:
                 slab["days" if t <= end else "forecast"][t.strftime("%Y-%m-%d")] = v
         if t in want:

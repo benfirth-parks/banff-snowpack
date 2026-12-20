@@ -326,18 +326,16 @@ def region_step(share: float) -> int:
     return 1 if share < 0.1 else 2 if share < 0.3 else 3
 
 
-def region_day(col, wx, i: int, g: dict) -> dict | None:
-    """The tool at one regional spot for the column at forcing hour ``i``: its sum, the answers in ``KEYS`` order and
-    the deep weak layer. None under ``REGION_MIN_DEPTH_CM`` of snow. Layers are read as the regional check read them
-    (the site's display layers, no hardness fix: that fix is fitted at the plots)."""
-    from snowagent.ops.main_model import site_rows
-
-    if not len(col) or col.hs * 100.0 < REGION_MIN_DEPTH_CM:
+def region_day(rows: list[list], hs_cm: float, wx, i: int, g: dict) -> dict | None:
+    """The tool at one regional spot at forcing hour ``i``: its sum, the answers in ``KEYS`` order and the deep weak
+    layer. ``rows``: the site's display layers of the column, read as the regional check read them (no hardness fix:
+    that fix is fitted at the plots). None under ``REGION_MIN_DEPTH_CM`` of snow."""
+    if not rows or hs_cm < REGION_MIN_DEPTH_CM:
         return None
-    a = assess(site_rows(col, g, None), wx.ta, wx.psum, wx.sw, i, rain_snow_mid_c=float(g.get("col_rain_snow_mid_c", 1.0)),
+    a = assess(rows, wx.ta, wx.psum, wx.sw, i, rain_snow_mid_c=float(g.get("col_rain_snow_mid_c", 1.0)),
                rain_snow_width_k=float(g.get("col_rain_snow_width_k", 2.0)))
     return {"sum": int(a["sum"]), "a": [None if a["answers"][k] is None else int(bool(a["answers"][k])) for k in KEYS],
-            "layer": a["layer"], "hs": round(float(col.hs) * 100.0, 1)}
+            "layer": a["layer"], "hs": round(float(hs_cm), 1)}
 
 
 def _region_row(day: str, spots_: list[dict], forecast: bool) -> dict:
