@@ -146,14 +146,40 @@ def test_stuck_gauge_while_snow_depth_rises_is_suspect():
     stuck = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 200.0, "SD": sd}))
     assert (stuck["psum_1h_mm_qc"].iloc[1:] == "suspect").all()
     assert stuck["psum_1h_mm_qc"].iloc[0] == "missing"
-    # a dry spell: same flat gauge, depth noisy but no net gain (Sunshine swings 20-30 cm day to day) -> still ok
+    # a dry spell: same flat gauge, depth noisy but no net gain (Sunshine swings 20-30 cm day to day), and Sunshine's
+    # own snow pillow flat -> still ok (ADR-240: the pillow vetoes a rise from a low inside the run)
     noisy = 30.0 + 15.0 * np.sin(np.arange(len(t)) / 7.0)
-    dry = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 200.0, "SD": noisy}))
+    dry = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 200.0, "SD": noisy, "SW": 150.0}))
     assert (dry["psum_1h_mm_qc"].iloc[1:] == "ok").all()
     # a working gauge in the same storm: increments stay ok
     pc = 200.0 + np.linspace(0, 12, len(t)).round(1)
     good = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": pc, "SD": sd}))
     assert (good["psum_1h_mm_qc"].iloc[1:] == "ok").all()
+
+
+def test_gauge_stuck_after_a_storm_is_caught_by_the_rise_from_the_low():
+    import numpy as np
+    import pandas as pd
+
+    from snowagent.ingest.fts360 import parse_frame
+
+    # ADR-240, Bow Summit 11-19 Dec 2026: the gauge stops right after a storm; the fresh pack settles 75 -> 55 cm over
+    # six days, then the next storm adds 14 cm while the gauge stays flat. Start-to-end shows a loss (ADR-113 missed it).
+    settle = np.linspace(75.0, 55.0, 24 * 6)
+    storm = np.linspace(55.0, 69.0, 12)
+    after = np.full(24, 69.0)
+    sd = np.concatenate([settle, storm, after])
+    t = pd.date_range("2026-12-11T22:00", periods=len(sd), freq="h", tz="UTC")
+    d = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 266.1, "SD": sd}))
+    assert (d["psum_1h_mm_qc"].iloc[1:] == "suspect").all()
+    # the same settling with no second storm stays ok
+    calm = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 266.1,
+                                     "SD": np.linspace(75.0, 52.0, len(sd))}))
+    assert (calm["psum_1h_mm_qc"].iloc[1:] == "ok").all()
+    # a pillow that does rise does not veto a real storm
+    sw = np.concatenate([np.full(24 * 6, 120.0), np.linspace(120.0, 135.0, 12), np.full(24, 135.0)])
+    pil = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "PC": 266.1, "SD": sd, "SW": sw}))
+    assert (pil["psum_1h_mm_qc"].iloc[1:] == "suspect").all()
 
 
 def test_snow_pillow_reading_implausible_for_snow_depth_is_suspect():

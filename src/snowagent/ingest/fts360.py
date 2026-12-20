@@ -128,6 +128,7 @@ SWE_DENSITY_KGM3 = (50.0, 650.0)  # plausible bulk density SWE/HS where HS > 0.3
 # station's snow depth gains at least STUCK_GAUGE_HS_RISE_M (last vs first 24 h median) -> those increments suspect
 STUCK_GAUGE_MIN_H = 48
 STUCK_GAUGE_HS_RISE_M = 0.10
+STUCK_GAUGE_SWE_RISE_MM = 5.0  # ADR-240: a station's own pillow gaining less than this over the run vetoes the flag
 # ADR-182 runaway gauge: over RUNAWAY_WINDOW_H hours the gauge adds more than RUNAWAY_GAUGE_MM while the station's
 # own snow depth (24 h median, QC ok) rises less than RUNAWAY_HS_RISE_M and the mean air temperature is below
 # RUNAWAY_MAX_TA_C (so the catch would have been snow) -> every hour of that window that adds catch bad
@@ -205,27 +206,46 @@ def parse_frame(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def stuck_gauge_hours(out: pd.DataFrame) -> pd.Series:
-    """Hours of a weighing gauge that is not reporting catch (ADR-113): a run of at least ``STUCK_GAUGE_MIN_H``
-    consecutive zero increments over which the station's own snow depth (QC ok) gains at least
-    ``STUCK_GAUGE_HS_RISE_M``, the median of the run's last 24 h minus the median of its first 24 h. Snow fell and
-    the gauge saw none: Bow Summit from 2026-10-22, when the reading stayed at exactly 200.0 mm for weeks after the
-    autumn service while the depth sensor went from 1 to 19 cm. Start-to-end medians, not the largest swing, so a
-    noisy depth sensor (Sunshine's swings 20-30 cm from day to day) does not mark a quiet gauge. Needs
-    ``psum_1h_mm`` and ``hs_m`` on an hourly time index; otherwise nothing is marked."""
+    """Hours of a weighing gauge that is not reporting catch (ADR-113, ADR-240): a run of at least
+    ``STUCK_GAUGE_MIN_H`` consecutive zero increments over which the station's own snow depth (QC ok) gains at least
+    ``STUCK_GAUGE_HS_RISE_M``. Snow fell and the gauge saw none: Bow Summit from 2026-10-22, when the reading stayed
+    at exactly 200.0 mm for weeks after the autumn service while the depth sensor went from 1 to 19 cm.
+
+    The gain is the larger of two measures. ADR-113: the median of the run's last 24 h minus the median of its first
+    24 h. ADR-240: the median of the run's last 24 h minus the lowest trailing 24 h median inside the run, because a
+    gauge that stops right after a storm starts its run on a fresh, settling pack (Bow Summit, 12-19 Dec 2026: the
+    gauge sat at 266.1 mm from 11 Dec while its depth sensor settled 75 -> 55 cm and then rose to 69 cm in the 18 Dec
+    storm; start-to-end saw a loss and the storm got no snow). Both measures end on the run's last day, so a noisy
+    sensor's swings inside a dry run (Sunshine's 20-30 cm day to day) do not mark a quiet gauge. Where the station has a
+    QC-ok snow pillow over the run, a pillow gain under ``STUCK_GAUGE_SWE_RISE_MM`` vetoes the flag (Sunshine,
+    11-14 Jan 2025: depth +8 cm from a low, pillow flat). Needs ``psum_1h_mm`` and ``hs_m`` on an hourly time index;
+    otherwise nothing is marked."""
     flag = pd.Series(False, index=out.index)
     if "psum_1h_mm" not in out or "hs_m" not in out:
         return flag
     zero = (out["psum_1h_mm"] == 0) & (out["psum_1h_mm_qc"] == "ok")
     hs = out["hs_m"].where(out["hs_m_qc"] == "ok")
+    trail = hs.rolling("24h", min_periods=6).median()
+    swe = out["swe_mm"].where(out["swe_mm_qc"] == "ok") if "swe_mm" in out and "swe_mm_qc" in out else None
     run = (zero != zero.shift()).cumsum()
     day = pd.Timedelta(hours=24)
     for _, rows in zero[zero].groupby(run[zero]):
         if len(rows) < STUCK_GAUGE_MIN_H:
             continue
         a, b = rows.index[0], rows.index[-1]
-        gain = hs[b - day:b].median() - hs[a:a + day].median()
-        if gain >= STUCK_GAUGE_HS_RISE_M:
-            flag.loc[rows.index] = True
+        end = hs[b - day:b].median()
+        gain = end - hs[a:a + day].median()
+        low = trail[a + day:b].min()
+        if pd.notna(low):
+            gain = max(gain, end - low) if pd.notna(gain) else end - low
+        if not gain >= STUCK_GAUGE_HS_RISE_M:
+            continue
+        if swe is not None:
+            w = swe[a:b]
+            w_gain = w[b - day:b].median() - w[a:a + day].min() if w.notna().sum() >= 24 else float("nan")
+            if pd.notna(w_gain) and w_gain < STUCK_GAUGE_SWE_RISE_MM:
+                continue
+        flag.loc[rows.index] = True
     return flag
 
 
