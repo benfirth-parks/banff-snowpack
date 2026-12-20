@@ -292,3 +292,88 @@ def write_index(out: Path, site_names: dict[str, str]) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.json").write_text(json.dumps(index, indent=1))
     return index
+
+
+# ------------------------------------------------------------------------------- regional start zones (ADR-255)
+REGION_MIN_ELEV_M = 2200.0  # the steep spots at and above this height, as in the past-winter check (ADR-254)
+REGION_MIN_DEPTH_CM = 30.0  # a spot counts on a day once it holds this much snow
+REGION_MIN_SPOTS = 20  # fewer spots with snow: no regional reading that day
+REGION_AT = POSSIBLE  # a spot "shows the pattern" at the paper's "possible" sum
+# The measured ladder (ADR-254: 96 steep spots, winters 2012-13 to 2021-22, 1,754 days): the share of days on which
+# the regional bulletin rated a deep persistent slab problem "likely" or higher, by the share of spots at 6+ points.
+REGION_LADDER = (
+    {"key": "none", "text": "no spot", "lo": 0.0, "hi": 0.0, "chance": 0.01, "days": 200},
+    {"key": "few", "text": "under 1 spot in 10", "lo": 0.0, "hi": 0.1, "chance": 0.031, "days": 858},
+    {"key": "some", "text": "1 to 3 spots in 10", "lo": 0.1, "hi": 0.3, "chance": 0.133, "days": 496},
+    {"key": "many", "text": "3 spots in 10 or more", "lo": 0.3, "hi": 1.0, "chance": 0.365, "days": 200},
+)
+REGION_BASE = 0.096  # the bulletin's "likely" days over all of those days
+REGION_LABEL = ("Experimental decision support, not an avalanche forecast. The share of steep regional spots at or above "
+                f"{int(REGION_MIN_ELEV_M)} m where the main model and forecast weather give {REGION_AT} or more of the "
+                "paper's points. Checked against past bulletins only (ADR-254); no avalanche records, no field tests.")
+
+
+def region_spot(spot: dict) -> bool:
+    """Whether a regional spot is one of the steep high start-zone spots the regional reading counts."""
+    return spot.get("steep") == "steep" and float(spot.get("elev_m") or 0.0) >= REGION_MIN_ELEV_M \
+        and spot.get("kind") != "station"
+
+
+def region_step(share: float) -> int:
+    """The ladder step (index into ``REGION_LADDER``) for a share of spots at ``REGION_AT`` or more points."""
+    if share <= 0:
+        return 0
+    return 1 if share < 0.1 else 2 if share < 0.3 else 3
+
+
+def region_day(rows: list[list], hs_cm: float, wx, i: int, g: dict) -> dict | None:
+    """The tool at one regional spot at forcing hour ``i``: its sum, the answers in ``KEYS`` order and the deep weak
+    layer. ``rows``: the site's display layers of the column, read as the regional check read them (no hardness fix:
+    that fix is fitted at the plots). None under ``REGION_MIN_DEPTH_CM`` of snow."""
+    if not rows or hs_cm < REGION_MIN_DEPTH_CM:
+        return None
+    a = assess(rows, wx.ta, wx.psum, wx.sw, i, rain_snow_mid_c=float(g.get("col_rain_snow_mid_c", 1.0)),
+               rain_snow_width_k=float(g.get("col_rain_snow_width_k", 2.0)))
+    return {"sum": int(a["sum"]), "a": [None if a["answers"][k] is None else int(bool(a["answers"][k])) for k in KEYS],
+            "layer": a["layer"], "hs": round(float(hs_cm), 1)}
+
+
+def _region_row(day: str, spots_: list[dict], forecast: bool) -> dict:
+    sums = [s["sum"] for s in spots_]
+    n = len(sums)
+    row = {"t": day, "n": n, "forecast": forecast}
+    if n < REGION_MIN_SPOTS:
+        return row | {"share": None, "step": None}
+    share = sum(v >= REGION_AT for v in sums) / n
+    return row | {"share": round(share, 3), "at": sum(v >= REGION_AT for v in sums), "step": region_step(share),
+                  "mean_sum": round(sum(sums) / n, 2), "max_sum": max(sums),
+                  "flags": {k: round(sum(1 for s in spots_ if s["a"][j]) / n, 3) for j, k in enumerate(KEYS)
+                            if k not in OPEN}}
+
+
+def region_summary(recs: list[dict], run: dict) -> dict:
+    """One regional reading a day from the spot records of the daily regional run (each with ``deep_slab``:
+    {"days": {date: reading}, "forecast": {date: reading}}): the share of spots at ``REGION_AT`` or more points, its
+    ladder step and the measured chance at that step. ``run``: the regional run's traceability."""
+    recs = [r for r in recs if r.get("deep_slab") is not None]
+    rows = []
+    for part, fc in (("days", False), ("forecast", True)):
+        for day in sorted({d for r in recs for d in r["deep_slab"].get(part, {})}):
+            if fc and any(x["t"] == day for x in rows):
+                continue  # a day some spots already have from the season so far
+            got = [r["deep_slab"][part][day] for r in recs if r["deep_slab"].get(part, {}).get(day)]
+            rows.append(_region_row(day, got, fc))
+    latest = next((x for x in reversed(rows) if not x["forecast"] and x["share"] is not None), None)
+    spots_ = []
+    if latest:
+        for r in recs:
+            v = r["deep_slab"]["days"].get(latest["t"])
+            if v:
+                spots_.append({"id": r.get("id"), "name": r.get("name"), "park": r.get("park"), "aspect": r.get("aspect"),
+                               "elev_m": round(float(r.get("elev_m") or 0.0)), "sum": v["sum"], "a": v["a"],
+                               "layer": v["layer"], "hs": v["hs"]})
+        spots_.sort(key=lambda s: (-s["sum"], s["name"] or ""))
+    return {"label": REGION_LABEL, "tool": VERSION, "keys": list(KEYS), "at": REGION_AT,
+            "min_elev_m": REGION_MIN_ELEV_M, "min_depth_cm": REGION_MIN_DEPTH_CM, "min_spots": REGION_MIN_SPOTS,
+            "ladder": [dict(x) for x in REGION_LADDER], "base": REGION_BASE, "spots_counted": len(recs),
+            "run": run, "days": rows, "latest": latest["t"] if latest else None, "spots": spots_}

@@ -1,5 +1,45 @@
 # Changelog
 
+## Site overhaul step 3: research notes brought to 20 December — 2026-12-20 (ADR-256)
+- `web/research.html`: opens on "Where things stand, 20 December" with the model against a second observer part by
+  part; new "What we tested this week" (published yardstick, Parker Ridge loss, 19 Dec system check, ranked misses,
+  facet hardness); measured ceiling (about 67) in "How we test"; new "The main model's 3-day forecasts" section;
+  blind test re-scored with this winter's reanalysis; path to 70 rewritten as the outcome of the 13 Dec list;
+  regional deep slab result. Changes table gains 13-20 Dec rows (`web/research.js`). Long tables and older
+  instability checks fold into summaries.
+- Phones: no page is wider than the screen any more (long menu choices wrap, genome strip, regional map columns and
+  station table, deep slab run details).
+
+## Site overhaul step 2: Today front page, simpler profile viewer, How it works page — 2026-12-20 (ADR-256)
+- `web/index.html` is now "Today": one card per study plot (snow depth, 7-day change, the main model's depth in
+  3 days on the forecast, the top buried weak layer from the tracker, last plot pit, a small layer column), built by
+  `web/today.js` from files the site already publishes. No data file changes.
+- The profile viewer moves to `web/profiles.html`, controls first (pinned on wide screens). The "Weather input" menu
+  is shown as two choices, Model and View (now, forecast day 1-3); test versions sit under "Other model versions".
+  `#mode` stays the record of the choice, so `?mode=` links and the app's logic are unchanged.
+- The method text moves to `web/how-it-works.html`. Old links still land: front-page links with a plot, season, time
+  or model go to `profiles.html`, and `#agent-lab`, `#modules`, `#about` go to "How it works".
+- Menu: Today, Profiles, Weak layers (tracker and deep slab flags as tabs), Regional map, Research. Regional map:
+  spot filters folded under one summary line.
+- Tests: menu pages and current markers, old-link redirects, weak-layer tabs; deploy list gains the new files.
+
+## Site overhaul step 1: quick fixes — 2026-12-20 (ADR-256)
+- Every page: an "Updated" stamp in the top menu from `data/status.json` (new shared `web/site.js`, deployed); on phones
+  the menu is one row that scrolls sideways instead of wrapping.
+- Profiles page: season menu says "+ forecasts" (not "+ GFS", which has been HRDPS first since 19 Nov), status line says
+  "latest forecast run" and "1 pit"/"N pits"; stale "status as of 22 Nov" and "13 Dec" labels removed; the main-model
+  summary adds the published-yardstick lead over the best SNOWPACK and the Parker Ridge loss.
+- Regional map: the two data warnings fold into one "How far to trust this map" box; the live label drops its internal
+  decision number. Weak layer tracker: plain column names; it and the deep slab page drop their back links.
+- Research notes: summary tiles and status brought to 20 December.
+- Page text only; no data file, model or score changes. Test added (update stamp on every page).
+
+## Daily regional deep slab number on the deep slab page — 2026-12-20 (ADR-255)
+- The daily regional run (`region_live`) answers the deep slab questions at its steep named spots at or above 2,200 m
+  and writes `web/research-data/region/live/deep_slab.json`: per day the share of spots at 6+ points, the ladder step
+  and the measured chance from ADR-254, with the run's ids. `deep-slab.html` shows it first ("Regional start zones").
+  `spots.json.gz` and the map are unchanged. No number fitted on this winter. Tests added.
+
 ## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-254)
 - `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
   share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80

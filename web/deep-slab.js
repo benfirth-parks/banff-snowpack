@@ -1,4 +1,4 @@
-// Deep slab flags (ADR-251): research page preview. Reads research-data/deep_slab/index.json and one file per plot and
+// Deep slab flags (ADR-251; regional start zones ADR-255): research page preview. Reads research-data/deep_slab/index.json and one file per plot and
 // season, written by scripts/build_deep_slab.py. Decision support only.
 (function () {
   "use strict";
@@ -112,6 +112,61 @@
     hit.addEventListener("click", (ev) => { S.day = at(ev); renderDay(); });
   }
 
+  // ---- regional start zones (ADR-255): research-data/region/live/deep_slab.json, written by the daily regional run
+  const shortDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+  const pct = (v) => v == null ? "–" : (v > 0 && v < 0.01 ? "under 1" : Math.round(v * 100)) + "%";
+  function renderRegion(R) {
+    const days = R.days.filter((d) => d.share != null), now = days.filter((d) => !d.forecast), next = days.filter((d) => d.forecast);
+    $("dr").hidden = false;
+    $("dr-meta").textContent = `${R.label} Regional run ${R.run.run_id}, model ${R.run.model && R.run.model.genome_hash}, weather ${R.run.forcing_hash}, measured weather to ${R.run.nowcast_end} UTC. Tool ${R.tool}.`;
+    $("dr-ladder").querySelector("tbody").innerHTML = R.ladder.map((x, i) => `<tr data-i="${i}"><td>${esc(x.text)}</td><td class="n">${pct(x.chance)} of days</td><td class="n">${x.days}</td></tr>`).join("") +
+      `<tr><td class="muted">All days</td><td class="n muted">${pct(R.base)} of days</td><td class="n muted">${R.ladder.reduce((s, x) => s + x.days, 0)}</td></tr>`;
+    const last = now[now.length - 1];
+    if (!last) {
+      $("dr-share").textContent = "No reading yet";
+      $("dr-share-s").textContent = `Fewer than ${R.min_spots} of the ${R.spots_counted} spots hold ${R.min_depth_cm} cm of snow`;
+      return;
+    }
+    const step = R.ladder[last.step];
+    $("dr-share-k").textContent = `Steep high spots at ${R.at} or more points, ${shortDate(last.t)}`;
+    $("dr-share").textContent = `${last.at} of ${last.n}`;
+    $("dr-share-s").textContent = `${pct(last.share)} of the spots with snow. Average ${last.mean_sum} points, highest ${last.max_sum}`;
+    $("dr-chance").textContent = pct(step.chance);
+    $("dr-chance-s").textContent = `of days with ${step.text} at ${R.at}+ had the bulletin calling deep slab avalanches likely. All days: ${pct(R.base)}`;
+    $("dr-ladder").querySelectorAll("tbody tr").forEach((tr) => tr.classList.toggle("now", tr.dataset.i === String(last.step)));
+    $("dr-next").textContent = next.length ? next.map((d) => `${shortDate(d.t)}: ${d.at} of ${d.n}`).join(" · ") : "No forecast days";
+    $("dr-next-s").textContent = next.length ? "Spots at 6 or more points, on the newest weather forecast" : "";
+    $("dr-spots-sum").textContent = `The ${R.spots.length} spots on ${shortDate(R.latest)}`;
+    const Q = {}; S.index.questions.forEach((q) => { Q[q.key] = q; });
+    const SHORT = { weak_layer: "deep weak layer", softer: "softer than layer under it", crust_bed: "hard crust under it", loading: "heavy snowfall", rain: "rain", warming: "rapid warming", cooling: "rapid cooling", no_freeze: "no overnight freeze", sun: "first sun after storm" };
+    $("dr-spots").querySelector("tbody").innerHTML = R.spots.map((sp) => `<tr><td>${esc(sp.name || sp.id)}${sp.park ? ` <span class="muted">${esc(sp.park)}</span>` : ""}</td><td class="n">${sp.elev_m} m</td><td>${esc(sp.aspect || "")}</td><td class="n">${Math.round(sp.hs)} cm</td><td class="n">${sp.sum >= R.at ? `<span class="ds-yes">${sp.sum}</span>` : sp.sum}</td><td class="small">${R.keys.filter((k, i) => sp.a[i] && SHORT[k]).map((k) => SHORT[k]).join(", ") || "none"}</td></tr>`).join("");
+    // chart: share of spots a day
+    const n = days.length, Wd = 1000, H = 170, L = 40, Rr = 8, T = 10, B = 24;
+    const maxY = Math.max(0.4, Math.ceil(Math.max(...days.map((d) => d.share)) * 10) / 10);
+    const stepX = (Wd - L - Rr) / Math.max(n, 1), y = (v) => T + (H - T - B) * (1 - v / maxY);
+    let s = `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Share of steep high spots at 6 or more points, by day">`;
+    for (let v = 0; v <= maxY + 1e-9; v += 0.1) s += `<line x1="${L}" x2="${Wd - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+    [[0.1, "1 in 10"], [0.3, "3 in 10"]].forEach(([v, w]) => { s += `<line x1="${L}" x2="${Wd - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="4 3"/><text x="${Wd - Rr}" y="${y(v) - 4}" text-anchor="end">${w}</text>`; });
+    let month = "";
+    days.forEach((d, i) => {
+      const x = L + i * stepX, h = y(0) - y(d.share);
+      if (d.share > 0) s += `<rect x="${x + 0.5}" y="${y(d.share)}" width="${Math.max(stepX - 1, 1)}" height="${h}" fill="var(--series-1)" opacity="${d.forecast ? 0.35 : 0.9}"/>`;
+      if (d.t.slice(0, 7) !== month) { month = d.t.slice(0, 7); if (i === 0 || d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 6}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`; }
+    });
+    s += `<rect id="dr-hit" x="${L}" y="${T}" width="${Wd - L - Rr}" height="${H - T - B}" fill="transparent"/></svg>`;
+    $("dr-chart").innerHTML = s;
+    const hit = $("dr-hit"), tip = $("ds-tip");
+    hit.addEventListener("mousemove", (ev) => {
+      const b = hit.getBoundingClientRect(), d = days[Math.min(n - 1, Math.max(0, Math.floor((ev.clientX - b.left) / b.width * n)))];
+      tip.style.display = "block"; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY + 12 + "px";
+      tip.textContent = `${fmtDate(d.t)}${d.forecast ? " (forecast weather)" : ""}: ${d.at} of ${d.n} spots at ${R.at}+ points (${pct(d.share)})`;
+    });
+    hit.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  }
+  async function loadRegion() {
+    try { const R = await getJSON("research-data/region/live/deep_slab.json"); if (R && R.days) renderRegion(R); } catch (e) { /* no regional run yet: the section stays hidden */ }
+  }
+
   async function load() {
     const name = S.index.files[S.site][S.season];
     S.f = await getJSON("research-data/deep_slab/" + name);
@@ -137,6 +192,7 @@
     $("ds-prev").addEventListener("click", () => { S.day = Math.max(0, S.day - 1); renderDay(); });
     $("ds-next").addEventListener("click", () => { S.day = Math.min(S.f.days.length - 1, S.day + 1); renderDay(); });
     await load();
+    loadRegion();
   }
   init().catch((e) => { $("ds-layer").textContent = "Could not load the deep slab files: " + e.message; });
 })();

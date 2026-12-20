@@ -38,9 +38,10 @@ SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
          "from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the five "
-         "station sensors so far this winter (ADR-242); spots can still run short or deep for a day or two after "
+         "station sensors so far this winter; spots can still run short or deep for a day or two after "
          "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
+DEEP_SLAB_FILE = "deep_slab.json"  # the regional deep slab reading for the deep slab page (ADR-255)
 NOWCAST_LEADS = list(range(0, 25, 3))
 
 
@@ -397,11 +398,19 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     want = weekly | {end, fc_end} | {end + pd.Timedelta(hours=h) for h in (24, 48, 72) if h <= fc_h}
     hs = np.full(len(idx), np.nan)
     profiles, pmax, forecast = {}, {}, {}
+    from snowagent.ops.main_model import site_rows
+    from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
+
+    slab = {"days": {}, "forecast": {}} if deep_slab.region_spot(spot) else None
     for col, _notes, i in run_hours(wx, None, g, new_ext(), "VIRT", float(wx.t[-1])):
         if i < 0:
             continue
         hs[i] = col.hs
         t = idx[i]
+        if slab is not None and t.hour == 18:
+            v = deep_slab.region_day(site_rows(col, g, None), col.hs * 100.0, wx, i, g) if len(col) else None
+            if v:
+                slab["days" if t <= end else "forecast"][t.strftime("%Y-%m-%d")] = v
         if t in want:
             lay, pm = _layers(col, g)
             if t <= end:
@@ -439,7 +448,8 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
                   "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
-                  "profiles": profiles, "pmax": pmax, "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16]}
+                  "profiles": profiles, "pmax": pmax, "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
+                  "deep_slab": slab}
 
 
 def _hs_at(args):
@@ -533,6 +543,9 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                        "last_station_cm": r["hs_obs_cm_daily"].get(last[0]) if last[0] else None})
     out = Path(cfg["out_dir"])
     out.mkdir(parents=True, exist_ok=True)
+    slabs = [{k: r.get(k) for k in ("id", "name", "park", "aspect", "elev_m", "deep_slab")} for r in ok]
+    for r in ok:  # the day-by-day flags go in their own small file, not in the map's spot file
+        r.pop("deep_slab", None)
     (out / "spots.json.gz").write_bytes(gzip.compress(json.dumps(ok, separators=(",", ":")).encode(), mtime=0))
     model = load_main()
     genome = model.checked_genome().genome_hash
@@ -558,6 +571,14 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "nowcast_end": max((r["nowcast_end"] for r in ok), default=None),
              "forecast_issue": max((r["forecast_issue"] for r in ok), default=None)}
     (out / "index.json").write_text(json.dumps(index, indent=1))
-    return {"spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
+    from snowagent.web import deep_slab
+
+    run = {k: index[k] for k in ("run_id", "built_utc", "config_sha256", "forcing_hash", "engine", "model", "season",
+                                 "nowcast_end", "forecast_issue")}
+    slab = deep_slab.region_summary(slabs, run)
+    (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
+    return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"],
+                          "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
+            "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
             "warnings": [{"level": "warning", "source": f"region:{r['id']}", "message": f"Region spot {r['id']} "
                           f"not run: {r['error']}"} for r in bad]}
