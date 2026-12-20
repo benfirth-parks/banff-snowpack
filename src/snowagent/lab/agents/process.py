@@ -425,7 +425,8 @@ class ProcessAgent:
             plot = str(getattr(case.site_code, "value", case.site_code))
             hf.apply(layers, col.hs, wx, float(case.horizon_hours), pit, plot,
                      float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0,
-                     guard=str(g.get("proc_hardfix_guard", "off")))
+                     guard=str(g.get("proc_hardfix_guard", "off")),
+                     step_mode=str(g.get("proc_hardfix_step", "off")), step=float(g.get("proc_hardfix_step_size", 1.0)))
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
         yp = float(g.get("col_young_facet_prob", 1.0))
         if yp < 1.0:  # ADR-216: young facets (from new snow, not yet fully faceted) drawn but less sure as weak layers

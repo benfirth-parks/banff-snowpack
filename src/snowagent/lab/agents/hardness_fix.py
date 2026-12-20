@@ -236,11 +236,54 @@ def guarded(grain: str, before: float, fixed: float, guard: str) -> float:
     return fixed
 
 
-def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off") -> list:
+STEP_MODES = ("off", "soften", "split", "raw", "bed")
+BED_GRAINS = ("MF", "IF", "RG", "DF", "PP")  # a bed that is not itself faceted snow
+
+
+def keep_steps(layers, before: list[float | None], mode: str, step: float = 1.0) -> list:
+    """ADR-250: keep the bed step under facets and depth hoar that the fix flattens. Pits show a facet or depth hoar
+    layer on a melt form, ice or rounded bed as a hand-hardness step (or more) softer than that bed about four times in
+    five; the fix, fitted layer by layer, draws both nearer the middle. Only a facet/DH layer (surface first:
+    ``layers[k]``) whose layer below is a non-faceted bed is touched; no layer is added, removed or relabelled.
+    ``soften``/``split``/``raw`` act where the model drew the step before the fix (``before``) and the fix took it
+    away: ``soften`` lowers the weak layer to ``step`` under the bed, ``split`` moves both half the shortfall,
+    ``raw`` puts back both layers' hardness from before the fix. ``bed`` softens the weak layer under any melt form or
+    ice bed, whatever the model drew before the fix."""
+    if mode == "off" or len(layers) < 2:
+        return layers
+    for k in range(len(layers) - 1):
+        a, b = layers[k], layers[k + 1]
+        if str(a.grain or "")[:2] not in ("FC", "DH") or str(b.grain or "")[:2] not in BED_GRAINS:
+            continue
+        if a.hardness_index is None or b.hardness_index is None:
+            continue
+        ha, hb = float(a.hardness_index), float(b.hardness_index)
+        if mode == "bed":
+            if str(b.grain or "")[:2] in ("MF", "IF") and hb - ha < step:
+                a.hardness_index = float(np.clip(hb - step, 1.0, 6.0))
+            continue
+        ra, rb = before[k], before[k + 1]
+        if ra is None or rb is None or rb - ra < step - 1e-9 or hb - ha >= step:
+            continue
+        if mode == "soften":
+            a.hardness_index = float(np.clip(hb - step, 1.0, 6.0))
+        elif mode == "split":
+            gap = step - (hb - ha)
+            a.hardness_index = float(np.clip(ha - gap / 2, 1.0, 6.0))
+            b.hardness_index = float(np.clip(hb + gap / 2, 1.0, 6.0))
+        elif mode == "raw":
+            a.hardness_index, b.hardness_index = float(ra), float(rb)
+    return layers
+
+
+def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off",
+          step_mode: str = "off", step: float = 1.0) -> list:
     """The layers with their hardness replaced by the fit's (clipped to F..I); the same objects, changed in place.
-    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``)."""
+    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``);
+    ``step_mode`` (gene ``proc_hardfix_step``, ADR-250) keeps the bed step under facets (``keep_steps``)."""
     if not layers or not hs or hs <= 0:
         return layers
+    before = [ly.hardness_index for ly in layers]
     win = Windows(wx).at(t_valid)
     age, pit_hs = pit_terms(pit, t_valid)
     rows = layer_rows(layers, hs, win, age, pit_hs, plot, doy)
@@ -250,12 +293,12 @@ def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, gua
         if ly.hardness_index is not None and math.isfinite(v):
             v = guarded(ly.grain, float(ly.hardness_index), float(np.clip(v, 1.0, 6.0)), guard)
             ly.hardness_index = float(np.clip(v, 1.0, 6.0))
-    return layers
+    return keep_steps(layers, before, step_mode, step)
 
 
 def is_on(g: dict) -> bool:
     return g.get("proc_sw_hardfix", "off") == "on"
 
 
-__all__ = ["FEATURES", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
+__all__ = ["FEATURES", "STEP_MODES", "Trees", "Windows", "apply", "guarded", "keep_steps", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
            "models", "pit_terms"]

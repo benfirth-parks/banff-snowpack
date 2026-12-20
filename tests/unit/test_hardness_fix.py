@@ -155,3 +155,22 @@ def test_the_guard_keeps_crust_and_weak_layer_contrast():
     assert guarded("DH", 1.5, 2.58, "contrast") == 2.0 and guarded("FCxr", 2.7, 3.2, "contrast") == 2.7
     assert guarded("DH", 1.5, 1.2, "contrast") == 1.2  # softer is kept
     assert guarded("RG", 3.0, 3.6, "contrast") == 3.6  # other grains as fitted
+
+
+def test_keep_steps_restores_the_bed_step_under_facets_and_touches_nothing_else():
+    from types import SimpleNamespace as N
+
+    from snowagent.lab.agents.hardness_fix import keep_steps
+
+    def col():
+        return [N(grain="RG", hardness_index=2.0), N(grain="FC", hardness_index=3.2), N(grain="MFcr", hardness_index=3.4),
+                N(grain="DH", hardness_index=3.0)]
+    before = [2.0, 3.0, 4.5, 3.0]  # the model drew FC 1F on a P-K crust; the fix flattened it to 3.2 / 3.4
+    assert [x.hardness_index for x in keep_steps(col(), before, "off")] == [2.0, 3.2, 3.4, 3.0]
+    assert [x.hardness_index for x in keep_steps(col(), before, "soften")] == [2.0, 2.4, 3.4, 3.0]
+    s = keep_steps(col(), before, "split")
+    assert abs(s[1].hardness_index - 2.8) < 1e-9 and abs(s[2].hardness_index - 3.8) < 1e-9
+    assert [x.hardness_index for x in keep_steps(col(), before, "raw")] == [2.0, 3.0, 4.5, 3.0]
+    assert [x.hardness_index for x in keep_steps(col(), [2.0, 3.0, 3.5, 3.0], "soften")][1] == 3.2  # no step before
+    assert [x.hardness_index for x in keep_steps(col(), [2.0, 3.0, 3.5, 3.0], "bed")][1] == 2.4  # any crust bed
+    assert len(keep_steps(col(), before, "soften")) == 4  # no layer added or removed

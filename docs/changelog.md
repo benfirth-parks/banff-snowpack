@@ -1,5 +1,9 @@
 # Changelog
 
+## Lab switch: keep the bed step under facets after the hardness fix — 2026-12-20 (ADR-250)
+- New fixed gene `proc_hardfix_step` (off by default) and its step size. Tried on open winters: ties or small losses,
+  not adopted. No model or score change. Tests added.
+
 ## `check-loso --hardfix FILE` — 2026-12-19 (ADR-245)
 - A check can now use a hardness fix refitted without its held-out winters from a Mac queue entry (which cannot set
   `SNOWAGENT_HARDFIX`). Tests added. No model or score change.

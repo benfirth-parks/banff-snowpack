@@ -5646,3 +5646,19 @@ flat pillow: a station with a noisy depth sensor and no pillow could be marked, 
 Consequences: site forcing only (suspect hours take the reanalysis or GFS day-1 composite times the catch ratio, as
 ADR-113). Lab canonical weather keeps suspect values with flags (ADR-056), so lab cases and scores do not change.
 No tuning, no 2026-27 pit involved. Goes on the site only on the owner's word.
+
+## ADR-250: Keep the bed step under facets after the hardness fix (switch, off) — 2026-12-20
+
+Context: the deep slab flags (ADR-246, draft PR #233) found that the main model's facets and depth hoar are never a
+hand-hardness step softer than the layer under them. Measured on open winters (Banff 875, Parker 201 cases): the
+model's facet/DH hardness matches the pits on average at every depth (within 0.1), but pits show the step under 20-45%
+of facet layers and the model under 0-5%. The learned hardness fix (ADR-177), fitted layer by layer, flattens it; it
+pulls crusts under facets from about 4.5 to 3.3.
+
+Decision: new fixed gene `proc_hardfix_step` (off, soften, split, raw, bed) with `proc_hardfix_step_size` (default
+1.0), applied after the fix (`hardness_fix.keep_steps`), lab and site code paths. Hardness only; no layer added,
+removed or relabelled. Default off; the main model is unchanged.
+
+Result: all versions tie or lose slightly on open winters (-0.01 to -0.11 on our score, all three random draws 4119,
+8826, 1593 pick the main model; published measure within +0.03/-0.30). Not adopted. Report:
+lab/analysis/facet-hardness-step-2026-12-20/report.md in the project folder. `max_genes` 96 -> 98.

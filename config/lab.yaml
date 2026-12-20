@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 98                 # size guard: a genome holds a few dozen numbers (98 since ADR-250)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -351,6 +351,8 @@ genome:
       proc_crust_facet_where: {kind: choice, choices: ["all", "lower"], default: "all", fixed: true, unit: "-", doc: "where crusts break down into facets (ADR-195): anywhere, or only in the lower half of the snowpack"}
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
+      proc_hardfix_step: {kind: choice, choices: ["off", "soften", "split", "raw", "bed"], default: "off", fixed: true, unit: "-", doc: "keeps the hardness step between a facet or depth hoar layer and the non-faceted bed under it, which the learned fix flattens (ADR-250): soften/split/raw where the model drew the step before the fix, bed under any melt form or ice bed"}
+      proc_hardfix_step_size: {min: 0.5, max: 1.5, default: 1.0, fixed: true, unit: hand-hardness index, doc: "the step kept by proc_hardfix_step (ADR-250)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}
