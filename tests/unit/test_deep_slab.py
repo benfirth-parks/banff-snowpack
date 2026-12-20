@@ -124,3 +124,41 @@ def test_season_files_and_index(tmp_path):
     f = json.loads((tmp_path / name).read_text())
     assert f["profile_ids"] == ["p1"] and f["tool"] == ds.VERSION and len(index["questions"]) == 11
     assert index["chance"]["likely"]["share"][0] < index["chance"]["likely"]["share"][-1]
+
+
+def _spot_rec(i, sums, fc=None):
+    mk = lambda v: {"sum": v, "a": [1 if v >= 6 else 0] * len(ds.KEYS), "layer": None, "hs": 120.0}  # noqa: E731
+    return {"id": f"s{i}", "name": f"Spot {i}", "park": "Banff", "aspect": "N", "elev_m": 2400.0,
+            "deep_slab": {"days": {d: mk(v) for d, v in sums.items()},
+                          "forecast": {d: mk(v) for d, v in (fc or {}).items()}}}
+
+
+def test_region_spot_is_steep_and_high():
+    assert ds.region_spot({"steep": "steep", "elev_m": 2300.0, "kind": "tour"})
+    assert not ds.region_spot({"steep": "steep", "elev_m": 2100.0, "kind": "tour"})
+    assert not ds.region_spot({"steep": "gentle", "elev_m": 2600.0, "kind": "tour"})
+    assert not ds.region_spot({"steep": "steep", "elev_m": 2600.0, "kind": "station"})
+
+
+def test_region_ladder_steps_follow_the_past_winter_check():
+    assert [ds.region_step(v) for v in (0.0, 0.05, 0.1, 0.29, 0.3, 1.0)] == [0, 1, 2, 2, 3, 3]
+    assert [x["chance"] for x in ds.REGION_LADDER] == [0.01, 0.031, 0.133, 0.365]  # ADR-254, never refitted here
+
+
+def test_region_summary_counts_the_share_of_spots_at_six_points():
+    recs = [_spot_rec(i, {"2026-12-18": 6 if i < 5 else 2, "2026-12-19": 0}, {"2026-12-20": 8 if i < 10 else 0})
+            for i in range(25)]
+    recs.append({"id": "low", "name": "Valley", "deep_slab": None})  # not a steep high spot: not counted
+    out = ds.region_summary(recs, {"run_id": "r1"})
+    d = {x["t"]: x for x in out["days"]}
+    assert out["spots_counted"] == 25 and out["run"]["run_id"] == "r1"
+    assert d["2026-12-18"]["share"] == 0.2 and d["2026-12-18"]["step"] == 2 and d["2026-12-18"]["at"] == 5
+    assert d["2026-12-19"]["share"] == 0.0 and d["2026-12-19"]["step"] == 0
+    assert d["2026-12-20"]["forecast"] and d["2026-12-20"]["step"] == 3
+    assert out["latest"] == "2026-12-19"  # the newest day that is not a forecast
+    assert len(out["spots"]) == 25 and out["spots"][0]["sum"] == 0
+
+
+def test_region_summary_gives_no_reading_with_few_spots():
+    out = ds.region_summary([_spot_rec(i, {"2026-11-01": 6}) for i in range(5)], {})
+    assert out["days"][0]["share"] is None and out["days"][0]["n"] == 5 and out["latest"] is None
