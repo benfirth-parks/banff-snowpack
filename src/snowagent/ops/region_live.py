@@ -38,7 +38,7 @@ SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
          "from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the five "
-         "station sensors so far this winter (ADR-242); spots can still run short or deep for a day or two after "
+         "station sensors so far this winter; spots can still run short or deep for a day or two after "
          "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 DEEP_SLAB_FILE = "deep_slab.json"  # the regional deep slab reading for the deep slab page (ADR-255)

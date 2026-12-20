@@ -188,9 +188,12 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
   padding: 10px 10px 8px; border-bottom: 2px solid transparent; }
 .site-nav-links a:hover { color: var(--text-primary); border-bottom-color: var(--grid); }
 .site-nav-links a[aria-current="page"] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
-@media (max-width: 560px) {
+.site-nav-upd { margin-left: auto; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 760px) {
+  /* phones: one row of links that scrolls sideways instead of wrapping onto a second line */
   .site-nav-in { gap: 0; }
   .site-nav-home { padding: 8px 0 0; font-size: 15px; }
-  .site-nav-links { width: 100%; margin: 0 -8px; flex-wrap: wrap; overflow: visible; }
-  .site-nav-links a { padding: 8px 8px 6px; }
+  .site-nav-upd { margin-left: 12px; padding-top: 8px; }
+  .site-nav-links { order: 3; width: 100%; margin: 0 -8px; flex-wrap: nowrap; overflow-x: auto; }
+  .site-nav-links a { padding: 8px 8px 6px; flex: none; }
 }

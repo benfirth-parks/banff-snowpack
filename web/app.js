@@ -51,6 +51,7 @@ const MODES = [["nowcast", "Standard SNOWPACK: measured weather (nowcast)"],
 const MAIN_FC = [["mfc1", "forecast, lead up to 24 h"], ["mfc2", "forecast, lead 24–48 h"], ["mfc3", "forecast, lead 48–72 h"]];
 const isMainFc = (m) => typeof m === "string" && /^mfc[123]$/.test(m);
 // ADR-116: a forecast run on HRDPS (then GFS for day 3) carries `weather.source`; older ones are GFS alone.
+const nPits = (n) => `${n} ${n === 1 ? "pit" : "pits"}`;
 const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GFS" ? "HRDPS (day 3 GFS)" :
   rec && rec.weather && rec.weather.source === "HRDPS" ? "HRDPS" : "GFS");
 
@@ -555,8 +556,8 @@ function render() {
   $("pit").value = near && (near.dt <= 3 || keyOf(scoredTime(near.pit)) === keyOf(S.t)) ? near.pit.id : "";
   writeURL();
   const lv = S.data.live;
-  status(lv ? `${site.name} · live season ${S.data.season} · weather through ${fmtLocal(new Date(lv.weather_through))} · latest GFS run ${lv.latest_issue ? fmtLocal(fromKey(lv.latest_issue)) : "none yet"} · updated ${fmtLocal(new Date(lv.generated_utc))} · ${S.data.pits.length} observations` :
-    `${site.name} · ${S.data.season} · ${measured() ? "measured station weather" : "ERA5 reanalysis (no station record)"} · ${S.data.nowcast.length} simulated profiles · ${S.data.pits.length} observations`);
+  status(lv ? `${site.name} · live season ${S.data.season} · weather through ${fmtLocal(new Date(lv.weather_through))} · latest forecast run ${lv.latest_issue ? fmtLocal(fromKey(lv.latest_issue)) : "none yet"} · updated ${fmtLocal(new Date(lv.generated_utc))} · ${nPits(S.data.pits.length)}` :
+    `${site.name} · ${S.data.season} · ${measured() ? "measured station weather" : "ERA5 reanalysis (no station record)"} · ${S.data.nowcast.length} simulated profiles · ${nPits(S.data.pits.length)}`);
 }
 function renderMainBrief() {
   // the brief and the banner name the main model from data/main_model.json, so swapping the model changes no page code
@@ -1085,7 +1086,7 @@ async function ensureForecast() {
 }
 function fillSeasons(site, pick) {
   const sel = $("season"); sel.replaceChildren();
-  for (const s of seasonFiles(site).slice().reverse()) sel.append(el("option", { value: s.season }, `${s.season.replace(/-(\d\d)(\d\d)$/, "-$2")} · ${s.live ? "live" : s.mode === "era5" ? "ERA5" : "measured"}${s.forecasts ? " + GFS" : ""} · ${s.pits} pits`));
+  for (const s of seasonFiles(site).slice().reverse()) sel.append(el("option", { value: s.season }, `${s.season.replace(/-(\d\d)(\d\d)$/, "-$2")} · ${s.live ? "live" : s.mode === "era5" ? "ERA5" : "measured"}${s.forecasts ? " + forecasts" : ""} · ${nPits(s.pits)}`));
   sel.value = pick;
 }
 // Loads a plot's season. Nothing on the page changes until its file has loaded: a failed load keeps the plot and
