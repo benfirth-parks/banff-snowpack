@@ -1,5 +1,10 @@
 # Changelog
 
+## Layer-count cap for the column model (lab, off) — 2026-12-20 (ADR-256)
+- Genes `col_layer_cap`, `col_layer_cap_pen`, `col_layer_cap_scope`, `col_layer_cap_sites`: join the most alike
+  touching layers until at most N are left. Banff +0.3 to +0.4 on open winters but loses on held-out winters in all
+  three random draws; Parker loses. Not adopted; main model unchanged. Tests added.
+
 ## Deep slab flags at regional start-zone spots — 2026-12-20 (ADR-254)
 - `scripts/deep_slab/region_daily.py`, `region_eval.py`: the flags at 96 steep spots above 2,200 m, ten winters. The
   share of spots at 6+ points ranks bulletin "deep slab likely" days at 0.81 against 0.56 for plain weather (0.80

@@ -5742,3 +5742,21 @@ paper's own line and both halves agree. "Problem listed at all": 0.64, weaker. T
 avalanches.
 **Decision.** Recorded; nothing changes on the site with this ADR. Candidate next step (owner's call): a daily
 regional deep slab number from the live regional spots (ADR-201), shown on the deep slab page.
+
+## ADR-256 Layer-count cap for the column model's reported profile: lab genes, off; does not hold up (2026-12-20)
+**Context.** Owner picked "cut the model's extra thin layers" (2026-12-20) after the pit-misses report: the main model
+(ce78241e6f) draws 10.5 layers per Banff pit against 8.6 observed. ADR-199 (thin-layer and basal merges) and
+ADR-219 (gentler basal merge) were not repeated, except the thin-layer merge, rerun on today's model.
+**Change (lab only).** Fixed genes in `col_switches`, at their defaults left out of the genome hash:
+`col_layer_cap` (0 = off): while the reported profile has more layers, the touching pair with the lowest
+"unlikeness" (hand-hardness step + `col_layer_cap_pen` if the grain class differs + thinner layer in tenths of a
+metre) is joined (thicker one's grain, thickness-weighted hardness and density); surface hoar is never joined;
+`col_layer_cap_pen` >= 99 joins only the same class. `col_layer_cap_scope` {nopit, all}; `col_layer_cap_sites`
+{all, banff} (banff: Bow, Goat's Eye, Simpson only). `layers_from_column` takes the plot code. `max_genes` 96 -> 100.
+**Result (weather-only, open winters, vs main).** Banff caps 7-10: +0.32 to +0.42 (13-17 of 25 winters better), all
+of it in packs over 1.5 m; cap 6 -0.30. Parker: every cap loses (cap 8 -1.61, cap 10 -0.32): Parker observers draw
+about 14 layers in deep packs. Thin-layer merge 2/3 cm: Banff +0.20/+0.22, Parker 0.00/+0.04. Random-winter picking
+(seeds 9168, 9545, 3005 fixed before scoring, Banff-only versions included): picks lose on held-out winters in all
+three draws (Banff -0.18, +0.07 with Parker -0.73, -1.01). Locked (read once): cap 8 Banff -0.15, Parker +1.03;
+cap 10 +0.41/+0.52.
+**Decision.** Not adopted; genes stay off. Report `lab/analysis/layer-cap-2026-12-20/report.md` (project folder).

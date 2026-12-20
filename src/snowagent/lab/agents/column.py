@@ -842,11 +842,12 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
 
 def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]:
     """Elements -> layers (surface first), merged by grain form and hardness as SNOWPACK's are."""
-    return layers_from_column(col, g, latest_season_pit(case))
+    return layers_from_column(col, g, latest_season_pit(case), str(getattr(case.site_code, "value", case.site_code)))
 
 
-def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
-    """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way."""
+def layers_from_column(col: Column, g: dict, pit, site: str | None = None) -> list[Lyr]:
+    """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way.
+    ``site``: the plot code, for rules that act only at some plots (ADR-256)."""
     from snowagent.lab.agents.snowpack import EngineLayer, merge_engine_layers
 
     hs = col.hs
@@ -893,7 +894,8 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
-    if g.get("col_layer_cap", 0.0) >= 1.0 and (nopit or g.get("col_layer_cap_scope", "nopit") == "all"):  # ADR-256
+    cap_here = g.get("col_layer_cap_sites", "all") == "all" or site in BANFF_PLOTS
+    if g.get("col_layer_cap", 0.0) >= 1.0 and cap_here and (nopit or g.get("col_layer_cap_scope", "nopit") == "all"):
         merged = merge_to_cap(merged, int(round(g["col_layer_cap"])), g.get("col_layer_cap_pen", 1.5))
     prob = g["presence_confidence"]
     floor = None
@@ -1004,6 +1006,9 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
         out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
                         if nb.hardness_index is not None else joined]
     return out
+
+
+BANFF_PLOTS = ("BOW", "GOAT", "SIMP")  # ADR-256: plots whose observers draw about ten layers at most
 
 
 def merge_to_cap(layers: list, cap: int, pen: float = 1.5) -> list:
