@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-20 site overhaul follow-up (ADR-256)
+- Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
+
 ## Site overhaul step 3: research notes brought to 20 December — 2026-12-20 (ADR-256)
 - `web/research.html`: opens on "Where things stand, 20 December" with the model against a second observer part by
   part; new "What we tested this week" (published yardstick, Parker Ridge loss, 19 Dec system check, ranked misses,

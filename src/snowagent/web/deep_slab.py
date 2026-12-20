@@ -310,7 +310,7 @@ REGION_LADDER = (
 REGION_BASE = 0.096  # the bulletin's "likely" days over all of those days
 REGION_LABEL = ("Experimental decision support, not an avalanche forecast. The share of steep regional spots at or above "
                 f"{int(REGION_MIN_ELEV_M)} m where the main model and forecast weather give {REGION_AT} or more of the "
-                "paper's points. Checked against past bulletins only (ADR-254); no avalanche records, no field tests.")
+                "paper's points. Checked against past bulletins only; no avalanche records, no field tests.")
 
 
 def region_spot(spot: dict) -> bool:
