@@ -115,11 +115,13 @@
   // ---- regional start zones (ADR-255): research-data/region/live/deep_slab.json, written by the daily regional run
   const shortDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
   const pct = (v) => v == null ? "–" : (v > 0 && v < 0.01 ? "under 1" : Math.round(v * 100)) + "%";
+  // ADR-261: show the spread between the two halves of the past-winter check, not one in-sample share
+  const span = (x) => x.half_lo == null ? pct(x.chance) : `${Math.round(x.half_lo * 100)} to ${Math.round(x.half_hi * 100)}%`;
   function renderRegion(R) {
     const days = R.days.filter((d) => d.share != null), now = days.filter((d) => !d.forecast), next = days.filter((d) => d.forecast);
     $("dr").hidden = false;
     $("dr-meta").textContent = `${R.label} Regional run ${R.run.run_id}, model ${R.run.model && R.run.model.genome_hash}, weather ${R.run.forcing_hash}, measured weather to ${R.run.nowcast_end} UTC. Tool ${R.tool}.`;
-    $("dr-ladder").querySelector("tbody").innerHTML = R.ladder.map((x, i) => `<tr data-i="${i}"><td>${esc(x.text)}</td><td class="n">${pct(x.chance)} of days</td><td class="n">${x.days}</td></tr>`).join("") +
+    $("dr-ladder").querySelector("tbody").innerHTML = R.ladder.map((x, i) => `<tr data-i="${i}"><td>${esc(x.text)}</td><td class="n">${span(x)} of days</td><td class="n">${x.days}</td></tr>`).join("") +
       `<tr><td class="muted">All days</td><td class="n muted">${pct(R.base)} of days</td><td class="n muted">${R.ladder.reduce((s, x) => s + x.days, 0)}</td></tr>`;
     const last = now[now.length - 1];
     if (!last) {
@@ -131,8 +133,8 @@
     $("dr-share-k").textContent = `Steep high spots at ${R.at} or more points, ${shortDate(last.t)}`;
     $("dr-share").textContent = `${last.at} of ${last.n}`;
     $("dr-share-s").textContent = `${pct(last.share)} of the spots with snow. Average ${last.mean_sum} points, highest ${last.max_sum}`;
-    $("dr-chance").textContent = pct(step.chance);
-    $("dr-chance-s").textContent = `of days with ${step.text} at ${R.at}+ had the bulletin calling deep slab avalanches likely. All days: ${pct(R.base)}`;
+    $("dr-chance").textContent = span(step);
+    $("dr-chance-s").textContent = `of days with ${step.text} at ${R.at}+ had the bulletin calling deep slab avalanches likely (lowest and highest of the two halves of the past winters). All days: ${pct(R.base)}`;
     $("dr-ladder").querySelectorAll("tbody tr").forEach((tr) => tr.classList.toggle("now", tr.dataset.i === String(last.step)));
     $("dr-next").textContent = next.length ? next.map((d) => `${shortDate(d.t)}: ${d.at} of ${d.n}`).join(" · ") : "No forecast days";
     $("dr-next-s").textContent = next.length ? "Spots at 6 or more points, on the newest weather forecast" : "";

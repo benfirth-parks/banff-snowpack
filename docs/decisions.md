@@ -5779,3 +5779,40 @@ viewer with its controls first and the model and forecast day as two choices, th
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
 
+
+
+## ADR-261 Second outside audit: honest wording, held-out deep slab ranges, a frozen-model guard, one spring result (2026-12-21)
+
+Context: two independent reviews of the work since 13 December (cloud, review only; reports outside the repository,
+`lab/analysis/second-audit-2026-12-21/` and `lab/analysis/fable-audit-2026-12-21/`). No leak and no new overfitting
+went into the site model, but several published claims went beyond the evidence:
+- the 9 December main model never passed a retrain-with-winters-hidden check against its predecessor (its random-winter
+  picking compared versions trained on the drawn winters; its promotion check trained on the locked winters and was
+  compared with SNOWPACK only);
+- the locked winters have had more than 35 looks and are used to choose what to work on, so they are a strict check,
+  not an untouched test;
+- on our own score the main model drops about 2.5 points from station practice winters to locked winters while the
+  best SNOWPACK stays flat (66.9 to 64.5 from a pit), so "not memorised" is too strong;
+- the regional deep slab ladder (ADR-254) percentages are in-sample counts; by halves the top step was 49% (2012-17)
+  and 26% (2017-22), and steps fitted on one half barely beat a constant 10% on the other. Its "0.56" weather bar is a
+  poorly behaved cross-winter fit; a fair weather-only figure is about 0.65, and the share-at-6 summary was the best of
+  four picked after the results;
+- the honest recipe test (20 Dec) reset 31 of 86 settings; its "does not overfit" reading does not follow;
+- the blind test runs frozen genomes on today's code, and nothing checked that this leaves them unchanged.
+A new baseline was also measured: copying the last pit (persistence, presence 1, half-life 60 days) scores 51.9 on
+locked Banff with-pit cases, against 64.5 for the main model and 59.7 for the best SNOWPACK.
+
+Decision:
+1. `REGION_LADDER` steps carry `half_lo` / `half_hi`, the lowest and highest share in the two halves of the check; the
+   deep slab page shows that range instead of one percentage (the pooled `chance` stays in the data file, unchanged).
+2. Research and deep slab pages reworded for each point above, with the copy-the-last-pit bar.
+3. `tests/unit/test_blind_frozen_reproduces.py`: the frozen 2026-27 main-model entry (freeze record in
+   `tests/fixtures/blind_frozen_2026-27_main.json`, its frozen hardness fit) is scored on the fixed synthetic lab and
+   must give the golden composites, which the freeze commit 90d6d87 and today's code both give exactly. A failure
+   means a code change altered a frozen blind-test model. (By hand, 80 real past cases also gave identical scores.)
+4. One official spring result, written down now: the frozen 3 December model against standard SNOWPACK on this
+   winter's Banff pits, scores as issued (re-scores with later weather shown beside, never instead). The Parker Ridge
+   switch keeps its own pre-written pass rule (ADR-239). Every other idea waiting for spring pits is checked for
+   interest only and cannot change the model this season.
+No model, gene, score or site-data change; the daily regional reading is not yet archived as issued (a follow-up if
+the regional number is to be scored in spring).

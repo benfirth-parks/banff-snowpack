@@ -82,7 +82,7 @@
   <div>
     <h1>Research notes: predicting the snowpack</h1>
     <p class="sub">What the Banff snowpack project has found so far, how it is tested, and how the models improved.
-      Status 20 December 2026. <a href="profiles.html">Profiles</a> · <a href="how-it-works.html">How it works</a>.</p>
+      Status 21 December 2026. <a href="profiles.html">Profiles</a> · <a href="how-it-works.html">How it works</a>.</p>
   </div>
   <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -97,17 +97,19 @@
 <section id="summary">
   <h2>Where things stand, 20 December</h2>
   <p class="lede">The question is simple: from the weather, and from the last pit if there is one, can a computer
-    predict the layers an observer will find in the next pit? We test every idea against real pits it has never
-    seen, and keep only what wins there.</p>
+    predict the layers an observer will find in the next pit? We test ideas against past pits they were not tuned on,
+    and keep only what wins there. Only this winter's pits are a fully clean test; the older test winters have been
+    looked at many times (see <a href="#method">How we test</a>).</p>
   <div class="tiles">
     <div class="tile"><div class="k">Main model's score</div><div class="v">64.5</div>
       <div class="d">out of 100 on 3 Banff winters no model trained on, starting from the last pit (62.5 from weather
-        alone); plain SNOWPACK scores 8.4 points less</div></div>
-    <div class="tile"><div class="k">A second observer, same plot, same day</div><div class="v">about 67</div>
-      <div class="d">two pits dug side by side never fully agree (likely 60 to 75), so this is the realistic best</div></div>
+        alone); plain SNOWPACK scores 8.4 points less, and simply copying the last pit 12.6 less</div></div>
+    <div class="tile"><div class="k">A second observer, same plot, same day</div><div class="v">67 to 72</div>
+      <div class="d">two pits dug side by side never fully agree; on our score this is roughly the realistic best
+        (67 or 72 depending on how the pit pairs are picked)</div></div>
     <div class="tile"><div class="k">On the research papers' yardstick</div><div class="v">+1.1</div>
-      <div class="d">ahead of the best SNOWPACK set-up with a pit (+3.8 from weather alone); at Parker Ridge SNOWPACK
-        is ahead with a pit</div></div>
+      <div class="d">ahead of the best SNOWPACK set-up with a pit, which could still be a tie (+3.8 from weather
+        alone); at Parker Ridge SNOWPACK is ahead with a pit</div></div>
     <div class="tile"><div class="k">Blind test</div><div class="v">2 pits so far</div>
       <div class="d">the model frozen on 3 Dec scored 63 and 58; standard SNOWPACK 61 and 68. Re-scored with this
         winter's real weather on 19 Dec: same order</div></div>
@@ -118,8 +120,9 @@
     remaining error is in the layering itself, and in November and April.</p>
   <p><strong>Status, 20 December.</strong> The last change that helped went on the site on 9 December. Since then
     about thirty more ideas, including several training runs, have tied or lost, so the model sits at a local best,
-    a few points under a second observer. On layers and weak layers it already matches a second pit; the gap is in
-    snow depth. A full check on 19 December found the scoring and the leak checks sound, and fixed the Mac's
+    a few points under a second observer. On our own score it already matches a second pit on layers and weak
+    layers and the gap is in snow depth; on the published yardstick a second pit is still about 5 points ahead
+    (60 against 55). A full check on 19 December found the scoring and the leak checks sound, and fixed the Mac's
     promotion checks, which had been compared with plain SNOWPACK only. Parker Ridge's one clear loss, a warm March
     2024 spell, waits for this spring's pits. See <a href="#limits">the path to 70</a>.</p>
   <h3>The model against a second observer, part by part</h3>
@@ -143,7 +146,7 @@
       (Herla and others, 2021) that looks only at how layers, grain types and hardness line up. The model was never
       trained on it, so it is an outside check. On held-back Banff winters the main model leads the best SNOWPACK
       set-up by <strong>+1.1</strong> with a pit (range −1.5 to +3.8, so a tie can't be ruled out) and
-      <strong>+3.8</strong> from weather alone. Our own score shows bigger leads over the same runs (+5.4 and +12.7),
+      <strong>+3.8</strong> from weather alone. Our own score shows bigger leads over the same runs (+4.8 and +12.9),
       so it flatters our model by about 4 and 9 points.</li>
     <li><strong>Parker Ridge is the one clear loss.</strong> With a pit, the best SNOWPACK beats the main model on its
       held-back winters (58.7 against 51.7 on the published measure). Almost all of it is one warm, sunny spell in
@@ -152,7 +155,22 @@
     <li><strong>A full check of the system (19 Dec).</strong> The scoring code and the checks that stop a case seeing
       its own future are sound, on all 1,172 cases, and the site's model is clean. The promotion checks on the Mac had
       been comparing only with plain SNOWPACK and training on held-back winters; both are fixed. Compared like with
-      like, the Banff lead does not shrink from practice to held-back winters, so it is not memorised.</li>
+      like, the lead holds up on the published yardstick. On our own score it shrinks a little: from station
+      practice winters to held-back winters the main model drops from 66.9 to 64.5 from a pit (65.1 to 62.5 from
+      weather alone) while the best SNOWPACK stays flat. So our score probably flatters the model by about 2 to 3
+      points on winters it trained on. The lead on held-back winters is still large, so it is mostly real, and the
+      held-back figures (64.5 and 62.5) are the ones to quote.</li>
+    <li><strong>Honest test of the training recipe (20 Dec).</strong> With three past winters hidden one at a
+      time, 31 of the model's 86 settings were reset and retrained. On those winters it scored 63.7 from weather alone,
+      against 45.5 for plain SNOWPACK, so the big lead over SNOWPACK on unseen winters is real. The main model, which
+      had seen those winters, scored 2.3 points more; that gap is an upper limit on how much its practice-winter
+      score is flattered. The other 55 settings and all the rules were chosen with every winter in view, so the test
+      does not show the whole recipe is free of overfitting.</li>
+    <li><strong>A second outside audit (21 Dec).</strong> No leaks found, and the frozen blind-test model gives
+      identical answers on today's code. It also measured the simplest forecast, copying the last pit: on held-back
+      Banff winters it scores 51.9, against 64.5 for the main model and 59.7 for the best SNOWPACK. It found three
+      claims on this page too strong; they are corrected here (test winters, random-winter checks, the regional
+      deep slab percentages).</li>
     <li><strong>Where the model goes wrong, ranked (20 Dec).</strong> False weak layers, facets where the pit shows
       rounded snow, are the biggest loss by far (about 3 to 4 points in the worst pits), then missed buried surface hoar
       (about 1.3 at Banff), then facets at the wrong depth, then too many layers. Hardness is not where the points are.</li>
@@ -177,12 +195,16 @@
       type of layers, weak layers found and false alarms, and whether the model's stated confidence was honest
       (<a href="#score">details below</a>). Every part is kept, not only the total.</li>
     <li><strong>Winters split three ways.</strong> Models train on older winters only. The three newest winters are
-      <em>locked</em>: training never sees them, and they are used only to report results. This winter is the
-      <em>blind test</em>: models are frozen before its pits are dug.</li>
-    <li><strong>Random-winter checks.</strong> Before a change goes on the site, it is retrained with three randomly
-      drawn winters held out, then scored on those winters. The draw is fixed before any scores are seen, and the
-      choice between versions is made on the training winters only. A change that only helps on winters it trained
-      on fails here.</li>
+      <em>locked</em>: training never sees them. They have, though, been looked at more than 35 times and used to
+      find where the model goes wrong (Parker Ridge in March 2024, Banff in 2025-26), so they are now a strict check,
+      not an untouched test. This winter is the <em>blind test</em>: models are frozen before its pits are dug, and it
+      is the only fully clean test.</li>
+    <li><strong>Random-winter checks.</strong> Three practice winters are drawn at random before any scores are seen;
+      versions are picked on the other winters and then scored on the drawn ones. For a new rule that is a fair
+      check. For a retrained model it is not, unless the retraining also hid those winters: the model on the site
+      since 9 December was retrained on all practice winters, and its one retrain with winters hidden was compared
+      only with SNOWPACK. Since 19 December those checks retrain with the winters hidden, keep the locked winters out
+      and compare with the main model.</li>
     <li><strong>One look at the locked winters.</strong> Only a change that passes the random-winter checks gets scored
       on the locked winters, once. If it does not hold there, it is dropped.</li>
     <li><strong>Other places.</strong> Parker Ridge in Jasper (2010 m, in the trees) was first only scored; since early
@@ -469,8 +491,12 @@
       "likely" 2% of the time, with 2 points 10%, with 4 or 5 points 21%, with 6 or 7 points 25%. At one plot that is
       about as good as snow depth, new snow and temperature alone. Spread over 96 steep, high spots of the regional
       map, the share of spots at 6 points or more ranks the bulletin's "deep slab likely" days much better (0.81 against
-      0.56 for weather alone, on a scale where 0.5 is chance and 1 is perfect), and the page now shows that regional
-      number each day. Treat it as a checklist, not a forecast.
+      a fairer weather-only figure of about 0.65, on a scale where 0.5 is chance and 1 is perfect). That number was
+      picked after looking at those winters: the planned summary, the average points over the spots, scored 0.65 and
+      found nothing, and the best of four ways of summing up was kept. It has not been tested on new winters yet;
+      this winter's daily readings will be that test. The page shows the regional number each day. Its percentages are counts on the
+      same past winters and moved a lot between halves (top step 26 to 49%), so the page shows that range. Yesterday's
+      bulletin ranks the days better still (0.87). Treat it as a checklist, not a forecast.
       <a href="deep-slab.html">Open the deep slab flags</a>.</p>
     <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
       forecasting or local observations. Details are in the project's decision log (<code>docs/decisions.md</code>).</p>
@@ -512,6 +538,13 @@
   <p>On 3 December 2026 the main model was frozen as it stands, and the record was saved so the freeze time cannot be
     changed. Each pit dug at the Banff plots this winter will be scored once, automatically, against both the frozen
     model and standard SNOWPACK. Nothing is tuned on those results. Two of this winter's five freezes are left.</p>
+  <p><strong>The one official result this spring (written down 21 December).</strong> This winter's pits are few
+    (about 20 to 25 Banff forecasts, a handful at Parker Ridge), so they can settle only one question cleanly: the
+    frozen 3 December model against standard SNOWPACK, on the scores <em>as issued</em>, with any re-score using
+    later weather always shown beside them, never instead. The Parker Ridge spring switch keeps its own pass rule,
+    written down before any spring pit. Every other idea waiting for spring pits (the Parker warm-spell fixes, the
+    melt rules, the small-hoar and "second opinion" rules and the softer crust rules) is checked <em>for interest
+    only</em> and cannot change the model this season.</p>
   <p>A practice run on last winter (pretending the freeze was on 3 December 2025) scored 22 forecasts: the main model
     53.9, the previous Carver 53.5, standard SNOWPACK 47.4. The main model was better than SNOWPACK in 16 of 22.
     Last winter is a locked winter, so this was a check that the pipeline works, not new evidence. Expect about 20 to
@@ -547,9 +580,10 @@
   </ul>
   <h3>The path to 70</h3>
   <p>The main model scores <strong>64.5</strong> on the strict test (Banff, held-back winters, from a pit) and 62.5 from
-    weather alone. A second observer digging the same day scores about <strong>67</strong>, so 70 would mean beating a
-    second observer by 3 points. On layers and weak layers the model is already level with one; the gap is in snow
-    depth and in the width of its depth range.</p>
+    weather alone. A second observer digging the same day scores about <strong>67</strong> (about 72 if pit pairs up
+    to three weeks apart are used), so 70 would mean beating a second observer by up to 3 points, or matching one.
+    On our own score the model is already level with one on layers and weak layers, and the gap is in snow depth and
+    in the width of its depth range; on the published yardstick a second pit is still about 5 points ahead.</p>
   <p>Every idea on the 13 December list has now been tried except surface hoar, which needs plot humidity, sky and wind
     data we don't have:</p>
   <div class="table-wrap"><table>

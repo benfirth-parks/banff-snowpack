@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 second outside audit fixes (ADR-261)
+- Deep slab page: the regional ladder shows the range between the two halves of the past-winter check instead of one
+  in-sample percentage; trust text says the summary was picked after the results and gives a fair weather figure.
+- Research page: wording corrected on test winters, random-winter checks, "not memorised", the second observer,
+  the honest recipe test and the regional deep slab number; adds the copy-the-last-pit baseline and the one official
+  spring result.
+- New test: the frozen 2026-27 blind-test model must reproduce its freeze-time scores on a fixed synthetic lab.
+
 ## 2026-12-20 site overhaul follow-up (ADR-256)
 - Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
 
