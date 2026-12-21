@@ -175,10 +175,11 @@ def test_the_daily_regional_reading_is_kept_once_as_issued(tmp_path):
 
     slab = {"latest": "2026-12-20", "run": {"run_id": "r1", "season": "2026-2027"}, "days": [{"t": "2026-12-20",
                                                                                                 "share": 0.1}]}
-    f = archive_deep_slab(slab, tmp_path)
+    f = archive_deep_slab(slab, tmp_path, {"weather": "HRDPS"})
     assert f == tmp_path / "2026-2027" / "deep_slab" / "2026-12-20.json"
     kept = json.loads(f.read_text())
     assert kept["run"]["run_id"] == "r1" and kept["days"][0]["share"] == 0.1 and "archived_utc" in kept
+    assert kept["weather"] == "HRDPS"
     later = {**slab, "run": {"run_id": "r2", "season": "2026-2027"}}
     assert archive_deep_slab(later, tmp_path) is None
     assert json.loads(f.read_text())["run"]["run_id"] == "r1"  # the reading as issued stays

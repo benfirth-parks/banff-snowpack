@@ -512,10 +512,11 @@ def _one(args):
         return {"id": spot["id"], "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
 
 
-def archive_deep_slab(slab: dict, archive: Path = ARCHIVE) -> Path | None:
+def archive_deep_slab(slab: dict, archive: Path = ARCHIVE, extra: dict | None = None) -> Path | None:
     """ADR-263: keep the day's regional deep slab reading exactly as issued, so it can be scored once against this
     winter's bulletins in spring. One file per nowcast day (``<archive>/<season>/deep_slab/<day>.json``); the first
-    reading of a day is kept and never rewritten. Returns the file written, or None (no reading, or already kept)."""
+    reading of a day is kept and never rewritten. ``extra``: more of the run record to keep beside it (the weather
+    sources and settings). Returns the file written, or None (no reading, or already kept)."""
     day, season = slab.get("latest"), (slab.get("run") or {}).get("season")
     if not day or not season:
         return None
@@ -524,7 +525,8 @@ def archive_deep_slab(slab: dict, archive: Path = ARCHIVE) -> Path | None:
         return None
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"archived_utc": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), **slab},
+    tmp.write_text(json.dumps({"archived_utc": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
+                               **(extra or {}), **slab},
                               separators=(",", ":")))
     tmp.replace(dest)
     return dest
@@ -596,7 +598,8 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                                  "nowcast_end", "forecast_issue")}
     slab = deep_slab.region_summary(slabs, run)
     (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
-    kept = archive_deep_slab(slab, Path(cfg.get("archive_dir", ARCHIVE)))
+    kept = archive_deep_slab(slab, Path(cfg.get("archive_dir", ARCHIVE)),
+                             {"weather": index["weather"], "settings": index["settings"]})
     return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"], "archived": kept and str(kept),
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,

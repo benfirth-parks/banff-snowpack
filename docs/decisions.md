@@ -5850,7 +5850,8 @@ once against this winter's bulletins in spring. The live file `web/research-data
 git-ignored and rewritten each day.
 Decision: `region_live.build_region_live` writes the day's reading to
 `archive/region_live/<season>/deep_slab/<nowcast day>.json` (the same season folder as the map snapshots of ADR-262),
-with the time it was kept. The first reading of a day is kept and never rewritten (`archive_deep_slab`); a rerun the
+with the time it was kept and the run's weather sources and settings (the run record already
+carries run id, forcing hash, genome and code version). The first reading of a day is kept and never rewritten (`archive_deep_slab`); a rerun the
 same day changes nothing. No model, ladder or page change; ops code, outside the lab code hash.
 Spring test, written down now: score the kept readings once against this winter's Banff-Yoho-Kootenay bulletins
 (deep persistent slab "likely" or higher), on the share of spots at 6+ points, the ADR-254 measure. A ranking of 0.70
