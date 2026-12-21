@@ -301,11 +301,18 @@ REGION_MIN_SPOTS = 20  # fewer spots with snow: no regional reading that day
 REGION_AT = POSSIBLE  # a spot "shows the pattern" at the paper's "possible" sum
 # The measured ladder (ADR-254: 96 steep spots, winters 2012-13 to 2021-22, 1,754 days): the share of days on which
 # the regional bulletin rated a deep persistent slab problem "likely" or higher, by the share of spots at 6+ points.
+# "chance" is that share over all ten winters, the same winters the check was made on (in-sample). "half_lo"/"half_hi"
+# are the lowest and highest share in the two halves taken alone (2012-17, 2017-22): the honest spread (ADR-261,
+# second audit). Fitted on 2012-17, the top step said 49% and the 2017-22 winters showed 26%; the page shows the range.
 REGION_LADDER = (
-    {"key": "none", "text": "no spot", "lo": 0.0, "hi": 0.0, "chance": 0.01, "days": 200},
-    {"key": "few", "text": "under 1 spot in 10", "lo": 0.0, "hi": 0.1, "chance": 0.031, "days": 858},
-    {"key": "some", "text": "1 to 3 spots in 10", "lo": 0.1, "hi": 0.3, "chance": 0.133, "days": 496},
-    {"key": "many", "text": "3 spots in 10 or more", "lo": 0.3, "hi": 1.0, "chance": 0.365, "days": 200},
+    {"key": "none", "text": "no spot", "lo": 0.0, "hi": 0.0, "chance": 0.01, "half_lo": 0.0, "half_hi": 0.024,
+     "days": 200},
+    {"key": "few", "text": "under 1 spot in 10", "lo": 0.0, "hi": 0.1, "chance": 0.031, "half_lo": 0.021,
+     "half_hi": 0.041, "days": 858},
+    {"key": "some", "text": "1 to 3 spots in 10", "lo": 0.1, "hi": 0.3, "chance": 0.133, "half_lo": 0.101,
+     "half_hi": 0.160, "days": 496},
+    {"key": "many", "text": "3 spots in 10 or more", "lo": 0.3, "hi": 1.0, "chance": 0.365, "half_lo": 0.255,
+     "half_hi": 0.489, "days": 200},
 )
 REGION_BASE = 0.096  # the bulletin's "likely" days over all of those days
 REGION_LABEL = ("Experimental decision support, not an avalanche forecast. The share of steep regional spots at or above "
