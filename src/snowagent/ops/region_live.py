@@ -42,6 +42,7 @@ LABEL = ("This winter's forecast run, not checked (the set-up was checked once o
          "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 DEEP_SLAB_FILE = "deep_slab.json"  # the regional deep slab reading for the deep slab page (ADR-255)
+ARCHIVE = Path("archive/region_live")  # write-once daily records, one folder per season (ADR-262, ADR-263)
 NOWCAST_LEADS = list(range(0, 25, 3))
 
 
@@ -511,6 +512,24 @@ def _one(args):
         return {"id": spot["id"], "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
 
 
+def archive_deep_slab(slab: dict, archive: Path = ARCHIVE) -> Path | None:
+    """ADR-263: keep the day's regional deep slab reading exactly as issued, so it can be scored once against this
+    winter's bulletins in spring. One file per nowcast day (``<archive>/<season>/deep_slab/<day>.json``); the first
+    reading of a day is kept and never rewritten. Returns the file written, or None (no reading, or already kept)."""
+    day, season = slab.get("latest"), (slab.get("run") or {}).get("season")
+    if not day or not season:
+        return None
+    dest = Path(archive) / str(season) / "deep_slab" / f"{day}.json"
+    if dest.exists():
+        return None
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"archived_utc": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"), **slab},
+                              separators=(",", ":")))
+    tmp.replace(dest)
+    return dest
+
+
 def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None = None, workers: int = 4,
                       only: list[str] | None = None) -> dict:
     """Run every spot and write ``index.json`` and ``spots.json.gz`` to the configured ``out_dir``."""
@@ -577,7 +596,8 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                                  "nowcast_end", "forecast_issue")}
     slab = deep_slab.region_summary(slabs, run)
     (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
-    return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"],
+    kept = archive_deep_slab(slab, Path(cfg.get("archive_dir", ARCHIVE)))
+    return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"], "archived": kept and str(kept),
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
             "warnings": [{"level": "warning", "source": f"region:{r['id']}", "message": f"Region spot {r['id']} "

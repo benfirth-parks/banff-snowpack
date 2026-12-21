@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 daily regional deep slab reading kept as issued (ADR-263)
+- The daily regional run keeps that day's deep slab reading in `archive/region_live/<season>/deep_slab/<day>.json`,
+  written once and never rewritten, for a single scoring against this winter's bulletins in spring.
+
 ## 2026-12-20 site overhaul follow-up (ADR-256)
 - Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
 
