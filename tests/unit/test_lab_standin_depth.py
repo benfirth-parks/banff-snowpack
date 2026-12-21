@@ -1,0 +1,81 @@
+"""ADR-207: a nearby station's daily snow depth (GHCN-Daily) as a stand-in sensor in old winters."""
+
+from __future__ import annotations
+
+import gzip
+from datetime import UTC
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+pytest.importorskip("pyarrow", reason="lab extra not installed (pip install -e '.[lab]')")
+
+from snowagent.lab.agents.snowpack import measured_snow_depth  # noqa: E402
+from snowagent.lab.ingest.weather import add_standin_snow_depth  # noqa: E402
+
+
+def _case(readings: dict[float, float], source: str | None):
+    hours = [SimpleNamespace(t_rel_h=t, snow_depth_m=v, qc={"snow_depth_m": "ok"},
+                             sources={"snow_depth_m": source} if source else {}) for t, v in sorted(readings.items())]
+    return SimpleNamespace(weather_observed=hours + [SimpleNamespace(t_rel_h=-1.0, snow_depth_m=None, qc={},
+                                                                     sources={})])
+
+
+def test_daily_standin_readings_drive_only_the_standin_path_and_are_spread_over_the_hours():
+    ref = pd.Timestamp("2004-01-10T19:00", tz=UTC)
+    days = np.arange(-20, 0)
+    readings = {d * 24.0 - 4.0: 0.02 * (d + 21) for d in days}  # one reading a day, 2 cm a day
+    index = pd.date_range(ref - pd.Timedelta(hours=490), ref + pd.Timedelta(hours=72), freq="h")
+    start, end = index[0], index[-1]
+    case = _case(readings, "ghcnd_CA003056267")
+    assert measured_snow_depth(case, index, ref, start, end) == (None, None)  # never a sensor
+    hs, switch = measured_snow_depth(case, index, ref, start, end, standin=True)
+    assert switch == pd.Timestamp("2004-01-10T00:00", tz=UTC)
+    last = ref + pd.Timedelta(hours=-28.0)  # the last reading, 15 UTC the day before
+    seg = hs[(index >= index[6]) & (index <= last)]
+    assert seg.notna().all() and seg.diff().dropna().max() < 0.002  # spread linearly, no daily steps
+    assert hs[index < index[6]].isna().all() and hs[index > last].isna().all()  # precipitation outside the readings
+    # a sensor's own readings are never taken as a stand-in
+    assert measured_snow_depth(_case(readings, None), index, ref, start, end, standin=True) == (None, None)
+
+
+def test_standin_fills_only_hours_without_a_good_sensor_reading(tmp_path):
+    f = tmp_path / "CA003056267.csv.gz"
+    rows = ["ID,DATE,ELEMENT,DATA_VALUE,M_FLAG,Q_FLAG,S_FLAG,OBS_TIME",
+            "CA003056267,20040105,SNWD,500,,,C,", "CA003056267,20040106,SNWD,520,,,C,",
+            "CA003056267,20040107,SNWD,999,,X,C,"]
+    with gzip.open(f, "wt") as fh:
+        fh.write("\n".join(rows) + "\n")
+    t = pd.date_range("2004-01-05T00:00", "2004-01-07T23:00", freq="h", tz=UTC)
+    df = pd.DataFrame({"observed_at": t, "snow_depth_m": np.nan, "snow_depth_m_source": None,
+                       "snow_depth_m_qc": "missing"})
+    sensor_hour = t == pd.Timestamp("2004-01-06T15:00", tz=UTC)
+    df.loc[sensor_hour, ["snow_depth_m", "snow_depth_m_source", "snow_depth_m_qc"]] = [0.7, "bow_summit", "ok"]
+    from snowagent.lab.schemas.weather import WEATHER_VARIABLES
+    for v in WEATHER_VARIABLES:
+        if v != "snow_depth_m":
+            df[f"{v}_qc"] = "missing"
+    out = add_standin_snow_depth(df, [f])
+    got = out[out["snow_depth_m"].notna()].set_index("observed_at")
+    assert got.loc[pd.Timestamp("2004-01-05T15:00", tz=UTC), "snow_depth_m"] == pytest.approx(0.5)
+    assert got.loc[pd.Timestamp("2004-01-05T15:00", tz=UTC), "snow_depth_m_source"] == "ghcnd_CA003056267"
+    assert got.loc[pd.Timestamp("2004-01-06T15:00", tz=UTC), "snow_depth_m_source"] == "bow_summit"  # sensor kept
+    assert len(got) == 2  # the flagged reading is not used
+
+
+def test_a_reading_held_for_weeks_is_flagged_suspect_after_its_first_day(tmp_path):
+    f = tmp_path / "CA003056267.csv.gz"
+    days = pd.date_range("2004-01-01", periods=20, freq="D")
+    rows = ["ID,DATE,ELEMENT,DATA_VALUE,M_FLAG,Q_FLAG,S_FLAG,OBS_TIME"]
+    rows += [f"CA003056267,{d:%Y%m%d},SNWD,1070,,,C," for d in days]
+    with gzip.open(f, "wt") as fh:
+        fh.write("\n".join(rows) + "\n")
+    t = pd.date_range("2004-01-01T00:00", "2004-01-21T00:00", freq="h", tz=UTC)
+    from snowagent.lab.schemas.weather import WEATHER_VARIABLES
+    df = pd.DataFrame({"observed_at": t} | {f"{v}_qc": "missing" for v in WEATHER_VARIABLES})
+    df["snow_depth_m"], df["snow_depth_m_source"] = np.nan, None
+    out = add_standin_snow_depth(df, [f])
+    qc = out.loc[out["snow_depth_m"].notna(), "snow_depth_m_qc"].tolist()
+    assert qc[0] == "ok" and qc[1:] == ["suspect"] * 19
