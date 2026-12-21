@@ -1,6 +1,9 @@
 """Write web/research-genome.js, the genome chart data of the research page (web/research.html), from the site's
 main model (config/site_main_model.json) and the plain-words gene labels (docs/lab/genome_labels.json).
 
+Each gene label also carries a short name ("s") and the process panel it sits in ("p") for the one-picture genome map;
+switches sit in the panel of the process they turn on or off.
+
 Run it after the main model's genome changes:  python scripts/build_research_genome.py
 """
 

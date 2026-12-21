@@ -277,7 +277,7 @@
   const G = window.RESEARCH_GENOME;
   if (!G) return;
   const GC = { switch: "var(--series-2)", snow: "var(--series-1)", settle: "var(--series-5)", facet: "var(--series-4)", nsf: "var(--series-4)",
-    dh: "var(--series-3)", crust: "var(--series-5)", hoar: "var(--series-1)", new: "var(--series-3)", report: "var(--text-muted)" };
+    dh: "var(--series-3)", crust: "var(--series-5)", hoar: "var(--series-1)", new: "var(--series-3)", report: "var(--series-1)" };
   const isNum = (v) => typeof v === "number";
   const same = (a, b) => (isNum(a) && isNum(b) ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)) : a === b);
   const idle = (g) => G.idle[g.k] && G.genes.find((o) => o.k === G.idle[g.k])?.now === "off";
@@ -293,15 +293,92 @@
   const moved = G.genes.filter((g) => !same(g.now, g.d) && !idle(g));
   const sinceNov = G.genes.filter((g) => !same(g.now, g.nov));
   const sw = G.genes.filter((g) => g.ch);
-  document.getElementById("g-strip").innerHTML = G.genes.map((g) => {
-    const off = same(g.now, g.d) || idle(g);
-    return `<span title="${esc(g.l)}" style="background:${GC[g.g]};opacity:${off ? 0.22 : 1}"></span>`;
-  }).join("");
+  const dials = G.genes.filter((g) => !g.ch);
   document.getElementById("g-sum").textContent =
-    `${G.genes.length} genes, ${sw.length} of them switches or choices. ${moved.length} differ from the standard value ` +
-    `(solid in the strip above); ${sinceNov.length} changed since 30 November. Greyed rows have no effect while their switch is off.`;
+    `${G.genes.length} genes: ${sw.length} switches and ${dials.length} dials. ${moved.length} have been moved away from the ` +
+    `standard value (marked with a dot); ${sinceNov.length} changed since 30 November. Faded genes do nothing while ` +
+    "their switch is off.";
+
+  // ---- genome map: one picture, switches drawn as switches and dials as gauges ----
+  const LOG = ["col_sh_growth_m_h", "col_round_hours", "col_facet_hours", "col_dh_hours"];
+  const frac = (g, v) => Math.min(1, Math.max(0, LOG.includes(g.k) ? Math.log(v / g.min) / Math.log(g.max / g.min) : (v - g.min) / (g.max - g.min)));
+  const isToggle = (g) => g.ch.length === 2 && g.ch.includes("off");
+  const R = 29, CX = 36, CY = 36;
+  const pt = (f, r) => [CX - r * Math.cos(Math.PI * f), CY - r * Math.sin(Math.PI * f)].map((n) => n.toFixed(1));
+  const arc = (f0, f1, col, w, op = 1) => {
+    const [x0, y0] = pt(f0, R), [x1, y1] = pt(f1, R);
+    return f1 - f0 < 0.005 ? "" : `<path d="M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="butt" opacity="${op}"/>`;
+  };
+  const gauge = (g, pc) => {
+    const fn = frac(g, g.now), fd = frac(g, g.d);
+    const [tx0, ty0] = pt(fd, R - 7), [tx1, ty1] = pt(fd, R + 6), [nx, ny] = pt(fn, R - 3);
+    return `<svg width="72" height="42" viewBox="0 0 72 42" aria-hidden="true">${arc(0, 1, "var(--grid)", 7)}${arc(0, fn, pc, 7, 0.55)}` +
+      `<line x1="${tx0}" y1="${ty0}" x2="${tx1}" y2="${ty1}" stroke="var(--text-muted)" stroke-width="2"/>` +
+      `<line x1="${CX}" y1="${CY}" x2="${nx}" y2="${ny}" stroke="var(--text-primary)" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="${CX}" cy="${CY}" r="3.4" fill="var(--text-primary)"/></svg>`;
+  };
+  const toggle = (on, pc) => `<svg width="72" height="42" viewBox="0 0 72 42" aria-hidden="true">` +
+    (on ? `<rect x="14" y="10" width="44" height="24" rx="12" fill="${pc}"/><circle cx="46" cy="22" r="9" fill="#fff"/>`
+      : `<rect x="14.75" y="10.75" width="42.5" height="22.5" rx="11.25" fill="none" stroke="var(--text-muted)" stroke-width="1.5"/>` +
+        `<circle cx="26" cy="22" r="7.5" fill="var(--text-muted)"/>`) + "</svg>";
+  const choice = (g, pc) => {
+    const n = g.ch.length, step = Math.min(16, 56 / Math.max(1, n - 1)), x0 = 36 - (step * (n - 1)) / 2;
+    const dots = g.ch.map((c, i) => c === g.now
+      ? `<circle cx="${(x0 + i * step).toFixed(1)}" cy="22" r="6.5" fill="${pc}"/>`
+      : `<circle cx="${(x0 + i * step).toFixed(1)}" cy="22" r="3.6" fill="none" stroke="var(--text-muted)" stroke-width="1.4"/>`).join("");
+    return `<svg width="72" height="42" viewBox="0 0 72 42" aria-hidden="true"><line x1="${x0}" y1="22" x2="${72 - x0}" y2="22" stroke="var(--grid)" stroke-width="2"/>${dots}</svg>`;
+  };
+  const tval = (g) => {
+    if (g.ch) return g.now;
+    if (g.u === "h" && g.now >= 72) return `${Math.round(g.now / 24)} days`;
+    return fmt(g.now, g.u);
+  };
+  const tipOf = (g) => `<div class="tv">${esc(g.l)}</div><div style="max-width:280px;margin:2px 0 4px">${esc(g.x)}</div>` +
+    `<div>${g.ch ? "Switch" : "Dial"} · now <strong>${fmt(g.now, g.u)}</strong> · standard ${fmt(g.d, g.u)}` +
+    `${same(g.nov, g.now) ? "" : " · 30 Nov " + fmt(g.nov, g.u)}${g.ch ? " · choices: " + g.ch.map(esc).join(", ") : ` · range ${fmt(g.min, g.u)} to ${fmt(g.max, g.u)}`}</div>` +
+    (idle(g) ? "<div><em>No effect: its switch is off.</em></div>" : "");
+  const panels = G.groups.filter(([key]) => key !== "switch");
+  document.getElementById("g-map").innerHTML = panels.map(([key, title]) => {
+    const pc = GC[key], gs = G.genes.filter((g) => (g.p || g.g) === key);
+    gs.sort((x, y) => (y.ch ? 1 : 0) - (x.ch ? 1 : 0));
+    const ns = gs.filter((g) => g.ch).length, nd = gs.length - ns;
+    const counts = [ns ? `${ns} switch${ns > 1 ? "es" : ""}` : "", nd ? `${nd} dial${nd > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ");
+    const tiles = gs.map((g) => {
+      const pic = !g.ch ? gauge(g, pc) : isToggle(g) ? toggle(g.now !== "off", pc) : choice(g, pc);
+      const mv = !same(g.now, g.d) && !idle(g);
+      return `<div class="gm-t${idle(g) ? " idle" : ""}${mv ? " mv" : ""}" tabindex="0" role="button" aria-label="${esc(g.l)}: ${esc(tval(g))}" data-gk="${esc(g.k)}">` +
+        `${pic}<div class="gm-v">${esc(tval(g))}</div><div class="gm-l">${esc(g.s || g.l)}</div></div>`;
+    }).join("");
+    return `<div class="gm-panel" style="--pc:${pc}"><h3>${esc(title)}<span class="gm-n">${counts}</span></h3><div class="gm-tiles">${tiles}</div></div>`;
+  }).join("");
+  const gmap = document.getElementById("g-map");
+  const byK = Object.fromEntries(G.genes.map((g) => [g.k, g]));
+  let pinned = null;
+  gmap.querySelectorAll(".gm-t").forEach((el) => {
+    const g = byK[el.dataset.gk];
+    el.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") showTip(e, tipOf(g)); });
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && pinned !== el) hideTip(); });
+    const pin = () => {
+      const r = el.getBoundingClientRect();
+      showTip({ clientX: r.left + r.width / 2, clientY: r.bottom - 6 }, tipOf(g)); pinned = el;
+    };
+    el.addEventListener("click", (e) => { e.stopPropagation(); if (pinned === el) { hideTip(); pinned = null; } else pin(); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(); } });
+    el.addEventListener("blur", () => { if (pinned === el) { hideTip(); pinned = null; } });
+  });
+  document.addEventListener("click", () => { if (pinned) { hideTip(); pinned = null; } });
+  addEventListener("scroll", () => { if (pinned) { hideTip(); pinned = null; } }, { passive: true });
+  const lc = "var(--series-2)";
+  document.getElementById("gm-legend").innerHTML =
+    `<span class="k">${toggle(true, lc).replace('width="72" height="42"', 'width="44" height="26"')}Switch, on</span>` +
+    `<span class="k">${toggle(false, lc).replace('width="72" height="42"', 'width="44" height="26"')}Switch, off</span>` +
+    `<span class="k">${choice({ ch: ["a", "b", "c"], now: "b" }, lc).replace('width="72" height="42"', 'width="44" height="26"')}Switch with a few choices</span>` +
+    `<span class="k">${gauge({ k: "", min: 0, max: 1, d: 0.35, now: 0.7 }, lc).replace('width="72" height="42"', 'width="48" height="28"')}` +
+    "Dial: left end is the lowest allowed, right end the highest; needle = today, grey tick = standard</span>" +
+    '<span class="k"><span class="mvdot"></span>Moved from the standard value</span>';
+
   const bar = (g) => {
-    const log = ["col_sh_growth_m_h", "col_round_hours", "col_facet_hours", "col_dh_hours"].includes(g.k);
+    const log = LOG.includes(g.k);
     const pos = (v) => (log ? Math.log(v / g.min) / Math.log(g.max / g.min) : (v - g.min) / (g.max - g.min)) * 100;
     let s = `<div class="g-track"><span class="g-std" style="left:${pos(g.d)}%"></span>`;
     if (!same(g.nov, g.now)) s += `<span class="g-dot nov" style="left:${pos(g.nov)}%"></span>`;
@@ -319,5 +396,5 @@
   bindTips(document.getElementById("g-list"));
   const when = G.chosen_utc ? new Date(G.chosen_utc).toLocaleDateString("en-CA", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Edmonton" }) : "";
   document.getElementById("g-foot").textContent = `${G.name}, the site's main model${when ? ", as set on " + when : ""} (settings fingerprint ${G.genes_hash}). ` +
-    "Bars show each dial's allowed range; the grey tick is the standard value. Facet, depth-hoar and surface-hoar times are drawn on a stretched (log) scale.";
+    "Gauges and bars show each dial's allowed range; the grey tick is the standard value. Facet, depth-hoar and surface-hoar times and surface-hoar growth are drawn on a stretched (log) scale.";
 })();
