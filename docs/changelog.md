@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21 daily regional deep slab reading kept as issued (ADR-263)
+- The daily regional run keeps that day's deep slab reading in `archive/region_live/<season>/deep_slab/<day>.json`,
+  written once and never rewritten, for a single scoring against this winter's bulletins in spring.
+
 ## 2026-12-21 second outside audit fixes (ADR-261)
 - Deep slab page: the regional ladder shows the range between the two halves of the past-winter check instead of one
   in-sample percentage; trust text says the summary was picked after the results and gives a fair weather figure.
@@ -243,7 +247,6 @@
   chance-level coverage; signed hardness difference in compare_profiles.
 - DTW similarity via r/dtw_similarity.R (sarp.snowprofile.alignment 2.0.2 from the CRAN archive, ADR-029).
 - Verification numbers updated (docs/verification/baseline_2021_2026.md).
-
 
 ## 0.6.0 — in progress
 - Direction (ADR-058): evolving a forecast agent that predicts observed snowpack structure is the primary purpose; CLAUDE.md product goal updated; SNOWPACK is the incumbent agent.
@@ -637,7 +640,6 @@
   and its results say how the winters were picked. The training report's next step asks for a random draw.
 - 5 new unit tests and an updated app test. No model behaviour or verification number changes.
 
-
 ## Hard refrozen melt layers stay crusts — 2026-11-27 (ADR-167)
 - `proc_sw_meltkeep: refreeze` (process family, fixed, off): a dry melt form below 0 degC that is pencil hard or
   harder by density becomes a melt-freeze crust whatever the crust gate says, so a refrozen melt layer can no longer
@@ -909,7 +911,6 @@
 - Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
 - Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
   the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
-
 
 ## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
 - Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,
