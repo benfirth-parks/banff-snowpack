@@ -40,6 +40,10 @@
 - `docs/lab/genome_labels.json` gains a short name and a picture panel per gene; `web/research-genome.js` rebuilt.
   Page-only change: no model, data or score change.
 
+## Lab check: model snow temperatures vs plot thermometers — 2026-12-21 (ADR-260)
+- The main model's top 40 cm runs about 4 degC colder than Banff/Parker pit thermometers and Big Bend's snow thermistors; the temperature does not explain the missed near-surface facets.
+- New fixed genes `col_sky_lw_add_wm2` and `col_turb_add` (off; `max_genes` 98) to warm the surface; every tested version lost or tied on open winters, not adopted. No site, default or score change.
+
 ## 2026-12-20 site overhaul follow-up (ADR-256)
 - Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
 

@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 98                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -288,6 +288,8 @@ genome:
       col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
       col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
+      col_sky_lw_add_wm2: {min: 0.0, max: 60.0, default: 0.0, fixed: true, unit: W m-2, doc: "warmer snow surface: added to the incoming longwave from the sky on top of col_lw_offset_wm2 (families without col_energy can use it); 0 = off (ADR-260)"}
+      col_turb_add: {min: 0.0, max: 10.0, default: 0.0, fixed: true, unit: W m-2 K-1, doc: "warmer snow surface: added to the turbulent heat exchange between air and snow surface (col_turb_base); 0 = off (ADR-260)"}
       col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}

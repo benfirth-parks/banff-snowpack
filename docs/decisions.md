@@ -6345,7 +6345,6 @@ Tested on open winters against the main model with random-winter draws fixed bef
 winner. Result: see the report `lab/analysis/facet-wrong-depth-2026-12-20/`.
 
 ## ADR-260 Warmer snow surface switches: the model's top snow is about 4 degC too cold (2026-12-21)
-_Recorded from branch `claude/project-thread-u4422s` (not merged), 2026-12-21._
 
 Context: the owner picked a check of the main model's near-surface snow temperatures against plot thermometers after
 the "facets at the wrong depth" work (ADR-259 branch) suggested temperature could be why near-surface facets are
