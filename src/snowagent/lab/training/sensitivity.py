@@ -79,9 +79,11 @@ def probe_genomes(family: AgentFamily | str, spec: GenomeSpec) -> tuple[AgentGen
 def training_refs(paths: LabPaths, locked_seasons: int, cases: int | None, seed: int = 0, case_set: str = "all"
                   ) -> tuple[list[CaseRef], list[str]]:
     """The sampled training cases and the locked seasons left out (never loaded or scored)."""
-    from snowagent.lab.training.loop import split_locked
+    from snowagent.lab.training.loop import drop_blind, lab_locked_winters
 
-    train, _locked, seasons = split_locked(select_cases(paths, case_set), locked_seasons)
+    pool = drop_blind(select_cases(paths, case_set))  # ADR-271: the blind winter is never screened or trained on
+    seasons = lab_locked_winters(pool, locked_seasons)
+    train = [c for c in pool if c[1].season not in set(seasons)]
     refs = case_refs(train)
     if cases and cases < len(refs):
         keep = set(screen_sample(refs, cases, seed))

@@ -612,6 +612,20 @@ def seed_genomes(paths: LabPaths, run_id: str, top: int, round_no: int | None = 
     return genomes, recs
 
 
+def lab_locked_winters(cases: list, n: int | None = None) -> list[str]:
+    """ADR-271: the lab's locked test winters for a check: the ``n`` (default ``LOCKED_SEASONS``) most recent winters
+    of ``cases`` once the blind winter and later are dropped, so a built 2026-27 never pushes 2023-24 out of them.
+    Refuses a set that would differ from ``LOCKED_TEST_WINTERS`` while all of those are present (an owner decision)."""
+    n = LOCKED_SEASONS if n is None else n
+    kept = drop_blind(cases)
+    locked = split_locked(kept, n)[2]
+    have = {m.season for _, m in kept}
+    if n == LOCKED_SEASONS and set(LOCKED_TEST_WINTERS) <= have and sorted(locked) != sorted(LOCKED_TEST_WINTERS):
+        raise ValueError(f"the locked test winters would be {', '.join(locked)} instead of "
+                         f"{', '.join(LOCKED_TEST_WINTERS)}: moving them is an owner decision (training.loop)")
+    return locked
+
+
 def split_locked(cases: list, n: int, seasons: list[str] | None = None) -> tuple[list, list, list[str]]:
     """ADR-083: (training cases, locked cases, locked seasons). ``seasons`` (a resume) names the locked seasons;
     otherwise they are the ``n`` most recent seasons of the selection, and none when fewer than ``n + 2`` seasons
@@ -728,6 +742,7 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
         cpath, aroot = area_check.resolve(key, paths.root, opts.area_config and Path(opts.area_config),
                                           opts.area_data_root and Path(opts.area_data_root))
         a = area_check.load_area(key, cpath, aroot)
+        a = replace(a, refs=[r for r in a.refs if r.manifest.season < BLIND_FROM])  # ADR-271: never the blind winter
         if opts.period:  # ADR-136: the area check scores the same part of the winter
             a = replace(a, refs=periods.filter_refs(a.refs, opts.period))
         if not a.refs:

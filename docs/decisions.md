@@ -6464,3 +6464,47 @@ Decision:
   would make it fail. A result that only passes on a measure or a pass mark chosen after scoring is reported as
   "for interest".
 - Housekeeping only: no model, score, site or config change, so verification numbers are unchanged.
+
+## ADR-271 Fixes from the Antigravity code audit: locked winters named after the blind winter is dropped, frozen-fit cache key, leak-check hardening, run records, a spring pass mark (owner card pick, 2026-12-21)
+Context: an outside code audit (Antigravity, 21 Dec; response `lab/analysis/antigravity-audit-response-2026-12-21/`)
+found that ADR-243's guard was incomplete, and listed smaller gaps. Owner picked "items 1-4" on a card.
+Decision:
+1. **Locked winters (audit D1).** `loop.lab_locked_winters` names the locked test winters as the newest
+   `LOCKED_SEASONS` winters *after* the blind winter and later are dropped, and refuses a set other than
+   `LOCKED_TEST_WINTERS` while those are all present. Used by `loso.check_draw_pool`, `estimate_check`,
+   `check_loso --exclude-locked` and the sensitivity screen (which also never screens or trains on the blind winter
+   now). `check_loso`'s Python default is `exclude_locked=True`, as the CLI's already was. The analogue library and
+   area checks never take a case from the blind winter. Latent until this winter's cases are built into the main lab;
+   no past run was affected (the main lab holds no 2026-27 case).
+2. **Blind test (D2).** Each hardness-fix group gets its own `EvalContext`, built after `SNOWAGENT_HARDFIX` names the
+   file, so a frozen entry's predictions are cached under its frozen file's hash. Stored blind scores are unchanged:
+   the frozen genome was only ever run with its frozen file.
+3. **Leak checks (D10).** String columns are found under pandas 3 as well (`is_string_dtype`); a layer row whose
+   `pit_key` the manifest does not name fails the check; a forecast hour with no availability time fails it.
+4. **Run records (D11).** The main model's 3-day forecast hash covers every forcing variable over the whole run, not
+   four variables over the forecast hours (`forcing_hash_scope` says so), and each issue lists all its restart pits
+   (`restart_pits`; `restart_pit` kept). Past issues are still kept as issued: a pit filed after an issue does not
+   rewrite it. The regional run's forcing hash reads file contents, not names and sizes. `status.json` is unchanged
+   (the weather explorer reads it).
+5. **Deep slab page (D3).** The single-plot percentage is labelled as a count over the same ten past winters, and
+   the page no longer says every fitted number was made with one winter held out.
+6. **Spring blind result, pass mark (D9), written before any further 2026-27 pit is scored.** It adds the pass mark
+   to ADR-261's one official result. Models: the frozen 3 Dec main model (`process_settle-991196ba50` with its frozen
+   hardness fix) against the blind test's standard SNOWPACK (the plain default genome, as stored since October), with
+   the 25 Oct frozen SNOWPACK entry shown beside. Cases: this winter's Banff plot cases as issued
+   (`archive/blind_test/2026-2027/scores.jsonl`), scored once after 2027-06-30. The ERA5 re-score is shown beside,
+   never instead. Measure: the mean paired case composite (failures count 0), with the published measure (Herla)
+   alongside. Pass mark:
+   - fewer than 15 cases: **inconclusive**, whatever the sign;
+   - **pass:** at least +2.0 on our score, more than half the cases won, and no worse than -1.0 on the published
+     measure;
+   - **fail:** -2.0 or worse on our score, or -3.0 or worse on the published measure with more than half the cases
+     lost;
+   - anything else is a **tie** (keep the model, read nothing into it).
+   Parker keeps ADR-239's own rule; the regional deep slab reading keeps ADR-263's; every other idea is "for interest".
+Not changed: the gauge-catch normalisation (D12) stays as it is, because `wx.t` is hours after as-of in lab cases
+but not in site season runs, and the switch is off in the site model. The station QC look-ahead (D4) is measured, not changed: recomputing
+QC with no data after each case's cut-off changes flags in 4 of 410 station-era cases, all in 2025-26 (one Bow
+case where hindsight marks the stuck gauge of 25 Dec 2025 to 7 Jan 2026 and ERA5 fills it; three cases with 2-5
+depth-spike hours). Same weather for every model, so it is recorded as a known caveat of claim C1.
+No model setting, score or site profile changes.
