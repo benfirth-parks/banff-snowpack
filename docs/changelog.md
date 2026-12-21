@@ -89,6 +89,13 @@
   not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
 - ADR-252: looser "softer" and depth rules, picked on 2012-17 and tested on 2017-22, did not hold up (0.59 against
   0.62); the paper's rules stay. `scripts/deep_slab/refine.py`.
+
+## Lab results: seed-117 ADR-243 reduced re-run and seed-118 reduced check, both PASS against SNOWPACK — 2026-12-20 (ADR-148)
+- Seed-117 reduced re-run under ADR-243: pooled 0.6595 vs SNOWPACK 0.4334 (+0.2261), 3 wins of 3; against the main model
+  +0.0006 (PASS, inside the spread). Seed-118 reduced check: pooled 0.6580 vs 0.4334 (+0.2246), 3 of 3; against the main
+  model −0.0009 (FAIL). Both carry the ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion.
+  Details in `docs/lab/training.md`. Docs only.
+
 ## Mac queue kind `hardness-fit`: refit the hardness fix without named winters — 2026-12-20 (ADR-246)
 - New `snowagent lab hardness-fit --fit-id ID --exclude-season S ...`, and the Mac queue kind `hardness-fit`, which
   runs it on the Mac (owner's choice B on snowpack-104-p23). It builds the training table once, fits without the named
