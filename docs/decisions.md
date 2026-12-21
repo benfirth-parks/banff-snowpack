@@ -5804,12 +5804,13 @@ explorer:
   read with the ADR-164 word rules plus the photos' captions; photos are listed for a person, not read.
 - Output `data/lab/region_checks/<season>.json` and `.md`. Nothing feeds training, tuning, the engine or the site.
 Limits: few pits so far, coarse layer classes, and early-season packs are simple, so the plain guess is a hard bar.
+
 ---
 
 # Decisions recorded from side branches (2026-12-21, ADR-270)
 
 The decisions below were written on lab branches that were never merged, because the experiment did not win (or
-was a tool that was not adopted). They are copied here word for word so `main` holds every tried idea. Four
+was a tool that was not adopted). They are copied here word for word so `main` holds every tried idea. Six
 numbers were used twice, so the later copies are renumbered (ADR-264 to ADR-269) and say so under their titles.
 Code and comments on those branches keep their old numbers. ADR-247 to ADR-249 stay unused on purpose: they were
 the deep slab tool's first numbers, renumbered to ADR-251 to ADR-254 before merging. ADR-261 to ADR-263 belong to
@@ -6416,7 +6417,7 @@ accidental, scores better because the weather does not tell which hoar survives 
 
 ## ADR-270 Experiment log, side-branch decisions on main, and a test card before each experiment (owner card pick, 2026-12-21)
 Context: the ChatGPT audit of 21 Dec asked for an experiment registry and pre-registered tests. About thirty
-decisions existed only on unmerged lab branches (above), and four numbers were used twice.
+decisions existed only on unmerged lab branches (above), and six numbers were used twice.
 Decision:
 - Copy the side-branch decisions onto `main` (above) and renumber the second copy of each clashing number.
 - `docs/lab/experiments.md`: one row per model experiment since 1 Dec 2026, with the question, how it was judged,

@@ -1086,7 +1086,7 @@ No model, score, site or config change.
   default. No model behaviour changed, so verification numbers are unchanged.
 
 ## 2026-12-21 — experiment log and test card (ADR-270)
-- About thirty decisions written only on unmerged lab branches are now in `docs/decisions.md`. Four clashing numbers
+- About thirty decisions written only on unmerged lab branches are now in `docs/decisions.md`. Six clashing numbers
   are renumbered as ADR-264 to ADR-269, and ADR-231 is written from its report.
 - `docs/lab/experiments.md`: one row per model experiment since 1 Dec, with the result and whether it was adopted.
 - `docs/lab/test_card.md`: question, winters, draws and pass mark, written before scoring.
