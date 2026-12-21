@@ -5841,3 +5841,670 @@ explorer:
   read with the ADR-164 word rules plus the photos' captions; photos are listed for a person, not read.
 - Output `data/lab/region_checks/<season>.json` and `.md`. Nothing feeds training, tuning, the engine or the site.
 Limits: few pits so far, coarse layer classes, and early-season packs are simple, so the plain guess is a hard bar.
+
+---
+
+# Decisions recorded from side branches (2026-12-21, ADR-270)
+
+The decisions below were written on lab branches that were never merged, because the experiment did not win (or
+was a tool that was not adopted). They are copied here word for word so `main` holds every tried idea. Six
+numbers were used twice, so the later copies are renumbered (ADR-264 to ADR-269) and say so under their titles.
+Code and comments on those branches keep their old numbers. ADR-247 to ADR-249 stay unused on purpose: they were
+the deep slab tool's first numbers, renumbered to ADR-251 to ADR-254 before merging. ADR-261 to ADR-263 belong to
+open pull requests. The one-line summary of every experiment is in `docs/lab/experiments.md`.
+
+## ADR-231 Regional map: full snowfall on steep slopes (audit R7), tested, not adopted (2026-12-14)
+_Written from the report `lab/analysis/region-slope-snowfall-2026-12-14`; the branch no longer exists._
+Context: the regional map cut snowfall on a slope by the cosine of the slope angle (snow per square metre of tilted
+ground) and then showed the result as depth measured straight down, so a 30 degree slope lost 13% of its snow and a
+40 degree slope 23%. The site's plots are flat and were never affected.
+Decision: a switch that puts full snowfall back for the map's spots. Checked on 181 Parks field pits from the 8 open
+winters (no locked winters, no 2026-27 pits), with the map's wetness setting re-tuned leave-one-winter-out for both
+versions: held-out depth error 15.3 cm old against 15.6 cm fixed, grain match the same. The pits are mostly on gentle
+ground (average 9 degrees; 22 of 181 at 25 degrees or more), so they cannot settle it. Not adopted; worth checking
+again if depth measurements on steep open slopes become available.
+
+## ADR-186 Claude as designer: Claude rewrites Carver's rules, scored on the training winters (owner, 2026-11-30)
+_Recorded from branch `claude/project-thread-ncd00c` (not merged), 2026-12-21._
+Context: Ben, 2026-11-30: "yes, lets work on both of these" (a small correction net, and Claude rewriting Carver's
+rules instead of only turning its knobs, as in published LLM-driven code evolution). Knob tuning of Carver has
+plateaued (ADR-169, ADR-172 retrains tied). No Claude API key existed in the project; Ben chose to pilot the loop by
+hand in a Claude Code thread first and add a key later (decision card).
+
+Decision: `snowagent.lab.designer`, outside the agent code it edits.
+- A *version* is a copy of the package source in `<work>/versions/<id>/src` with edited copies of the only two
+  editable files, `lab/agents/process.py` and `lab/agents/column.py`; it is scored in a subprocess with that copy on
+  PYTHONPATH (the checkout is never changed) by `designer.score`: a competition of the site Carver genome on the
+  training winters only. The locked winters 2023-24, 2024-25, 2025-26 and 2026-27 onward are refused by name
+  (`allowed_season`), whatever the lab config says; a test pins this.
+- Selection against luck: the training winters are split into *fit* winters (shown to the designer) and every 4th
+  winter by name as *check* winters (read only by the accept rule). Kept when the fit gain is at least 0.15 points
+  per forecast, at least 55% of fit winters improve, and the check winters lose no more than 0.2 points. The paired
+  comparison also gives a winter-bootstrap 90% range.
+- Proposer: Claude (`claude-opus-5-5`, adaptive thinking, structured JSON output) sees the two files, the fit-winter
+  breakdown (score parts, layer counts, weak-layer counts, by plot), the ideas tried with their outcomes, and an
+  optional note of where points are lost. It never sees a case id, a pit, a check, locked or blind winter. It returns
+  an idea, a rationale and exact text edits; rules forbid keying on dates, winters, plots or observers. The key is
+  read only from `SNOWAGENT_CLAUDE_KEY` (its own name, so it never changes a Claude Code session's billing); without
+  it the proposer refuses to start. Spend is logged per version and the run stops at `--budget-usd`.
+- The hand pilot (`loop try`) puts a version written by a person or a Claude Code thread through the same scoring
+  and rule.
+- A kept version is a candidate, not a site change: it goes to the locked winters once, then a random-winter
+  promotion check (ADR-166), then the owner (Principle 1, ADR-058/137). The LLM writes model code; the model, not the
+  LLM, produces every layer and probability.
+
+Pilot (site Carver, 877 training forecasts: 660 fit, 217 check; about 2 minutes per version on 4 cloud cores):
+start 64.33 fit / 65.62 check. Three hand rewrites, none kept: thin model layers (< 2 cm, not crusts or hoar) merged
+into the neighbour closest in hardness +0.13 (-0.19 to +0.49; check -0.25); faceted snow on depth hoar turns to depth
+hoar 3x faster +0.02; rounded grains harden with age -0.01. Most of a forecast is the last pit carried 72 hours, so
+rules that act on new snow move the score little. Advisory only.
+
+First unattended run (owner chose 100 tries, $25 cap; 2026-11-30/12-01): 39 Claude tries (v010-v048) for about
+$15, 12-64 cents each and about 2.5 minutes, before the API account's credit ran out. One kept: model-made facet
+layers get a presence probability that grows with faceting progress, +0.59 fit (-0.15 to +1.38), +0.29 check. It
+failed the locked winters once: -1.80 (all three winters worse, critical layers -5.4) and Parker -0.56, the same
+trap as the correction net's weak-layer filter. Carver unchanged. The history sent to Claude now carries each
+idea's first line only, and the prompt names a realistic ceiling (70-75, pit-to-pit) instead of 90 (owner dropped
+that target).
+
+Update (owner, 2026-12-01, "Yes" to tightening the loop): a version must also gain at Parker Ridge (open winters
+2001-2025, never shown to Claude; the parent is scored there too) to be kept, and Claude is told not to propose
+changes whose main effect is a weak layer's presence probability. Each version now carries its own copy of
+`config/` (copied from its parent) so code and settings stay in step after main moves on. About 3.5 minutes per
+version with Parker. A fresh work folder starts from current main (site Carver 64.33 fit / 65.62 check).
+
+## ADR-187 The designer loop runs on the owner's Claude subscription through `claude -p`, with a usage governor (owner, 2026-12-05)
+_Recorded from branch `claude/project-thread-ncd00c` (not merged), 2026-12-21._
+Context: Ben, 2026-12-05: the paid API is not affordable; run the designer loop (ADR-186) through Claude Code headless
+on his Max plan, using more or less depending on how the plan's weekly usage looks, so it never eats the usage he
+needs for his own work and the project threads. The Dec 1 keeper failed the locked winters and Parker (a
+confidence-only weak-layer change).
+
+Decision:
+- `designer.claude_cli` runs one `claude -p` per proposal: no tools, no MCP servers, no slash commands, no saved
+  session, user settings only, prompt on stdin, `--json-schema` for the reply. The child's environment drops every
+  variable that could bill an API key or route through the parent session (`ANTHROPIC_*`, `SNOWAGENT_CLAUDE_KEY`,
+  `CLAUDE_CODE_*` except a subscription `CLAUDE_CODE_OAUTH_TOKEN`). The run refuses to start unless
+  `claude auth status` reports a claude.ai sign-in, and refuses any call whose init names an API key source. The
+  binary is `$SNOWAGENT_CLAUDE_BIN`, else `claude` on PATH, else the copy bundled with the Claude desktop app.
+- What Claude Code exposes (checked on the Mac, Claude Code 2.1.334): there is no usage command for scripts, but
+  `--output-format stream-json` emits a `rate_limit_event` after a call whose `unifiedWindows` carries the plan's
+  5-hour and weekly windows: fraction used, reset time and status (allowed / allowed_warning / rejected). First
+  reading 2026-12-05 11:03 UTC: weekly 59% used (resets 2026-12-06 06:00 UTC), 5-hour 10%, overage off. The field is
+  marked internal by Claude Code and may change; the governor falls back to fixed caps without it. The loop sees the
+  windows only when it calls; usage by Ben's own sessions shows up only through those shared windows.
+- `designer.budget.Governor`, before every call: a full window or a usage-limit error waits for that window's reset;
+  a fresh reading at or above the weekly ceiling (default 80%) or the 5-hour ceiling (70%) waits for the reset; below
+  the weekly ceiling the remaining headroom is spread over the time to the weekly reset using the measured share of
+  the week one call costs; always at most 24 calls a day, 80 a week, 5 minutes apart, errors back off 5, 10, 20 ...
+  minutes and six in a row stop the run. A wait longer than `--max-wait-h` ends the run. Every call is logged in
+  `<work>/usage.jsonl` (tokens, API-equivalent cost for reference, the windows).
+- Accept rule additions: no Parker Ridge score, no keep (it was skipped when Parker data were missing); and a gain
+  with snow depth and layer structure both flat (< 0.05 points) that comes mostly from critical layers and
+  uncertainty is rejected as a confidence-only change. Each version records why it was kept or rejected.
+- Unchanged: training winters only in the loop (locked winters and 2026-27 onward refused by name), a kept version
+  goes to the locked winters once, then the random-winter promotion check, then the owner. No site change without
+  the owner's "merge". Advisory only.
+
+## ADR-204 Weather-only weak-layer confidence; facet persistence by faceting progress (2026-12-06)
+_Recorded from branch `claude/project-thread-327u55` (not merged), 2026-12-21._
+**Context.** Owner (2026-12-06 11:18 UTC) asked to close the weather-only weak-layer gap at Banff. On the main model of
+that day (open winters) the critical-layer score was 71.2 weather-only against 73.7 with a pit; the gap is false facet
+alarms (0.57 per case against 0.42), not missed weak layers. Diagnosis on internal state: forecast facet layers whose
+faceting progress had only just reached 1 (1.0-1.2: 37% false, 13% hits) and facet layers lying on rounded or
+decomposed snow (40% false) are where the next pit usually shows rounded grains. Crust calibration (crust layer
+probability 0.45-0.85) changed nothing.
+**Decision.** Fixed genes, off by default and out of the genome hash at their defaults: `col_weak_conf_below` (a
+facet or depth hoar layer lying on RG/DF/PP gets presence `col_weak_conf_p`, default 0.45, so it is reported but not
+counted as a weak layer), `col_weak_conf_fac` (same for a layer whose faceting progress is below this), both in runs
+without a start pit only; `col_facet_persist_fac` (under `col_facet_persist`, only facets past this faceting progress
+stay facets).
+**Result (round 1, weather-only).** `col_weak_conf_below` on: open Banff +0.45 (19 of 25 winters), Parker +0.08
+(3 of 17); picked by all three random-winter draws (9407, 5602, 9949; Banff held-out +0.01, +0.64, +0.32; Parker
+-0.41, -0.51, +0.05). Locked winters once: Banff -0.05 (68 cases), Parker +0.76 (24 cases). Persistence by progress:
+within 0.15 of the main model everywhere. Not adopted on the site.
+A learned per-layer facet confidence (logistic, internal features, both areas pooled) was checked offline on three
+more random draws (3525, 7341, 1195): held-out Banff -0.79, +0.11, +0.84, Parker -0.53, +1.02, -1.15. Not built.
+
+## ADR-207 Old stations' daily snow depth as a stand-in sensor in the lab (owner, 2026-12-06)
+_Recorded from branch `claude/project-thread-5nzw9z` (not merged), 2026-12-21._
+**Context.** Weather-only runs (ADR-173) score worse on depth in the 1997-2015 winters, which had no snow depth sensor
+at the plots (Banff open winters, depth -5.75 vs pit-started). GHCN-Daily (archive/ghcnd, ADR-025/076) holds daily
+snow depth for Sunshine CS (near Goat's Eye) and Bow Summit for 1997-2007. Owner approved the test (2026-12-06
+18:33 UTC).
+**Decision.** Lab only, off by default. `weather.hs_standin_ghcnd` (config/lab.yaml, default false): `lab import`
+puts each plot's GHCN snow depth (plot_forcing.yaml `hs_check_ghcnd`, first station first) on 15 UTC of its day in
+hours no station supplied, sourced `ghcnd_<id>`; a non-zero value held 14 days or more is QC suspect after its first
+day (Sunshine CS read 1.07 m for 60 days in 2004). Gene `col_standin_depth` (off | on, fixed): with no sensor, the
+column takes its snowfall from the stand-in readings where they exist (straight lines between readings up to 48 h
+apart; zero readings not used, since Bow Summit AE reports only zeros) and from precipitation elsewhere; with a pit,
+the offset is set at the first reading. The sensor path never reads stand-in readings, so every other run and the
+site are unchanged. 2015 onward and live forecasts have real sensors, so nothing changes there.
+**Checks** (data root built with the switch on; site main model 2d8cea6ce4 with and without the gene; Banff old
+winters, 636 forecasts). Weather-only: 105 forecasts use it; full score +3.2 on those (Goat's Eye +4.7 on 79, Bow
+-1.3 on 26), depth error 12.4 -> 8.6 cm; +0.5 over all 636; 5 plot-winters better, 5 worse. Pit-started: 48 use it,
++1.65, depth error 9.9 -> 7.3 cm; 6 better, 3 worse, 1 tie. No setting was picked by score (the two QC rules came
+from the station records); locked winters and the blind test have sensors and are untouched. Not adopted on the site
+(no effect there); the switch makes old-winter weather-only cases closer to live forecasting for future training.
+**Retrain (2026-12-06/07, Mac).** Weather-only retrains from the main model, seed 91, switch on vs off: both
+auto-stopped after 6 rounds; locked / Parker: main 0.6193 / 0.6270, switch-on winner 0.6180 / 0.6270, switch-off
+winner 0.6235 / 0.6277. No gain from training with the switch on; not adopted.
+
+## ADR-211 Faster faceting of an old surface just after burial (`col_bury_facet_*`), tested, off (2026-12-08)
+_Recorded from branch `claude/project-thread-9shgxo` (not merged), 2026-12-21._
+**Context.** Following the bulletin's named weak layers by burial date, the main model (weather only) holds them weak
+once formed but is about two weeks late: in the first week after burial it has them as facets or hoar 10% of the
+time (mostly decomposing new snow). Faceting before burial (near-surface facets, tried earlier the same day) lost at
+every strength. Owner chose this test (2026-12-08): faster faceting of the old surface under thin new snow.
+**Rule (process families, fixed genes, off).** An old surface is an element at least `col_bury_facet_gap_h` (48 h)
+older than the snow directly on it. For `col_bury_facet_days` (14) after burial, while at most
+`col_bury_facet_depth_m` (0.5 m) of snow lies on it, the old surface and the snow down to `col_bury_facet_below_m`
+(5 cm) under it facet `col_bury_facet_mult` times faster, from `col_bury_facet_frac` x the faceting gradient;
+`col_bury_facet_inst` on uses the hour's gradient where stronger than the day mean. Crusts and hoar are left out.
+`col_bury_facet_mult` 1 (default) is off; the main model's genome hash is unchanged.
+**Results (today's main model, open winters, weather only).** Round 1 (x3, x6, x3 from half the gradient, x3 hourly
+gradient in the top 30 cm, x6 from half the gradient): Banff -1.90 to -3.74, Parker -1.09 to -2.99; Banff facet
+layers found 650 -> 703-719 but false 441 -> 839-1,104. Round 2 (x1.5; x2 or x4 only for surfaces 7+ days old):
+Banff -0.23 to -0.35, Parker -0.27 to +0.37 (x1.5). Random-winter picking (draws 7468/5679/7982 fixed before
+scoring): today's model kept in 2 of 3; the third picked x1.5 (+0.06) and lost on its held-out winters (Banff -0.60,
+Parker -1.38). Pit runs skipped. Locked and blind winters not used.
+**Decision.** Not adopted; genes stay off. As with near-surface facets, the plot pits rarely show facets at a freshly
+buried surface, so making them sooner costs more false facets than it finds. The two-week lag behind the bulletin
+looks like plot versus region (sheltered study plots against the open slopes the bulletin describes).
+
+## ADR-212 Slow depth hoar: later start, thicker basal depth hoar (lab only, 2026-12-08)
+_Recorded from branch `claude/project-thread-tq655w` (not merged), 2026-12-21._
+**Context.** Owner asked to check basal depth hoar against the pits in thin early winters. On today's main model
+(2d8cea6ce4), open winters, weather-only runs start depth hoar 2-3 weeks before the pits (Banff Nov-Dec: shown in
+53% of pits vs 34% observed; Parker 39% vs 11%) and draw it as thin slivers (Banff 6-9 cm vs 13-16 cm observed;
+Parker 3.5 vs 8.8 cm). Runs from a start pit are already close.
+**Rule (fixed genes, off by default).** `col_slow_dh_frac` / `col_slow_dh_mult`: facets under a gradient between
+that share of `col_dh_gradient_k_m` and the threshold still gain depth hoar progress, `mult` times slower;
+`col_slow_dh_hours` replaces `col_dh_hours` where the rule acts (0 = keep it); `col_slow_dh_scope` all/nopit.
+**Results (open winters, change vs main, winters better / all).** Best setting frac 0.5, mult 3, 600 h, weather-only
+runs only: weather-only Banff +0.19 (17/25), Parker +0.07 (10/17); with pits -0.01 / +0.05. Depth hoar thickness
+Banff ~9 -> ~11 cm, Parker 3.5 -> 7.5 cm, early-winter false depth hoar fewer, more found later. Random-winter
+picking (draws 4417/8263/1925, fixed before scoring): two picked it, held-out winters mixed (Banff weather-only
++0.12 / -0.12, Parker +0.37 / -0.18); the third picked 700 h, held-out Banff -0.52. A tie; not adopted, no locked look.
+
+## ADR-213 Deep-pack faceting and warm facet rounding: tried, not adopted (owner go 2026-12-08)
+_Recorded from branch `claude/project-thread-vktv0p` (not merged), 2026-12-21._
+**Context.** Owner asked to find the worst false weak-layer alarms left in today's main model (weather-only, all
+December rules) and fix the biggest cause. Diagnosis on the open winters (Banff 877 pits, Parker 203), tagging when
+and how each element turned to facets: at Banff, facets that start forming once the snow is already over 1.2 m deep
+were the largest group (166 false vs 62 found, a third of all false; April 55 vs 3; the pits mostly call them rounded
+grains). At Parker the same group is mostly right (Feb-Mar more found than false). Facets that stay facets after a
+warm spell (14-day mean air temperature above about -7 degC) were more false than found at both areas.
+**Genes (fixed, off by default, process families).** `col_deep_facet_hs` / `_mult` / `_where`: once the snow is at
+least this deep, snow that is not yet facets facets this many times as fast (all, or upper half only).
+`col_warm_round_c` / `_mult`: dry facets at or above this temperature under a gradient below the faceting threshold
+round this many times faster and are not held by `col_facet_persist`.
+**Results (open winters, weather-only, change vs main; winters better).** Deep pack (1.0-1.6 m, x0 or x0.3):
+Banff -1.00 to +0.27 (8-12/25), Parker -4.13 to -0.29 (2-5/17); false facets fall up to 40% but found ones fall too.
+Warm rounding (-5/-3/-1.5 degC, x3-x10): Banff -2.02 to -0.92 (1-4/25), Parker -2.02 to -0.75 (1-3/17). Flag-only
+what-ifs on stored predictions (deep-born, weak gradient, barely faceted, April, warm snow) gave no rule that helps
+both areas. Random-winter picking (draw seeds 9209 2834 4446, fixed before scoring) was not run since every version
+loses on the open winters at Parker; locked and blind winters not touched.
+**Decision.** Not adopted; the site's main model is unchanged. The genes stay in the code, off.
+
+## ADR-215 CaSR v3.2 as the lab's weather backfill at the plots (experiment, off)
+_Recorded from branch `claude/project-thread-p6du8m` (not merged), 2026-12-21._
+Owner 2026-12-08 ("try the finer weather input"). `weather.backfill_source: casr` (config/lab_casr.yaml,
+config/lab_jasper_casr.yaml) fills the hours and variables no plot station supplies from the nearest CaSR v3.2 cell
+(README §6) instead of ERA5, sourced `casr_cell_<height>m`; `casr_variables` limits CaSR to some variables (the rest
+ERA5, each value labelled by its own source). Cells are extracted by `scripts/casr_lab_cells.py` (one tile,
+rlon211-245_rlat421-455, holds all four plots). CaSR's temperature and dew-point analyses are 3-hourly, so the hourly
+model fields are nudged by the analysis increment. CaSR hours count as reanalysis hours everywhere ERA5 hours do
+(`REANALYSIS` prefixes: availability latency, weather-source class, cell-height temperature move, precipitation
+factor); their factor is `casr_psum_factor` in the plot record, else ERA5's, overridable by `SNOWAGENT_CASR_PSUM`.
+Result on the main model (2d8cea6ce4), open winters: full CaSR -3.4/-1.3 Banff (weather-only/with pits), -1.3/-1.1
+Parker; snowfall x0.85/x1.15 worse; one variable group at a time all lose or tie (snowfall -2.7/-1.0, temperature
+-0.8/-0.4, radiation -0.6/-0.3, wind -0.1/-0.3). CaSR precipitation correlates worse with the plot gauges than ERA5
+and CaSR ends 2024 (no live data). Not adopted; default stays era5. Report:
+lab/analysis/casr-plots-2026-12-08/report.md (project folder).
+
+## ADR-219 Gentler basal-merge options tested; the 0.15 rule stays (lab genes, off by default; 2026-12-10)
+_Recorded from branch `claude/project-thread-75yxj2` (not merged), 2026-12-21._
+**Context.** On the first 2026-27 Bow Summit pit (2026-12-09, no earlier pit, so a weather-only run) the main model
+(genome ce78241e6f) lost its thin depth hoar near the ground to the ADR-199 basal merge (`col_base_merge_frac` 0.15)
+and scored 43 against 63 for the 2026-12-03 frozen model. One pit is an anecdote, so the rule was retested on the
+open winters, not on that pit or on the locked/blind winters.
+**Decision.** Two fixed lab genes, at their defaults inactive and out of the genome hash: `col_base_merge_same`
+(`on` joins facets only with facets and depth hoar only with depth hoar) and `col_base_merge_max_m` (join only when
+the thinner layer is under this). `max_genes` 96 -> 100. Weather-only runs, open winters, change vs main (Banff 877
+cases / Parker 203): rule off -0.44 / -0.49; lowest 10% -0.15 / -0.18; lowest 5% -0.36 / -0.29; same class only
+-0.41 / -0.46; thinner under 2 cm -0.23 / -0.10; thinner under 4 cm -0.12 / +0.03. Turning it off loses in every
+season part and pack depth at Banff (Nov-Dec -0.24, packs under 60 cm -0.38) and raises false facet calls (527 ->
+568 at Banff). All three random-winter draws (6203, 3871, 9542, fixed before scoring) keep the main model. The site
+keeps `col_base_merge_frac` 0.15; from-pit runs are unaffected by the rule.
+
+## ADR-225 Goat's Eye sensor scale: lab gene, not adopted (2026-12-12)
+_Recorded from branch `claude/project-thread-m2cwye` (not merged), 2026-12-21._
+Context: the 11 Dec 2026 Goat's Eye pit held 85 cm while the Sunshine Village sensor the plot follows read 61-69 cm. Owner go (2026-12-12) to test a Goat's Eye sensor scale on past winters only (2026-27 is blind).
+Decision: add `sensor_scale_goat` (fixed, default 1.0, genome id unchanged at 1.0), applied like `sensor_scale_park` and under the same `sensor_scale_scope`. Not adopted: over open winters 2015-16 to 2022-23 the pit/sensor depth ratio is 0.97 (57 pits; Nov-Dec 1.04); weather-only scores fall with every scale above 1 (1.1: -1.3 all open winters, -5.9 sensor winters); 0.95 gains +0.2 but random-winter draws 5821/1437/7703 give -1.05/+0.19/-0.70 and Nov-Dec -1.5. Site main model unchanged. Report: lab/analysis/goats-eye-depth-scale-2026-12-12.
+
+## ADR-226 Storm-snow boost for the main model's 3-day forecasts: tested, not adopted (owner go 2026-12-12)
+_Recorded from branch `claude/project-thread-ih4bv4` (not merged), 2026-12-21._
+Day-1 forecasts call about half the snow on days the sensors rise 5 cm+ (ADR-223). Fitted on past winters only
+(2026-27 is the blind winter): GFS 00 UTC runs Nov-Apr 2021-26 (the HRDPS archive starts Sep 2026), Bow Summit,
+Goat's Eye, Simpson, 2,650 forecasts; main model on measured weather to the issue, then 72 h of forecast weather,
+scored with ops/forecast_check (depth change vs sensor). 66 rules (storm-day multipliers by 2/5/10 mm threshold,
+the same only when the previous run agreed, storm boost plus light-day cut, flat factors, +1/+2 K), chosen
+leave-one-winter-out; the leaders rerun for real (scripts/storm_boost/). Depth-change MAE day 1/2/3: raw
+3.03/4.17/5.19 cm; x1.5 on 5 mm+ days 3.11/4.37/5.52 (storm snow 35 -> 53 %, false 5 cm snowfalls 23 -> 53, worse in
+5/5 winters); x1.25 on 10 mm+ days with run agreement 3.01/4.16/5.20 (tie); +1 K 3.03/4.14/5.15 (held-out pick,
+~0.5 %, 3/5 winters). This winter (HRDPS, extra look only) agrees. Not adopted: no rule clearly beats raw. The
+storm shortfall is mostly selection (raw forecasts are nearly unbiased over all days, -0.2 cm/day); a single run
+cannot tell real from false storms (as ADR-040/042 found for SNOWPACK). Report
+lab/analysis/storm-boost-2026-12-12/report.md.
+
+## ADR-229 Parker 2023-24 facet misses: canopy shade and crust water barrier tried, neither adopted (2026-12-13)
+_Recorded from branch `claude/project-thread-1fjqqo` (not merged), 2026-12-21._
+**Context.** The head-to-head locked re-measure (2026-12-13) put SNOWPACK 6-8 points ahead of the main model at Parker
+with a start pit (55.7 vs 61.8/63.4), nearly all in 2023-24. Layer by layer, 11 of the 13 pit facet/depth hoar layers
+the main model missed are March-April layers between melt-freeze crusts: a warm sunny spell in mid-March 2024 (Big
+Bend +9 to +14 C daily maxima, above ERA5) gives the column 37 mm of melt in four days, and the bucket percolation
+spreads it through the whole 1.2 m pack, so every layer turns to melt forms; SNOWPACK, on the same forcing, only wets
+the top 20-30 cm. The six locked spring cases explain about 5.9 of the 6.1-point gap; the rest of 2023-24 ties.
+On the 17 open Parker winters the main model beats plain SNOWPACK in 15 (with pit), springs included, but those
+springs are almost all ERA5-forced (2001-14), so station-forced Parker springs are nearly untested.
+**Decision.** Three fixed, off-by-default experiment genes, scored on open winters with random held-out winters
+(draw seeds fixed before scoring) and one locked look: `sw_scale_park` (Parker area gene: share of the open-sky
+shortwave that reaches the plot's snow under the trees), `sw_canopy_lw` (the hidden sky sends longwave at air
+temperature) and `col_crust_barrier` (water stops on a frozen crust or ice layer and ponds above it). Shade alone
+helps weather-only spring cases (+0.6 to +1.7) but costs midwinter sun crusts (open Parker weather-only -0.17..+0.17,
+with pit -0.15..-0.28); shade with canopy longwave loses everywhere; the crust barrier ties on open winters (Banff
+weather-only -0.27, with pit +0.04; Parker +0.26/+0.21; held-out mixed) while lifting the locked Parker winters
+(+4.5 weather-only, +2.0 with pit). None is adopted: the gain is one winter's spell, not borne out on open winters.
+`max_genes` rises to 100 for the extra genes. Report: lab/analysis/parker-facet-misses-2026-12-13/report.md.
+
+## ADR-230 Softer crust water barrier (pass share, ponding cap, run-off, crust temperature) tried, not adopted (2026-12-14)
+_Recorded from branch `claude/project-thread-6veg20` (not merged), 2026-12-21._
+**Context.** ADR-229's full stop (water ponds above any frozen crust) fixed the March 2024 Parker soak but tied on open
+winters and added false crusts at Banff (439 to 527, weather-only). **Decision.** Four fixed, off genes refine the
+barrier when `col_crust_barrier` is on: `col_crust_pass_frac` (share passing each hour), `col_crust_pond_mult` (ponding
+capped at a multiple of the normal hold, the rest breaks through), `col_crust_drain_frac` (share of the stopped water
+that runs off along the crust) and `col_crust_cold_c` (crust must be colder than this; default -0.1 = ADR-229). Tested
+on the site genome (ce78241e6f): full stop, pass 0.25/0.5, cap 3/8, run-off 0.5, cold -1 C, Banff and Parker, with and
+without pits, open winters, three random-winter draws fixed before scoring (1829, 1715, 9382). The softer versions
+remove the extra Banff false crusts but every version is within +-0.13 of the main model on open winters; all draws
+picked the full stop by +0.06 to +0.08, held-out mixed (Banff weather-only -0.25/-0.04/+0.20). The rule acts on few
+open cases (open Parker springs are cold reanalysis weather); the open Parker spring gain is one 2003 case pair. On the
+published similarity (Herla 2021) the barrier helps Parker a little (full stop +0.6 weather-only, +0.3 with pit; run-off
++1.3 weather-only) and ties Banff; not used for picking. None adopted; `max_genes` 104. Report:
+lab/analysis/crust-barrier-2026-12-14/report.md.
+
+## ADR-233 Parker warm-spell melt: stable-layer damping, SNOWPACK water holding, slower wet facets tried, none adopted (2026-12-14)
+_Recorded from branch `claude/project-thread-1fjqqo` (not merged), 2026-12-21._
+**Context.** After ADR-229/230 the Parker 2023-24 gap (main model finds 6 of 16 pit facet layers, SNOWPACK all) was
+still open. A side-by-side run on the 16-20 March 2024 warm spell (Parker, start pit) shows SNOWPACK melting about
+11 mm and refreezing it in the top 15 cm, while the column melts 25-40 mm and wets the whole pack. Albedo is similar
+(0.80-0.85 in both); the gap is the sensible heat: 25-41 W m-2 daily mean in the column (`col_turb_base` +
+`col_turb_wind` x wind, no stability term) against 6-12 W m-2 in SNOWPACK, which damps turbulent exchange in a stable
+surface layer. **Decision.** Fixed, off-by-default experiment genes in `col_switches`: `col_turb_stable_b` (exchange x
+1 / (1 + b Ri), bulk Richardson number at 2 m, only when the air is warmer than the surface), `col_hold_scheme`
+(`coleou`: SNOWPACK's density-dependent residual water, Coleou and Lesaffre 1998) and `col_hold_mult`, `col_wet_mf_h`
+and `col_wet_mf_fc_mult` (hours of wetting that make a melt form; facets and depth hoar slower), and a Douville et al.
+1995 albedo (`col_albedo_scheme`, `col_albedo_dry_decay_day`, `col_albedo_wet_min`; traced only, more melt here, not
+scored). `max_genes` 104. Scored on open winters (Banff 877, Parker 203 cases, with and without pits) with three
+random-winter draws fixed before scoring (6047, 3391, 8152). Damping b = 5 lifts Parker weather-only +0.42 (spring
++2.6) but loses Parker with pit (-0.31) and Banff (-0.16 / -0.04); stronger damping and the water-holding versions
+lose; slower wet facets tie (+0.25 Parker weather-only, about 0 elsewhere; draws picked them by +0.07..+0.11,
+held-out 0.00 / -0.25). Near-surface faceting on (`proc_sw_surface`, for the 11 Feb thin facets between crusts)
+costs about 5 points. None adopted; no locked or 2026-27 score was used. Recheck damping 5 and wet facets x10 on the
+2026-27 Parker spring pits (check only). Report: lab/analysis/parker-melt-energy-2026-12-14/report.md.
+
+## ADR-234 ERA5 from the Copernicus CDS for this winter's blind-test rescore (owner 2026-12-14)
+_Recorded from branch `claude/project-thread-1gi6en` (not merged), 2026-12-21._
+This winter's blind-test cases were built without ERA5 (the NSF NCAR mirror the lab reads runs about three months
+behind), so the lab filled a fixed half-clear sky and carried one wind speed for months, which grows false base
+crusts (report lab/analysis/false-base-crusts-2026-12-13). The owner chose on 2026-12-14 to fetch the same
+reanalysis from the Copernicus Climate Data Store, which publishes it about five days behind (ERA5T, later replaced
+by final ERA5). Choices:
+- New source host `cds.climate.copernicus.eu` (owner approval; ERA5 itself is already an approved source). The key
+  is a free CDS account token, read from `CDSAPI_KEY` or injected by the network proxy, never stored in the repo.
+- `snowagent ingest era5-cds` writes the mirror's `era5_box_YYYYMM.npz` layout (same box, grid, variables, units,
+  orientation; fluxes the mean over the hour ending at the valid time) plus a provenance JSON with the stream, the
+  last hour and whether the month is complete.
+- It writes to a scratch directory only, never `data/interim/era5` or the bundle branch (ADR-079): the mirror fetch
+  skips months that already have a file, so a partial or preliminary month there would never be replaced.
+- The lab's own fairness rule already assumes ERA5 is known 5 days late (`era5_latency_h`), which matches the CDS.
+- Rebuilding the blind-test cases with it changes the blind test's inputs, a data-contract change: the owner is asked
+  on a card before any rescore, and the rescore is reported next to the original scores, never replacing them.
+  Nothing is trained or tuned on 2026-27 pits.
+
+## ADR-235 Facet-to-depth-hoar rules by grain size and depth (lab only, off; 2026-12-15)
+_Recorded from branch `claude/project-thread-l41s57` (not merged), 2026-12-21._
+**Context.** Path-to-70 idea 4 (owner picked 2026-12-15): about 2.9 points per forecast are lost on facets against
+depth hoar near the ground. On open winters (weather-only, lowest half of the pack) the main model (ce78241e6f) draws
+about 8 cm of facets per forecast where the pit shows depth hoar at Banff and 2.5 cm the other way.
+**Decision.** Four fixed genes, off by default (max_genes 96 -> 100): `col_dh_size_fac` (faceting progress keeps
+growing past 1 and stands in for grain size; facets that reach it become depth hoar where depth hoar is allowed),
+`col_dh_size_mode` (`or`: size alone is enough; `and`: depth hoar needs the gradient hours and the size),
+`col_dh_low_m` and `col_dh_low_grad_frac` (a lower depth hoar gradient threshold near the ground).
+**Result.** Best: size 10 with `col_dh_base_m` 0.2: open weather-only Banff +0.22 (16/25), Parker +0.18 (7/17),
+with-pit runs about 0. Fresh random held-out draws (7776, 7208, 3014): Banff -0.20..+0.36, Parker -0.24..+0.33: tie.
+The gradient-near-the-ground rule and the `and` mode lose. Pit depth hoar is only about half of the model's best
+candidate facets, so the call is close to observer variation. Not adopted; locked winters not used. Report
+`lab/analysis/facet-dh-rules-2026-12-15/report.md` in the project files.
+
+## ADR-236 Melt-layer and ice-layer rules for the process families (path-to-70 idea 5; owner 2026-12-15)
+_Recorded from branch `claude/project-thread-uahq6a` (not merged), 2026-12-21._
+**Context.** Melt layers and ice cost the main model about 3.1 points per forecast. In weather-only runs on the open
+winters the model never reports an ice layer (IF), while the pits hold one in about 1 case in 5 (Banff 172 in 859,
+Parker 74 in 201; median 1-2 cm), and the score's grain class of IF is its own (`major_class` = first two letters), so a
+pit ice layer can only be matched by a model ice layer. Pit melt layers mostly sit where the model has facets, in the
+lower half, often where the model's snow was once a melt form that then faceted. Model crusts are not dense (median
+~326 kg m-3), and `frz` is counted per hour, so a refreeze-share test never marks ice.
+**Decision.** Fixed genes, all off by default (`max_genes` 104):
+- `col_ice_rho` > 0: a crust at least this dense is reported as an ice layer (IF), at least knife hard
+  (`ICE_MIN_HARD`); `col_ice_rain_mm` > 0: a crust that forms after a warm spell with at least this much rain is IF
+  (needs the crust gate's spell record); `col_ice_persist` on: IF does not break down into facets (ADR-195);
+  `col_ice_keep_own` on: the melt-zone merge (ADR-190) leaves IF on its own.
+- `col_mf_facet_mult`: dry melt forms need this much faceting progress to become facets (1 = as rounded grains);
+  `col_mf_resist_tmin_c`: only while the pack's mass-weighted mean temperature is at least this (-99 = always).
+**Result** (open winters, random-winter picking, draw seeds fixed before scoring; report
+`lab/analysis/melt-ice-rules-2026-12-15/`). Ice by density (310-400) and by rain (2-10 mm): -0.27 to +0.04; only about
+1 in 10 model ice layers lies near a pit ice layer. Melt forms slower to facet everywhere: -0.3 to -1.8 (April +1 to
++2); sooner: tie. Melt forms that keep their form while the pack is at least -4 degC (mult 4): Banff weather-only
++0.24 (12 of 25 winters better), with pit +0.12, Parker tie; picked in all 6 draws of two rounds, held-out Banff -0.01
+to +0.77. One locked look: Banff -0.61 weather-only / -0.94 with pit (all from March-April 2024), Parker +2.17 / +0.35.
+**Not adopted** (held-out mixed on the strict test). Recheck the warm-pack melt-form rule on 2026-27 spring pits
+(check only, no training).
+
+## ADR-238 Parker gap on the published measure: tree wind shelter and earlier warm-spell genes, none adopted (2026-12-17)
+_Recorded from branch `claude/project-thread-1fjqqo` (not merged), 2026-12-21._
+
+**Context.** On the published similarity measure (Herla et al. 2021, ADR-237) held-out Parker Ridge winters with pits
+score the main model about 7 below best standard SNOWPACK. Breakdown: 5.6 of it is the six March-April 2024 pits (the
+warm-spell soak of ADR-229/233); the other 18 held-out pits nearly tie.
+
+**Decision.** New experiment gene `turb_wind_park` (Parker area gene, fixed, default 1 = off and out of the hash):
+share of the forcing wind that drives the air-snow heat exchange at the plot in the trees. Tested with the ADR-229 and
+ADR-233 genes (merged onto this branch) on open winters, scored on both measures; three random-winter draws
+(2417/8833/5096, fixed before scoring). Picks differed by draw and held-out results were mixed, so nothing is adopted.
+One locked look at the end: less-melt versions close part of the Parker gap (damping 5 +2.7 with pits, +6.4
+weather-only) but the open winters do not support them. Recheck on 2026-27 Parker spring pits (checking only).
+Report: project folder `lab/analysis/parker-gap-published-2026-12-17/`.
+
+## ADR-241 Snow depth sensor bare-ground offset in weather-only runs, a switch, off by default (owner 2026-12-19)
+_Recorded from branch `claude/project-thread-esbiex` (not merged), 2026-12-21._
+**Why.** The Sunshine Village depth sensor (Goat's Eye's `hs_check`) read 5 to 9 cm all summer 2026 with QC ok, and
+about 4 to 6 cm more than the station's second sensor (SD2) right through November. A weather-only run (no start
+pit) adds snow whenever the sensor reads `col_sensor_add_m` above the model on a snowy hour, so from 15 September it
+kept adding phantom snow and melting it again, which left false crusts at the base of Goat's Eye (blind-test rescore
+with real reanalysis, 2026-12-19). A test on 2026-12-13 that took the July to September median off only until
+1 November did worse on 14 past Goat's Eye pits (4 better, 8 worse); it also put the offset back as a jump on
+1 November, while this year's offset stayed under the snow. Other plots show the same thing on a smaller scale
+(Simpson lower 2 to 4 cm in 2021-2023; 10 to 12 cm in September 2024 that went away on 29 September).
+**Decision.** New genome switch `sensor_start_offset` (`plot_snowfall` block, `fixed: true`, every plot): `off`
+(default, today's behaviour, genome ids unchanged), `min`, `median` or `min_signed`. In a run with no start pit, the
+offset starts as the lowest (`min`, `min_signed`) or middle (`median`) daily median reading of the run's first
+14 days and from then on follows the lowest daily median read so far, so an offset that goes away stops being
+removed and one that stays under the snow keeps being removed. Under 2 cm counts as none, more than 30 cm is capped;
+only `min_signed` also adds back a sensor that reads below zero (Sunshine 2024 read about -25 cm in September). It
+uses only readings up to each hour's own past or the run's first 14 days, which lie before every case's issue time.
+A run that starts from a pit keeps the existing pit offset (`col_sensor_offset_weight`). `max_genes` 96 -> 104.
+**Test.** The three settings against today's main model, same genome otherwise, on past winters (Banff and Parker,
+pits hidden and shown), picked with random held-out winters (ADR-166); locked winters looked at once at the end.
+No 2026-27 pit is used. The switch goes onto the site only if it clearly helps and the owner says "merge".
+
+## ADR-250: Keep the bed step under facets after the hardness fix (switch, off) — 2026-12-20
+_Recorded from branch `claude/project-thread-qorj3p` (not merged), 2026-12-21._
+
+Context: the deep slab flags (ADR-246, draft PR #233) found that the main model's facets and depth hoar are never a
+hand-hardness step softer than the layer under them. Measured on open winters (Banff 875, Parker 201 cases): the
+model's facet/DH hardness matches the pits on average at every depth (within 0.1), but pits show the step under 20-45%
+of facet layers and the model under 0-5%. The learned hardness fix (ADR-177), fitted layer by layer, flattens it; it
+pulls crusts under facets from about 4.5 to 3.3.
+
+Decision: new fixed gene `proc_hardfix_step` (off, soften, split, raw, bed) with `proc_hardfix_step_size` (default
+1.0), applied after the fix (`hardness_fix.keep_steps`), lab and site code paths. Hardness only; no layer added,
+removed or relabelled. Default off; the main model is unchanged.
+
+Result: all versions tie or lose slightly on open winters (-0.01 to -0.11 on our score, all three random draws 4119,
+8826, 1593 pick the main model; published measure within +0.03/-0.30). Not adopted. Report:
+lab/analysis/facet-hardness-step-2026-12-20/report.md in the project folder. `max_genes` 96 -> 98.
+
+## ADR-257 Per-layer facet confidence in weather-only runs: doubted facets held below the weak-layer line (2026-12-20)
+_Recorded from branch `claude/project-thread-oq2zzs` (not merged), 2026-12-21._
+**Context.** Owner picked "give each facet layer its own confidence" (2026-12-20). Every facet layer of the main model
+(ce78241e6f) carries `presence_confidence` 0.552 (young facets x 0.83, ADR-216), so false facets (the biggest loss,
+pit-misses report 2026-12-20) count as forecast weak layers like real ones. ADR-204 (6 Dec) tried a fixed rule and a
+learned score; neither held.
+**Findings (open winters only, exact offline rescoring of the main model's own predictions, layer histories kept).**
+A layer's presence matters only at the 0.5 line: under scoring version 5 the critical-layer score counts layers at
+0.5 or more, and the Brier part barely moves (all false facets to 0.45 or to 0.05: +5.77 / +5.80 Banff weather-only).
+So per-layer confidence is a keep-or-doubt choice per layer. Ceiling with a perfect sorter: +5.8 Banff, +4.5 Parker
+(weather-only). Learned sorters (logistic, boosted trees; 27 features incl. hardness, depth, month, faceting progress,
+strong-gradient hours, hours since the last strong gradient, peak gradient, wet hours, neighbours) reach AUC
+0.74-0.78 for false vs hit, yet leave-one-winter-out gains stay at Banff +0.2 to +0.9 and Parker -0.4 to +0.5: only
+10% of flagged layers are worth doubting (mean +5.4) and doubting a real one costs about twice that (-11.6). A
+learner of that gain directly: Banff +0.5, Parker 0. A per-profile cap (keep the k strongest) loses everywhere.
+With a pit, doubting hurts (pit-started facets are mostly real), so the rule is for weather-only runs.
+**Rule.** `col_facet_doubt` (off by default) and `col_facet_doubt_p` (0.45): in a run without a pit, a facet or depth
+hoar layer valid in April, lying on rounds, fragments or new snow, or with mean snow temperature above -0.5 degC is
+drawn but held at presence 0.45. Picked from 63 combinations of seven clues and the learned versions on three random
+draws (seeds 8701, 1487, 1764, fixed before scoring); all three picked it. `max_genes` 98.
+**Result.** Open winters (real compete runs, same as offline): Banff weather-only +0.59 (16 of 25 winters; false facet
+layers 527 to 353, found 669 to 645), Parker +0.32 (5 of 17), with pits -0.06 / +0.03. Held-out winters: Banff
++2.53 / +0.85 / +2.26, Parker -3.49 / 0.00 / -0.74. Most of the Banff gain is April (+4.5 per test). Locked winters,
+read once after the pick: Banff weather-only -1.25 (68 tests; 2023-24 -3.2), Parker +1.90 (24), with pits 0.
+**Decision.** Not adopted; the switch stays off. Same outcome as ADR-204: false facets can be sorted from real ones
+only weakly from what the model knows about a layer. The April part overlaps the April/November rounding work.
+
+## ADR-258 Layer-count cap for the column model's reported profile: lab genes, off; does not hold up (2026-12-20)
+_Recorded from branch `claude/project-thread-1rfewd` (not merged), 2026-12-21._
+**Context.** Owner picked "cut the model's extra thin layers" (2026-12-20) after the pit-misses report: the main model
+(ce78241e6f) draws 10.5 layers per Banff pit against 8.6 observed. ADR-199 (thin-layer and basal merges) and
+ADR-219 (gentler basal merge) were not repeated, except the thin-layer merge, rerun on today's model.
+**Change (lab only).** Fixed genes in `col_switches`, at their defaults left out of the genome hash:
+`col_layer_cap` (0 = off): while the reported profile has more layers, the touching pair with the lowest
+"unlikeness" (hand-hardness step + `col_layer_cap_pen` if the grain class differs + thinner layer in tenths of a
+metre) is joined (thicker one's grain, thickness-weighted hardness and density); surface hoar is never joined;
+`col_layer_cap_pen` >= 99 joins only the same class. `col_layer_cap_scope` {nopit, all}; `col_layer_cap_sites`
+{all, banff} (banff: Bow, Goat's Eye, Simpson only). `layers_from_column` takes the plot code. `max_genes` 96 -> 100.
+**Result (weather-only, open winters, vs main).** Banff caps 7-10: +0.32 to +0.42 (13-17 of 25 winters better), all
+of it in packs over 1.5 m; cap 6 -0.30. Parker: every cap loses (cap 8 -1.61, cap 10 -0.32): Parker observers draw
+about 14 layers in deep packs. Thin-layer merge 2/3 cm: Banff +0.20/+0.22, Parker 0.00/+0.04. Random-winter picking
+(seeds 9168, 9545, 3005 fixed before scoring, Banff-only versions included): picks lose on held-out winters in all
+three draws (Banff -0.18, +0.07 with Parker -0.73, -1.01). Locked (read once): cap 8 Banff -0.15, Parker +1.03;
+cap 10 +0.41/+0.52.
+**Decision.** Not adopted; genes stay off. Report `lab/analysis/layer-cap-2026-12-20/report.md` (project folder).
+
+## ADR-259 Facets at the wrong depth: cold faceting and the faceted band reaching up (lab only, off) (2026-12-20)
+_Recorded from branch `claude/project-thread-3117xt` (not merged), 2026-12-21._
+Context: Ben picked "facets at the wrong depth" from the ranked pit misses (payoff 0.5 to 1.4 points). Diagnosis on
+open winters, weather only, element by element: the misses are pit facets 13 to 32 cm under the surface where the
+main model still has fragments (at Parker also melt forms); the model's nearest facets lie about 16 cm deeper, usually
+the old surface it already has right. It is not a burial or settling error: across all tests the model's top facet
+layer is as often too high as too low (median 0 cm). Among the model's fragments in the top 40% of the pack only 20%
+are facets in the pit, and a learned classifier held out by winter could not pick fragments that are more than half
+likely to be facets. Two places looked open: fragments just above a facet element are facets in the pit 42% of the time
+(0-2 cm) against 22% higher up, and the pit-facet fragments are colder, while the model slows faceting by
+exp(0.05 T).
+Decision: two fixed genes, off by default (genome ids unchanged): `col_facet_temp_coeff` (faceting's own cold
+slowdown, apart from rounding; below 0 = the shared `col_temp_coeff`) and `col_facet_up_m` (the reported profile shows
+dry fragments or rounds within this distance above a facet or depth hoar element as facets). `max_genes` 96 -> 98.
+Tested on open winters against the main model with random-winter draws fixed before scoring; locked winters only for a
+winner. Result: see the report `lab/analysis/facet-wrong-depth-2026-12-20/`.
+
+## ADR-260 Warmer snow surface switches: the model's top snow is about 4 degC too cold (2026-12-21)
+_Recorded from branch `claude/project-thread-u4422s` (not merged), 2026-12-21._
+
+Context: the owner picked a check of the main model's near-surface snow temperatures against plot thermometers after
+the "facets at the wrong depth" work (ADR-259 branch) suggested temperature could be why near-surface facets are
+missed. Only Big Bend (Parker Ridge's station) has snow thermistors (TS0, TS30, TS60, TS90, TS120: heights above the
+ground in cm; the FTS360 sign loss of 2021-11 to 2023-06 hits them too, so 2019-20 and 2020-21 are the usable open
+winters). The Banff plots have none, so their check is the pits' own temperature profiles. Open winters only.
+
+Findings (main model ce78241e6f, weather only): against 816 Banff pits the model is 4.2 degC colder in the top 10 cm,
+3.2 at 10-20 cm, 2.5 at 30-40 cm, within 0.6 below 60 cm; at every plot and month (Simpson in March the exception);
+morning and afternoon pits alike; larger in the reanalysis-only winters (-4.4 before 2005, -1.8 from 2018). Parker pits
+(195) the same (-4.7 to -3.6). Big Bend's thermistors, hourly, at the same depth below the surface: -4.2 to -4.3 at
+10-40 cm, every month, night and day. The model surface averages 6.5 K below the air. The gradient over the top 40 cm
+is about right on a round-the-clock basis (thermistors 11 K/m median, model 13); the pits' much smaller midday value
+(3.5 K/m) is a daytime snapshot. Pit temperatures do not pick out which near-surface fragments the pits call facets:
+a held-out-by-winter classifier on the model's element state gives AUC 0.744 (Banff) and 0.682 (Parker); adding the
+pit's measured temperature and gradient gives 0.751 and 0.686.
+
+Decision: two fixed genes in `col_switches`, both off (0): `col_sky_lw_add_wm2` (added to the incoming longwave on top
+of `col_lw_offset_wm2`, which the process families do not carry) and `col_turb_add` (added to `col_turb_base`).
+`max_genes` 96 -> 98. Not adopted: scored against the main model on all open-winter pits (Banff 877, Parker 203,
+weather only and from a pit), every version lost or tied: longwave +20 W m-2 -0.18/-0.57/-1.34/-0.96, +35 (closes the
+10-40 cm bias) -2.26/-0.94/-3.67/-1.51, +35 with the facet threshold at 9 or 6 K/m -2.3 to -3.0 weather only,
+turbulence +6 +0.01/-0.36/-1.08/-0.92 (Banff weather only, Banff from a pit, Parker weather only, Parker from a pit).
+Warmer snow settles and melts faster in a model whose settling, melt and faceting settings were trained on cold
+snow: the snow ends 4 to 9 cm shallower than the pits and the layering score drops. All three random-winter draws
+(2305, 6849, 2122, fixed before scoring) keep the main model; no locked look. A warmer surface could only pay off
+with a retrain of those settings alongside it.
+
+## ADR-264 SNOWPACK can take Parker Ridge's snowfall and sensor scale, for a fair comparison (owner go 2026-12-14)
+_Renumbered 2026-12-21: written as ADR-225 on branch `claude/project-thread-2ephjc`, a number also used elsewhere._
+**Context.** The 13 Dec audit re-measure had plain SNOWPACK ahead of the main model at Parker on the locked winters with
+a pit. The main model gets Parker's snowfall x1.3 (ADR-178) and Big Bend's depth x1.3 with no pit (ADR-184/185);
+SNOWPACK got neither. Owner said yes (2026-12-14) to a fair rerun.
+**Decision.** Two fixed Parker-only genes in `snowpack_physics`, neutral by default (genome ids unchanged):
+`sp_precip_mult_park` (the per-plot precipitation factor, as for Banff's plots) and `sp_sensor_scale_park` (scales the
+sensor in snow-depth-driven runs with no visible pit of the season). Not adopted anywhere.
+**Result** (227 Parker forecasts, 14 Dec, about 43 min on the Mac). With the main model's inputs, SNOWPACK with a pit
+on the locked winters drops from 59.8 to 57.5 (main 54.8; published similarity 56.5 vs 50.7). The audit comparison did
+not favour SNOWPACK. The locked gap is the main model's (2023-24 facet layers). On open winters the main model leads
+every SNOWPACK version by 10-12 (ours) and 5-7 (published) with a pit. Report: project folder
+`lab/analysis/parker-fair-snowpack-2026-12-14/`.
+
+## ADR-265 ERA5 temperature corrected hour by hour by its own temperature (quantile map); not adopted (2026-12-15)
+_Renumbered 2026-12-21: written as ADR-234 on branch `claude/project-thread-g8op8c`, a number also used elsewhere._
+**Context.** The outside audit's last plan item was a retrain on corrected reanalysis weather. ADR-175/176 had
+already corrected ERA5 air temperature by the month's mean (whole day, then nights) and retrained twice: ties or
+losses, from extra false crusts. Owner (2026-12-15) chose one cheap untried version instead of the full retrain.
+**Decision.** `src/snowagent/lab/agents/era5_bias.py` (ported from the ADR-175/176 branch, temperature only) moves
+each ERA5 temperature hour to the station temperature of the same rank in that month (`ta_qmap` in
+`config/era5_bias.yaml`, fitted by `scripts/fit_era5_bias.py` on station winters to 2022-23, never locked or blind).
+Genes in `proc_weather`, fixed and off: `proc_sw_e5ta` (off/month/qmap), `proc_e5ta_frac`, `proc_e5ta_top_c`
+(the correction fades out from that ERA5 temperature to 3 K above). `max_genes` 96 -> 100. A held-out fold's own
+table (`SNOWAGENT_ERA5_BIAS`) joins the prediction cache key.
+**Findings.** Station-minus-ERA5 gap by ERA5 temperature (Nov-Apr): Goat's Eye 5.4 K at -25..-20 C but 0.2 K at
+-3..0 C; Simpson 6.3 vs 1.0; Parker 5.7 vs 2.4 (night 0.8); Bow flat 2-3 K. Against the main model (ce78241e6f)
+on open winters, Banff/Parker, without/with pits: month -1.31/-0.04/-5.41/-1.87; qmap -1.28/-0.08/-5.57/-2.18;
+qmap below -10 C only -0.10/+0.06/-0.99/-0.64 (cold nights warmer -> weaker gradients -> fewer facets at Parker).
+Random-winter draws 2718/5059/7331 all pick the main model. No retrain, no locked look, no site change. The
+weather-correction line is closed. Report: lab/analysis/era5-cold-hours-2026-12-15/report.md (project folder).
+
+## ADR-266 Small-hoar rule variants (owner card pick 2026-12-17)
+_Renumbered 2026-12-21: written as ADR-238 on branch `claude/project-thread-26qih3`, a number also used elsewhere._
+Context: held-out Banff 2025-26 loses to best SNOWPACK on the published measure because the ADR-171 small-hoar rule
+turned a persistent 2-6 mm buried hoar layer from the start pit into facets. Decision: test rule off, gentler size
+limits (4, 3 mm) and a new fixed gene `proc_pitsh_keep_deep_m` (small hoar deeper than this below the pit surface
+stays hoar, 0 = off) on the main model, picking only on open winters (random draws 5521/3307/7740), with pits (the rule
+does nothing without a pit). Result: all versions lose on our score at Banff and Parker; all three draws keep the main
+model; published measure ties. Not adopted; gene stays off. Recheck on 2026-27 pits only as a check.
+
+## ADR-267 Second opinion from the weather-driven column for pit-started runs; near-surface faceting re-tried (2026-12-19)
+_Renumbered 2026-12-21: written as ADR-244 on branch `claude/project-thread-1o4oob`, a number also used elsewhere._
+**Context.** Hand rewrite of the main model's rules (thread "Rewrite Carver's rules by hand", no paid API). On the open
+winters, main model `ce78241e6f`, grain at the 20 scoring depths: started from a pit the model scores 0.599, on weather
+alone 0.621. Where the pit-run says rounded grains (RG) and the weather-only run says facets (FC), the next pit says FC
+636 times and RG 302 times (Banff); pit-run DF against weather-only FC: FC 255, DF 91. The pit start knows the
+observer's call but none of the winter's gradient history.
+**Decision.** Fixed genes, off: `proc_pit_second` (off/rg/rgdf/rgdfmf), `proc_pit_second_frac` (0.5),
+`proc_pit_second_prob` (0 = unchanged). With a start pit the agent also runs the same genome on the case without its
+pits (`runner.without_pits`); a pit-run layer of the named classes (never a crust) with at least `frac` of its
+relative depth faceted (FC/DH) in the weather-only column is drawn as FC, presence capped at `prob`.
+`max_genes` 96 -> 104. Not on the site: `ops.main_model` unchanged.
+**Results** (composite x100, change vs main, pits mode; hide mode unaffected by construction). Prob uncapped: layer
+structure +0.85..+1.46 but critical layers -1.8..-2.8 (every relabelled layer a facet weak layer): Banff -0.09..-0.36,
+Parker -0.85..-1.03. Prob 0.45: Banff open +0.34..+0.58 (rgdf +0.57, 22/25 winters; grain +3.1, F1 +1.0, weak
+layers 0), Parker -0.12..+0.08. Random-winter draws 5813/2947/7461 (fixed before scoring) all picked a second-opinion
+version (rgdfmf, rgdf 0.75, rgdf 0.75); held-out Banff +1.03/+0.50/+0.82, Parker -1.19/+0.02/+0.31. Locked, one look,
+rgdf frac 0.75 prob 0.45 fixed in advance: Banff +0.18 (11 cases better, 4 worse; 3/3 winters >= main), Parker +1.70
+(6/3; 2023-24 +2.15). Published Herla similarity (ADR-029 tooling): open Banff +0.21 (13/25 winters), Parker +0.07;
+locked Banff +0.13, Parker -0.84. Our score's gain is FC-vs-RG labels, which our grain agreement scores 0/1 and the
+published measure gives partial credit: a tie there. **Not adopted**; recheck on 2026-27 pits (check only).
+Near-surface faceting (`proc_sw_surface` on, gradient 78/50/30 K/m), weather-only Banff open: -5.6/-6.5/-7.7 (false
+facet weak layers, critical -13 to -15). Closed.
+
+## ADR-268 Warm-pack release of facets (2026-12-20, tested, not adopted)
+_Renumbered 2026-12-21: written as ADR-255 on branch `claude/project-thread-66hk9n`, a number also used elsewhere._
+Context: the owner picked "April and November facets" from the 20 Dec ranking of the main model's pit misses
+(`lab/analysis/pit-misses-2026-12-20`). False facet layers are the largest loss in bad pits, and April and November
+carry about a fifth of it. With `col_facet_persist` on, a facet element never rounds back in dry snow.
+Decision: fixed genes, off by default (the main genome hash is unchanged): `col_warm_release_c` (while the
+mass-weighted pack temperature is at or above it, dry facets under a smoothed gradient below
+`col_facet_gradient_k_m` may round back, lifting `col_facet_persist` and `col_old_facets`), `col_warm_release_where`
+(all or upper half), `col_warm_release_days` (the pack must have stayed warm that many days in a row) and
+`col_warm_release_mult` (faster rounding). `max_genes` goes to 104.
+Result (open winters, weather only): whole pack -0.06 to -0.37 at Banff, 0 to +0.25 at Parker (Parker April +3.4,
+Banff March and April worse); upper half +0.00 to +0.01; waiting 3 to 14 days changes nothing. Runs that start from a
+pit: no change. November packs are never warm enough to trigger it. Random-winter draws 9598/1150/6080 (fixed before
+scoring): 0.00 to +0.05 on held-out winters. A tie, so no locked look and no site change.
+
+## ADR-269 Surface hoar builds up over a night (2026-12-20, tested, not adopted)
+_Renumbered 2026-12-21: written as ADR-256 on branch `claude/project-thread-66hk9n`, a number also used elsewhere._
+Context: in weather-only runs the main model never reports surface hoar (0 layers in 943 Banff tests; pits have 257).
+Cause: each hour's deposit (`col_sh_growth_m_h` times the wind and vapour terms, usually under 0.2 mm) is appended as
+its own element and removed by `_tidy` (`MIN_DZ` 0.2 mm) in the same hour, so hoar only grew in rare hours with a
+large deposit and was never buried at 2 mm or more.
+Decision: fixed switch `col_sh_store`, off by default: deposits under 0.5 mm add up in a store that becomes an
+element once thick enough; snowfall, rain, melt or strong wind empties it, and daytime sublimation shrinks it.
+Result (open winters): with the trained growth rate x0.6 to x4, weather only Banff -2.5 to -12.9, Parker -2.2 to
+-12.5; with pits -0.4 to -3.2. Even the slowest makes about 12 false hoar layers per real one found (Banff 222 false,
+19 found; Parker 45 false, 1 found). All draws keep the main model. The switch stays off; the old behaviour, though
+accidental, scores better because the weather does not tell which hoar survives burial.
+
+## ADR-270 Experiment log, side-branch decisions on main, and a test card before each experiment (owner card pick, 2026-12-21)
+Context: the ChatGPT audit of 21 Dec asked for an experiment registry and pre-registered tests. About thirty
+decisions existed only on unmerged lab branches (above), and six numbers were used twice.
+Decision:
+- Copy the side-branch decisions onto `main` (above) and renumber the second copy of each clashing number.
+- `docs/lab/experiments.md`: one row per model experiment since 1 Dec 2026, with the question, how it was judged,
+  the result and whether it was adopted. A thread adds its row when the experiment ends, win or lose.
+- `docs/lab/test_card.md`: a short card a thread fills in and saves to its report folder **before** scoring anything:
+  the question, the change, the winters used and kept out, the random draws, the measure, the pass mark and what
+  would make it fail. A result that only passes on a measure or a pass mark chosen after scoring is reported as
+  "for interest".
+- Housekeeping only: no model, score, site or config change, so verification numbers are unchanged.
+
+## ADR-271 Fixes from the Antigravity code audit: locked winters named after the blind winter is dropped, frozen-fit cache key, leak-check hardening, run records, a spring pass mark (owner card pick, 2026-12-21)
+Context: an outside code audit (Antigravity, 21 Dec; response `lab/analysis/antigravity-audit-response-2026-12-21/`)
+found that ADR-243's guard was incomplete, and listed smaller gaps. Owner picked "items 1-4" on a card.
+Decision:
+1. **Locked winters (audit D1).** `loop.lab_locked_winters` names the locked test winters as the newest
+   `LOCKED_SEASONS` winters *after* the blind winter and later are dropped, and refuses a set other than
+   `LOCKED_TEST_WINTERS` while those are all present. Used by `loso.check_draw_pool`, `estimate_check`,
+   `check_loso --exclude-locked` and the sensitivity screen (which also never screens or trains on the blind winter
+   now). `check_loso`'s Python default is `exclude_locked=True`, as the CLI's already was. The analogue library and
+   area checks never take a case from the blind winter. Latent until this winter's cases are built into the main lab;
+   no past run was affected (the main lab holds no 2026-27 case).
+2. **Blind test (D2).** Each hardness-fix group gets its own `EvalContext`, built after `SNOWAGENT_HARDFIX` names the
+   file, so a frozen entry's predictions are cached under its frozen file's hash. Stored blind scores are unchanged:
+   the frozen genome was only ever run with its frozen file.
+3. **Leak checks (D10).** String columns are found under pandas 3 as well (`is_string_dtype`); a layer row whose
+   `pit_key` the manifest does not name fails the check; a forecast hour with no availability time fails it.
+4. **Run records (D11).** The main model's 3-day forecast hash covers every forcing variable over the whole run, not
+   four variables over the forecast hours (`forcing_hash_scope` says so), and each issue lists all its restart pits
+   (`restart_pits`; `restart_pit` kept). Past issues are still kept as issued: a pit filed after an issue does not
+   rewrite it. The regional run's forcing hash reads file contents, not names and sizes. `status.json` is unchanged
+   (the weather explorer reads it).
+5. **Deep slab page (D3).** The single-plot percentage is labelled as a count over the same ten past winters, and
+   the page no longer says every fitted number was made with one winter held out.
+6. **Spring blind result, pass mark (D9), written before any further 2026-27 pit is scored.** It adds the pass mark
+   to ADR-261's one official result. Models: the frozen 3 Dec main model (`process_settle-991196ba50` with its frozen
+   hardness fix) against the blind test's standard SNOWPACK (the plain default genome, as stored since October), with
+   the 25 Oct frozen SNOWPACK entry shown beside. Cases: this winter's Banff plot cases as issued
+   (`archive/blind_test/2026-2027/scores.jsonl`), scored once after 2027-06-30. The ERA5 re-score is shown beside,
+   never instead. Measure: the mean paired case composite (failures count 0), with the published measure (Herla)
+   alongside. Pass mark:
+   - fewer than 15 cases: **inconclusive**, whatever the sign;
+   - **pass:** at least +2.0 on our score, more than half the cases won, and no worse than -1.0 on the published
+     measure;
+   - **fail:** -2.0 or worse on our score, or -3.0 or worse on the published measure with more than half the cases
+     lost;
+   - anything else is a **tie** (keep the model, read nothing into it).
+   Parker keeps ADR-239's own rule; the regional deep slab reading keeps ADR-263's; every other idea is "for interest".
+Not changed: the gauge-catch normalisation (D12) stays as it is, because `wx.t` is hours after as-of in lab cases
+but not in site season runs, and the switch is off in the site model. The station QC look-ahead (D4) is measured, not changed: recomputing
+QC with no data after each case's cut-off changes flags in 4 of 410 station-era cases, all in 2025-26 (one Bow
+case where hindsight marks the stuck gauge of 25 Dec 2025 to 7 Jan 2026 and ERA5 fills it; three cases with 2-5
+depth-spike hours). Same weather for every model, so it is recorded as a known caveat of claim C1.
+No model setting, score or site profile changes.

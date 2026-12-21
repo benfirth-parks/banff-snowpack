@@ -236,7 +236,8 @@ def assess(rows: list[list], ta, psum, sw, i: int, *, sudden: bool | None = None
 
 def chance(total: int, table: dict | None) -> float | None:
     """The locally measured share of days at this sum on which the regional bulletin listed a deep persistent slab
-    problem (``table``: {"sums": [...], "share": [...]} from the held-out check, ADR-251). None without a table."""
+    problem (``table``: {"sums": [...], "share": [...]}, counted over all ten check winters, so in-sample; ADR-251,
+    ADR-271). None without a table."""
     if not table:
         return None
     sums, share = table["sums"], table["share"]

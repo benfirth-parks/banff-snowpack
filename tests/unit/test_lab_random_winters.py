@@ -157,6 +157,26 @@ def test_the_blind_winter_never_enters_training_and_the_locked_winters_never_mov
     assert seasons == list(LOCKED_TEST_WINTERS) == LOCKED
 
 
+def test_checks_drop_the_blind_winter_before_naming_the_locked_ones(monkeypatch):
+    """ADR-271 (Antigravity audit 2026-12-21): the check tools (draw pool, timing, check-loso --exclude-locked, the
+    sensitivity screen) named the locked winters as the newest three of case set "all" without dropping the blind
+    winter first, so a built 2026-27 would have pushed 2023-24 into fold training and random draws."""
+    from snowagent.lab.training import sensitivity
+    from snowagent.lab.training.loop import LOCKED_TEST_WINTERS, lab_locked_winters
+
+    cases = [(None, type("M", (), {"season": s})()) for s in [*WINTERS, "2026-2027"]]
+    assert lab_locked_winters(cases) == list(LOCKED_TEST_WINTERS)
+    monkeypatch.setattr(loso, "select_cases", lambda paths, *a, **k: cases)
+    pool, locked = loso.check_draw_pool(None, None, list(WINTERS))
+    assert locked == sorted(LOCKED_TEST_WINTERS) and "2023-2024" not in pool and "2026-2027" not in pool
+    monkeypatch.setattr(sensitivity, "select_cases", lambda paths, case_set: cases)
+    monkeypatch.setattr(sensitivity, "case_refs", lambda cs: [type("R", (), {"manifest": m, "case_id": m.season})()
+                                                              for _, m in cs])
+    refs, seasons = sensitivity.training_refs(None, 3, None)
+    assert seasons == list(LOCKED_TEST_WINTERS)
+    assert {r.manifest.season for r in refs}.isdisjoint({*LOCKED_TEST_WINTERS, "2026-2027"})
+
+
 def test_caveats_name_an_in_sample_hardness_fix_and_an_unrecorded_start(monkeypatch, tmp_path):
     """ADR-243: a check whose genomes use the hardness fix fitted on the held-out winters, or that starts from a given
     genome (the main model trained on every open winter), says so in its result."""

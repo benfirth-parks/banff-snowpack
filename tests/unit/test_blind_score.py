@@ -232,3 +232,31 @@ def test_the_2026_27_main_model_entry_has_its_frozen_fit():
 
     assert (Path(__file__).resolve().parents[2] / "config/blind_test_hardfix/2026-2027/process_settle-991196ba50.json"
             ).is_file()
+
+
+def test_a_frozen_fit_file_keys_its_own_predictions(live_lab, tmp_path, monkeypatch):
+    """ADR-271 (Antigravity audit 2026-12-21): the prediction cache key holds the hardness-fix file's hash, so an entry
+    scored with its frozen file must get a context built after SNOWAGENT_HARDFIX names that file, not the context
+    of the current file."""
+    from snowagent.lab.competition.runner import EngineSpec
+    from snowagent.lab.training import evaluate
+    from snowagent.ops import blind_test as bt
+
+    lab, _live, observed = live_lab
+    fit = tmp_path / "frozen-fit.json"
+    fit.write_text('{"frozen": true}')
+    monkeypatch.setattr(bt, "frozen_fix",
+                        lambda repo, season, aid, g: fit if g.genes.get("sp_wind_mult") == 0.9 else None)
+    seen, real = [], evaluate.evaluate_population
+
+    def spy(todo, genomes, ctx, workers):
+        seen.append(json.dumps(ctx.contexts, sort_keys=True, default=str))
+        return real(todo, genomes, ctx, workers)
+
+    monkeypatch.setattr(evaluate, "evaluate_population", spy)
+    files = {"early.json": _entry("Omar Balmoral", "2026-11-01T00:00:00+00:00", sp_wind_mult=0.8),
+             "late.json": _entry("Paulie Windsor", "2026-11-02T00:00:00+00:00", sp_wind_mult=0.9)}
+    bt.run_blind_test(2026, tmp_path / "web", files=files, observed=observed, archive=tmp_path / "archive",
+                      lab_root=lab / "lab", repo=lab / "checkout", engine=EngineSpec(kind="fake"), publish=False,
+                      do_import=False, hrdps=False)
+    assert len(seen) == 2 and seen[0] != seen[1]  # two fit files, two prediction contexts
