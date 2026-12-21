@@ -375,8 +375,8 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
     """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
     k_top = float(conductivity(col.rho[-1:], g["col_conductivity_mult"])[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
-    h = g["col_turb_base"] + g["col_turb_wind"] * vw
-    q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
+    h = g["col_turb_base"] + g.get("col_turb_add", 0.0) + g["col_turb_wind"] * vw  # ADR-260 col_turb_add
+    q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"] + g.get("col_sky_lw_add_wm2", 0.0))
     ts = min(ta, 0.0)
     for _ in range(3):
         tk = ts + 273.15

@@ -5779,3 +5779,32 @@ viewer with its controls first and the model and forecast day as two choices, th
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
 
+
+## ADR-260 Warmer snow surface switches: the model's top snow is about 4 degC too cold (2026-12-21)
+
+Context: the owner picked a check of the main model's near-surface snow temperatures against plot thermometers after
+the "facets at the wrong depth" work (ADR-259 branch) suggested temperature could be why near-surface facets are
+missed. Only Big Bend (Parker Ridge's station) has snow thermistors (TS0, TS30, TS60, TS90, TS120: heights above the
+ground in cm; the FTS360 sign loss of 2021-11 to 2023-06 hits them too, so 2019-20 and 2020-21 are the usable open
+winters). The Banff plots have none, so their check is the pits' own temperature profiles. Open winters only.
+
+Findings (main model ce78241e6f, weather only): against 816 Banff pits the model is 4.2 degC colder in the top 10 cm,
+3.2 at 10-20 cm, 2.5 at 30-40 cm, within 0.6 below 60 cm; at every plot and month (Simpson in March the exception);
+morning and afternoon pits alike; larger in the reanalysis-only winters (-4.4 before 2005, -1.8 from 2018). Parker pits
+(195) the same (-4.7 to -3.6). Big Bend's thermistors, hourly, at the same depth below the surface: -4.2 to -4.3 at
+10-40 cm, every month, night and day. The model surface averages 6.5 K below the air. The gradient over the top 40 cm
+is about right on a round-the-clock basis (thermistors 11 K/m median, model 13); the pits' much smaller midday value
+(3.5 K/m) is a daytime snapshot. Pit temperatures do not pick out which near-surface fragments the pits call facets:
+a held-out-by-winter classifier on the model's element state gives AUC 0.744 (Banff) and 0.682 (Parker); adding the
+pit's measured temperature and gradient gives 0.751 and 0.686.
+
+Decision: two fixed genes in `col_switches`, both off (0): `col_sky_lw_add_wm2` (added to the incoming longwave on top
+of `col_lw_offset_wm2`, which the process families do not carry) and `col_turb_add` (added to `col_turb_base`).
+`max_genes` 96 -> 98. Not adopted: scored against the main model on all open-winter pits (Banff 877, Parker 203,
+weather only and from a pit), every version lost or tied: longwave +20 W m-2 -0.18/-0.57/-1.34/-0.96, +35 (closes the
+10-40 cm bias) -2.26/-0.94/-3.67/-1.51, +35 with the facet threshold at 9 or 6 K/m -2.3 to -3.0 weather only,
+turbulence +6 +0.01/-0.36/-1.08/-0.92 (Banff weather only, Banff from a pit, Parker weather only, Parker from a pit).
+Warmer snow settles and melts faster in a model whose settling, melt and faceting settings were trained on cold
+snow: the snow ends 4 to 9 cm shallower than the pits and the layering score drops. All three random-winter draws
+(2305, 6849, 2122, fixed before scoring) keep the main model; no locked look. A warmer surface could only pay off
+with a retrain of those settings alongside it.
