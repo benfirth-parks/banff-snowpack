@@ -1,0 +1,285 @@
+"""InfoEx local-only tools (ADR-280): run checks, readers that never keep or print records, checks, no-show output.
+
+Everything here runs on invented data: ``samples.make`` and the small hand-made model files below.
+"""
+
+import datetime as dt
+import json
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+from typer.testing import CliRunner
+
+from snowagent.infoex import FAKE_MARKER, checks, formats, guard, model, report, samples, settings, terms
+from snowagent.infoex.cli import app
+
+ROOT = Path(__file__).resolve().parents[2]
+SEASON = "2025-2026"
+D0 = dt.date(2025, 12, 1)
+SECRET = "ZZ-private-observer-note-ZZ"
+
+
+def _model_dir(tmp: Path) -> Path:
+    """One plot-winter: a facet layer buried 10 Dec, 30-35 cm down, 150 cm of snow; deep slab flags rise in January."""
+    days, flags = [], []
+    for i in range(130):
+        d = D0 + dt.timedelta(days=i)
+        layers = []
+        if d >= dt.date(2025, 12, 10):
+            layers = [{"id": 1, "depth": 30.0, "dz": 5.0, "grain": "FC", "weak": True, "status": "dormant"}]
+        days.append({"t": d.isoformat(), "hs": 150.0, "layers": layers, "hints": []})
+        on = 1 if dt.date(2026, 1, 5) <= d <= dt.date(2026, 1, 20) else 0
+        flags.append({"t": d.isoformat(), "a": [on, on, 0, None]})
+    tracks = [{"id": 1, "name": "Dec 10 facets", "kind": "FC", "basal": False, "buried": "2025-12-10", "weak": True,
+               "first": "2025-12-09", "last": "2026-04-09", "gone": None, "depth": []},
+              {"id": 2, "name": "Jan 30 facets", "kind": "FC", "basal": False, "buried": "2026-01-30", "weak": True,
+               "first": "2026-01-29", "last": "2026-02-20", "gone": "2026-02-25", "depth": []}]
+    m = tmp / "model"
+    (m / "weak_layers").mkdir(parents=True)
+    (m / "deep_slab").mkdir()
+    (m / "weak_layers" / f"bow_summit_{SEASON}.json").write_text(json.dumps(
+        {"days": days, "tracks": tracks, "run_id": "test-run", "forcing_hash": "f", "restarts": []}))
+    (m / "deep_slab" / f"bow_summit_{SEASON}.json").write_text(json.dumps(
+        {"keys": ["weak_layer", "loading", "rain", "avalanches"], "days": flags, "run_id": "test-run"}))
+    return m
+
+
+def _settings(**kw) -> settings.Settings:
+    return settings.Settings(first_season=SEASON, plots=["bow_summit"], region_wide_plots=["bow_summit"],
+                             locations={"Plot A": "bow_summit"}, **kw)
+
+
+def _real_vault(tmp: Path) -> Path:
+    v = tmp / "vault"
+    v.mkdir()
+    (v / guard.MARKER).write_text(json.dumps({"kind": "real"}))
+    return v
+
+
+# ------------------------------------------------------------------------------------------------ run checks
+
+def test_real_vault_refused_under_ai_agent(tmp_path):
+    v = _real_vault(tmp_path)
+    with pytest.raises(guard.VaultError, match="AI coding agent"):
+        guard.open_vault(v, env={"CLAUDECODE": "1"}, is_tty=True, encrypted=True)
+    with pytest.raises(guard.VaultError, match="AI coding agent"):
+        guard.open_vault(v, env={"CLAUDE_CODE_SOMETHING_NEW": "x"}, is_tty=True, encrypted=True)
+
+
+def test_real_vault_needs_terminal_and_encryption(tmp_path):
+    v = _real_vault(tmp_path)
+    with pytest.raises(guard.VaultError, match="interactive terminal"):
+        guard.open_vault(v, env={}, is_tty=False, encrypted=True)
+    with pytest.raises(guard.VaultError, match="not encrypted"):
+        guard.open_vault(v, env={}, is_tty=True, encrypted=False)
+    with pytest.raises(guard.VaultError, match="encrypted volume"):
+        guard.open_vault(v, env={}, is_tty=True, encrypted=None)
+    assert guard.open_vault(v, env={}, is_tty=True, encrypted=True).kind == "real"
+
+
+def test_real_vault_refused_in_repo_or_cloud_folder(tmp_path):
+    assert guard.path_problems(ROOT / "data" / "infoex")
+    home = tmp_path / "home"
+    assert any("cloud" in p for p in guard.path_problems(home / "Library/CloudStorage/x/InfoEx", home=home))
+    assert any("cloud" in p for p in guard.path_problems(home / "Dropbox/InfoEx", home=home))
+    assert guard.path_problems(Path("/Volumes/InfoEx"), home=home) == []
+
+
+def test_not_a_vault(tmp_path):
+    with pytest.raises(guard.VaultError, match="not an InfoEx vault"):
+        guard.open_vault(tmp_path)
+
+
+def test_sample_vault_refuses_unmarked_file(tmp_path):
+    v = samples.make(tmp_path / "sv", seasons=(SEASON,))
+    (v / "incoming" / "export.csv").write_text("Date,Size,Trigger\n2026-01-01,2,Na\n")
+    with pytest.raises(guard.VaultError, match="no FAKE SAMPLE marker"):
+        formats.read_folder(v / "incoming", fake=True)
+
+
+# ------------------------------------------------------------------------------------------------ readers
+
+def test_reader_keeps_only_listed_fields_and_never_quotes_cells(tmp_path):
+    f = tmp_path / "avalanche_obs.csv"
+    f.write_text(FAKE_MARKER + "\nDate,Location,Size,Trigger,Observer,Comments,Slab Thickness\n"
+                 f"2026-01-05,Plot A,D2.5,Na,{SECRET},{SECRET},{SECRET}\n2026-01-06,Plot A,2,Sc,x,y,80\n")
+    t = formats.read_table(f)
+    assert t.kind == "avalanche"
+    assert "Observer" in t.unknown_headings and "Comments" in t.unknown_headings
+    assert SECRET not in t.frame.to_csv()
+    assert t.frame["size"].tolist() == [2.5, 2.0]
+    assert t.bad_cells == {"slab_cm": 1}
+    bad = tmp_path / "broken.csv"
+    bad.write_text(f'Date,Size,Trigger\n2026-01-05,2,Na\n2026-01-06,"{SECRET},3\n')
+    with pytest.raises(guard.VaultError) as e:
+        formats.read_table(bad)
+    assert SECRET not in str(e.value)
+
+
+def test_detect_kinds():
+    assert formats.detect_kind(["Date", "Test", "Result", "Depth"]) == "test"
+    assert formats.detect_kind(["Date", "Layer Name", "Burial Date", "Status"]) == "pwl"
+    assert formats.detect_kind(["Date", "Elevation Band", "Problem", "Likelihood"]) == "hazard"
+    assert formats.detect_kind(["Date", "Top", "Bottom", "Grain Form", "Hardness"]) == "profile"
+    assert formats.detect_kind(["Date", "HS", "HN24"]) == "weather"
+    assert formats.detect_kind(["Name", "Comment"]) is None
+    extra = {"avalanche": {"size": ["Sz"], "trigger": ["Trig"]}}
+    assert formats.detect_kind(["Date", "Sz", "Trig"], extra=extra) == "avalanche"
+
+
+def test_terms():
+    assert [terms.grain_family(x) for x in ("FCxr", "SHsu", "Dec 9 SH", "Nov 19 crust", "Shallow", "PP")] == \
+        ["FC", "SH", "SH", "CR", None, None]
+    assert terms.date_in_name("Dec 9 SH", SEASON) == dt.date(2025, 12, 9)
+    assert terms.date_in_name("Feb 14 crust", SEASON) == dt.date(2026, 2, 14)
+    assert terms.test_outcome("ECT", "ECTP12") == (True, True)
+    assert terms.test_outcome("ECT", "ECTN20") == (True, False)
+    assert terms.test_outcome("ECT", "ECTX") == (False, False)
+    assert terms.test_outcome("PST", "45/100 End") == (True, True)
+    assert terms.test_outcome("CT", "CTM15", "SP") == (True, True)
+    assert terms.test_outcome("CT", "CTN") == (False, False)
+    assert terms.likelihood("Very likely") == 4 and terms.likelihood("x") is None
+    assert terms.problem_kind("Deep Persistent Slab") == "deep persistent"
+    assert terms.season_of(dt.date(2026, 1, 3)) == SEASON
+
+
+# ------------------------------------------------------------------------------------------------ checks
+
+def test_auc():
+    assert checks.auc(np.array([3.0, 4.0, 1.0, 2.0]), np.array([True, True, False, False])) == 1.0
+    assert checks.auc(np.array([1.0, 1.0, 1.0, 1.0]), np.array([True, False, True, False])) == 0.5
+    assert checks.auc(np.array([1.0, 2.0]), np.array([False, False])) is None
+
+
+def test_pwl_check(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    pwl = pd.DataFrame([
+        {"date_local": dt.date(2025, 12, 20), "layer_name": "Dec 11 FC", "burial_date": None, "grain": "FC",
+         "status": "Active"},
+        {"date_local": dt.date(2026, 2, 20), "layer_name": "Dec 11 FC", "burial_date": None, "grain": "FC",
+         "status": "Dormant"},
+        {"date_local": dt.date(2026, 1, 3), "layer_name": "Jan 2 SH", "burial_date": dt.date(2026, 1, 2),
+         "grain": "SH", "status": "Active"}])
+    s, det = checks.pwl_check(pwl, md, _settings())
+    assert s["n"] == 2
+    assert s["found_any_weak_layer"] == 0.5 and s["found_same_grain"] == 0.5
+    assert s["burial_error_days_median"] == 1.0
+    assert s["model_weak_layers"] == {"n": 2, "share_not_named_by_infoex": 0.5}  # the Jan 30 layer
+    assert 0.0 <= s["found_by_chance"] <= 1.0
+
+
+def test_tests_check(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    t = pd.DataFrame([
+        {"date_local": dt.date(2026, 1, 10), "location": "Plot A", "test_type": "ECT", "result": "ECTP14",
+         "depth_cm": 33.0, "hs_cm": 150.0, "layer_grain": "FC"},
+        {"date_local": dt.date(2026, 1, 10), "location": "Plot A", "test_type": "CT", "result": "CTH25",
+         "fracture": "BRK", "depth_cm": 100.0, "hs_cm": 150.0, "layer_grain": "RG"},
+        {"date_local": dt.date(2026, 1, 10), "location": "Plot A", "test_type": "ECT", "result": "ECTX",
+         "depth_cm": 50.0, "hs_cm": 150.0},
+        {"date_local": dt.date(2026, 1, 10), "location": "Elsewhere", "test_type": "ECT", "result": "ECTP3",
+         "depth_cm": 33.0}])
+    s, _ = checks.tests_check(t, md, _settings())
+    assert s["n"] == 2  # no-fracture test and the unplaced test left out
+    assert s["all_failures"]["hit"] == 0.5 and s["reactive"] == {"n": 1, "hit": 1.0, "chance": pytest.approx(25 / 150, abs=1e-3),
+                                                                 "hit_depth_scaled_to_model_hs": 1.0, "n_scaled": 1}
+
+
+def test_avalanche_check(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    av = pd.DataFrame([{"date_local": dt.date(2026, 1, d), "location": "Plot A", "size": 2.5, "trigger": "Na",
+                        "character": "Persistent slab", "slab_cm": 60.0} for d in (8, 12, 16)])
+    s, _ = checks.avalanche_check(av, md, _settings())
+    assert s["persistent"]["deep_slab_flags"]["auc"] > 0.9  # flags were on around those days
+    assert s["deep"]["deep_slab_flags"]["events"] == 0
+
+
+def test_hazard_and_profile_and_weather(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    hz = pd.DataFrame([{"date_local": D0 + dt.timedelta(days=i), "elev_band": "TL",
+                        "problem": "Persistent slab" if 35 <= i <= 50 else "Storm slab", "likelihood": "Likely"}
+                       for i in range(0, 120, 3)])
+    s, _ = checks.hazard_check(hz, md, _settings())
+    assert s["TL"]["deep_slab_flags"]["persistent_problem"]["auc"] > 0.8
+    pr = pd.DataFrame([{"date_local": dt.date(2026, 1, 10), "location": "Plot A", "profile_id": "p1", "hs_cm": 140.0,
+                        "top_cm": a, "bottom_cm": b, "grain": g} for a, b, g in
+                       ((140, 112, "RG"), (112, 106, "FC"), (106, 0, "RG"))])
+    s, _ = checks.profile_check(pr, md, _settings())
+    assert s["observed_persistent_layers_found"] == 1.0 and s["hs_bias_cm"] == 10.0
+    wx = pd.DataFrame([{"date_local": dt.date(2026, 1, 10), "location": "Plot A", "hs_cm": 160.0}])
+    s, _ = checks.weather_check(wx, md, _settings())
+    assert s["hs_bias_cm"] == -10.0
+
+
+def test_blind_winter_left_out(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    st = _settings()
+    t = pd.DataFrame([{"date_local": dt.date(2026, 12, 15), "location": "Plot A", "test_type": "ECT",
+                       "result": "ECTP14", "depth_cm": 33.0}])
+    assert checks.tests_check(t, md, st)[0] == {"n": 0}
+
+
+# ------------------------------------------------------------------------------------------------ command line
+
+def test_score_shows_nothing_by_default(tmp_path):
+    v = samples.make(tmp_path / "sv", seasons=(SEASON,))
+    m = _model_dir(tmp_path)
+    r = CliRunner().invoke(app, ["score", str(v), "--model-dir", str(m)])
+    assert r.exit_code == 0, r.output
+    assert "Nothing about them is shown" in r.output
+    for word in ("found", "auc", "hit", "bias"):
+        assert word not in r.output
+    out = sorted((v / "results").iterdir())[-1]
+    data = json.loads((out / "summary.json").read_text())
+    assert data["meta"]["model_files"][0]["run_id"] == "test-run"
+    assert {"pwl", "test", "avalanche", "hazard", "profile", "weather"} <= set(data["checks"])
+    r = CliRunner().invoke(app, ["score", str(v), "--model-dir", str(m), "--show"])
+    assert "auc" in r.output
+
+
+def test_export_summary_off_by_default_and_suppressed(tmp_path):
+    v = samples.make(tmp_path / "sv", seasons=(SEASON,))
+    m = _model_dir(tmp_path)
+    CliRunner().invoke(app, ["score", str(v), "--model-dir", str(m)])
+    r = CliRunner().invoke(app, ["export-summary", str(v)])
+    assert r.exit_code == 2 and "allow_summary_export is off" in r.output
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace("allow_summary_export: false", "allow_summary_export: true"))
+    r = CliRunner().invoke(app, ["export-summary", str(v)])
+    assert r.exit_code == 0, r.output
+    shared = json.loads(next((v / "share").glob("*.json")).read_text())
+    assert "settings" not in json.dumps(shared) and "Sample Plot" not in json.dumps(shared)
+    assert report.suppress({"n": 3, "auc": 0.9}, 10).startswith("suppressed")
+    assert report.suppress({"a": {"n": 30, "auc": 0.6}}, 10) == {"a": {"n": 30, "auc": 0.6}}
+
+
+def test_settings_template_parses():
+    st = settings.Settings.model_validate(__import__("yaml").safe_load(settings.TEMPLATE))
+    assert st.allow_summary_export is False and st.last_season == "2025-2026"
+    assert not st.seasons_ok("2026-2027")
+
+
+# ------------------------------------------------------------------------------------------------ repository safety
+
+def test_no_infoex_records_tracked_in_repo():
+    """No tracked file is a vault marker or an InfoEx-shaped CSV without the FAKE SAMPLE marker."""
+    try:
+        files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("not a git checkout")
+    for name in files.splitlines():
+        p = ROOT / name
+        assert p.name != guard.MARKER, name
+        if p.suffix.lower() != ".csv" or not p.is_file():
+            continue
+        heads, _ = formats._headings(p)
+        if formats.detect_kind(heads, p.name) not in (None, "weather"):  # weather tables look like station data
+            assert p.read_text(errors="replace").startswith(FAKE_MARKER), f"{name} looks like an InfoEx export"
+
+
+def test_gitignore_blocks_vaults():
+    gi = (ROOT / ".gitignore").read_text()
+    assert ".infoex-vault.json" in gi and "*.sparsebundle" in gi

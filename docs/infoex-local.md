@@ -1,0 +1,78 @@
+# InfoEx checks on your own computer (ADR-280)
+
+These tools check the snowpack model against InfoEx records. They are for you to run yourself, on your Mac. InfoEx
+records never go to any AI tool or cloud service, and the tools are built so that they cannot quietly do so.
+
+The AI assistant wrote and tested the tools on made-up sample files only. It has never seen an InfoEx record and
+never should.
+
+## The rules the tools enforce
+
+- Records are read only from your **vault**: an encrypted disk image that macOS locks with a password.
+- The tools refuse to read real records if an AI coding tool is running them (Claude Code, Remote Control, Codex,
+  Cursor and others), if they are not run from a Terminal window you typed into, if the vault sits inside the code
+  folder or a cloud folder (iCloud Drive, Dropbox, Google Drive, OneDrive), or if the vault is not encrypted.
+- Only the fields the checks need are read. Observer names, comments and any other columns are skipped as the file
+  is read and are never kept.
+- Results are written inside the vault only. The screen shows nothing about them unless you add `--show`.
+- A shareable summary is switched off. Only you can switch it on (in the vault's `settings.yaml`), and even then it
+  holds aggregate numbers only, hides any number built from fewer than 10 records, and stays in the vault until you
+  read it and decide what to do with it.
+- This winter (2026-27) is left out until the season is over, because it is the blind test winter.
+
+## Good habits that the tools cannot enforce
+
+- Keep the vault **closed** whenever an AI tool is working on your Mac (a Remote Control session, Claude Code,
+  Claude with computer use or folder access). Open it only to run a check, then close it.
+- Never give any AI tool access to `/Volumes/InfoEx` or the disk image file.
+- Do not paste results, screenshots or file contents into any chat. If you choose to share an aggregate summary,
+  use only the file from `export-summary`, after reading it.
+- Type the vault password only into the macOS prompt.
+
+## First time
+
+In Terminal, from the code folder, with the lab's Python set up as usual:
+
+1. Try everything on made-up data first:
+   `snowagent-infoex make-samples ~/infoex-sample` then `snowagent-infoex score ~/infoex-sample --show`.
+2. Create the encrypted vault (macOS asks you to choose a password):
+   `snowagent-infoex vault create ~/InfoEx.sparsebundle`
+   Keep the image outside the code folder and outside any cloud folder; your home folder is fine.
+3. Open it: `snowagent-infoex vault open ~/InfoEx.sparsebundle` (it appears at `/Volumes/InfoEx`).
+4. Set it up: `snowagent-infoex vault init /Volumes/InfoEx`
+5. Put the InfoEx CSV exports in `/Volumes/InfoEx/incoming/` (Finder is fine).
+6. See how each file was read: `snowagent-infoex check /Volumes/InfoEx`
+   This lists each file's table type, row count and any column headings it did not use. If a heading the checks
+   need is listed (for example your export calls slab thickness something else), add it under `columns:` in
+   `/Volumes/InfoEx/settings.yaml`; the file explains how.
+7. In `settings.yaml`, map InfoEx location names to plots under `locations:` (for example your Bow Summit study
+   plot's InfoEx name to `bow_summit`). Records with coordinates are also matched to the nearest plot within 15 km.
+
+## Each time
+
+1. `snowagent-infoex vault open ~/InfoEx.sparsebundle`
+2. `snowagent-infoex score /Volumes/InfoEx` (add `--show` to read the summary on screen)
+3. Read `/Volumes/InfoEx/results/<time>/summary.md`
+4. `snowagent-infoex vault close`
+
+## What the checks measure
+
+| Check | InfoEx records | Model | Measure |
+|---|---|---|---|
+| Persistent weak layers | Weak layer tracking | Weak layer tracker | Share of InfoEx layers the model formed within 3 days of the burial date (same grain, or any weak layer), against the share found by chance; share of model weak layers InfoEx never named; how much earlier or later the model lets a layer go than InfoEx marks it dormant |
+| Stability tests | Test failures and their depths | Weak layer depths that day | Share of failures within 10 cm of a model weak layer, against the share of the column the model's weak layers cover (chance) |
+| Avalanches | Size 2+ persistent, 2.5+ deep persistent, size 2+ natural | Deep slab flags, weak layer counts and depths, any extra daily signal (for example the instability graph) | How well the daily number separates avalanche days from other days (0.5 = no better than chance, 1 = perfect), with a range from resampling whole winters |
+| Hazard assessments | Persistent and deep persistent problems, likelihood | Same daily numbers | Same measure, by elevation band, plus whether higher numbers go with higher likelihood |
+| Profiles | Layers and snow depth | Model profile that day | Snow depth difference; share of observed facets, depth hoar and surface hoar layers the model has nearby, against chance |
+| Weather | Snow depth at study plots | Model snow depth | Average difference |
+
+Matching distances, size thresholds and the lead time are in `settings.yaml` under `matching:`.
+
+## Model files
+
+The checks read the model's public files: `web/research-data/weak_layers/` and `deep_slab/`, and any daily signal
+CSVs (`plot,date,value`) in a `signals/` folder beside them. The repository has these for 2025-26 and 2026-27
+only, so past winters need model files built first (from public weather, no InfoEx involved). Point the checks at
+another folder with `--model-dir` or `model_dir:` in `settings.yaml`.
+
+Research and decision support only. Not an avalanche forecast.
