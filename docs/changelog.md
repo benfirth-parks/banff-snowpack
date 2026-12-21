@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-21 research notes: the genome as one picture (ADR-189)
+- `web/research.html` "The main model's settings": the colour strip is replaced by a genome map, one panel per process
+  (snowfall, settling, facets, near-surface facets, depth hoar, crusts and melt, surface hoar, new snow and wind,
+  reporting). Switches are drawn as on/off switches (or a row of dots when they pick one of a few ways), dials as
+  gauges across their allowed range with the standard value ticked. A dot marks genes moved from the standard value;
+  genes idle behind an off switch are faded. Tap or hover shows what a gene does and its exact value. The full list
+  stays underneath, folded.
+- `docs/lab/genome_labels.json` gains a short name and a picture panel per gene; `web/research-genome.js` rebuilt.
+  Page-only change: no model, data or score change.
+
 ## 2026-12-20 site overhaul follow-up (ADR-256)
 - Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
 
