@@ -75,16 +75,15 @@ from snowagent.lab.training.estimate import (
 from snowagent.lab.training.evaluate import EvalContext, build_library, case_refs, evaluate_population
 from snowagent.lab.training.loop import (
     LOCKED_REFERENCE,
-    LOCKED_SEASONS,
     TrainOptions,
     _opts_from_plan,
     committed_rounds,
     drop_blind,
+    lab_locked_winters,
     load_round,
     rank_agents,
     run_standard,
     run_training,
-    split_locked,
     training_root,
 )
 
@@ -150,7 +149,7 @@ def check_draw_pool(paths: LabPaths, plan: dict | None, seasons: list[str],
     ``plan`` (None: a genome file) and its ``seasons``. The locked winters are the run's own and the lab's most recent
     ``LOCKED_SEASONS`` (the same ones whatever the run was limited to). The app previews a draw with this too."""
     locked = sorted(set((plan or {}).get("locked_seasons") or [])
-                    | set(split_locked(select_cases(paths, "all"), LOCKED_SEASONS)[2]))
+                    | set(lab_locked_winters(select_cases(paths, "all"))))  # ADR-271: blind winter dropped first
     seen = seeded_saw(plan, seasons) if plan is not None else []
     return draw_pool(seasons, excluded=excluded, locked=locked, seen=seen), locked
 
@@ -286,8 +285,8 @@ def estimate_check(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, seasons:
 
     cache = TrainingCache(paths.outputs / "cache")
     timings = load_timings(paths, cache.timings)
-    base = select_cases(paths, "all", None, opts.plots, opts.case_types,
-                        weather_sources=opts.weather_sources)
+    base = drop_blind(select_cases(paths, "all", None, opts.plots, opts.case_types,
+                                   weather_sources=opts.weather_sources))  # ADR-271: never the blind winter
     refs = case_refs(base)
     status = {s: case_set_status(paths, s) for s in seasons}
     builds = [s for s in seasons if status[s] != "ok"]
@@ -348,7 +347,7 @@ def estimate_check(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, seasons:
             if log:
                 log(cal.busy_note(going, todo))
         else:
-            locked = set(split_locked(base, LOCKED_SEASONS)[2])  # never run here, whatever the test holds out
+            locked = set(lab_locked_winters(base))  # never run here, whatever the test holds out
             timed = cal.calibrate(paths, cfg, timings, families,
                                   [r for r in refs if r.manifest.season not in out_s | locked], workers,
                                   seed=opts.seed, strength=opts.mutation_strength, enough=enough, log=log)
@@ -621,7 +620,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
                workers: int = 1, check_id: str | None = None, source: Path = Path("."),
                seasons: list[str] | None = None, log: Callable[[str], None] = print,
                estimate_only: bool = False, overrides: dict | None = None, folds: int | None = None,
-               exclude_locked: bool = False, random_winters: int | None = None,
+               exclude_locked: bool = True, random_winters: int | None = None,
                draw_seed: int | None = None, main_ref: str | None = None) -> CheckResult:
     """See the module doc. ``opts`` are the training options for a genome file; a ``run/round/rank`` reference
     takes the training run's own options (same seed). ``overrides`` (rounds, population, ...) replace options in
@@ -673,7 +672,7 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
     locked: list[str] = []
     if exclude_locked:  # ADR-125: the locked test winters stay unseen by every fold. They are the lab's most
         # recent winters whatever plots or case types this test is limited to, so they are always the same ones
-        locked = split_locked(select_cases(paths, "all"), LOCKED_SEASONS)[2]
+        locked = lab_locked_winters(select_cases(paths, "all"))  # ADR-271: blind winter dropped first
         opts.exclude_seasons = sorted(set(opts.exclude_seasons or []) | set(locked))
     out_s = set(opts.exclude_seasons or [])
     draw: dict | None = None

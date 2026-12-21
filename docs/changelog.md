@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-21 second outside audit fixes (ADR-261)
+- Deep slab page: the regional ladder shows the range between the two halves of the past-winter check instead of one
+  in-sample percentage; trust text says the summary was picked after the results and gives a fair weather figure.
+- Research page: wording corrected on test winters, random-winter checks, "not memorised", the second observer,
+  the honest recipe test and the regional deep slab number; adds the copy-the-last-pit baseline and the one official
+  spring result.
+- New test: the frozen 2026-27 blind-test model must reproduce its freeze-time scores on a fixed synthetic lab.
+
+## 2026-12-21 — regional map check against this winter's pits and MIN (ADR-262)
+- New lab command `snowagent obs region-check`: keeps a daily snapshot of the regional map's profiles, scans the MIN
+  feed near the map's spots, and sets each 2026-27 pit transcription and MIN report beside its nearest spot (distance,
+  height, aspect). Check only, off the site; no model behaviour changed, so verification numbers are unchanged.
+- `ingest.min.update` takes an optional set of points (default: the plots, as before).
+
+## 2026-12-21 research notes: the genome as one picture (ADR-189)
+- `web/research.html` "The main model's settings": the colour strip is replaced by a genome map, one panel per process
+  (snowfall, settling, facets, near-surface facets, depth hoar, crusts and melt, surface hoar, new snow and wind,
+  reporting). Switches are drawn as on/off switches (or a row of dots when they pick one of a few ways), dials as
+  gauges across their allowed range with the standard value ticked. A dot marks genes moved from the standard value;
+  genes idle behind an off switch are faded. Tap or hover shows what a gene does and its exact value. The full list
+  stays underneath, folded.
+- `docs/lab/genome_labels.json` gains a short name and a picture panel per gene; `web/research-genome.js` rebuilt.
+  Page-only change: no model, data or score change.
+
+## 2026-12-20 site overhaul follow-up (ADR-256)
+- Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
+
 ## Site overhaul step 3: research notes brought to 20 December — 2026-12-20 (ADR-256)
 - `web/research.html`: opens on "Where things stand, 20 December" with the model against a second observer part by
   part; new "What we tested this week" (published yardstick, Parker Ridge loss, 19 Dec system check, ranked misses,
@@ -1065,3 +1092,20 @@ No model, score, site or config change.
 - CI runs the lab tests (installs `.[dev,lab]`), lists skips, and parses the site scripts.
 - `lab check-loso --main-model` scores today's main model as a second bar; the locked-winter auto-stop is off by
   default. No model behaviour changed, so verification numbers are unchanged.
+
+## 2026-12-21 — experiment log and test card (ADR-270)
+- About thirty decisions written only on unmerged lab branches are now in `docs/decisions.md`. Six clashing numbers
+  are renumbered as ADR-264 to ADR-269, and ADR-231 is written from its report.
+- `docs/lab/experiments.md`: one row per model experiment since 1 Dec, with the result and whether it was adopted.
+- `docs/lab/test_card.md`: question, winters, draws and pass mark, written before scoring.
+- Docs only: no model, score, site or config change.
+
+## 2026-12-21 — Antigravity code-audit fixes (ADR-271)
+- Locked test winters are named only after the blind winter is dropped, in every check tool, and the sensitivity
+  screen no longer touches the blind winter. This was latent: it would have mattered once this winter's cases joined
+  the main lab.
+- Blind test: frozen entries are cached under their frozen hardness-fix file's hash.
+- Leak checks: pandas-3-safe string scan, orphan layer keys, forecast hours with no availability time.
+- Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
+  in-sample; the spring blind pass mark is written down.
+- No model behaviour changed, so verification numbers are unchanged.

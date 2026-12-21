@@ -1,0 +1,45 @@
+"""ADR-261 (second audit): the blind test scores its frozen entries with today's code, not the code of the freeze. This
+guard re-runs the frozen 2026-27 main-model entry on a fixed synthetic lab and checks its scores are exactly those its
+own freeze commit gives. A failure means a code change altered a frozen blind-test model: put the change behind a gene
+that is off for that genome, or record why in docs/decisions.md before updating the golden file."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("pyarrow", reason="lab extra not installed (pip install -e '.[lab]')")
+
+ROOT = Path(__file__).resolve().parents[2]
+FIX = ROOT / "tests" / "fixtures"
+
+
+def test_the_frozen_2026_27_main_model_gives_its_freeze_scores(tmp_path, monkeypatch):
+    from snowagent.lab.benchmark.builder import build_cases
+    from snowagent.lab.competition.runner import EngineSpec, select_cases
+    from snowagent.lab.genome import make_genome
+    from snowagent.lab.settings import load_lab_config
+    from snowagent.lab.storage.paths import LabPaths
+    from snowagent.lab.training.evaluate import EvalContext, case_refs, evaluate_population
+    from snowagent.ops.blind_test import FROZEN_FIX
+    from tests.unit.lab_fixtures import write_multiseason_lab
+
+    rec = json.loads((FIX / "blind_frozen_2026-27_main.json").read_text())
+    golden = json.loads((FIX / "blind_frozen_2026-27_golden.json").read_text())["composite"]
+    fit = ROOT / FROZEN_FIX / rec["season"] / "process_settle-991196ba50.json"
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", str(fit))
+    cfg = load_lab_config()
+    write_multiseason_lab(tmp_path / "lab", tmp_path / "checkout", cfg, ("2021-2022", "2022-2023"))
+    paths = LabPaths(tmp_path / "lab")
+    build_cases(paths, cfg, tmp_path / "checkout")
+    refs = case_refs(select_cases(paths, cfg.splits.case_set()))
+    g = make_genome(rec["genome"]["family"], rec["genome"]["genes"], cfg.genome)
+    ctx = EvalContext(paths=paths, case_set=cfg.splits.case_set(), seed=0, weights=cfg.scoring_weights,
+                      config_hash=cfg.config_hash(), engine=EngineSpec(kind="fake"),
+                      scoring_version=rec["scoring_version"])
+    rows = evaluate_population(refs, [g], ctx, 1).scores.to_dict("records")
+    got = {r["case_id"]: float(r["composite"]) for r in rows}
+    assert set(got) == set(golden)
+    assert got == pytest.approx(golden, abs=1e-8)

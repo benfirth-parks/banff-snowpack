@@ -396,11 +396,15 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
         before = [s for s in starts if s[1].t_rel_h <= t_issue]
         want = {issue + pd.Timedelta(hours=h) for h in range(OUTPUT_EVERY_H, FC_HOURS + 1, OUTPUT_EVERY_H)}
         prof, _hs, used = step_season(fwx, ftimes, before, g, new_ext, site_code, want.__contains__)
-        fh = hashlib.sha256()
-        for a in (fwx.t[-FC_HOURS:], fwx.ta[-FC_HOURS:], fwx.psum[-FC_HOURS:], fwx.sw[-FC_HOURS:]):
-            fh.update(np.ascontiguousarray(np.round(a, 6)).tobytes())
+        fh = hashlib.sha256()  # ADR-271: every variable over the whole run, measured hours and forecast alike
+        for name in ("t", "ta", "rh", "vw", "sw", "lw", "psum", "dw"):
+            a = getattr(fwx, name, None)
+            if a is not None:
+                fh.update(name.encode() + np.ascontiguousarray(np.round(np.asarray(a, float), 6)).tobytes())
         out.append({"issue": key, "weather": info, "forecast_surface_m": round(gelev),
-                    "forcing_hash": fh.hexdigest()[:16], "restart_pit": used[-1]["id"] if used else None, "P": prof,
+                    "forcing_hash": fh.hexdigest()[:16], "forcing_hash_scope": "all variables, whole run",
+                    "restart_pit": used[-1]["id"] if used else None,
+                    "restart_pits": [u["id"] for u in used], "P": prof,
                     "wx": {"ta": (fc.TA - 273.15).round(1).tolist(), "rh": (fc.RH * 100).round().tolist(),
                            "vw": fc.VW.round(1).tolist(), "iswr": fc.ISWR.round().tolist(),
                            "psum": fc.PSUM.clip(lower=0).round(2).tolist()}})

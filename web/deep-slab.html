@@ -36,6 +36,8 @@
   #ds-tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12.5px; display: none; z-index: 5; }
   .table-wrap { overflow-x: auto; }
   #dr-ladder { max-width: 620px; margin: 8px 0; }
+  #dr-ladder th.n { white-space: normal; }
+  #dr-meta { overflow-wrap: anywhere; }
   #dr-ladder tr.now td { font-weight: 650; background: var(--surface-1); }
   #dr details { margin: 10px 0; font-size: 14px; }
   #dr summary { cursor: pointer; }
@@ -84,9 +86,15 @@
   </details>
   <p class="small"><b>How much to trust the regional number.</b> Checked on the regional map's 96 steep high spots
     over ten past winters (2012-13 to 2021-22, 1,754 days) against the Banff-Yoho-Kootenay bulletin. It ranked the
-    bulletin's "deep slab avalanches likely" days well (0.81, where 0.5 is a coin toss and plain weather scored 0.56),
-    and held in both halves of those winters. The ladder is that count, not a fit. Cautions: it was the best of four
-    ways of summing up the spots; the bulletin is a stand-in for real avalanche records; this winter's spots are the
+    bulletin's "deep slab avalanches likely" days well (0.81, where 0.5 is a coin toss; a fair weather-only figure is
+    about 0.65). That summary was picked after looking at those winters: the planned one, the average points over
+    the spots, scored 0.65 and found nothing. So it has not been tested on new winters yet; this winter's readings
+    will be that test. The ladder's percentages are not forecasts: they are counts on the same
+    winters, and they moved a lot between the two halves (top step 49% in 2012-17, 26% in 2017-22), so the page shows
+    that range. Read the steps as an order, from quiet to most deep slab days. Part of the ranking comes from telling
+    deep slab winters from quiet ones, and in one winter (2015-16) it went the wrong way. Yesterday's bulletin ranks the
+    days better still (0.87); this number is an independent check from the model, not a better one. Cautions: it was
+    the best of four ways of summing up the spots (the others scored 0.55 to 0.67); the bulletin is a stand-in for real avalanche records; this winter's spots are the
     map's named places, not the same 96; they run on forecast weather, not the weather record used in the check; and
     nothing from this winter was used to set any number. The two field questions are not counted here.</p>
   <p class="small" id="dr-meta"></p>
@@ -103,7 +111,7 @@
   <div class="ds-tiles">
     <div class="ds-tile"><div class="k">Points</div><div class="v" id="ds-sum">–</div><div class="s" id="ds-sum-s"></div></div>
     <div class="ds-tile"><div class="k">The paper's reading: natural deep slab avalanches</div><div class="v" id="ds-band">–</div><div class="s" id="ds-band-s"></div></div>
-    <div class="ds-tile"><div class="k">Measured chance the bulletin calls deep slab avalanches likely</div><div class="v" id="ds-chance">–</div><div class="s" id="ds-chance-s"></div></div>
+    <div class="ds-tile"><div class="k">Past winters: share of days the bulletin called deep slab avalanches likely</div><div class="v" id="ds-chance">–</div><div class="s" id="ds-chance-s"></div></div>
   </div>
   <p id="ds-layer"></p>
 
@@ -120,7 +128,8 @@
 
   <h2>How much to trust this</h2>
   <p>Checked on ten winters (2012-13 to 2021-22) against Avalanche Canada's public bulletins for
-    Banff-Yoho-Kootenay, with every fitted number made with one winter held out. No pits, no locked winter and nothing
+    Banff-Yoho-Kootenay. The ranking scores were made with one winter held out at a time; the percentages beside the
+    points are plain counts over the same ten winters, not tested on new ones. No pits, no locked winter and nothing
     from this winter was used. The bulletin is a stand-in: we have no record of the deep slab avalanches themselves.</p>
   <ul>
     <li><b>The total never reached "likely".</b> In 1,737 days the nine answered questions gave 6 or 7 points on 12
