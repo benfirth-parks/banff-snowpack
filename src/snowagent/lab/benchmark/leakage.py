@@ -80,7 +80,7 @@ def _strings(frames: dict[str, pd.DataFrame], jsons: dict[str, str]) -> list[tup
     out = []
     for name, df in frames.items():
         for col in df.columns:
-            if df[col].dtype == object:
+            if df[col].dtype == object or pd.api.types.is_string_dtype(df[col]):  # ADR-271: pandas 3 strings
                 out += [(f"{name}.{col}", s) for s in df[col].dropna().astype(str).unique()]
     out += list(jsons.items())
     return out
@@ -185,6 +185,9 @@ def check_case(case_dir: Path, era5_latency_h: float = 120.0, withheld: list[str
             problems += [f"{n} {label}s observed after as-of"] if n else []
     if set(_col(pits, "pit_key")) != set(m.pit_keys):
         problems.append("visible pit keys differ from the manifest's pit_keys")
+    orphans = set(_col(frames[pkg.LAYERS], "pit_key")) - set(m.pit_keys)
+    if orphans:  # ADR-271: a layer row whose pit the manifest does not name
+        problems.append(f"{len(orphans)} layer pit_keys not in the manifest's pit_keys")
     report.add("no_profile_observed_after_as_of", problems)
 
     # forecasts issued (and available) at or before as-of, up to the valid time; stand-in labelled
@@ -193,7 +196,7 @@ def check_case(case_dir: Path, era5_latency_h: float = 120.0, withheld: list[str
     if len(wf):
         if ((wf["issued_rel_h"] > TOL_H) | wf["issued_rel_h"].isna()).any():
             problems.append("forecast hours issued after as-of")
-        if (wf["available_rel_h"] > TOL_H).any():
+        if ((wf["available_rel_h"] > TOL_H) | wf["available_rel_h"].isna()).any():
             problems.append("forecast hours available after as-of")
         if (wf["t_rel_h"] > horizon + TOL_H).any():
             problems.append("forecast hours past the valid time")

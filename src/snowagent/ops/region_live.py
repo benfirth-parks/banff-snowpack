@@ -573,8 +573,11 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     forcing = hashlib.sha256()  # the forecast runs on disk the spots could draw on (ADR-232)
     for key in ("gfs_dir", "rdps_dir", "hrdps_dir"):
         if cfg.get(key) and Path(cfg[key]).is_dir():
-            for f in sorted(Path(cfg[key]).iterdir()):
-                forcing.update(f"{key}/{f.name}/{f.stat().st_size}".encode())
+            for f in sorted(x for x in Path(cfg[key]).rglob("*") if x.is_file()):  # ADR-271: contents, not sizes
+                forcing.update(f"{key}/{f.relative_to(cfg[key])}/".encode())
+                with f.open("rb") as fh:
+                    for block in iter(lambda fh=fh: fh.read(1 << 20), b""):
+                        forcing.update(block)
     built = datetime.now(UTC)
     index = {"format": FORMAT, "label": LABEL, "season": f"{y}-{y + 1}",
              "built_utc": built.isoformat(timespec="seconds"),

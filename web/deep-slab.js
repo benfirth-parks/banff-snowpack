@@ -68,7 +68,7 @@
     const ticked = Q.some((q) => q.open && S.ticks[q.key]);
     const m = modelSum(d), c = S.index.chance.likely;
     $("ds-chance").textContent = Math.round(chance(m) * 100) + "%";
-    $("ds-chance-s").textContent = `Past winters at ${m} model points; long-run average ${Math.round(c.base_rate * 100)}%` + (ticked ? ". Your ticks are not in this number: it was only measured without them" : "");
+    $("ds-chance-s").textContent = `Counted on the same ten past winters at ${m} model points (not tested on new winters); long-run average ${Math.round(c.base_rate * 100)}%` + (ticked ? ". Your ticks are not in this number: it was only measured without them" : "");
     const snowPts = Q.filter((q) => q.group === "snowpack").reduce((s, q) => s + (ans[q.key] ? q.points : 0), 0);
     $("ds-layer").innerHTML = `<b>${esc(S.index.sites[S.site])}, ${fmtDate(d.t)}.</b> ${Math.round(d.hs)} cm of snow. ` +
       (d.layer ? `Deep weak layer in the model: ${GRAIN[d.layer.grain] || esc(d.layer.grain)} ${Math.round(d.layer.depth_cm)} cm down.` : "No weak layer 80 cm or more down in the model.") +

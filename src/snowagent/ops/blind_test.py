@@ -214,9 +214,11 @@ def score_new(entries: list[tuple[str, object]], pit_ids: list[str], store_path:
                 and any((r.manifest.case_id, names[g.agent_id][0], version) not in seen for g in genomes)]
         if not todo:
             continue
-        ctx = EvalContext(paths=paths, case_set=cfg.splits.case_set(), seed=0, weights=cfg.scoring_weights,
-                          config_hash=cfg.config_hash(), engine=engine or EngineSpec(kind="auto", source_root=str(repo)),
-                          scoring_version=version)
+        def context(version: str = version) -> EvalContext:  # ADR-271: built once SNOWAGENT_HARDFIX names the file
+            return EvalContext(paths=paths, case_set=cfg.splits.case_set(), seed=0, weights=cfg.scoring_weights,
+                               config_hash=cfg.config_hash(),
+                               engine=engine or EngineSpec(kind="auto", source_root=str(repo)),
+                               scoring_version=version)
         # ADR-218: an entry frozen with a hardness-fix file is scored with that file (SNOWAGENT_HARDFIX, whose hash
         # joins the prediction cache key), apart from the others; the rest share one run under the current file.
         runs: dict[Path | None, list] = {}
@@ -231,7 +233,7 @@ def score_new(entries: list[tuple[str, object]], pit_ids: list[str], store_path:
             if fix is not None:
                 os.environ["SNOWAGENT_HARDFIX"] = str(Path(fix).resolve())
             try:
-                records += evaluate_population(todo, gs, ctx, workers).scores.to_dict("records")
+                records += evaluate_population(todo, gs, context(), workers).scores.to_dict("records")
             finally:
                 if fix is not None:
                     if before is None:
