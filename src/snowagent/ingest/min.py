@@ -156,13 +156,15 @@ def archive_report(raw: bytes, url: str, archive_dir: Path = ARCHIVE, known: dic
 
 
 def update(start: date, end: date, archive_dir: Path = ARCHIVE, radius_km: float = RADIUS_KM,
-           refetch_days: int = REFETCH_DAYS, session: requests.Session | None = None) -> dict:
-    """Scan [start, end] month by month; archive new reports near the plots, re-read recent ones for edits."""
+           refetch_days: int = REFETCH_DAYS, session: requests.Session | None = None,
+           points: dict[str, tuple[float, float]] | None = None) -> dict:
+    """Scan [start, end] month by month; archive new reports near the plots (or near ``points``, such as the
+    regional map's spots for ``obs region-check``), re-read recent ones for edits."""
     archive_dir = Path(archive_dir)
     archive_dir.mkdir(parents=True, exist_ok=True)
     session = session or requests.Session()
     session.headers.update(HEADERS)
-    points = plot_points()
+    points = points or plot_points()
     box = bbox(points)
     known = latest_versions(archive_dir)
     recent = end - timedelta(days=refetch_days)
