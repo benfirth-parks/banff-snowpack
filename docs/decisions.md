@@ -6596,7 +6596,11 @@ lab or any scheduled routine. Written and tested by the AI assistant on invented
   names) inside the vault, for him to read and move himself.
 - *Blind test.* Winters after 2025-26 are left out unless the owner turns on `include_current_season` (2026-27
   records are not requested until the season ends). No InfoEx record is ever a model input or training target.
-**Limits.** Headings are guesses until the first real export: `check` lists headings it did not use. Model files
-for past winters (2012-13 to 2024-25) are not yet built: the repository holds the tracker and deep slab files for
-2025-26 and 2026-27 only, and site runs restart from pits. The profile check is a simple layer-presence check, not
+**Model files for past winters.** `scripts/build_infoex_model_files.py` runs the site's main model for each plot
+and winter 2012-13 to 2024-25 as the daily update does, but on public weather alone (no pit restarts: pits may be
+InfoEx records too, and weather alone is the fair test), and writes tracker and deep slab files in the layout the
+checks read, with a manifest of run ids and forcing hashes. Built 2026-12-21 in the cloud (3 min 22 s, 4 workers):
+48 of 52 plot-winters; Parker Ridge 2014-15 to 2017-18 fail for want of weather. 2012-13 to 2014-15 (and Parker
+2012-14) run on ERA5, the rest on station weather; the two oldest end in April with their ERA5 months.
+**Limits.** Headings are guesses until the first real export: `check` lists headings it did not use. The profile check is a simple layer-presence check, not
 the lab's full pit score. Nothing about the model or site changes.

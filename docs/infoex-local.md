@@ -70,9 +70,12 @@ Matching distances, size thresholds and the lead time are in `settings.yaml` und
 
 ## Model files
 
-The checks read the model's public files: `web/research-data/weak_layers/` and `deep_slab/`, and any daily signal
-CSVs (`plot,date,value`) in a `signals/` folder beside them. The repository has these for 2025-26 and 2026-27
-only, so past winters need model files built first (from public weather, no InfoEx involved). Point the checks at
-another folder with `--model-dir` or `model_dir:` in `settings.yaml`.
+The checks read the model's public files: `weak_layers/` and `deep_slab/` folders, and any daily signal CSVs
+(`plot,date,value`) in a `signals/` folder beside them. Files for past winters (2012-13 to 2024-25) are built by
+`scripts/build_infoex_model_files.py` from public weather alone, with no restarts from pits (pits may be among the
+InfoEx records, and weather alone is the fair test). The copy built on 21 Dec 2026 is in the project folder
+`lab/infoex-model-files-2026-12-21/` (48 plot-winters; Parker Ridge 2014-15 to 2017-18 are missing because the site
+has no weather for them). Copy that folder to your Mac (outside the vault is fine: it holds no InfoEx data) and set
+`model_dir:` in `settings.yaml` to it, or pass `--model-dir`.
 
 Research and decision support only. Not an avalanche forecast.
