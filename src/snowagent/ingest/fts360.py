@@ -136,6 +136,10 @@ RUNAWAY_WINDOW_H = 72
 RUNAWAY_GAUGE_MM = 75.0
 RUNAWAY_HS_RISE_M = 0.05
 RUNAWAY_MAX_TA_C = -1.0
+# ADR-272 flat-lined humidity: the same reading for at least STUCK_RH_MIN_H consecutive hours -> suspect. Lookout read
+# exactly 100% from 2026-03-23 (3,040 logged hours, through the 2026-27 winter); the longest believable flat runs in
+# the archive are about 10 days (Simpson Upper 101%, Jan 2024: 240 h).
+STUCK_RH_MIN_H = 336
 
 
 def parse_station(files: list[Path]) -> pd.DataFrame:
@@ -187,6 +191,9 @@ def parse_frame(d: pd.DataFrame) -> pd.DataFrame:
         rho = out["swe_mm"] / hs
         off = (hs > 0.3) & ~rho.between(*SWE_DENSITY_KGM3) & (out["swe_mm_qc"] == "ok")
         out.loc[off, "swe_mm_qc"] = "suspect"
+    if "rh_frac" in out:
+        stuck_rh = flat_hours(out["rh_frac"].where(out["rh_frac_qc"] == "ok"), STUCK_RH_MIN_H)
+        out.loc[stuck_rh, "rh_frac_qc"] = "suspect"
     if "pc_cum_mm" in out:
         inc = out["pc_cum_mm"].where(out["pc_cum_mm_qc"] == "ok").diff()
         gap = out.index.to_series().diff() != pd.Timedelta(hours=1)
@@ -203,6 +210,17 @@ def parse_frame(d: pd.DataFrame) -> pd.DataFrame:
         out.loc[inc.isna(), "psum_1h_mm_qc"] = "missing"
         out.loc[(inc < -0.5) | (inc > 25), "psum_1h_mm_qc"] = "bad"
     return out.reset_index()
+
+
+def flat_hours(v: pd.Series, min_h: int) -> pd.Series:
+    """Hours inside a run of at least ``min_h`` consecutive hours with exactly the same (non-missing) value: a sensor
+    that has stopped responding (ADR-272). A missing value or a gap in the hourly time index ends a run."""
+    gap = v.index.to_series().diff() != pd.Timedelta(hours=1) if isinstance(v.index, pd.DatetimeIndex) else False
+    same = v.notna() & (v == v.shift()) & ~gap
+    start = ~same
+    run = start.cumsum()
+    size = v.groupby(run).transform("size")
+    return (v.notna() & (size >= min_h)).astype(bool)
 
 
 def stuck_gauge_hours(out: pd.DataFrame) -> pd.Series:

@@ -304,3 +304,27 @@ def test_web_profiles_skip_contract_failures_with_reason(monkeypatch, tmp_path):
     out = _profiles(tmp_path / "x.pro", 0.0, None, skipped)
     assert [p["t"] for p in out] == ["2018-05-30T12"]
     assert skipped[0]["t"] == "2018-05-30T18" and skipped[0]["reason"].startswith("temperature_c:")
+
+
+def test_flat_lined_humidity_is_suspect():
+    import numpy as np
+    import pandas as pd
+
+    from snowagent.ingest.fts360 import STUCK_RH_MIN_H, parse_frame
+
+    # Lookout from 2026-03-23: exactly 100% for weeks (ADR-272)
+    t = pd.date_range("2026-11-01", periods=STUCK_RH_MIN_H + 48, freq="h", tz="UTC")
+    rh = np.full(len(t), 100.0)
+    rh[:24] = 80.0 + np.arange(24) % 7
+    d = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "Rh": rh, "Temp": -10.0}))
+    assert (d["rh_frac_qc"].iloc[24:] == "suspect").all()
+    assert (d["rh_frac_qc"].iloc[:23] == "ok").all()
+    # ten days saturated in cloud (the longest believable flat run in the archive) stays ok
+    short = rh.copy()
+    short[24 + 240:] = 90.0 + np.arange(len(t) - 24 - 240) % 5
+    d = parse_frame(pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "Rh": short, "Temp": -10.0}))
+    assert (d["rh_frac_qc"] == "ok").all()
+    # a gap in the record ends a run
+    gapped = pd.DataFrame({"Date": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "Rh": 100.0, "Temp": -10.0})
+    gapped = gapped.drop(index=range(200, 210))
+    assert (parse_frame(gapped)["rh_frac_qc"] == "ok").all()

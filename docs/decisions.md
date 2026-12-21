@@ -6523,3 +6523,19 @@ QC with no data after each case's cut-off changes flags in 4 of 410 station-era 
 case where hindsight marks the stuck gauge of 25 Dec 2025 to 7 Jan 2026 and ERA5 fills it; three cases with 2-5
 depth-spike hours). Same weather for every model, so it is recorded as a known caveat of claim C1.
 No model setting, score or site profile changes.
+
+## ADR-272 — Flat-lined humidity sensors are suspect (2026-12-21)
+Context: the Lookout humidity sensor (Goat's Eye's only humidity source) has read exactly 100% every hour since
+2026-03-23 (3,040 logged hours, still so in December 2026). Station QC checked only the range, so every hour passed
+as ok. The site's Goat's Eye humidity this winter was a flat ~83% (100% at the ridge moved down to the plot), and the
+lab's Goat's Eye cases in spring 2026 used it too. Found in the buried surface hoar diagnosis
+(`lab/analysis/buried-hoar-2026-12-21`).
+Decision: `ingest.fts360.parse_frame` marks humidity `suspect` inside any run of at least `STUCK_RH_MIN_H` = 336 h
+(14 days) of exactly the same reading; a missing hour or a gap in the record ends a run. Suspect humidity is not
+used (the assembler takes only QC-ok station values), so those hours take the reanalysis or GFS day-1 fill, named in
+the forcing sources as before. The threshold sits above the longest believable flat runs in the archive (Simpson
+Upper 101% for 240 h in Jan 2024; Bow Summit 100% for 114 h) and below the stuck ones (Lookout 3,040 h; Vulture 72%
+3,940 h; Whymper, Lake Louise, Bosworth Lower). Of the stations that supply a plot's humidity, only Lookout is hit.
+Effect: Goat's Eye humidity from 23 Mar to Jun 2026 and in the 2026-27 winter comes from the fill. The lab's
+2025-26 spring Goat's Eye cases (a locked winter) see different humidity after the next `lab import`, for every
+model alike. Flag, don't delete: the raw readings are unchanged.
