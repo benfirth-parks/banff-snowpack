@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 — regional map check against this winter's pits and MIN (ADR-262)
+- New lab command `snowagent obs region-check`: keeps a daily snapshot of the regional map's profiles, scans the MIN
+  feed near the map's spots, and sets each 2026-27 pit transcription and MIN report beside its nearest spot (distance,
+  height, aspect). Check only, off the site; no model behaviour changed, so verification numbers are unchanged.
+- `ingest.min.update` takes an optional set of points (default: the plots, as before).
+
 ## 2026-12-20 site overhaul follow-up (ADR-256)
 - Deep slab page: the regional ladder table and run line no longer push the page sideways on a phone; the regional label drops a decision number.
 
