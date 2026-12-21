@@ -8,6 +8,12 @@
   spring result.
 - New test: the frozen 2026-27 blind-test model must reproduce its freeze-time scores on a fixed synthetic lab.
 
+## 2026-12-21 — regional map check against this winter's pits and MIN (ADR-262)
+- New lab command `snowagent obs region-check`: keeps a daily snapshot of the regional map's profiles, scans the MIN
+  feed near the map's spots, and sets each 2026-27 pit transcription and MIN report beside its nearest spot (distance,
+  height, aspect). Check only, off the site; no model behaviour changed, so verification numbers are unchanged.
+- `ingest.min.update` takes an optional set of points (default: the plots, as before).
+
 ## 2026-12-21 research notes: the genome as one picture (ADR-189)
 - `web/research.html` "The main model's settings": the colour strip is replaced by a genome map, one panel per process
   (snowfall, settling, facets, near-surface facets, depth hoar, crusts and melt, surface hoar, new snow and wind,

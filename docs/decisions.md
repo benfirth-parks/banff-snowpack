@@ -5816,3 +5816,28 @@ Decision:
    interest only and cannot change the model this season.
 No model, gene, score or site-data change; the daily regional reading is not yet archived as issued (a follow-up if
 the regional number is to be scored in spring).
+
+## ADR-262 Regional map checked against this winter's pits and MIN reports (2026-12-21)
+Context: Ben (2026-12-21, "Yes, both") asked for a regular, check-only comparison of the regional map's live run
+(ADR-201, `web/research-data/region/live`) with this winter's pits from his Drive pit folder and with Avalanche
+Canada MIN reports. The map had only been tested on past Parks pits. 2026-27 is the blind test, so nothing may train or
+tune on it (owner 2026-12-11). The ADR-164 MIN check keeps only reports within 15 km of the plots and compares them
+with the plots' main model, not the map.
+Decision: a lab command `snowagent obs region-check` (`obs/region_check.py`), kept off the site and the weather
+explorer:
+- Matching: each pit or report goes to the spot with the smallest cost, km + 0.5 km per 100 m of height + 0.5 km per
+  45 degrees of aspect (0.5 km for a slope against a flat spot). Unknown height or aspect adds nothing. Not compared
+  beyond 10 km.
+- Profiles: the live file has a profile every 7 days and one at the last nowcast hour. The command first keeps that
+  last nowcast profile of every spot (`archive/region_live/<season>/<nowcast hour>.json.gz`, written once, never
+  changed), so later pits meet what the map showed that day; until those build up, the nearest weekly profile within
+  3.5 days is used and labelled "weekly rerun" (rerun each day with that day's station-matched snowfall, ADR-242, so
+  it knows the station sensors after the date). Depth is taken from the map's daily depth on the pit's day.
+- Pits (`observations/transcriptions/<season>`): snow depth; layer type (new snow, rounded, facets/hoar, wet, crust)
+  at the same share of the depth, beside a plain guess of facets in the bottom half and new snow on top; weak layers
+  (facets, depth hoar, surface hoar) matched within the larger of 10 cm and 15% of the depth; crusts; whether the map
+  has a weak layer or crust near each stability-test failure. No hardness (the map has none).
+- MIN: the same feed and raw archive rules as ADR-164 into `archive/min_region` (reports within 10 km of any spot),
+  read with the ADR-164 word rules plus the photos' captions; photos are listed for a person, not read.
+- Output `data/lab/region_checks/<season>.json` and `.md`. Nothing feeds training, tuning, the engine or the site.
+Limits: few pits so far, coarse layer classes, and early-season packs are simple, so the plain guess is a hard bar.

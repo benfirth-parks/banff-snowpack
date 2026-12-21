@@ -724,6 +724,49 @@ def obs_min_check(
     typer.echo(json.dumps({p: d["agreement"] for p, d in res["plots"].items()}, indent=1))
 
 
+@obs_app.command("region-check")
+def obs_region_check(
+    season: Annotated[int | None, typer.Option(help="start year of the season (default: the season in progress)")] = None,
+    live_dir: Annotated[Path, typer.Option(help="the daily region live output (ADR-201)")] = Path(
+        "web/research-data/region/live"),
+    snap_dir: Annotated[Path, typer.Option(help="daily snapshots of the map's last nowcast profiles")] = Path(
+        "archive/region_live"),
+    min_dir: Annotated[Path, typer.Option(help="raw MIN reports near the map's spots")] = Path("archive/min_region"),
+    transcriptions: Annotated[Path, typer.Option()] = Path("observations/transcriptions"),
+    out_dir: Annotated[Path, typer.Option()] = Path("data/lab/region_checks"),
+    fetch_min: Annotated[bool, typer.Option(help="scan the MIN feed for new reports near the spots first")] = True,
+    take_snapshot: Annotated[bool, typer.Option("--snapshot/--no-snapshot",
+                                                help="keep today's map profiles first")] = True,
+) -> None:
+    """Lab check (ADR-262): the regional map's live run beside this winter's pits and MIN reports, matched to the
+    nearest spot by distance, elevation and aspect. Check only; writes <season>.json and <season>.md."""
+    from datetime import date, timedelta
+
+    from snowagent.ingest import min as min_feed
+    from snowagent.obs import region_check as rc
+    from snowagent.web.build import current_season_year
+
+    y = season if season is not None else current_season_year()
+    name = f"{y}-{y + 1}"
+    if take_snapshot:
+        typer.echo(f"snapshot: {rc.snapshot(live_dir, snap_dir)}")
+    if fetch_min:
+        _, spots = rc.load_live(live_dir)
+        end = min(date.today(), date(y + 1, 7, 31))
+        start = date(y, 10, 1)
+        st = min_dir / "state.json"
+        if st.exists():  # rescan from the last window's end less the re-read days, not the whole season
+            last = json.loads(st.read_text()).get("windows", [])[-1:]
+            if last:
+                start = max(start, date.fromisoformat(last[0]["to"]) - timedelta(days=min_feed.REFETCH_DAYS))
+        typer.echo(f"MIN: {min_feed.update(start, end, min_dir, radius_km=rc.MIN_RADIUS_KM, points=rc.region_points(spots))}")
+    res = rc.check_season(name, live_dir, snap_dir, min_dir, transcriptions)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{name}.json").write_text(json.dumps(res, indent=1))
+    (out_dir / f"{name}.md").write_text(rc.season_summary(res))
+    typer.echo(json.dumps(res["summary"], indent=1))
+
+
 @ingest_app.command("era5")
 def ingest_era5(
     start: Annotated[str, typer.Option(help="first month YYYY-MM")] = "1996-09",
