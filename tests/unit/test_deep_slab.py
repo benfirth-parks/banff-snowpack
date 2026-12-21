@@ -1,4 +1,6 @@
 """Deep slab flags (ADR-251): the Conlan and Jamieson (2017) tool read from model layers and hourly weather."""
+import json
+
 import numpy as np
 
 from snowagent.web import deep_slab as ds
@@ -165,3 +167,19 @@ def test_region_summary_counts_the_share_of_spots_at_six_points():
 def test_region_summary_gives_no_reading_with_few_spots():
     out = ds.region_summary([_spot_rec(i, {"2026-11-01": 6}) for i in range(5)], {})
     assert out["days"][0]["share"] is None and out["days"][0]["n"] == 5 and out["latest"] is None
+
+
+def test_the_daily_regional_reading_is_kept_once_as_issued(tmp_path):
+    """ADR-263: one file per nowcast day, the first reading kept, never rewritten; nothing kept without a reading."""
+    from snowagent.ops.region_live import archive_deep_slab
+
+    slab = {"latest": "2026-12-20", "run": {"run_id": "r1", "season": "2026-2027"}, "days": [{"t": "2026-12-20",
+                                                                                                "share": 0.1}]}
+    f = archive_deep_slab(slab, tmp_path)
+    assert f == tmp_path / "2026-2027" / "deep_slab" / "2026-12-20.json"
+    kept = json.loads(f.read_text())
+    assert kept["run"]["run_id"] == "r1" and kept["days"][0]["share"] == 0.1 and "archived_utc" in kept
+    later = {**slab, "run": {"run_id": "r2", "season": "2026-2027"}}
+    assert archive_deep_slab(later, tmp_path) is None
+    assert json.loads(f.read_text())["run"]["run_id"] == "r1"  # the reading as issued stays
+    assert archive_deep_slab({**slab, "latest": None}, tmp_path) is None

@@ -5841,3 +5841,17 @@ explorer:
   read with the ADR-164 word rules plus the photos' captions; photos are listed for a person, not read.
 - Output `data/lab/region_checks/<season>.json` and `.md`. Nothing feeds training, tuning, the engine or the site.
 Limits: few pits so far, coarse layer classes, and early-season packs are simple, so the plain guess is a hard bar.
+
+## ADR-263 The daily regional deep slab reading is kept as issued (2026-12-21)
+
+Context: the regional deep slab number (ADR-254/255) was picked after looking at past winters and has never been tested
+on new ones (ADR-261). Owner (2026-12-21, "Yes, save it daily"): keep each day's reading as issued so it can be scored
+once against this winter's bulletins in spring. The live file `web/research-data/region/live/deep_slab.json` is
+git-ignored and rewritten each day.
+Decision: `region_live.build_region_live` writes the day's reading to
+`archive/region_live/<season>/deep_slab/<nowcast day>.json` (the same season folder as the map snapshots of ADR-262),
+with the time it was kept. The first reading of a day is kept and never rewritten (`archive_deep_slab`); a rerun the
+same day changes nothing. No model, ladder or page change; ops code, outside the lab code hash.
+Spring test, written down now: score the kept readings once against this winter's Banff-Yoho-Kootenay bulletins
+(deep persistent slab "likely" or higher), on the share of spots at 6+ points, the ADR-254 measure. A ranking of 0.70
+or more counts as holding up, and under 0.60 as failing; between the two is not proven.
