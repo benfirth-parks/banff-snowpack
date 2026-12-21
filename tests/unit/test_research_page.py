@@ -30,3 +30,13 @@ def test_research_page_is_linked_and_keeps_the_instability_section():
     assert 'href="research.html"' in (ROOT / "web" / "index.html").read_text()
     assert 'href="research.html"' in (ROOT / "web" / "profiles.html").read_text()
     assert 'id="ch-skier"' in html and 'id="tb-skier"' in html
+
+
+def test_every_gene_has_a_place_in_the_genome_picture():
+    data = _builder().build()
+    panels = {key for key, _ in data["groups"]} - {"switch"}
+    for g in data["genes"]:
+        assert g.get("s") and len(g["s"]) <= 27, f"{g['k']}: short picture label missing or too long"
+        assert g.get("p") in panels, f"{g['k']}: picture panel {g.get('p')!r} is not a gene group"
+    html = (ROOT / "web" / "research.html").read_text()
+    assert 'id="g-map"' in html and 'id="gm-legend"' in html and 'id="g-list"' in html
