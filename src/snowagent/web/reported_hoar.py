@@ -103,7 +103,10 @@ def min_sightings(reports: list, plot: str, start: pd.Timestamp, end: pd.Timesta
             or st[0]
         where = "buried" if s.where == "under_crust" else s.where
         q = " ".join(s.quote.split())
-        out.append(Sighting(_iso(t), "min", r.title or "MIN report", where, s.depth_cm, None, None,
+        # with the report's own snow depth, a depth is scaled like a pit's (same share of the model's snow)
+        frac = (r.hs_cm - s.depth_cm) / r.hs_cm if where == "buried" and s.depth_cm is not None and r.hs_cm and \
+            r.hs_cm > s.depth_cm else None
+        out.append(Sighting(_iso(t), "min", r.title or "MIN report", where, s.depth_cm, frac, None,
                             q[:QUOTE_CHARS] + ("…" if len(q) > QUOTE_CHARS else ""), r.url, km))
     return out
 

@@ -50,6 +50,9 @@ def test_min_and_pit_sightings():
                _min("c", "2026-01-04T19:00Z", "Nice skiing, no problems.")]
     out = min_sightings(reports, "p", pd.Timestamp("2026-01-01", tz="UTC"), pd.Timestamp("2026-02-01", tz="UTC"))
     assert [(s.title, s.where, s.url) for s in out] == [("Report a", "surface", "https://example.org/a")]
+    deep = _min("d", "2026-01-09T19:00Z", "Buried surface hoar down 30 cm, reactive.").model_copy(update={"hs_cm": 120.0})
+    [d] = min_sightings([deep], "p", pd.Timestamp("2026-01-01", tz="UTC"), pd.Timestamp("2026-02-01", tz="UTC"))
+    assert d.where == "buried" and d.depth_cm == 30.0 and abs(d.frac - 0.75) < 1e-9  # scaled by its own snow depth
     pit = {"obs_time_utc": "2026-01-10T19:00:00+00:00", "hs_cm": 50.0, "layers": [
         {"top_cm": 50.0, "bottom_cm": 49.0, "grain_form": "SH", "grain_size_mm": [4.0, 6.0]},
         {"top_cm": 49.0, "bottom_cm": 21.0, "grain_form": "RG"},
