@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 flat-lined humidity QC (ADR-272)
+- Station QC marks humidity suspect when it reads exactly the same value for 14 days or more; those hours take the
+  weather fill. Catches the Lookout sensor stuck at 100% since March 2026 (Goat's Eye humidity). New unit test. Site
+  model behaviour changes only at Goat's Eye (humidity from the fill); verification numbers to be updated after the
+  next lab import.
+
 ## 2026-12-21 daily regional deep slab reading kept as issued (ADR-263)
 - The daily regional run keeps that day's deep slab reading in `archive/region_live/<season>/deep_slab/<day>.json`,
   written once and never rewritten, for a single scoring against this winter's bulletins in spring.
