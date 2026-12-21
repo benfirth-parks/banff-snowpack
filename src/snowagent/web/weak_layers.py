@@ -333,14 +333,34 @@ def summary_text(tr: dict, d: int = -1, site_name: str | None = None) -> str:
     return " ".join(parts)
 
 
-def build_files(data: Path, out: Path, seasons: list[str] | None = None) -> dict:
+MIN_ARCHIVE = Path("archive/min")
+OBSERVED = Path("data/interim/obs/observed_profiles.jsonl")
+
+
+def _min_reports(min_dir: Path | None) -> list | None:
+    if min_dir is None or not Path(min_dir).is_dir():
+        return None
+    from snowagent.ingest.min import load_reports
+    from snowagent.web.build import unique_reports
+
+    return unique_reports(load_reports(Path(min_dir)))
+
+
+def build_files(data: Path, out: Path, seasons: list[str] | None = None, min_dir: Path | None = MIN_ARCHIVE,
+                observed: Path | None = OBSERVED) -> dict:
     """One tracker file per plot and season from ``<data>/sites.json`` and its ``*_main.json`` files, plus
     ``index.json``. Run by scripts/build_weak_layers.py and by the daily update (ADR-232), so the page follows the
-    main model's live season. Returns the index, with ``built`` (one line per file or missing input)."""
+    main model's live season. Each file also carries ``reported``: surface hoar people reported near the plot (MIN
+    reports in ``min_dir``, the plot's pits in ``observed``), placed in the model's snowpack (ADR-276); absent when
+    neither input is there. Returns the index, with ``built`` (one line per file or missing input)."""
+    from snowagent.web.reported_hoar import reported_layers, season_reports
+
     index: dict = {"label": None, "sites": {}, "files": {}, "live": None}
     if not (data / "sites.json").is_file():  # nothing built yet: the page keeps the files it has
         return index | {"built": [f"missing {data / 'sites.json'}"]}
     sites = json.loads((data / "sites.json").read_text())
+    reports = _min_reports(min_dir)
+    observed = observed if observed is not None and Path(observed).is_file() else None
     out.mkdir(parents=True, exist_ok=True)
     built: list[str] = []
     for site in sites["sites"]:
@@ -352,7 +372,11 @@ def build_files(data: Path, out: Path, seasons: list[str] | None = None) -> dict
             if not src.is_file():
                 built.append(f"missing {src}")
                 continue
-            tr = season_tracker(json.loads(src.read_text()))
+            main_file = json.loads(src.read_text())
+            tr = season_tracker(main_file)
+            if reports is not None or observed is not None:  # ADR-276
+                found = season_reports(site["id"], tr["dates"], reports, observed)
+                tr["reported"] = reported_layers(main_file["main"]["nowcast"], found)
             name = f"{site['id']}_{s['season']}.json"
             (out / name).write_text(json.dumps(tr, separators=(",", ":")))
             index["sites"][site["id"]] = site["name"]
@@ -360,6 +384,7 @@ def build_files(data: Path, out: Path, seasons: list[str] | None = None) -> dict
             index["label"] = tr["label"]
             if s.get("mode") == "live":
                 index["live"] = s["season"]
-            built.append(f"{name}: {len(tr['days'])} days, {len(tr['tracks'])} layers")
+            rep = f", {len(tr['reported']['layers'])} reported hoar layers" if "reported" in tr else ""
+            built.append(f"{name}: {len(tr['days'])} days, {len(tr['tracks'])} layers{rep}")
     (out / "index.json").write_text(json.dumps(index, indent=1))
     return index | {"built": built}

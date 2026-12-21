@@ -6539,3 +6539,19 @@ Upper 101% for 240 h in Jan 2024; Bow Summit 100% for 114 h) and below the stuck
 Effect: Goat's Eye humidity from 23 Mar to Jun 2026 and in the 2026-27 winter comes from the fill. The lab's
 2025-26 spring Goat's Eye cases (a locked winter) see different humidity after the next `lab import`, for every
 model alike. Flag, don't delete: the raw readings are unchanged.
+
+## ADR-276 — Reported surface hoar beside the main model (owner card pick, 2026-12-21)
+**Context.** The main model does not keep thin buried surface hoar, and three ways of putting it into the model lost
+on open past winters (ADR-256 weather-grown hoar, ADR-274 hoar from reports, ADR-275 ageing). This winter the
+reactive layers at Goat's Eye and Bow Summit are buried surface hoar that people reported. The owner chose to pause
+model work on it and show forecasters the reported layers beside the model instead.
+**Decision.** `web/reported_hoar.py` reads surface hoar statements from MIN reports within 15 km of each plot
+(`obs.min_layers`, the site's report radius) and the plot's own pits (top layer SH; buried layers drawn as SH or
+tagged as surface hoar). Each sighting is placed in the main model's daily profiles by mass height, like the weak
+layer tracker's own layers: on the surface at the model's surface that day; buried at its depth (a pit's depth scaled
+by the pit's snow depth). It is named by the last day the model's surface stood at it, and sightings within 2 days
+of each other are one layer. Its depth each later day and the model's own grain there go in the tracker file
+(`reported`), and the tracker page lists them and draws them as dotted lines. Buried reports with no depth are
+listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
+the report's own words and links it.
+**Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
