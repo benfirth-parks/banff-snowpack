@@ -143,6 +143,9 @@ def test_region_spot_is_steep_and_high():
 def test_region_ladder_steps_follow_the_past_winter_check():
     assert [ds.region_step(v) for v in (0.0, 0.05, 0.1, 0.29, 0.3, 1.0)] == [0, 1, 2, 2, 3, 3]
     assert [x["chance"] for x in ds.REGION_LADDER] == [0.01, 0.031, 0.133, 0.365]  # ADR-254, never refitted here
+    # ADR-261: each step carries the spread between the two halves of the check, and it brackets the pooled share
+    assert all(x["half_lo"] <= x["chance"] <= x["half_hi"] for x in ds.REGION_LADDER)
+    assert [x["half_hi"] for x in ds.REGION_LADDER] == sorted(x["half_hi"] for x in ds.REGION_LADDER)
 
 
 def test_region_summary_counts_the_share_of_spots_at_six_points():
