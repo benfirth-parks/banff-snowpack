@@ -33,6 +33,9 @@
   #wl-chart text.lab { fill: var(--text-primary); font-weight: 600; }
   .wl-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0; flex-wrap: wrap; }
   .table-wrap { overflow-x: auto; }
+  .wl-seen { list-style: none; padding: 0; margin: 0; }
+  .wl-seen li { margin: 2px 0; font-size: 12.5px; white-space: normal; }
+  #wl-rep td, #wl-rep th { white-space: normal; }
   .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
 </style>
 </head>
@@ -76,13 +79,31 @@
     weak. In past winters these numbers picked the layer that broke in a pit test about half the time (55%), against
     33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p>
 
+  <h2>Surface hoar people reported</h2>
+  <p>The model does not keep thin buried surface hoar, so these layers come from people instead: surface hoar seen in
+    Mountain Information Network reports within 15 km of the plot, and in the plot's own pits. Each one is placed in the
+    model's snowpack: hoar seen on the surface sits at the model's surface that day, and the snow the model adds on
+    top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. Hoar
+    reported only as buried is placed by its depth, so its date is marked "about".</p>
+  <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
+    <colgroup><col style="width:23%"><col style="width:10%"><col style="width:14%"><col></colgroup>
+    <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>The model's own snow there</th>
+      <th>What people saw</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div id="wl-rep-other"></div>
+  <p class="small">Reports can come from other slopes, aspects and elevations up to 15 km away, so a layer reported
+    there may not be at the plot. Depths are the model's: when the model has more or less snow than the slope, the
+    depth will be off by the same share. Check them in the field.</p>
+
   <h2>The season's weak layers</h2>
   <div class="wl-legend"><span><span class="wl-sw" style="background:var(--series-1)"></span>facets</span>
     <span><span class="wl-sw" style="background:var(--series-2)"></span>depth hoar</span>
     <span><span class="wl-sw" style="background:var(--series-4)"></span>surface hoar</span>
     <span><span class="wl-sw" style="background:var(--series-5)"></span>crust</span>
     <span><span class="wl-sw" style="background:var(--grid)"></span>snowpack (top = surface, bottom = ground)</span>
-    <span>dashed line: model restarted from a pit</span></div>
+    <span>dashed line: model restarted from a pit</span>
+    <span><span class="wl-sw" style="background:var(--series-4);opacity:.6"></span>dotted line and dots: surface hoar people reported</span></div>
   <div id="wl-chart"></div>
   <p class="small">Depth below the surface. A line starts when the layer is buried and stops when the model no longer
     shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
@@ -100,7 +121,7 @@
     <li><b>Layer names: weak, crusts best.</b> Bulletins mostly name layers by a crust. With crusts followed on their
       own, 18% of the layers bulletins named in 2017-18 to 2021-22 match a model layer buried within 3 days, against
       13% for a random date (crusts alone: 25%). The model rarely keeps the thin surface hoar layers bulletins
-      track.</li>
+      track: see "Surface hoar people reported" above for those.</li>
     <li><b>Pit tests: no help yet.</b> The model's weak layers cover most of its snowpack, so a pit's failure layer
       falls inside one no more often than a random depth would (64% against 71%).</li>
     <li>One plot is one spot. A bulletin covers a whole region.</li>

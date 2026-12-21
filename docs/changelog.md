@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
+- The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
+  the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and
+  dotted lines on the chart). Built by the daily update with the tracker files. Model and verification numbers
+  unchanged. Tests in `tests/unit/test_reported_hoar.py`.
+
 ## 2026-12-21 flat-lined humidity QC (ADR-272)
 - Station QC marks humidity suspect when it reads exactly the same value for 14 days or more; those hours take the
   weather fill. Catches the Lookout sensor stuck at 100% since March 2026 (Goat's Eye humidity). New unit test. Site
