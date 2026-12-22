@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 one small learned term inside the faceting physics (ADR-366, tested, not adopted)
+- `snowagent.lab.agents.learned_term`: a 10-weight multiplier (always 1/3 to 3) on hourly faceting progress, from the
+  element's temperature, density and relative height. Off: it needs a switch and a weights file, and neither is
+  shipped. Trained on open winters and scored once on five freshly drawn held-out winters: level at Banff
+  (-0.31 weather-only, +0.38 from a pit) and behind at Parker Ridge (-1.5 both modes). Model behaviour and
+  verification numbers are unchanged. Tests in `tests/unit/test_lab_learned_term.py`.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored

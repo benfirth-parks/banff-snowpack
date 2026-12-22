@@ -6800,3 +6800,32 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-366 — One small learned term inside the column model's faceting (owner's queue, 2026-12-22; tested, not adopted)
+
+Context: idea 8 of the structure literature review: keep the physical model and learn one tightly limited closure
+term inside it (Charbonneau et al. 2026, as cited there). The earlier learned correction (2026-11-30) acted on the
+finished profile; only its hardness part transferred. False facets are the main model's largest pit error.
+
+Decision:
+- `snowagent.lab.agents.learned_term`: a multiplier on each element's hourly faceting progress,
+  exp(ln 3 x tanh(net)), net = 2 tanh units without output bias on the element's temperature, density and relative
+  height (each clipped to -1..1). 10 weights; always within 1/3..3; zero weights are the model as it was. No plot,
+  date or pit data reaches it, and it adds, removes or relabels no layer by itself (principle 1: the explicit
+  state-transition model still produces the structure).
+- On only when the genome carries `proc_sw_learnfacet: on` AND a weights file exists
+  (`config/learned_facet_term.json`, or `SNOWAGENT_LEARNTERM`). The gene is not declared in `config/lab.yaml` and no
+  weights file is shipped, so nothing can turn it on by accident; declare the gene (and add `term_hash()` to the
+  training cache key) only if a later version passes.
+- Test (card written first): weights by CMA-ES (10 x 10, sigma 0.5) on 180 Banff + 71 Parker weather-only 72 h
+  training cases from main model 7ab692eacb; five winters of a fresh draw (seed 7493: 2001-02, 2003-04, 2008-09,
+  2011-12, 2022-23) held out together and scored once; locked 2023-26 and 2026-27 unused.
+
+Result (term minus main, held-out, 90 % range by case): Banff weather-only -0.31 (-1.07..+0.42), from a pit +0.38
+(-0.23..+1.04); Parker weather-only -1.49 (-2.68..-0.45), from a pit -1.48 (-2.67..-0.39). Published measure: Banff
+weather-only +0.87 (+0.18..+1.56, mostly 2022-23), the other three sets -0.06 to -0.44 (ranges span 0). The pass
+mark (Banff weather-only +0.5 clear of 0, no set down by more than 0.5) is not met. On all 696 Banff training
+cases the term is +0.13 (-0.17..+0.43): the search found almost nothing to learn.
+
+Consequences: not adopted; no site, prediction or verification change. Report and every try:
+`lab/analysis/learned-facet-term-2026-12-22` in the project files. Decision support only, not an avalanche forecast.
