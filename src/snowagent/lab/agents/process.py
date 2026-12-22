@@ -434,6 +434,10 @@ def second_opinion_layers(layers: list, hs: float, wdz, wcls, mode: str, frac: f
     return n
 
 
+_PIT_ONLY = ("proc_pit_second", "col_pit2")  # settings that act only when a pit is visible, after this column
+_WEATHER_ONLY: dict = {}
+
+
 def second_opinion_on(g: dict) -> bool:
     return str(g.get("proc_pit_second", "off")) != "off"
 
@@ -443,11 +447,20 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
     """ADR-278: ``second_opinion_layers`` against the same model run on weather alone from the season start."""
     from snowagent.lab.competition.runner import without_pits
 
-    try:
-        wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
-    except ValueError:
+    # the weather-only column does not depend on the pit-only settings, so agents that differ only in those
+    # share it (one case at a time: the last case's column is kept)
+    ck = getattr(case, "case_key", None)
+    key = (ck, tuple(sorted((k, str(v)) for k, v in g.items() if not k.startswith(_PIT_ONLY))))
+    if ck is None or _WEATHER_ONLY.get("key") != key:
+        try:
+            wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
+        except ValueError:
+            wcol = None
+        _WEATHER_ONLY.update(key=key, dz=None if wcol is None else wcol.dz.copy(),
+                             cls=None if wcol is None else list(wcol.cls))
+    if _WEATHER_ONLY["dz"] is None:
         return 0
-    return second_opinion_layers(layers, hs, wcol.dz, wcol.cls, mode, frac, prob, keep)
+    return second_opinion_layers(layers, hs, _WEATHER_ONLY["dz"], _WEATHER_ONLY["cls"], mode, frac, prob, keep)
 
 
 PIT2_VOTE = ("vote", "voteobs", "both")  # col_pit2 values with the previous pit's run as a second opinion (ADR-380)
