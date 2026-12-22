@@ -1,6 +1,8 @@
 """ADR-237: the published profile similarity (Herla et al. 2021, DTW alignment) beside our score in checks.
 
-Reporting only: nothing here feeds a pass/fail rule, a pick or a training round. Each held-out (case, genome) pair's
+Reporting only by default: nothing here feeds a pass/fail rule or a pick. ADR-281 adds one opt-in exception for
+research runs: with ``SNOWAGENT_TRAIN_PUBLISHED=w`` (0 < w <= 1) every training-round row's composite becomes
+``(1 - w) x ours + w x published`` (``blend_rows``), so survivors are picked partly on the published measure. Each held-out (case, genome) pair's
 cached forecast is aligned with the case's withheld pit through ``r/dtw_similarity.R`` (sarp.snowprofile.alignment,
 package defaults, ADR-029) and gets a ``published_sim`` value from 0 to 1. Where R or the package is missing, or
 ``SNOWAGENT_PUBLISHED=off``, the column is left empty and the check reports why; the check itself is unchanged.
@@ -89,15 +91,17 @@ def unavailable_reason() -> str | None:
     return None
 
 
-def align(payload: list[dict], chunks: int = 4, timeout: int = 7200) -> dict[str, dict]:
-    """{id: {"sim", "sim_rescaled", "error"}} for [{"id", "ref", "query"}], in ``chunks`` parallel R processes."""
+def align(payload: list[dict], chunks: int = 4, timeout: int = 7200, native_only: bool = False) -> dict[str, dict]:
+    """{id: {"sim", "sim_rescaled", "error"}} for [{"id", "ref", "query"}], in ``chunks`` parallel R processes.
+    ``native_only`` skips the rescaled similarity (left null): half the R work."""
     parts = [p for p in (payload[i::chunks] for i in range(chunks)) if p]
 
     def one(part: list[dict]) -> list[dict]:
         with tempfile.TemporaryDirectory() as d:
             fi, fo = Path(d) / "in.json", Path(d) / "out.json"
             fi.write_text(json.dumps(part))
-            subprocess.run(["Rscript", str(SCRIPT), str(fi), str(fo)], check=True, capture_output=True, text=True,
+            extra = ["native"] if native_only else []
+            subprocess.run(["Rscript", str(SCRIPT), str(fi), str(fo), *extra], check=True, capture_output=True, text=True,
                            timeout=timeout)
             return json.loads(fo.read_text())
 
@@ -165,4 +169,86 @@ def summarise(holdout, seed: int = 0) -> dict:  # noqa: ANN001 - the check's hel
         out[f"evolved_minus_{bar}"] = {"mean": round(float(diff.mean()), 2), "cases": int(len(diff)),
                                        "range90": [round(float(np.percentile(boot, 5)), 2),
                                                    round(float(np.percentile(boot, 95)), 2)]}
+    return out
+
+
+# --------------------------------------------------------------------------------------------- ADR-281 training
+
+TRAIN_ENV = "SNOWAGENT_TRAIN_PUBLISHED"
+
+
+def train_weight() -> float:
+    """The published measure's share of the training composite (ADR-281); 0 (off) unless ``SNOWAGENT_TRAIN_PUBLISHED``
+    is set. A set weight with no R raises: a run must never fall back to our score alone without saying so."""
+    v = os.environ.get(TRAIN_ENV, "").strip()
+    if not v:
+        return 0.0
+    w = float(v)
+    if not 0.0 <= w <= 1.0:
+        raise ValueError(f"{TRAIN_ENV} must be between 0 and 1, got {v}")
+    if w > 0:
+        why = unavailable_reason()
+        if why:
+            raise RuntimeError(f"{TRAIN_ENV}={v} but the published measure cannot run: {why}")
+    return w
+
+
+def _sim_path(root: Path, key: str) -> Path:
+    return Path(root) / "published" / key[:2] / f"{key}.json"
+
+
+def blend(ours: float | None, sim: float | None, w: float) -> float | None:
+    """Training composite: ours where the published measure has no value (no typed pit layer or no forecast layer)."""
+    if ours is None or sim is None:
+        return ours
+    return (1.0 - w) * float(ours) + w * float(sim)
+
+
+def blend_rows(rows: list[dict], refs: list, genomes: list, ctx, keys: dict, w: float,  # noqa: ANN001
+               chunks: int = 4) -> list[dict]:
+    """ADR-281: each (case, genome) row's ``composite`` becomes the blend of ours and the published similarity of its
+    cached forecast with the case's withheld pit; ``composite_ours`` and ``published_sim`` keep both parts. The
+    similarity is cached beside the prediction under the same key (cache ``published/``), so a pair is aligned once.
+    Truth is read only for the cases the caller passed (the loop passes training cases only)."""
+    from snowagent.lab.competition.truth import scoring_truth
+
+    sims: dict[str, float | None] = {}
+    payload, want = [], []
+    for r in refs:
+        ref_prof, ref_done = None, False
+        for g in genomes:
+            k = keys[(g.genome_hash, r.case_hash)]
+            f = _sim_path(ctx.cache.root, k)
+            if f.is_file():
+                sims[k] = json.loads(f.read_text()).get("sim")
+                continue
+            if not ref_done:
+                try:
+                    ref_prof = truth_profile(scoring_truth(r.case_dir, r.manifest).truth_profile)
+                except Exception:  # noqa: BLE001 - a case without a scorable pit has no published score
+                    ref_prof = None
+                ref_done = True
+            q = forecast_profile((ctx.cache.get(k) or {}).get("prediction"))
+            want.append(k)
+            if ref_prof and q:
+                payload.append({"id": k, "ref": ref_prof, "query": q})
+    if want:
+        res = align(payload, chunks=chunks, native_only=True)
+        for k in want:
+            v = res.get(k, {}).get("sim")
+            sims[k] = None if v is None else float(v)
+            from snowagent.lab.training.cache import _write_atomic
+
+            _write_atomic(_sim_path(ctx.cache.root, k), json.dumps({"sim": sims[k]}))
+    by_case = {r.case_id: r for r in refs}
+    out = []
+    for row in rows:
+        r = by_case.get(row.get("case_id"))
+        k = keys.get((row.get("genome_hash"), r.case_hash)) if r is not None else None
+        sim = sims.get(k) if k else None
+        row = dict(row)
+        row["composite_ours"] = row.get("composite")
+        row["published_sim"] = sim
+        row["composite"] = blend(row.get("composite"), sim, w)
+        out.append(row)
     return out

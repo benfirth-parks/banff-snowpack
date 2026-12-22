@@ -37,6 +37,7 @@ from snowagent.lab.schemas.genome import AgentFamily, AgentGenome
 from snowagent.lab.schemas.run import ScoringWeights
 from snowagent.lab.storage.paths import LabPaths
 from snowagent.lab.storage.provenance import sha256_file
+from snowagent.lab.training import published
 from snowagent.lab.training.cache import (
     DiskEngineCache,
     TrainingCache,
@@ -355,6 +356,9 @@ def evaluate_population(refs: list[CaseRef], genomes: list[AgentGenome], ctx: Ev
         if st.get("case_id") in by_id:
             notify(by_id[st["case_id"]], not st.get("pairs"))
     rows = [row for r in refs for row in case_rows(r)]
+    w = published.train_weight()
+    if w:  # ADR-281: research runs that pick partly on the published measure
+        rows = published.blend_rows(rows, refs, genomes, ctx, keys, w, chunks=max(1, workers))
     n = len(keys)
     return EvalResult(scores=pd.DataFrame(rows), pairs=n, hits=hits, misses=n - hits,
                       cases_run=sum(1 for s in stats if s.get("pairs")), rescored=sum(s.get("rescored", 0) for s in stats),

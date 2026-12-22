@@ -1,6 +1,7 @@
 # DTW alignment similarity between pairs of snow profiles (sarp.snowprofile.alignment; Herla et al. 2021).
 # JSON in / JSON out (CLAUDE.md: R only via r/*.R scripts).
-#   Rscript r/dtw_similarity.R pairs.json out.json
+#   Rscript r/dtw_similarity.R pairs.json out.json [native]
+#   ("native": skip the rescaled similarity, sim_rescaled stays null; half the work, used in training, ADR-281)
 # pairs.json: [{"id": ..., "ref": {"hs": cm, "layers": [{"top": cm, "gtype": "FC", "hardness": 2.0}, ...]},
 #               "query": {...}}, ...]   (layers top-down or bottom-up; heights above ground)
 # out.json:   [{"id": ..., "sim": 0..1 (native depth), "sim_rescaled": 0..1 (query rescaled to ref HS),
@@ -16,6 +17,7 @@ suppressMessages({
 
 args <- commandArgs(trailingOnly = TRUE)
 pairs <- fromJSON(args[1], simplifyVector = FALSE)
+native_only <- length(args) >= 3 && args[3] == "native"
 
 to_sp <- function(p) {
   ly <- p$layers
@@ -33,7 +35,7 @@ out <- lapply(pairs, function(x) {
     ref <- to_sp(x$ref)
     qry <- to_sp(x$query)
     res$sim <- dtwSP(qry, ref, open.end = TRUE)$sim
-    res$sim_rescaled <- dtwSP(qry, ref, open.end = TRUE, rescale2refHS = TRUE)$sim
+    if (!native_only) res$sim_rescaled <- dtwSP(qry, ref, open.end = TRUE, rescale2refHS = TRUE)$sim
   }, error = function(e) res$error <<- conditionMessage(e))
   res
 })

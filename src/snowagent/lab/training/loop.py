@@ -582,6 +582,10 @@ def _extensions(opts: TrainOptions, refs: list[CaseRef], locked: tuple[list[str]
         out["seeded_saw_locked"] = sorted(seen & set(locked[0]))  # ADR-085: these locked winters are not unseen
     if opts.selection != "composite":
         out["selection"] = opts.selection  # ADR-087; a plan without the key (older runs) selects on composite
+    from snowagent.lab.training.published import train_weight
+
+    if train_weight():
+        out["train_published"] = train_weight()  # ADR-281: the published measure's share of the training composite
     if opts.focus:
         out["focus"] = opts.focus  # ADR-135; a plan without the key (older runs) selects without it
     if opts.early_focus:

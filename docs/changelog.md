@@ -6,6 +6,11 @@
   recipe: a third fewer false weak layers, our score +1.2/+1.3 at Banff, published -0.5/-0.9; fails its test card, not
   adopted. Model, site and verification numbers unchanged. Tests in `tests/unit/test_lab_false_alarm_k.py`.
 
+## 2026-12-22 train partly on the published measure (ADR-281, research option)
+- `SNOWAGENT_TRAIN_PUBLISHED=w` makes each training round rank agents on `(1 - w) x our composite + w x published
+  similarity` (Herla et al. 2021). Off by default; the site model and verification numbers are unchanged. The R
+  script gains a `native` argument that skips the rescaled similarity. Tests in `tests/unit/test_lab_published.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

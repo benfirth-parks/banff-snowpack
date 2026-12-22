@@ -76,3 +76,66 @@ def test_align_identical_profiles_with_r():
                           chunks=1)
     assert res["same"]["sim"] == pytest.approx(1.0, abs=1e-6)
     assert res["diff"]["sim"] < res["same"]["sim"]
+
+
+# --------------------------------------------------------------------------------------------- ADR-281
+
+
+def test_train_weight_off_by_default_and_checked(monkeypatch):
+    monkeypatch.delenv(published.TRAIN_ENV, raising=False)
+    assert published.train_weight() == 0.0
+    monkeypatch.setenv(published.TRAIN_ENV, "1.5")
+    with pytest.raises(ValueError):
+        published.train_weight()
+    published.unavailable_reason.cache_clear()
+    monkeypatch.setenv("SNOWAGENT_PUBLISHED", "off")
+    monkeypatch.setenv(published.TRAIN_ENV, "0.5")
+    try:
+        with pytest.raises(RuntimeError):  # never trains on our score alone without saying so
+            published.train_weight()
+    finally:
+        published.unavailable_reason.cache_clear()
+
+
+def test_blend_falls_back_to_ours_without_a_published_value():
+    assert published.blend(0.6, 0.4, 0.5) == pytest.approx(0.5)
+    assert published.blend(0.6, None, 0.5) == 0.6
+    assert published.blend(None, 0.4, 0.5) is None
+    assert published.blend(0.6, 0.4, 1.0) == pytest.approx(0.4)
+
+
+def test_blend_rows_aligns_once_and_caches(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from snowagent.lab.competition import truth as T
+    from snowagent.lab.training.cache import TrainingCache
+
+    cache = TrainingCache(tmp_path)
+    pred = _pred([(0.0, "PP", "F", 0.9), (0.4, "FC", "4F", 0.9)])
+    cache.put("k1", {"prediction": pred})
+    cache.put("k2", {"prediction": _pred([], status="failed")})
+    ref = SimpleNamespace(case_id="c1", case_hash="h", case_dir=tmp_path, manifest=None)
+    genomes = [SimpleNamespace(genome_hash="g1"), SimpleNamespace(genome_hash="g2")]
+    keys = {("g1", "h"): "k1", ("g2", "h"): "k2"}
+    ctx = SimpleNamespace(cache=cache)
+    monkeypatch.setattr(published, "truth_profile", lambda p: {"hs": 100.0, "layers": [{"top": 100.0, "gtype": "PP",
+                                                                                     "hardness": 1.0}]})
+    monkeypatch.setattr(T, "scoring_truth", lambda d, m: SimpleNamespace(truth_profile=None))
+    calls = []
+
+    def fake_align(payload, chunks=4, native_only=False):
+        calls.append([p["id"] for p in payload])
+        assert native_only
+        return {p["id"]: {"sim": 0.4} for p in payload}
+
+    monkeypatch.setattr(published, "align", fake_align)
+    rows = [{"case_id": "c1", "genome_hash": "g1", "composite": 0.6},
+            {"case_id": "c1", "genome_hash": "g2", "composite": 0.2}]
+    out = published.blend_rows(rows, [ref], genomes, ctx, keys, 0.5)
+    assert calls == [["k1"]]  # the failed forecast has nothing to align
+    assert out[0]["composite"] == pytest.approx(0.5) and out[0]["composite_ours"] == 0.6
+    assert out[0]["published_sim"] == 0.4
+    assert out[1]["composite"] == 0.2 and out[1]["published_sim"] is None
+    assert rows[0]["composite"] == 0.6  # the caller's rows are not changed
+    published.blend_rows(rows, [ref], genomes, ctx, keys, 0.5)
+    assert calls == [["k1"]]  # second round: read from the cache, no R run
