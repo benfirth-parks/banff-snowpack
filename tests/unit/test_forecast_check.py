@@ -109,3 +109,25 @@ def test_check_writes_record_summary_and_report(tmp_path):
     assert summ["as_issued"]["24h"]["depth_mae_cm"] == 2.0 and summ["as_issued"]["24h"]["ta_mae_c"] == 0.0
     assert "Day 1: 1 checks" in (base / "2026-2027" / "report.md").read_text()
     assert res["summary_line"].startswith("Main model 3-day forecasts (1 day-1 checks, kept as issued)")
+
+
+def test_sensor_spike_is_not_a_snow_day_and_called_days_are_counted(tmp_path):
+    """ADR-311: a one-day spike that passes the station QC (Bow read 2.2 m on 15 Nov 2022) is dropped, and the days
+    the forecast itself called 5 cm+ are counted with what the sensor got on them."""
+    base = tmp_path / "check"
+    web = _web(tmp_path, [_forecast(ISSUE, 100.0, {24: 108.0, 48: 108.0, 72: 108.0})], {fc._key(ISSUE): 100.0})
+    obs_t = pd.date_range(ISSUE - pd.Timedelta(hours=3), periods=90, freq="h")
+    spike = (ISSUE + pd.Timedelta(hours=23), ISSUE + pd.Timedelta(hours=25))  # 3 of the 5 readings at +24 h
+    hs = [2.209 if spike[0] <= t <= spike[1] else (1.0 if t < ISSUE + pd.Timedelta(hours=12) else 1.1) for t in obs_t]
+    table = pd.DataFrame({"time_utc": obs_t, "hs_m": hs, "hs_m_qc": "ok", "ta_k": 268.15, "ta_k_qc": "ok"})
+    cfg = {"plots": {"bow_summit": {"hs_check": ["bow"], "ta": ["bow"], "elevation_m": 2040}},
+           "station_elevation_m": {"bow": 2040}}
+    fc.check_main_forecasts(2026, web, ISSUE + pd.Timedelta(hours=13), base,
+                            loader=lambda plot: (cfg, lambda st: table if st == "bow" else pd.DataFrame()))
+    fc.check_main_forecasts(2026, web, ISSUE + pd.Timedelta(days=4), base,
+                            loader=lambda plot: (cfg, lambda st: table if st == "bow" else pd.DataFrame()))
+    d1 = json.loads((base / "2026-2027" / "summary.json").read_text())["as_issued"]["24h"]
+    assert d1["snow_days_sensor_cm"] == 10.0  # not the spike's 121 cm
+    assert d1["called_days"] == 1 and d1["called_days_model_cm"] == 8.0 and d1["called_days_sensor_cm"] == 10.0
+    assert "Days the forecast called 5 cm or more: 1, forecast 8 cm, sensor 10 cm." in (
+        base / "2026-2027" / "report.md").read_text()

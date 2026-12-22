@@ -49,7 +49,8 @@ VARIANT_NAMES = {
     "facet_open": "Slower faceting on all slopes",
 }
 DEFAULT_ORDER = ("combined_v4", "combined_v3", "combined_v2", "combined", "base")  # the region work's preferred setting first (combined_v4 from 2026-12-07, ADR-210), then older ones
-ZONE_NAMES = {"east": "Front Ranges (east)", "middle": "Divide (middle)", "west": "Western ranges (west)"}
+ZONE_NAMES = {"east": "Front Ranges (east)", "middle": "Divide (middle)", "west": "Western ranges (west)",
+              "north": "North end (Saskatchewan Crossing to Parker Ridge)"}
 ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 FACETS = ("FC", "DH", "FCxr")
 STATIONS = {  # snow-depth stations whose boost sets a spot's snowfall (scripts/region_terrain/station_depth_test.py)
@@ -171,8 +172,9 @@ def spot_file(recs: list[dict]) -> dict[str, Any]:
                                   "profiles": dict(sorted(snaps.items())), **season_numbers(rec)}
         if pmax:
             winters[rec["winter"]]["pmax"] = dict(sorted(pmax.items()))
-    return {"format": FORMAT, "id": recs[0]["id"], "variant": recs[0].get("variant", "base"),
-            "boost": recs[0].get("boost"), "winters": winters}
+    last = recs[-1]  # archives laid over each other: the last one given is the setting's newest run
+    return {"format": FORMAT, "id": last["id"], "variant": last.get("variant", "base"),
+            "boost": last.get("boost"), "winters": winters}
 
 
 def chunk_name(spot: dict) -> str:
@@ -298,15 +300,17 @@ def map_picture(folder: Path, dest: Path, width: int = 1400) -> dict[str, Any] |
             "px": [img.width, img.height]}
 
 
-def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terrain: Path | None = None,
+def build(columns: Path | list[Path], archives: dict[str, Path | list[Path]], out: Path, terrain: Path | None = None,
           model_config: Path | None = None, source: str | None = None, named: Path | None = None,
           roads: Path | None = None, model: dict | None = None) -> dict[str, Any]:
     """Write index.json and the spot files; return the index. ``named``: the named spots (highway start zones and
     touring slopes, scripts/region_named_spots.py) in the same format, shown as their own map layer; their runs
     come in further archives of the same setting. ``roads``: highway lines (GeoJSON) drawn on the map. ``model``: the
     model named in ``model_config`` (name, genome hash, code version; scripts/build_region_map.py reads it, as this
-    module stays outside snowagent.ops), recorded for traceability."""
-    cols = json.loads(columns.read_text())
+    module stays outside snowagent.ops), recorded for traceability. ``columns``: one columns file or several
+    (the main draw and the north end's, scripts/region_terrain/region_columns_north.json, ADR-289)."""
+    col_files = [columns] if isinstance(columns, Path) else list(columns)
+    cols = [c for f in col_files for c in json.loads(f.read_text())]
     named_cols = json.loads(named.read_text()) if named and named.is_file() else []
     cols = cols + named_cols
     out.mkdir(parents=True, exist_ok=True)
@@ -366,13 +370,13 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         for sid, rs in recs.items():
             if sid not in by_id:
                 continue
-            f = spot_file(rs)
+            f = spot_file(rs) | {"variant": variant}  # the setting it is filed under (overlaid archives carry older labels)
             chunks[chunk_name(by_id[sid])][sid] = f
             by_id[sid]["season"][variant] = {w: [v[k] for k in ("peak", "mar15", "crusts", "facet", "melt")]
                                              for w, v in f["winters"].items()}
             by_id[sid].setdefault("boost", {})[variant] = f["boost"]
             winters |= set(f["winters"])
-            n += len(rs)
+            n += len(f["winters"])  # one per spot and winter, also when archives overlay each other
         for name, spots_ in chunks.items():
             blob = json.dumps({"format": FORMAT, "variant": variant, "spots": spots_}, separators=(",", ":"))
             (vdir / f"{name}.json.gz").write_bytes(gzip.compress(blob.encode(), compresslevel=9, mtime=0))
@@ -398,12 +402,14 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
         variants = {default: variants[default], **{k: v for k, v in variants.items() if k != default}}
     index = {
         "format": FORMAT, "default_variant": default, "label": LABEL, "built_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        **provenance(columns, model_config, named if named_cols else None, variants, model),
+        **provenance(col_files, model_config, named if named_cols else None, variants, model),
         "source": source, "model_config_sha256": sha256(model_config) if model_config and model_config.is_file()
-        else None, "columns_sha256": sha256(columns),
+        else None, "columns_sha256": ", ".join(sha256(f) for f in col_files),
         "season_keys": ["peak", "mar15", "crusts", "facet", "melt"], "variants": variants,
         "winters": sorted(winters), "zones": ZONE_NAMES, "aspects": ASPECTS,
         "z_bands": sorted({s["z_band"] for s in spots if not s.get("named")}), "map": pic,
+        "zones_in": {v: sorted({s["zone"] for s in by_id.values() if not s.get("named") and v in s["season"]})
+                     for v in variants},
         "named_sha256": sha256(named) if named_cols else None, "instability": instab, "ps_signal": pslab,
         "ps_signal_label": PS_LABEL,
         "likely_unstable": 0.77, "roads": road_lines(roads, xy),
@@ -416,12 +422,13 @@ def build(columns: Path, archives: dict[str, Path | list[Path]], out: Path, terr
     return index
 
 
-def provenance(columns: Path, model_config: Path | None, named: Path | None, variants: dict,
+def provenance(columns: Path | list[Path], model_config: Path | None, named: Path | None, variants: dict,
                model: dict | None) -> dict[str, Any]:
     """Traceability (CLAUDE.md principle 2, ADR-232): a run id from the inputs' hashes and the model the build was
     given. The map's runs carry no SNOWPACK version: they are the lab's column model; ``engine`` says so."""
     h = hashlib.sha256()
-    for part in [sha256(columns), sha256(model_config) if model_config and model_config.is_file() else "",
+    files = [columns] if isinstance(columns, Path) else list(columns)
+    for part in [*[sha256(f) for f in files], sha256(model_config) if model_config and model_config.is_file() else "",
                  sha256(named) if named else "", *[v["sha256"] for v in variants.values()]]:
         h.update(part.encode())
     return {"run_id": f"region-map-{h.hexdigest()[:16]}", "engine": "lab column model (no SNOWPACK)", "model": model}
