@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 carrying forward pit test breaks: measured, not adopted
+- Record only (`docs/lab/experiments.md`): layers that broke in the start pit's stability tests add nothing about the
+  next pit's grains, and the main model already keeps them. No code or model behaviour changed, so verification
+  numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
