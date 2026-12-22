@@ -6607,3 +6607,8 @@ naming), grain form 1,036 of 1,055 layers, hardness 1,047 (MAE 0.04 class), mois
 ECTN5), the rest right.
 **Limits.** Only the standard export size; OCR slips remain in test scores and grain sizes (about 1 in 40). A
 machine read is unreviewed: compare, don't score.
+**Addendum (owner, 2026-12-22: "Read historical pictures in this seasons min reports").** All 681 photos in this
+winter's 277 MIN reports in the region box were looked at: 22 show a pit. Most are not the standard export (phone
+app screenshots, app print-outs, a field book page), so the near-spot ones were read by eye into the same record
+format (`transcriber.method = "vision_model"`). The region check labels each MIN pit "machine-read" or "read by
+eye" from its transcriber. Two of them were the same pits as Drive pits already in the check (and read the same).
