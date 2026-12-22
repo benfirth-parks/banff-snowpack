@@ -6766,7 +6766,7 @@ changed. Runs with no start pit, the regional map and standard SNOWPACK are unto
 per plot season. Not tried: retraining with it on.
 Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.
 
-## ADR-345 — Chance of a big snow day from the GEFS ensemble (owner card pick, 2026-12-22)
+## ADR-352 — Chance of a big snow day from the GEFS ensemble (owner card pick, 2026-12-22)
 **Question.** ADR-311 found that single forecasts under-call or miss storms. Does an ensemble give a useful chance?
 **Check.** GEFS 00 UTC (31 members, 0.5 deg) against the despiked depth sensors, November-April 2021-26, Bow Summit,
 Goat's Eye, Simpson, 2,627 forecasts, each winter held out in turn; test card written first. Chance = logistic fit per

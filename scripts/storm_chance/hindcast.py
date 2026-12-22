@@ -1,4 +1,4 @@
-"""Past GEFS 00 UTC runs (November-April) at the plots, one CSV per run, for verify.py and fit.py (ADR-345).
+"""Past GEFS 00 UTC runs (November-April) at the plots, one CSV per run, for verify.py and fit.py (ADR-352).
 About 4 s a run.   python scripts/storm_chance/hindcast.py OUT_DIR --seasons 2021 2022 2023 2024 2025"""
 import argparse
 from pathlib import Path

@@ -23,7 +23,7 @@ for p in PLOTS:
 Path("config/storm_chance.json").write_text(
     json.dumps(
         {
-            "about": "ADR-345: chance = logistic(a + b*logit((runs over mm + 0.5)/(runs + 1))), one entry per forecast day; "
+            "about": "ADR-352: chance = logistic(a + b*logit((runs over mm + 0.5)/(runs + 1))), one entry per forecast day; "
             "written by scripts/storm_chance/fit.py",
             "event_cm": E1,
             "months": [11, 12, 1, 2, 3, 4],

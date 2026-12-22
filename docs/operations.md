@@ -98,7 +98,7 @@ summer) are one `info` entry, never a failed step.
 
 The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/forecasts/gefs`, November to April,
 10-30 s a run; commit them with the other archives), and `update build` turns the newest into
-`web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-345).
+`web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-352).
 
 Parker Ridge (ADR-139) has a `new_sites` part of the fetch: Big Bend and Tangle Ridge from FTS360 (archived in
 `archive/fts360/<key>`, converted to `data/interim/new_sites/stations`), GFS and HRDPS at `parker_ridge_plot` into

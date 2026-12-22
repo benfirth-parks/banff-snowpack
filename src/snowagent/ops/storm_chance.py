@@ -1,4 +1,4 @@
-"""Chance of a big snow day at the study plots from the GEFS ensemble (ADR-345).
+"""Chance of a big snow day at the study plots from the GEFS ensemble (ADR-352).
 
 A big snow day is the plot's depth sensor rising 15 cm or more in a day. Per plot and forecast day the chance is a
 two-number logistic fit on the share of the 31 members whose precipitation reaches W mm that day; W and the fit

@@ -699,7 +699,7 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["fts360"] = step("fts360", fetch_fts360, now)
     res["gfs"] = step("gfs", fetch_gfs, season_start(y), now)
     res["hrdps"] = step("hrdps", fetch_hrdps, season_start(y), now)  # HRDPS 2.5 km forecasts (ADR-116)
-    from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-345)
+    from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-352)
 
     res["gefs"] = step("gefs", fetch_gefs, now)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
@@ -965,7 +965,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
                                       default={"summary_line": None, "warnings": []})
-    from snowagent.ops.storm_chance import build_storm_chance  # chance of a big snow day (ADR-345)
+    from snowagent.ops.storm_chance import build_storm_chance  # chance of a big snow day (ADR-352)
 
     res["storm_chance"] = step("storm_chance", build_storm_chance, out_dir, now,
                                default={"run_id": None, "plots": {}, "warnings": []})
@@ -993,7 +993,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
-    warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-345)
+    warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)
     warnings += finished_season_warnings(res["finished_seasons"])  # the previous season's live build (ADR-054)

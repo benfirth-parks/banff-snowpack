@@ -30,7 +30,7 @@
         return `<rect x="${(W - w).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${g[0]}"/>`; }).join("") + "</svg>";
   }
 
-  // chance of a big snow day (ADR-345): only the days that are not over yet
+  // chance of a big snow day (ADR-352): only the days that are not over yet
   const pct = (c) => (c < 0.05 ? "under 5%" : `${Math.round(c * 20) * 5}%`);
   function stormLine(sc, id) {
     if (!sc || !sc.plots || !Object.keys(sc.plots).length) return "";

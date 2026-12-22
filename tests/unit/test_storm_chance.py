@@ -1,4 +1,4 @@
-"""Chance of a big snow day from GEFS (ADR-345)."""
+"""Chance of a big snow day from GEFS (ADR-352)."""
 import json
 
 import pandas as pd
