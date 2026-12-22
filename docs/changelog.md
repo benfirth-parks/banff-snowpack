@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 why Simpson scores lowest (diagnosis, no model change)
+- Experiment log row added. On open winters 2014-23 Simpson is about 10 points behind Bow Summit and Goat's Eye for
+  every method. The cause is the snowpack: the model scores about 7 lower on pits over 1.5 m at every plot, and
+  Simpson's pits are mostly that deep; Simpson also buries surface hoar more often, and two of its pits have no
+  grain types. No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
