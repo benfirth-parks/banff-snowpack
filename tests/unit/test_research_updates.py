@@ -59,7 +59,7 @@ def test_the_main_model_and_its_changed_settings_are_filled_in(tmp_path):
 
 @pytest.mark.parametrize("text", ["The rule (ADR-278) went live today on the site.", "Main model 7ab692eacb is live now.",
                                   "Turned proc_pit_second on for the main model.", "See report.md for the details of it."])
-def test_items_must_be_plain_words(tmp_path, text):
+def test_items_carry_no_internal_identifiers(tmp_path, text):
     with pytest.raises(ValidationError):
         _add(tmp_path / "u.json", date(2026, 12, 22), [{**ITEM, "text": text}])
 
@@ -68,3 +68,21 @@ def test_days_out_of_order_are_refused():
     day = json.loads((ROOT / ru.UPDATES).read_text())["days"][0]
     with pytest.raises(ValidationError):
         ru.UpdatesFile.model_validate({"days": [{**day, "date": "2026-12-01"}, {**day, "date": "2026-12-02"}]})
+
+
+def test_references_and_sources_are_kept(tmp_path):
+    ref = "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Geoscientific Model Development, 14, 239-258."
+    f = tmp_path / "u.json"
+    data = ru.add_day(date(2026, 12, 22), [{**ITEM, "source": "some-report-2026-12-22"}], f, now=NOW, main=MAIN,
+                      prior=PREV, labels=LABELS, references=[ref])
+    assert data.days[0].references == [ref] and data.days[0].items[0].source == "some-report-2026-12-22"
+    assert ru.load(f) == data
+    with pytest.raises(ValidationError):
+        ru.add_day(date(2026, 12, 23), [ITEM], f, now=NOW, main=MAIN, prior=PREV, labels=LABELS, references=["short"])
+
+
+def test_the_committed_entries_cite_what_they_reference():
+    for d in ru.load(ROOT / ru.UPDATES).days:
+        text = " ".join(i.text for i in d.items)
+        for author in {r.split(",")[0] for r in d.references}:
+            assert author in text, f"{d.date}: {author} is referenced but not cited"

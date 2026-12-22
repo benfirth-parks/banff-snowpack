@@ -58,6 +58,8 @@
   .up-items .up-t .tag { margin-right: 6px; }
   .tag.info { background: color-mix(in srgb, var(--series-1) 16%, transparent); color: var(--text-primary); }
   @media (max-width: 560px) { .up-items li { grid-template-columns: 1fr; } }
+  .up-refs { font-size: 13px; color: var(--text-secondary); padding-left: 1.2em; }
+  .up-refs li { margin: 3px 0; }
   .placeholder { border: 1px dashed var(--axis); border-radius: 10px; padding: 14px 16px; color: var(--text-secondary); }
   /* genome */
   .gm { columns: 3 300px; column-gap: 14px; margin: 8px 0 6px; }
@@ -168,9 +170,12 @@
 
 <section id="updates">
   <h2>Latest updates</h2>
-  <p>Written each morning with the daily update: what changed in the main model and on this site, which ideas were
-    tested and how they came out (the ones that failed too), the main model's settings, and the day's scores against
-    sensors and pits. The newest day is first.</p>
+  <p>A dated record, updated each morning, of changes to the main model and to this site, of every experiment and
+    its outcome (including those that did not improve the model, with the result that decided them), of the evolved
+    model's parameter set, and of the day's verification against sensors and pits. Comparisons are with the
+    best-configured SNOWPACK, on winters withheld from training unless stated; scores are the project composite and the
+    published similarity (Herla et al., 2021), both on a 0 to 100 scale, for profile-initialised and weather-only runs.
+    Published methods are cited in the text and referenced in full under each day. The most recent day is first.</p>
   <div id="up-list" aria-live="polite"><p class="small">Loading the latest updates...</p></div>
 </section>
 

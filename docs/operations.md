@@ -177,11 +177,16 @@ public site.
 After the build, write the day's entry of the research page's "Latest updates" (`web/research-data/updates.json`,
 committed in step 5 and published with the site). `python scripts/research_updates.py sources --lab <lab reports>`
 lists main's changelog headings and the lab report folders dated since the last entry. Write one item per change or
-test in plain words for lay readers (no decision numbers, ids, gene keys or file names; the script refuses them) into
-a JSON list of `{"kind", "text", "verdict", "important"}`: kinds `model`, `settings`, `site`, `score`, `check`,
-`data`, `test`; verdicts `kept`, `no gain`, `worse`, `info`, `running`. Cover what was merged since the last entry,
-every lab result of those days (failed ideas too, with the number that decided them), and the day's scores (the
-forecast check's summary line, the regional map check, the blind test on any new pit). Then
+test in an academic register: precise, impersonal and quantitative, with the sample and the comparison stated
+(evolved model versus best-configured SNOWPACK; profile-initialised or weather-only; winters withheld from training;
+project composite and published similarity, Herla et al., 2021). Cite published methods and data author-year in the
+text and give each work cited in full, with its DOI where there is one, under `references`. No internal identifiers
+(decision numbers, ids, gene keys or file names; the script refuses them). The file is
+`{"items": [...], "references": [...]}`, each item `{"kind", "text", "verdict", "important", "source"}`: kinds
+`model`, `settings`, `site`, `score`, `check`, `data`, `test`; verdicts `kept`, `no gain`, `worse`, `info`,
+`running`; `source` is the lab report folder (kept in the file, not shown). Cover what was merged since the last
+entry, every lab result of those days (negative results too, with the number that decided them), and the day's
+scores (the forecast check's summary line, the regional map check, the blind test on any new pit). Then
 `python scripts/research_updates.py add --date <today, local> --items <file>`: it adds the main model's name, ids
 and the settings that changed since the last entry. Re-running a day replaces that day's entry; earlier days are
 never rewritten. Only the daily run writes this file.

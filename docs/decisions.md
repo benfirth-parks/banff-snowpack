@@ -6809,9 +6809,11 @@ already publishes the site.
 **Decision.** A "Latest updates" section (`#updates`, second in the page's links) rendered by `web/research.js`
 from `web/research-data/updates.json`, one entry a day, newest first. The daily update writes the day's entry after
 the build (docs/operations.md step 4c) rather than a second schedule: one run, one publish. The run writes the items
-in plain words from main's changelog, the day's lab reports and its own checks; `snowagent.web.research_updates`
-validates them (pydantic: kinds, verdicts, length, and a refusal of decision numbers, hex ids, gene keys and file
-names, since the readers are lay people) and fills in the main model from `config/site_main_model.json`: its name,
+in an academic register (precise, quantitative, published sources cited author-year in the text and listed in full in
+the day's `references`) from main's changelog, the day's lab reports and its own checks (owner, 2026-12-22: academic
+wording on the site); `snowagent.web.research_updates` validates them (pydantic: kinds, verdicts, length, reference
+length, and a refusal of decision numbers, hex ids, gene keys and file names, which are internal identifiers); each
+item may name its lab report folder in `source`, kept in the file but not shown and fills in the main model from `config/site_main_model.json`: its name,
 its lab genome id (first 10 characters, as the site's data files carry it), the settings fingerprint the genome
 picture shows, and, when the genome differs from the last entry's and the old one is the one kept in
 `site_main_model_previous.json`, each changed setting with its plain label from `docs/lab/genome_labels.json`.

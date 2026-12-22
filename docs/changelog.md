@@ -6,7 +6,8 @@
   came out (failed ideas included), the main model's name, settings fingerprint and changed settings, and the day's
   scores. The newest three days are open, older ones folded; tests that are not marked important are folded too.
 - The daily update writes the entry (docs/operations.md step 4c) with `scripts/research_updates.py`
-  (`src/snowagent/web/research_updates.py`), which checks the items are plain words and fills in the main model.
+  (`src/snowagent/web/research_updates.py`) in an academic register, with published sources cited in the text and
+  listed in full under each day; the script refuses internal identifiers and fills in the main model.
   First entry: 22 December (the pit second-opinion main model, the 21-22 December merges and lab results).
 - Page and data only: model behaviour and verification numbers unchanged. Tests in
   `tests/unit/test_research_updates.py`.

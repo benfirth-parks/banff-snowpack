@@ -278,9 +278,9 @@
   (function updates() {
     const box = document.getElementById("up-list");
     if (!box) return;
-    const KIND = { model: "Main model", settings: "Settings", site: "This site", score: "Scores", check: "Check", data: "Data", test: "Test" };
+    const KIND = { model: "Main model", settings: "Parameters", site: "This site", score: "Scores", check: "Verification", data: "Data", test: "Experiment" };
     const ORDER = Object.keys(KIND);
-    const VERD = { kept: ["yes", "Kept"], "no gain": ["no", "No gain"], worse: ["no", "Worse"], info: ["info", "Finding"], running: ["wip", "Still running"] };
+    const VERD = { kept: ["yes", "Adopted"], "no gain": ["no", "No improvement"], worse: ["no", "Degraded"], info: ["info", "Finding"], running: ["wip", "In progress"] };
     const day = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     const val = (v) => (v === null || v === undefined ? "not in the model" : typeof v === "number" ? String(+v.toPrecision(4)) : String(v));
     const item = (it) => {
@@ -290,15 +290,16 @@
     };
     const entry = (d) => {
       const m = d.main_model;
-      let mm = `Main model: ${esc(m.name)}, settings fingerprint ${esc(m.settings_fingerprint)}`;
-      mm += m.changed ? `. <strong>Changed today</strong>${m.settings_changed.length ? ` (${m.settings_changed.length} setting${m.settings_changed.length > 1 ? "s" : ""})` : ""}.` : ", unchanged.";
-      const sets = m.settings_changed.length ? `<details><summary>Settings that changed</summary><ul>${m.settings_changed.map((c) =>
+      let mm = `Main model: ${esc(m.name)}, parameter set ${esc(m.settings_fingerprint)}`;
+      mm += m.changed ? `. <strong>Changed today</strong>${m.settings_changed.length ? ` (${m.settings_changed.length} parameter${m.settings_changed.length > 1 ? "s" : ""})` : ""}.` : ", unchanged.";
+      const sets = m.settings_changed.length ? `<details><summary>Parameters changed</summary><ul>${m.settings_changed.map((c) =>
         `<li>${esc(c.label)}: ${esc(val(c.before))} to <strong>${esc(val(c.after))}</strong></li>`).join("")}</ul></details>` : "";
       const items = [...d.items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
       const top = items.filter((it) => it.important || it.kind !== "test");
       const rest = items.filter((it) => !(it.important || it.kind !== "test"));
-      const more = rest.length ? `<details><summary>${rest.length} more test${rest.length > 1 ? "s" : ""}</summary><ul class="up-items">${rest.map(item).join("")}</ul></details>` : "";
-      return `<div class="up-day"><h3>${day(d.date)}</h3><p class="up-mm">${mm}</p>${sets}<ul class="up-items">${top.map(item).join("")}</ul>${more}</div>`;
+      const more = rest.length ? `<details><summary>${rest.length} further experiment${rest.length > 1 ? "s" : ""}</summary><ul class="up-items">${rest.map(item).join("")}</ul></details>` : "";
+      const refs = (d.references || []).length ? `<details><summary>References</summary><ul class="up-refs">${d.references.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></details>` : "";
+      return `<div class="up-day"><h3>${day(d.date)}</h3><p class="up-mm">${mm}</p>${sets}<ul class="up-items">${top.map(item).join("")}</ul>${more}${refs}</div>`;
     };
     fetch("research-data/updates.json", { cache: "no-cache" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))

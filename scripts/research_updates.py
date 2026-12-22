@@ -5,8 +5,9 @@
   python scripts/research_updates.py add --date 2026-12-22 --items items.json
   python scripts/research_updates.py check
 
-``items.json`` is a list (or {"items": [...]}) of {"kind", "text", "verdict", "important"} in plain words; kinds
-model, settings, site, score, check, data, test; verdicts kept, no gain, worse, info, running. The main model's
+``items.json`` is a list, or {"items": [...], "references": [...]}, of {"kind", "text", "verdict", "important",
+"source"} in an academic register with published sources cited author-year and listed in full under "references";
+kinds model, settings, site, score, check, data, test; verdicts kept, no gain, worse, info, running. The main model's
 name, ids and changed settings are added from config/site_main_model.json. Run from the repository root.
 """
 
@@ -53,8 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "add":
         raw = json.loads(args.items.read_text())
         items = raw["items"] if isinstance(raw, dict) else raw
+        refs = raw.get("references", []) if isinstance(raw, dict) else []
         data = ru.add_day(args.date, items, args.file, main=ROOT / ru.MAIN, prior=ROOT / ru.PREVIOUS,
-                          labels=ROOT / ru.LABELS)
+                          labels=ROOT / ru.LABELS, references=refs)
         d = data.days[[x.date for x in data.days].index(args.date)]
         mm = d.main_model
         print(f"wrote {args.date}: {len(d.items)} items; main model {mm.name} {mm.genome_id}"

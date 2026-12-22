@@ -2,12 +2,14 @@
 
 Each morning the daily update writes that day's entry (docs/operations.md step 4c): what changed in the main model
 and on the site, which tests ran and how they came out (the ideas that failed included), the main model and its
-settings, and the day's scores. The daily run writes the items in plain words from main's changelog and the day's lab
-reports; this module checks them, adds the main model's name, its ids and the settings that changed since the last
+settings, and the day's scores. The daily run writes the items in an academic register (precise, quantitative, with
+published sources cited author-year in the text and listed in full in the day's references) from main's changelog and
+the day's lab reports; this module checks them, adds the main model's name, its ids and the settings that changed since the last
 entry, and keeps the file newest first. The page (web/research.js) only displays the file.
 
 The file is written by the daily run alone. Re-running a day replaces that day's entry; earlier days are never
-rewritten. Items are for lay readers: no decision numbers, run ids or gene keys (``UpdateItem``).
+rewritten. Items carry no internal identifiers: no decision numbers, run ids, gene keys or file names
+(``UpdateItem``).
 """
 
 from __future__ import annotations
@@ -32,19 +34,20 @@ LABEL = "EXPERIMENTAL research. Decision support only: not an avalanche forecast
 
 Kind = Literal["model", "settings", "site", "score", "check", "data", "test"]
 Verdict = Literal["kept", "no gain", "worse", "info", "running"]
-# decision numbers, run or genome ids, gene keys and file names are not plain words
+# decision numbers, run or genome ids, gene keys and file names are internal identifiers, not for readers
 JARGON = re.compile(r"ADR-?\d|\b[0-9a-f]{7,}\b|[a-z]_[a-z]|\.(json|py|md|csv)\b", re.I)
 
 
 class UpdateItem(BaseModel):
-    """One line of a day's entry, in plain words."""
+    """One line of a day's entry: a change, test or finding, stated without internal identifiers."""
 
     model_config = ConfigDict(extra="forbid")
 
     kind: Kind
-    text: str = Field(min_length=10, max_length=400)
+    text: str = Field(min_length=10, max_length=600)
     verdict: Verdict | None = None  # for tests: kept, no gain, worse, info (a finding) or running
     important: bool = False  # shown before the fold
+    source: str | None = Field(default=None, max_length=120)  # the lab report folder it came from (not shown)
 
     @field_validator("text")
     @classmethod
@@ -52,7 +55,7 @@ class UpdateItem(BaseModel):
         v = " ".join(v.split())
         m = JARGON.search(v)
         if m:
-            raise ValueError(f"not plain words for the research page: {m.group(0)!r} in {v[:60]!r}")
+            raise ValueError(f"internal identifier in a research page item: {m.group(0)!r} in {v[:60]!r}")
         return v
 
 
@@ -86,6 +89,15 @@ class UpdateDay(BaseModel):
     written_utc: str
     main_model: MainModelNote
     items: list[UpdateItem] = Field(min_length=1, max_length=80)
+    references: list[str] = Field(default_factory=list, max_length=30)  # full references for the works cited
+
+    @field_validator("references")
+    @classmethod
+    def _refs(cls, v: list[str]) -> list[str]:
+        v = [" ".join(r.split()) for r in v]
+        if any(not 20 <= len(r) <= 400 for r in v):
+            raise ValueError("a reference must be 20 to 400 characters")
+        return v
 
 
 class UpdatesFile(BaseModel):
@@ -151,14 +163,14 @@ def load(path: Path = UPDATES) -> UpdatesFile:
 
 
 def add_day(day: Date, items: list[dict], path: Path = UPDATES, now: datetime | None = None, main: Path = MAIN,
-            prior: Path = PREVIOUS, labels: Path = LABELS) -> UpdatesFile:
+            prior: Path = PREVIOUS, labels: Path = LABELS, references: list[str] | None = None) -> UpdatesFile:
     """Write ``day``'s entry (replacing an earlier run's entry for the same day) and return the whole file."""
     data = load(path)
     others = [d for d in data.days if d.date != day]
     before = [d for d in others if d.date < day]
     note = main_model_note(day, before[0] if before else None, main, prior, labels)
     stamp = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    entry = UpdateDay(date=day, written_utc=stamp, main_model=note, items=[UpdateItem.model_validate(i) for i in items])
+    entry = UpdateDay(date=day, written_utc=stamp, main_model=note, items=[UpdateItem.model_validate(i) for i in items], references=list(references or []))
     data = UpdatesFile(days=sorted([*others, entry], key=lambda d: d.date, reverse=True))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(json.dumps(data.model_dump(mode="json"), ensure_ascii=False, indent=1) + "\n")
