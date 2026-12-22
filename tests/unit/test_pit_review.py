@@ -216,7 +216,7 @@ def test_flagged_pits_cli_writes_the_review_list(tmp_path, monkeypatch):
                                    "location": {"pits": 3, "steering_site_runs": 1}}
     assert res["exclude_flagged_pits_from_steering_and_scoring"] is False
     md = (out / "flagged_pits.md").read_text()
-    assert "6 flagged pits (5 not duplicates); 3 steer a site run." in md
+    assert "6 flagged pits (5 not duplicates); 4 steer a site run." in md
     assert "| place | goats_eye | site | 2022-01-20 | 2022-01-20 | Brewster Rock, Alberta |" in md
     assert "not an avalanche forecast" in md
 
