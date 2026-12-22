@@ -6766,6 +6766,21 @@ changed. Runs with no start pit, the regional map and standard SNOWPACK are unto
 per plot season. Not tried: retraining with it on.
 Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.
 
+## ADR-352 — Chance of a big snow day from the GEFS ensemble (owner card pick, 2026-12-22)
+**Question.** ADR-311 found that single forecasts under-call or miss storms. Does an ensemble give a useful chance?
+**Check.** GEFS 00 UTC (31 members, 0.5 deg) against the despiked depth sensors, November-April 2021-26, Bow Summit,
+Goat's Eye, Simpson, 2,627 forecasts, each winter held out in turn; test card written first. Chance = logistic fit per
+plot and day on the share of members reaching W mm. No pits used; 2026-27 looked at only on the side.
+**Result (Brier skill over each plot's usual rate).** 15 cm+ in a day: day 1 0.194 (4 of 5 winters above 0), day 2
+0.173 (5 of 5), day 3 0.113 (5 of 5): passes. 30 cm+ over 3 days: 0.071 but only 3 of 5 winters: fails, not shown.
+**The ensemble does not beat one run.** The same calibration on the single GFS run scores 0.165 over days 1-3 against
+0.160 (difference -0.005, 95% -0.042 to +0.029). Two continuous versions tried after seeing this (ensemble average,
+and with GFS) score 0.168: also ties. The gain is having a calibrated chance at all, not the 31 runs.
+**Limits.** Day 1: when it said 30% or more, 23 of 53 days were big; 22 of the 69 big days had been given under 5%.
+**Decision.** Show the test-card version for the 15 cm day on the Today page, in November-April, at the three plots
+checked; Parker Ridge says "not checked". GEFS is used, as the owner picked, and is a new source (README section 6).
+No model, profile or forecast depth changes. Report: `lab/analysis/storm-chance-2026-12-22/report.md`.
+
 ## ADR-307 Tak Falls (Yoho) as a score-once new-site test of the main model (owner, 2026-12-22)
 
 Context: the owner picked "Tak Falls (Yoho)" on a card (2026-12-22) for a clean, score-once test at a plot no model
