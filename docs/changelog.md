@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 extra cost per false weak layer in training selection (ADR-293)
+- Lab option `lab train --false-alarm-k` (plan key `false_alarm_k`, default 0 = off): survivors are ranked by the
+  composite less k times the mean false persistent weak layers per case. Tested at k = 0.04 on the 21 Dec held-out
+  recipe: a third fewer false weak layers, our score +1.2/+1.3 at Banff, published -0.5/-0.9; fails its test card, not
+  adopted. Model, site and verification numbers unchanged. Tests in `tests/unit/test_lab_false_alarm_k.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

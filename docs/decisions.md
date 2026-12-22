@@ -6555,3 +6555,23 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-293 — Optional extra cost per false weak layer in survivor selection (2026-12-22, lab option, result below)
+Context: false facets are the main model's biggest loss (about 44% of the gap on its bad pits, 20 Dec breakdown).
+The score already charges a false weak layer through the critical-layer part (about 0.02 of the 0-1 composite per
+false layer per case across the agents of the 21 Dec held-out run), but training might still find cleaner settings
+if selection charged more.
+Decision: `TrainOptions.false_alarm_k` (`lab train --false-alarm-k`, plan key `false_alarm_k`, at most 0.2; default 0
+= off). When > 0, survivors are ranked by the composite less `false_alarm_k` times the agent's mean count of forecast
+persistent weak layers (surface hoar, facets, depth hoar) that the pit has none of nearby, per case with a profile
+(`loop.false_alarms_per_case`, from the `wl_<class>_false` keys). Reports, the composite itself and locked-winter
+scores are unchanged; a plan without the key selects as before.
+Test: the 21 Dec held-out recipe (draw 7561: 2015-16, 2019-20, 2020-21 held out together; plain start, 65 genes,
+seed 21, 12 x 12, weather-only 72 h, Parker pits in training) rerun with k = 0.04, against that run's winner (k = 0).
+Test card in `lab/analysis/false-alarm-penalty-2026-12-22/` of the project folder.
+Result (12 rounds, 8 h 5 min in the cloud): on the held-out winters false persistent weak layers per case fell by
+about a third (Banff 0.54 vs 0.75 from a pit, 0.63 vs 0.91 weather only; Parker 0.65 vs 0.90, 0.80 vs 1.25) with the
+same share of real weak layers found. Banff, penalised minus control: our score +1.2 from a pit, +1.3 weather only;
+published (Herla) -0.5 and -0.9 (all within chance). Parker published +2.1 and +4.6. Fails the pre-set pass mark
+(published weather only at Banff worse than -0.5). Not adopted; the option stays, off by default.
+
