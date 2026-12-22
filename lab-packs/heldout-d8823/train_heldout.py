@@ -9,6 +9,11 @@ from pathlib import Path
 O = Path(os.environ['PACK'])  # Mac copy of the cloud check's files with the new draw (d8823)
 os.environ['SNOWAGENT_HARDFIX'] = os.environ['HF']
 from snowagent.lab.training import loso  # noqa: E402
+from snowagent.lab.schemas import genome as _G  # noqa: E402
+
+# genome ids drop 'fixed' genes, and some code re-reads genomes against the default config/lab.yaml: make the default
+# gene list this check's own (17 genes free), or survivors get other ids than the leaderboard's (KeyError, Mac 22 Dec)
+_G.default_spec.__defaults__ = (Path('config/lab-heldout.yaml').resolve(),)
 
 loso.fold_groups = lambda seasons, folds: [sorted(seasons)]  # all drawn winters held out in one fold
 from snowagent.lab.cli import _gene_lists, _train_options  # noqa: E402
