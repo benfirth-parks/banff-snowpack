@@ -8,6 +8,8 @@ Small derived extracts kept in git so they survive the ephemeral compute environ
   in the column suffixes (K, %, m s-1, kg m-2, W m-2, Pa). Accumulations/averages as GFS reports them
   (`*_desc` column gives the window). Not downscaled, not bias-corrected.
 - `forecasts/gfs/*.provenance.json.gz`: per GRIB message the source URL, byte range and sha256.
+- `forecasts/gefs/gefs_<YYYYMMDDHH>.csv.gz`: GEFS ensemble 6-hour precipitation (kg m-2) at three study plots, 31
+  members, leads 6-72 h, bilinear, 0.5 deg, not corrected; `*.provenance.json.gz` as for GFS (ADR-352).
 - `ops/runs.jsonl`: one line per `snowagent update fetch` / `update build` / `update restore-web` run (start time UTC, command, ok, exit
   code, duration, failed steps, key counts, warnings per level); appended by the CLI, never rewritten (ADR-044).
 - `snowpackbc/<season>/<run>/<location>/<YYYYMMDDTHHMMZ>.json.gz`: SnowpackBC's flat-field profiles (last 3 days and
