@@ -1,16 +1,34 @@
 # Experiment log (ADR-270)
 
-Every model experiment since 1 Dec 2026, adopted or not, one row each. Add your row when an experiment ends, and
-fill in a test card (`docs/lab/test_card.md`) before it starts. Older experiments are in `docs/decisions.md` and
-`docs/changelog.md`.
+Every model experiment, adopted or not, one row each. This is the project's single experiment record: check it before
+proposing a test, so nothing is tested twice, and add your row when an experiment ends, win or lose. Fill in a test
+card (`docs/lab/test_card.md`) before it starts. The first table runs from 1 Dec 2026; the second covers 2 Oct to
+1 Dec 2026 and was filled in afterwards from `docs/decisions.md`, `docs/changelog.md` and the dated reports, so its
+rows are shorter and none had a test card.
 
 How to read it:
 - **Open** = the practice winters. **Draws** = three random sets of practice winters, fixed before scoring, held out
-  in turn. **Locked** = the 2023-24 to 2025-26 check winters. These have been looked at more than 35 times, so they
-  are a strict check, not an untouched test. **Blind** = 2026-27, never tuned on.
+  in turn. **Held-out draw 7561** = the rebuild recipe of 21 Dec: the model is rebuilt from a plain start with
+  2015-16, 2019-20 and 2020-21 kept out together. Those three winters have now judged more than ten comparisons, so
+  treat a narrow win on them with care. **Locked** = the 2023-24 to 2025-26 check winters. These have been looked at
+  more than 35 times, so they are a strict check, not an untouched test. **Blind** = 2026-27, never tuned on.
 - **Ours** = the lab score. **Published** = the Herla similarity measure (R package `sarp.snowprofile`), shown but
   never used to pick.
+- Two numbers split by a slash are "from a pit / weather-only" unless the row says otherwise.
 - Reports are under `lab/analysis/` in the project folder.
+- An ADR number followed by a word in brackets was used by more than one unmerged branch; the word says which.
+
+How to add a row (so each experiment can be reported in full later):
+- Add the row on your branch as part of the experiment's last commit. One row per question, not per variant.
+- If the branch will not be merged (most losing tests), also save a note at
+  `lab/analysis/experiment-log-inbox/<date>-<short-name>.md` in the project folder with the same row and these
+  lines: branch and commit, model version it started from, winters and cases used, the pass mark written before
+  scoring, the numbers on both measures, compute time, and the report folder. Rows in the inbox are copied here in
+  the next log update.
+- Say "tie" when the change is inside chance (under about half a point on the open winters, about 2 points on three
+  held-out winters). Do not leave a failed or unfinished test out: write "not run", "stopped" or "running".
+
+## From 1 December 2026
 
 | Date | ADR | Question | How judged | Result | Adopted? | Report |
 |---|---|---|---|---|---|---|
@@ -57,10 +75,81 @@ How to read it:
 | 2026-12-20 | 257 | Each facet layer gets its own confidence | Open, draws, locked | Mixed (locked Banff -1.25) | No | facet-confidence-2026-12-20 |
 | 2026-12-20 | 258 | Cap the number of layers; thin merge retest | Open, draws, locked | Held-out loses in all 3 draws | No | layer-cap-2026-12-20 |
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
+| 2026-12-20 | 273 | Surface hoar grown from weather, on reanalysis wind at the plots; survival size 3/4/6 mm | Open | Loses 1.7 to 11.7 at Banff weather-only; about 30 false layers per real one | No | buried-hoar-2026-12-21 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
-
+| 2026-12-21 | 274, 275 | Surface hoar added from field reports; buried hoar ages into facets | Open | All lose (Banff weather-only -0.1 to -2.7); 10-16 found against 105-310 false | No (kept as a patch only) | buried-hoar-2026-12-21 |
+| 2026-12-21 | none | Whole recipe rebuilt from a plain start with 2015-16, 2019-20, 2020-21 held out together (draw 7561, cloud) | Held-out winters, ours and published | Rebuilt vs best SNOWPACK +5.8 / +14.1 ours, -0.2 / +3.1 published (pit / weather-only); main's lead the same on shared winters | Measure | held-out-recipe-2026-12-21 |
+| 2026-12-21 | none | Second rebuild on the Mac (draw 8823: 2009-10, 2017-18, 2021-22) | Held-out winters, ours only | Rebuilt vs best SNOWPACK +9 weather-only; vs main -4.7 | Measure | held-out-recipe-mac-2026-12-21 |
+| 2026-12-21 | none | Copy-the-last-pit baseline and the published measure on open winters | Open, published | Main +3.1 over copy-last-pit at Banff and Parker (published); best SNOWPACK +0.8 / -1.9 | Measure | published-open-and-persistence-2026-12-21 |
+| 2026-12-21 | none | Simpler model: only 12 settings free (rebuild recipe, draw 7561) | Held-out winters | Trails the 65-setting rebuild by 1.8 / 2.9 ours, 0.9 / 1.3 published | No | lean-model-2026-12-21 |
 | 2026-12-22 | 311 | Forecast snowfall shortfall: plot snowfall gene / per-plot factor / lagged runs on forecast water | Past winters 2021-26, leave-one-winter-out | Gene and factor ~0.5 % better in 4/5 (below pass mark); lagged worse | No | forecast-snowfall-2026-12-22 |
 | 2026-12-22 | 277 | Heat flow by grain type: facets and depth hoar conduct less | Open, draws | Best +0.16 Banff, -0.32 Parker; all draws keep main | No | grain-conductivity-2026-12-22 |
 | 2026-12-22 | 278 | Start pit as a noisy reading: weather-only run as second opinion on grain type | Open, draws, locked | Banff +0.57 ours / +0.71 published; Parker +0.09 / +0.47; locked up on both | Switch off by default; site is the owner's call | pit-noisy-reading-2026-12-22 |
+| 2026-12-22 | none | Longer retrain of the 12 key settings | Gate: only if the 12-setting model held up | Not run (gate failed) | No | long-lean-2026-12-22 |
+| 2026-12-22 | none | Hardness fix (ADR-177) retested with a refit on three new draws | Draws | Holds: +0.64 weather-only, +0.32 from a pit; published neutral | Stays | hardness-retest-2026-12-22 |
+| 2026-12-22 | 281 (pit-start) | Pit-start settling recheck; pit density and fragment head start | Open, draws (pit mode) | Fix holds (off: -0.37 Banff, -0.96 Parker); nothing beats it | No | pit-start-recheck-2026-12-22 |
+| 2026-12-22 | none | Past MIN reports as a test set | Open winters, skill above luck | Tie between models; weak judge (reports never say what is absent) | Not used for picking | min-test-set-2026-12-22 |
+| 2026-12-22 | none | Averaging trained models: seed winners, top 7 of the rebuild, mix with SNOWPACK | Open, draws, held-out | Tie (within 0.1 to 0.2); cross-family vote loses 0.4 to 2 | No | ensemble-trained-2026-12-22 |
+| 2026-12-22 | 330 | Weather inputs: 25% CaSR snowfall blend, Big Bend sunlight, wind and humidity matched to stations | Open, draws | Blend and wind lose; sunlight and humidity tie | No | weather-inputs-2026-12-22 |
+| 2026-12-22 | 297 | Snow physics: wind new-snow density, deeper wind packing, faceting by grain size, ponding at density jumps, night cooling, ground by month | Open, draws | All tie or lose | No | snow-physics-ideas-2026-12-22 |
+| 2026-12-22 | 304 | Observer-style layer merging; burial-weighted and slab-pair weak-layer scoring; hardness ranges | Open, draws, published | Merge ties (loses on published); score variants agree with published no better | No | layers-scoring-2026-12-22 |
+| 2026-12-22 | 277 (plot settings) | Per-plot versions of five key settings | Held-out draw 7561 | Banff -0.7 / -0.4 ours, published tie; Parker mixed | No | plot-settings-2026-12-22 |
+| 2026-12-22 | 281 (season) | Settings by time of season (early, mid, spring), 26 settings free | Held-out draw 7561 | Loses (58.9 vs 62.5 ours on the check fold); second, narrower run under way | No so far | season-genes-2026-12-22 |
+| 2026-12-22 | none | Smarter search (CMA-ES) on the 12 key settings | Held-out draw 7561 | +2.5 over plain evolution on 12 settings; ties the 65-setting rebuild; -2.0 / -4.4 vs main | No (method kept for later) | cma-search-2026-12-22 |
+| 2026-12-22 | none | Training methods: worst-plot selection, station winters only, stronger pull to textbook values, stability-test term | Held-out draw 7561 | Station-only ties with a fifth of the cases; the other three lose 2 to 5 ours | No | training-methods-2026-12-22 |
+| 2026-12-22 | 290 | Retrain with Parker pits weighted 3x in selection | Held-out draw 7561 | Loses (Banff -1.4 / -1.9, Parker -3.1 / -2.4 ours) | No | parker-weight-2026-12-22 |
+| 2026-12-22 | 293 | Extra cost per false weak layer in training selection | Held-out draw 7561, test card | A third fewer false layers; ours +1.2, published -0.5 / -0.9 at Banff; fails card | No | false-alarm-penalty-2026-12-22 |
+| 2026-12-22 | 336 | Weather-only depth: Goat's Eye reanalysis snowfall, slower base settling, sensor pull-down | Open, draws | Base settling loses; others tie | No | weather-only-depth-2026-12-22 |
+| 2026-12-22 | none | Regional map north end (Big Bend as a station) and valley cut beyond 40 km | Training winters: sensors, old station depths, Parks pits | North: pit-scaled passes but small; valley: mixed | No | region-north-valley-2026-12-22 |
+| 2026-12-22 | 307 | New plot site: Takakkaw Falls, scored once | All Tak pits, ours and published | Setup decided first: ours +4.7 / +10.2, published tie / +2.3; as-measured variant (chosen after) better | Test record only | tak-falls-test-2026-12-22 |
+| 2026-12-22 | 281 (published) | Retrain picking on half our score, half the published measure | Held-out draw 7561 | Running at the time of writing | Open | train-published-2026-12-22 |
+| 2026-12-22 | 260 | Joint retrain with warm-surface settings free, then forced on | Held-out draw 7561 | Free run: training rejects the warmth (stopped round 5); forced run under way | Open | warm-retrain-2026-12-22 |
+| 2026-12-22 | none | Parks pits within 6 km of a plot as extra training (17 pits) | Held-out draw 7561 | Running at the time of writing | Open | parks-pits-2026-12-22 |
+| 2026-12-22 | 293 + 281 | False-layer cost combined with published-measure picking | Held-out draw 7561, test card | Running at the time of writing | Open | fa-plus-published-2026-12-22 |
 | 2026-12-22 | 352 | Chance of a big snow day from the GEFS ensemble (31 members) | Past winters 2021-26, leave-one-winter-out, Brier skill against depth sensors | 15 cm in a day 0.19 / 0.17 / 0.11 on days 1-3, passes; 30 cm in 3 days fails (3 of 5 winters); ensemble ties one GFS run (0.160 vs 0.165) | Built for the Today page; the owner decides | storm-chance-2026-12-22 |
 | 2026-12-22 | 371 | Goat's Eye humidity while Lookout is stuck: Simpson Lower or a ridge station (Whymper) instead of the GFS fill | Against sensors at four plot-height stations (picked 2021-23, re-measured 2023-26); 24 + 31 open Goat's Eye cases | Simpson Lower's hourly error 8-14 points vs 17-26 for the fill; main model level (+0.0 / -0.2), SNOWPACK +1.6 / +0.1; ridge station fails the pre-written tie-break on the main model, though SNOWPACK prefers it (+2.4 / +3.3) | Input fix; the owner decides | goat-humidity-2026-12-22 |
+
+## 2 October to 1 December 2026 (filled in afterwards)
+
+| Date | ADR | Question | How judged | Result | Adopted? | Report |
+|---|---|---|---|---|---|---|
+| 2026-10-02 | 040, 042 | Forecast snowfall corrections (constant per plot; storm-only quantile map) | Leave-one-season-out | No gain | No | docs/decisions.md |
+| 2026-10-05 to 10-23 | 066, 070, 092, 096 | Evolve SNOWPACK's settings (six runs: physics, weak-layer and depth hoar settings) | Locked winters each round; full 28-winter leave-one-winter-out check | Training +2 to +4, locked at most +2; full check 52.1 vs 52.2 | No | second-training-run-2026-10-08.md, learnings-so-far-2026-10-25.md |
+| 2026-10-09 to 10-22 | 074, 088, 093, 099 | Scoring rules that fake forecasts could game (wide depth ranges, high confidence, no weak layers) | Fake-forecast tests | Fixed in scoring versions 2 to 5 | **Yes** (scoring) | sharp-hardness-changes-2026-10-22.md |
+| 2026-10-20 | 095 | Group check: pool several agents | Locked winters | Pool no better (50.0 vs 49.5); disagreement flags worse forecasts | No (kept as a warning sign) | learnings-so-far-2026-10-25.md |
+| 2026-10-24 | 100, 102 | Snowfall from the plot's snow depth sensor | 11 sensor winters, 340 pits | 56.8 vs 55.2; depth error 10.2 to 8.3 cm; better in 9 of 11 winters | **Yes** (site, best standard SNOWPACK) | snow-depth-driven-2026-10-24.md |
+| 2026-10-25 | 103, 104 | Weak layers drawn in snow since the last pit marked unlikely | All 945 Banff pits | 60.9 vs 58.6 | **Yes** (site) | new-snow-check-2026-10-25.md |
+| 2026-10-25 | 106 | Reanalysis snowfall takes the plot's own factor (old Goat's Eye winters) | All 945 Banff pits | 61.9 vs 60.9; 22 of 28 winters better | **Yes** (best standard SNOWPACK) | snowfall-fix-2026-10-25.md |
+| 2026-10-25 to 10-26 | none | Warmer sky, coarser layer merge, old-snow rule, gap filling before 2015, forecast-gap fill | Competitions | None beyond chance | No | learnings-so-far-2026-12-08-detailed.md |
+| 2026-11-18 | 118 | A column model of our own, no SNOWPACK, untuned | All Banff pits | 59.8 vs best SNOWPACK 61.6 | Start of the line | docs/changelog.md |
+| 2026-11-19 | 120, 122 | Five model structures (column, process switches, recipes, stories, site scorecard), 15 rounds each | Locked winters, Parker | Process switches best (61.0 locked, +4.4 over plain SNOWPACK); story below SNOWPACK | Process switches carried on | cloud-runs |
+| 2026-11-19 | 125 | Winter-by-winter test of the column model | Leave-one-winter-out | 62.2 vs SNOWPACK 62.1; same gain on unseen as seen winters | Measure | winter-test, bad-winters-2026-11-19 |
+| 2026-11-19 | 123 | Trimmed genomes from a sensitivity screen | Locked winters, Parker | No better than full runs | No | docs/lab/gene_sensitivity_2026-11-19.md |
+| 2026-11-19 | 124 | Other ways to reset the model at a pit | Competitions | Existing reset stays | No | pit-reset-2026-11-19 |
+| 2026-11-19 | 127 | SNOWPACK stability index against pit test breaks | Pits with tests | SK38 picks the broken layer in 58% vs 34% by chance; check only | Check only | docs/changelog.md |
+| 2026-11-19 | 129 | Score weights moved toward layering and weak layers | Owner decision | Weights 10/35/30/15/10 from this date | **Yes** (scoring) | docs/decisions.md |
+| 2026-11-19 to 11-27 | 134 | Last SNOWPACK tuning: two named tuned agents, spot test, runs started from best SNOWPACK | Reduced promotion checks, spot test | +0.4 to +0.8 over best SNOWPACK, inside chance; tuning closed 22 Nov | No | spot-test-2026-11-21, standard-start-2026-11-21 |
+| 2026-11-20 to 11-22 | 137 | Process switches retrained under the new weights; promotion check; site main model | Locked winters; leave-one-winter-out with retraining | Locked 61.4 vs best SNOWPACK 58.8; check 61.5 vs plain 54.9 | **Yes** (site main model, owner exception) | process-vs-best-std-2026-11-21 |
+| 2026-11-22 | 138 | Simpson held out of training | Simpson pits | 52.7 vs best SNOWPACK 50.9; 53.5 when trained with Simpson | Measure | simpson-holdout-2026-11-22 |
+| 2026-11-22 | 136 | Spring-focused retrain | Locked winters | No gain | No | docs/changelog.md |
+| 2026-11-22 | 141 | Crust study, sun-crust switch, learned crust gate | Training, locked | More spring crusts found, score tie (locked -0.24) | No | crust-study, crust-gate |
+| 2026-11-22 to 11-23 | 142, 128 | Facets from the last pit keep their hardness and form | Training, locked | +0.42 training, +0.14 locked | **Yes** (folded into 143) | facet-placement |
+| 2026-11-23 | 143 | Facets in new snow by hours above the gradient | Training, locked, Parker | +2.75 training, +3.32 locked, +1.99 Parker | **Yes** (site) | new-snow-facets-2026-11-23 |
+| 2026-11-23 | 144, 145, 147 | Stability check for our own model; SK38 on its layers | Pits with tests | 55.8% vs 56.1%, a tie; most of the hit rate is depth | Check only | docs/changelog.md |
+| 2026-11-23 | 149 | Bald Hills, a new site with its own weather | 15 pits | Level with best SNOWPACK (-3.3 gauge snowfall, -0.2 reanalysis) | Measure | bald-hills |
+| 2026-11-24 | 152 | Rain or snow by humidity; wind-dependent gauge catch | Training, locked | Humidity split +0.3 to +0.7; gauge catch -1.9 locked; retrain found nothing | No | weather-fixes-2026-11-24 |
+| 2026-11-24 | 153 | Published new-snow density | Training, locked | +0.38 training, -0.44 locked | No | new-snow-density-2026-11-24 |
+| 2026-11-24 | 154 | Depth hoar only at the base | 934 pits; locked | SNOWPACK false depth hoar 91 to 49, +0.35 locked; retrain no gain | **Yes** (site) | docs/changelog.md |
+| 2026-11-24 | 156 | Melt forms resist faceting | Training, locked | No gain | No | rain-crusts-2026-11-24 |
+| 2026-11-24 | 157, 161 | Known-answer test of training; three-seed run on 10 key settings | Fake pits from a known model | Closes 92% of the gap on training, 84% on locked; seed-agreed changes inside chance | Measure | known-answer-2026-11-24, keygenes-3seeds-2026-11-25 |
+| 2026-11-26 | 162, 163 | Pit file conversion audit; bare code 9 counts as a crust | File audit | Three fixes; all scores on corrected pits from 27 Nov; retrain no gain | **Yes** (data) | pit-conversion-audit-2026-11-26 |
+| 2026-11-27 | 166 | Promotion checks hold out randomly drawn winters | Owner decision | Method from this date | **Yes** (method) | docs/decisions.md |
+| 2026-11-27 | 167 | Hard refrozen melt layers stay crusts | Training, locked | Score tie (locked -0.38); far fewer knife-hard facets | **Yes** (site, on realism) | hard-facets-crusts-2026-11-27 |
+| 2026-11-29 to 11-30 | 169 | Settling speed as trained settings (three seeds) | Training, locked | Depth better (-3.7 to -2.6 cm), full score no gain | No | carver-depth, carver-settling |
+| 2026-11-30 | 170 | Parker Ridge reanalysis snowfall factor 1.3 | Parker pits, Big Bend gauge | 60.2 to 61.3 at Parker | **Yes** (site) | parker-snowfall-2026-11-29 |
+| 2026-11-30 | 171 | Small surface hoar (under 6 mm) from the last pit starts as facets | Training, random held-out winters | +0.81 training, +0.78 held-out | **Yes** (site) | docs/changelog.md |
+| 2026-11-30 | none | Learned corrections on model output: hardness, weak layers, grain types | Random winters, locked | Hardness holds (+0.25 locked); weak-layer and grain corrections lose 0.5 to 1.7 on locked | Hardness only (see 177) | docs/changelog.md |
+| 2026-11-30 | none | Loss breakdown and pit-against-pit ceiling | Pit pairs | Ceiling about 61 a few days apart, 70 to 75 realistic best | Measure | carver-ceiling-2026-11-30 |
+| 2026-11-30 to 12-01 | 172 | Parker pits in training; Parker's own snowfall setting (six runs) | Locked winters | Tie or loss (to -1.3); setting kept available | No | parker-retrain-2026-11-30, parker-gene-retrain-2026-12-01 |
+| 2026-11-30 to 12-01 | 186 | An AI model rewrites the rules, scored on training winters (39 tries) | Training, one locked look | One keeper (+0.59 training) fails locked (-1.8) | No | docs/decisions.md |
+| 2026-11-30 to 12-02 | 173, 174 | Train for weather-only forecasts (pits hidden) | Random winters, locked, Parker | +1.1 weather-only locked, +1.2 Parker, tie from a pit | **Yes** (site) | docs/changelog.md |
