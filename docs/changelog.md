@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 how much more pits help (measurement, no code change)
+- Scored the 111 versions the 21 Dec rebuild tried on its three hidden winters and read off the version that n random
+  training pits would have chosen. At Banff the curve is flat past about 40 of the 588 pits on both measures; Parker
+  may still be rising (20 test forecasts). Parker pits do not steer Banff; spring pits steer Banff best.
+- A test needs about 390 scored forecasts to show a real 1-point gain, about 100 for 2 points and about 45 for 3, so
+  one winter of Banff plot pits can confirm only gains of about 3 points.
+- Row added to `docs/lab/experiments.md`; report in `lab/analysis/pit-value-2026-12-22`. No model behaviour changed,
+  so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
