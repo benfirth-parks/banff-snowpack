@@ -6571,3 +6571,8 @@ weak-layer parts that only our score measures still count. Truth is read only fo
 the training-cases-only rule (ADR-068) is unchanged.
 **Limits.** R alignment adds roughly ten minutes a round on four cores. Held-out results of a check run with the
 switch on are blended too; compare models on held-out winters with the separate scorers on both measures.
+**Result (2026-12-22, tested, not adopted).** Same honest held-out recipe as 21 Dec (draw 7561: 2015-16, 2019-20,
+2020-21 held out together; plain start; seed 21; 12 x 12; weather-only 72 h; Parker pits in), w = 0.5. On the 117
+held-out Banff forecasts it ties the 21 Dec rebuilt model trained on our score alone: published 58.6 vs 58.6 from a
+pit (-0.0, -1.2..+1.2) and 53.7 vs 53.6 weather-only (+0.1); ours -0.6 and -0.5. Parker (20) also ties. Picking on
+the published measure does not raise it on unseen winters; the switch stays off.
