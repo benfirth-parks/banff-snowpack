@@ -181,3 +181,20 @@ def test_the_hardness_fit_never_reads_locked_or_blind_winters(monkeypatch):
     assert [s for s in [*WINTERS, "2026-2027"] if fhf.skipped(s)] == [*loop.LOCKED_TEST_WINTERS, "2026-2027"]
     monkeypatch.setattr(loop, "LOCKED_TEST_WINTERS", ())
     assert [s for s in [*WINTERS, "2026-2027"] if fhf.skipped(s)] == ["2026-2027"]
+
+
+def test_the_spring_edit_opens_the_retired_locked_winters_to_checks_but_never_the_blind_one(monkeypatch):
+    """ADR-291 rehearsal finding: with `--include-locked` a check still never DRAWS the locked winters, because the
+    draw pool reads the lab's named set. The spring step that retires them is the one-line edit LOCKED_SEASONS = 0
+    and LOCKED_TEST_WINTERS = (); after it, draws may hold out 2023-26 but still never the blind winter."""
+    from snowagent.lab.training import loso
+
+    monkeypatch.delenv(loop.REHEARSAL_BLIND_ENV, raising=False)
+    cases = _cases([*WINTERS, "2026-2027"])
+    monkeypatch.setattr(loso, "select_cases", lambda paths, *a, **k: cases)
+    pool, locked = loso.check_draw_pool(None, None, [*WINTERS, "2026-2027"])
+    assert set(locked) == set(loop.LOCKED_TEST_WINTERS) and not set(locked) & set(pool)
+    monkeypatch.setattr(loop, "LOCKED_SEASONS", 0)
+    monkeypatch.setattr(loop, "LOCKED_TEST_WINTERS", ())
+    pool, locked = loso.check_draw_pool(None, None, [s for s in WINTERS])
+    assert locked == [] and {"2023-2024", "2024-2025", "2025-2026"} <= set(pool) and "2026-2027" not in pool

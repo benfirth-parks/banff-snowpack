@@ -6605,5 +6605,9 @@ Decision:
    with `scripts/spring_tools.py` for case lists, store rows and the published measure. `fit_hardness_fix.py` takes
    `SNOWAGENT_HARDFIT_GENOME` to refit on a retrain winner.
 Not changed: `LOCKED_TEST_WINTERS` and `BLIND_FROM` stay as they are until the spring steps that move them, each an
-owner decision with its own ADR. No model setting, score or site profile changes.
+owner decision with its own ADR. Rehearsal (22 Dec, cloud, 2 h 20 min, report `lab/analysis/spring-rehearsal-2026-12-22`): every step ran on
+2025-26. It also showed that a pit the published measure cannot read must be left out of its mean (it was counted 0
+for both models), and that the spring edit which retires the locked winters is `LOCKED_SEASONS = 0` with
+`LOCKED_TEST_WINTERS = ()`: until then a check never draws them and the hardness refit never reads them, whatever
+`--include-locked` says. No model setting, score or site profile changes.
 
