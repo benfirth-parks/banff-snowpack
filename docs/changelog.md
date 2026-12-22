@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 main model against a simple guess at the plots (measurement only)
+- Experiment log row: three guesses that read no pit of the scored winter, compared with the main model on open
+  winters and with rebuilt models on their hidden winters, on our score and the published measure.
+- No code or model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
