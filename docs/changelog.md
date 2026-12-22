@@ -1133,3 +1133,5 @@ No model, score, site or config change.
 ## 2026-12-22 — training-area weight for selection (ADR-290)
 - `lab train --area-focus W`: the training area's pits (`--train-area`, e.g. Parker Ridge) weigh 1 + W in survivor
   selection. Off by default; no model, site or score change, so verification numbers are unchanged.
+- Test (held-out recipe, Parker 3x): worse than the unweighted rebuild on held-out Banff and Parker winters; not
+  adopted (ADR-290 result, `docs/lab/experiments.md`).

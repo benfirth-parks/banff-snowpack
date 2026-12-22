@@ -6567,3 +6567,7 @@ the round's scores. The composite itself, the reports, the locked winters and ev
 default, so every existing run and plan selects as before.
 **Test.** The 21 Dec held-out recipe exactly (draw 7561, plain start, seed 21, 12 x 12, weather-only 72 h) with
 W = 2 (Parker 3x), compared with that recipe's unweighted winner on the held-out Banff and Parker forecasts.
+**Result (2026-12-22).** Worse on held-out winters. Weighted vs the unweighted winner of the same recipe: Banff -1.4
+from a pit / -1.9 weather only (ours), -0.4 / -0.9 published; Parker (20 forecasts) -3.1 / -2.4 ours, -1.9 / +3.0
+published. The Parker training gain (+0.8) did not carry over to unseen Parker winters. Not adopted; the option stays
+off. Report `lab/analysis/parker-weight-2026-12-22/report.md` in the project folder.

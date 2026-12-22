@@ -58,4 +58,5 @@ How to read it:
 | 2026-12-20 | 258 | Cap the number of layers; thin merge retest | Open, draws, locked | Held-out loses in all 3 draws | No | layer-cap-2026-12-20 |
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
+| 2026-12-22 | 290 | Retrain with Parker pits weighted 3x in selection (held-out recipe, draw 7561) | Held-out winters | Loses (Banff -1.4/-1.9, Parker -3.1/-2.4 ours) | No | parker-weight-2026-12-22 |
 
