@@ -97,6 +97,10 @@ h1 { font-size: 24px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 .note { font-size: 12px; color: var(--text-secondary); margin: 8px 0 0; }
 .trace { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .profile { width: 100%; min-height: 200px; }
+/* likely hardness range (ADR-360): the halo keeps the line readable on any grain colour */
+.hard-range, .hard-halo { fill: none; pointer-events: none; stroke-linecap: round; }
+.hard-range { stroke: var(--text-primary); stroke-width: 1.3; }
+.hard-halo { stroke: var(--surface-1); stroke-width: 3.5; stroke-opacity: 0.75; }
 #timeline-chart canvas { display: block; }
 .profile svg, #inputs svg, #season-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .empty { color: var(--text-secondary); font-size: 13px; padding: 24px 0; }
@@ -135,7 +139,7 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .tooltip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
   max-width: 280px; }
-.tooltip .tv { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tooltip .tv { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tooltip .tk { color: var(--text-secondary); }
 .tooltip .row { display: flex; align-items: center; gap: 6px; }
 .tooltip .line { width: 12px; height: 2px; display: inline-block; border-radius: 1px; }
@@ -218,6 +222,8 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .pc-d { font-size: 13.5px; color: var(--text-secondary); }
 .pc-up { color: var(--series-3); font-weight: 600; }
 .pc-col { width: 56px; height: 100%; min-height: 110px; border-bottom: 1px solid var(--axis); }
+.pc-sc { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+.pc-sc span { white-space: nowrap; }
 .pc-wl { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
 .pc-go { margin: auto 0 0; font-size: 14px; }
 .pc-go a { color: var(--accent); }

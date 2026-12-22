@@ -6766,6 +6766,48 @@ changed. Runs with no start pit, the regional map and standard SNOWPACK are unto
 per plot season. Not tried: retraining with it on.
 Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.
 
+## ADR-341 — Reported surface hoar on the regional map, found by date (owner card pick, 2026-12-22)
+**Context.** The regional map shows none of this winter's buried surface hoar, the reactive layer in the owner's pits
+and in MIN reports (0 of 18 statements, ADR-262). The cause is the column model: it does not keep thin buried
+surface hoar, and growing it from weather, adding it from reports and ageing it all lost on open past winters
+(ADR-256, ADR-273, ADR-274, ADR-275). ADR-276 shows the reported layers beside the model at the plots; the map had
+nothing. This winter the hoar was reported across the whole map (Cory Pass, Sunshine, Bow Summit, Parker Ridge).
+**Decision.** Display only, the model is unchanged and nothing is invented.
+- `region_live.day_surfaces`: with every saved nowcast profile the live run stores, for each day since 1 October,
+  how far below the surface that day's surface lies (from the elements' ages, which the model already keeps;
+  `surfaces`, `surfaces_from` in `spots.json.gz`; an added field).
+- `web/region_hoar.py` writes `reported_hoar.json` beside the live spot file each run. Sightings: MIN reports near
+  the spots (`archive/min_region`, text and captions, `obs.min_layers`), the owner's pits and SnowPilot charts in
+  MIN photos (`observations/transcriptions`, `observations/min_profiles`; SH layers and layers tagged surface
+  hoar). Each is dated at its nearest spot: hoar on the surface by the last day before 2 cm of the snow now on it
+  had fallen; hoar buried at a depth by the day whose surface lay that deep at the time (the report's depth as a
+  share of its own snow depth when given; "about"). Dates within 3 days across the region are one layer, named by
+  its most common date. For every spot the file gives the depth now of that day's surface, the model's grain just
+  under it and the distance to the nearest report of the layer.
+- `web/region.js`: under "This winter", one "Colour by" choice per reported layer (depth now), crosses where it was
+  reported (report text on hover, link on click), spots with no report within 15 km faded, a dotted line in the
+  spot's profiles and a table of the layers with their reports.
+**Limits.** The line is where that day's surface lies in the model, not proof the hoar formed or survived at the
+spot: surface hoar varies with wind, sun and trees over tens of metres. Depths carry the map's snow depth error
+(typical miss 18 cm against this winter's pits). A day's surface in a merged element is approximate (ages are
+mass-weighted on merging). MIN reports arrive with the daily region check, so a report can be a day late. 2026-27
+reports and pits are shown and used as a check only; nothing is trained or tuned on them.
+
+## ADR-352 — Chance of a big snow day from the GEFS ensemble (owner card pick, 2026-12-22)
+**Question.** ADR-311 found that single forecasts under-call or miss storms. Does an ensemble give a useful chance?
+**Check.** GEFS 00 UTC (31 members, 0.5 deg) against the despiked depth sensors, November-April 2021-26, Bow Summit,
+Goat's Eye, Simpson, 2,627 forecasts, each winter held out in turn; test card written first. Chance = logistic fit per
+plot and day on the share of members reaching W mm. No pits used; 2026-27 looked at only on the side.
+**Result (Brier skill over each plot's usual rate).** 15 cm+ in a day: day 1 0.194 (4 of 5 winters above 0), day 2
+0.173 (5 of 5), day 3 0.113 (5 of 5): passes. 30 cm+ over 3 days: 0.071 but only 3 of 5 winters: fails, not shown.
+**The ensemble does not beat one run.** The same calibration on the single GFS run scores 0.165 over days 1-3 against
+0.160 (difference -0.005, 95% -0.042 to +0.029). Two continuous versions tried after seeing this (ensemble average,
+and with GFS) score 0.168: also ties. The gain is having a calibrated chance at all, not the 31 runs.
+**Limits.** Day 1: when it said 30% or more, 23 of 53 days were big; 22 of the 69 big days had been given under 5%.
+**Decision.** Show the test-card version for the 15 cm day on the Today page, in November-April, at the three plots
+checked; Parker Ridge says "not checked". GEFS is used, as the owner picked, and is a new source (README section 6).
+No model, profile or forecast depth changes. Report: `lab/analysis/storm-chance-2026-12-22/report.md`.
+
 ## ADR-307 Tak Falls (Yoho) as a score-once new-site test of the main model (owner, 2026-12-22)
 
 Context: the owner picked "Tak Falls (Yoho)" on a card (2026-12-22) for a clean, score-once test at a plot no model
@@ -6801,6 +6843,23 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-360 — A likely hardness range for each layer on the profiles page (owner, 2026-12-22)
+**Context.** The page draws one hand hardness per layer. The owner queued showing a likely range. An earlier test
+learned ranges per grain type and depth on training winters: on held-out winters they did no better than a flat one
+step either side, and the centre needed no shift.
+**Decision.** Show a fixed range of one hand hardness step either side of the main model's value, cut at F and I, for
+the main model only: a thin line across each layer, the hover text and a table column. With it goes the share of past
+pits that fell inside, by the model's grain group (`hardness` in `web/research-data/layer_confidence.json`, built by
+`scripts/build_layer_confidence.py` from the ADR-288 inputs). Layers, hardness values and scores are unchanged.
+**Checks.** Main model genome ce78241e6f, 41,552 depth points, 26 open winters, from a pit and weather only. Inside:
+91.2% overall; rounds 95.1%, new snow 93.0%, facets and depth hoar 90.8%, melt forms and ice 81.9% (ice alone 71% of
+102 points). Surface hoar has 24 points, so its rate is mostly the overall one. Single winters, 10th-90th percentile:
+84-96%. Leave one winter out, said against seen: Banff 91.1 / 92.0%, Parker Ridge 91.2 / 87.5%. One look at the locked
+winters 2023-26: Banff 86%, Parker Ridge 83%, so the page says so. Nothing was chosen from that look.
+**Limits.** The earlier "9 in 10 for every grain type" does not hold for melt forms and ice; the width stays flat and
+the lower rate is shown instead. The counts are from ce78241e6f; the ADR-278 genome changes some grain labels under a
+pit but not hardness. Rebuild when the main model changes.
 
 ## ADR-353 Tak Falls as a live plot, with Bosworth's temperatures as measured (owner, 2026-12-22)
 
