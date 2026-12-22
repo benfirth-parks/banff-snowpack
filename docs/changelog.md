@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 likely hardness range for each layer (ADR-360)
+- Profiles page, main model only: a thin line across each layer from one hand hardness step softer to one step harder,
+  with the range in the hover text and the layer table, and how often past pits fell inside it (91% overall, 82% for
+  melt forms and ice). Also fixes the notes and table under the simulated profile printing over each other on wide
+  screens. `layer_confidence.json` gains a `hardness` entry; its other entries are unchanged. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored

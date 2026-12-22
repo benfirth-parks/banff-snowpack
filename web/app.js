@@ -266,6 +266,14 @@ function layerConf(table, L, hs, t, fromPit) {
   const code = (L[2] || "").slice(0, 2);
   return { group: g, own: cell.p[table.order.indexOf(g)], dist, n: cell.n, weak: (L[7] & 2) ? table.weak[code] || null : null };
 }
+// ADR-360: the hardness range of a main model layer, one hand hardness step either side of its value (cut at F and I),
+// and how often past pits fell inside it where the model drew this kind of grain. A fixed width, not a model output.
+function hardRange(table, L) {
+  const hd = table && table.hardness, g = L && CONF_GROUP[(L[2] || "").slice(0, 2)];
+  if (!hd || !g || L[3] == null) return null;
+  const cut = (v) => Math.min(6, Math.max(1, v));
+  return { lo: cut(L[3] - hd.step), hi: cut(L[3] + hd.step), inside: hd.by_group[g].inside };
+}
 const pct = (p) => `${Math.round(p * 100)}%`;
 function confText(c, max = 3) {
   return c.dist.filter((d, i) => i < max && d.p >= 0.05).map((d) => `${CONF_SHORT[d.k]} ${pct(d.p)}`).join(" · ");
@@ -289,6 +297,13 @@ function mainFromPit(m, t) {
 }
 function confFor(layers, hs, t, fromPit) {
   return S.conf ? layers.map((L) => layerConf(S.conf, L, hs, t, fromPit)) : null;
+}
+function hardFor(layers) {
+  return S.conf && S.conf.hardness ? layers.map((L) => hardRange(S.conf, L)) : null;
+}
+function hardText(r) {
+  const a = hardLabel(r.lo), b = hardLabel(r.hi);
+  return a === b ? a : `${a} to ${b}`;
 }
 // ------------------------------------------------------------------ end layer confidence
 
@@ -323,6 +338,7 @@ function drawProfile(box, layers, opt) {
   layers.forEach((L, li) => {
     const [top, bot, g, h] = L;
     const cf = opt.conf ? opt.conf[li] : null;
+    const hr = opt.hard ? opt.hard[li] : null;
     if (top == null || bot == null) return;
     const yt = y(top), yb = y(bot);
     const hh = Math.max(0.6, yb - yt - (yb - yt > 3 ? 1 : 0));
@@ -331,10 +347,15 @@ function drawProfile(box, layers, opt) {
     const unlikely = L[7] & 4;  // new-snow check: faded, dashed outline
     const path = sv("path", { d, fill: grainColor(g), "fill-opacity": h == null ? 0.45 : unlikely ? 0.3 : 1,
       ...(unlikely ? { stroke: grainColor(g), "stroke-width": 1.2, "stroke-dasharray": "3 2" } : {}) });
-    const tipRows = () => [...layerTip(L, opt.kind), ...(cf ? confRows(cf) : [])];
+    const tipRows = () => [...layerTip(L, opt.kind, hr), ...(cf ? confRows(cf) : [])];
     path.addEventListener("pointermove", (e) => showTip(e, tipRows()));
     path.addEventListener("pointerleave", hideTip);
     svg.append(path);
+    if (hr && hh >= 4) {  // ADR-360: the likely hardness range; layers too thin for a legible line have it in the hover text
+      const ym = yt + hh / 2, c = Math.min(4, hh / 2 - 1);
+      const line = `M${xh(hr.hi)},${ym} H${xh(hr.lo)} M${xh(hr.hi)},${ym - c} v${2 * c} M${xh(hr.lo)},${ym - c} v${2 * c}`;
+      svg.append(sv("path", { class: "hard-halo", d: line }), sv("path", { class: "hard-range", d: line }));
+    }
     if (cf) {  // ADR-288: thin bar in the gap, darker = past pits more often showed this kind of grain here
       const bar = sv("rect", { class: "conf-bar", x: x0 + 5, y: yt, width: 8, height: hh, fill: "var(--text-primary)",
         "fill-opacity": (0.08 + 0.92 * cf.own).toFixed(2) });
@@ -377,10 +398,11 @@ function drawProfile(box, layers, opt) {
   if (!temps.length) svg.append(sv("text", { class: "mark-label", x: tx0 + tw / 2, y: m.t + 14, "text-anchor": "middle" }, "no temperatures"));
   box.append(svg);
 }
-function layerTip(L, kind) {
+function layerTip(L, kind, hr) {
   const [top, bot, g, h, rho, T, w, f] = L;
   const rows = [{ value: grainName(g) }, { value: `${top}–${bot} cm`, label: `(${(top - bot).toFixed(1)} cm)` },
     { value: hardLabel(h), label: h == null ? "hardness not recorded" : `hand hardness (${h.toFixed(1)})` }];
+  if (hr) rows.push({ value: hardText(hr), label: `likely hardness range (past pits inside it: ${pct(hr.inside)})` });
   if (rho != null) rows.push({ value: `${rho} kg/m³`, label: "density" });
   if (kind !== "observed") {
     if (T != null) rows.push({ value: `${T} °C`, label: "temperature" });
@@ -391,23 +413,27 @@ function layerTip(L, kind) {
   }
   return rows;
 }
+function hardNote(hard) {
+  const n = $("sim-hard");
+  if (n) n.hidden = !(hard && hard.some(Boolean));
+}
 function confNote(conf) {
   const n = $("sim-conf");
   if (!n) return;
   n.hidden = !(conf && conf.some(Boolean));
 }
-function layerTable(box, layers, kind, tests, conf) {
+function layerTable(box, layers, kind, tests, conf, hard) {
   box.replaceChildren();
   const t = el("table");
   const head = kind === "observed" ? ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density"] :
-    ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density", "Temp (°C)", "Water (%)", "Flags", ...(conf ? ["Past pits at this depth showed"] : [])];
+    ["Top (cm)", "Bottom", "Grain form", "Hardness", ...(hard ? ["Likely range"] : []), "Density", "Temp (°C)", "Water (%)", "Flags", ...(conf ? ["Past pits at this depth showed"] : [])];
   const tr = el("tr"); head.forEach((h, i) => tr.append(el("th", i === 2 ? { class: "l" } : {}, h))); t.append(tr);
   layers.forEach((L, li) => {
     const r = el("tr");
     const g = el("td", { class: "l" }); const sw = el("span", { class: "swatch" }); sw.style.background = grainColor(L[2]);
     g.append(sw, document.createTextNode(L[2] || "–"));
     r.append(el("td", {}, String(L[0])), el("td", {}, String(L[1])), g, el("td", {}, hardLabel(L[3])),
-      el("td", {}, L[4] == null ? "–" : String(L[4])));
+      ...(hard ? [el("td", {}, hard[li] ? hardText(hard[li]) : "–")] : []), el("td", {}, L[4] == null ? "–" : String(L[4])));
     if (kind !== "observed") {
       r.append(el("td", {}, String(L[5])), el("td", {}, String(L[6])),
         el("td", {}, [(L[7] & 1) ? "crust" : "", (L[7] & 2) ? ((L[7] & 4) ? "weak-layer flag, unlikely (new snow)" : "weak-layer flag") : ""]
@@ -574,10 +600,12 @@ function render() {
     $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
     const mainM = sim.kind === "main" ? sim.main : sim.main || null;
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
+    const hard = mainM ? hardFor(layers) : null;
     drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
-      conf, aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
-    layerTable($("sim-table"), layers, "model", null, conf);
+      conf, hard, aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
+    layerTable($("sim-table"), layers, "model", null, conf, hard);
     confNote(conf);
+    hardNote(hard);
     $("sim-trace").textContent = traceLine(sim);
     $("sim-exp").hidden = sim.kind !== "agent";
     $("sim-main").hidden = !(sim.kind === "main" || sim.main);
@@ -589,6 +617,7 @@ function render() {
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
     $("sim-table").replaceChildren();
     confNote(null);
+    hardNote(null);
   }
   // observed
   if (near) {
@@ -930,7 +959,7 @@ function renderCompare() {
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
       const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
-      drawProfile(box, L, { ...opt, conf: cf, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
+      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
     } else {
       box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
