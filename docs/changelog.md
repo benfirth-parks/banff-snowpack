@@ -1,5 +1,11 @@
 # Changelog
 
+## Lab results: seed-118 full-strength check and seed-119 reduced check, both PASS against SNOWPACK — 2026-12-22 (ADR-148)
+- Seed-118 full-strength check (10 rounds of 12, three fixed winters): pooled 0.6558 vs SNOWPACK 0.4334 (+0.2224),
+  3 wins of 3; against the main model FAIL (pooled −0.3 as printed, 1 win, 2 losses). Seed-119 reduced check: pooled
+  0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
+  ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
+
 ## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
 - Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
   days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
