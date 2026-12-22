@@ -28,6 +28,13 @@
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
 
+## 2026-12-22 likely hardness range for each layer (ADR-360)
+- Profiles page, main model only: a thin line across each layer from one hand hardness step softer to one step harder,
+  with the range in the hover text and the layer table, and how often past pits fell inside it (91% overall, 82% for
+  melt forms and ice). Also fixes the notes and table under the simulated profile printing over each other on wide
+  screens. `layer_confidence.json` gains a `hardness` entry; its other entries are unchanged. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
   conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of

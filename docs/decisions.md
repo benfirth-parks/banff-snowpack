@@ -6842,3 +6842,20 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-360 — A likely hardness range for each layer on the profiles page (owner, 2026-12-22)
+**Context.** The page draws one hand hardness per layer. The owner queued showing a likely range. An earlier test
+learned ranges per grain type and depth on training winters: on held-out winters they did no better than a flat one
+step either side, and the centre needed no shift.
+**Decision.** Show a fixed range of one hand hardness step either side of the main model's value, cut at F and I, for
+the main model only: a thin line across each layer, the hover text and a table column. With it goes the share of past
+pits that fell inside, by the model's grain group (`hardness` in `web/research-data/layer_confidence.json`, built by
+`scripts/build_layer_confidence.py` from the ADR-288 inputs). Layers, hardness values and scores are unchanged.
+**Checks.** Main model genome ce78241e6f, 41,552 depth points, 26 open winters, from a pit and weather only. Inside:
+91.2% overall; rounds 95.1%, new snow 93.0%, facets and depth hoar 90.8%, melt forms and ice 81.9% (ice alone 71% of
+102 points). Surface hoar has 24 points, so its rate is mostly the overall one. Single winters, 10th-90th percentile:
+84-96%. Leave one winter out, said against seen: Banff 91.1 / 92.0%, Parker Ridge 91.2 / 87.5%. One look at the locked
+winters 2023-26: Banff 86%, Parker Ridge 83%, so the page says so. Nothing was chosen from that look.
+**Limits.** The earlier "9 in 10 for every grain type" does not hold for melt forms and ice; the width stays flat and
+the lower rate is shown instead. The counts are from ce78241e6f; the ADR-278 genome changes some grain labels under a
+pit but not hardness. Rebuild when the main model changes.
