@@ -118,3 +118,11 @@ winters 2023-24..2025-26 are now spent for the regional work.
   `snowagent obs profiles`).
 - `region_columns.py --variant combined_v3` reads `wetness` from the columns file; `REGION_WET_ONLY=1` runs only the
   columns where it is above 1 (the rest equal combined_v2).
+
+## North end and valley floors (north_valley_test.py) — 2026-12-22
+Big Bend as a sixth station (fitted to its sensor, or to 1.3 x the sensor) and the valley cut beyond 40 km (always, or
+unless CaSR says wetter), checked on training winters: Big Bend FTS360 sensor, 12 GHCN-Daily depth records (Golden and
+two Kootenay NP sites new), Parker plot pits, Parks pits. Sensor-fit Big Bend fails at the pits (12 -> 38 cm); the
+pit-scaled one passes but changes little; the valley cut everywhere fixes Golden (57 -> 22 cm) and breaks Bobbie Burns
+(17 -> 74). ADR-210 holds at the new Kootenay sites (59 -> 7, 71 -> 9 cm vs no cut). Nothing adopted. Report:
+lab/analysis/region-north-valley-2026-12-22 (project files). Needs build_region_terrain --step dem/cover and CaSR PR0.
