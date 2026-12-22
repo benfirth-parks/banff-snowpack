@@ -6800,3 +6800,21 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-345 — Sunlight absorbed below the surface (owner queue item 4, 2026-12-22; tested, not adopted)
+**Context.** The column model absorbs all net shortwave at the surface. Snow lets visible light in (Jordan 1991:
+extinction of the order of 20-40 m-1; Slaughter et al. 2011 on near-surface faceting from subsurface heating), and
+the main model's top 40 cm runs about 4 K colder than pit thermometers (ADR-260).
+**Decision.** Fixed genes `col_sw_pen_frac` (share of net shortwave absorbed below the surface, default 0 = off)
+and `col_sw_pen_ext_m` (extinction, m-1, default 20) in block `col_switches`. `column.shortwave_below` spreads the
+share over the elements as exp(-ext x depth), what reaches the ground warms the lowest element, and `_conduct`
+takes it as a heat source; the surface balance gets the rest. `max_genes` 104 -> 106. Test card written before
+scoring (`lab/analysis/sunlight-below-surface-2026-12-22/test-card.md`).
+**Result (open winters, main model 7ab692eacb, no retrain; Banff weather-only / from a pit, Parker the same).**
+0.2/20: -0.65 / -0.51 / -1.33 / -0.98. 0.4/40: -0.64 / -0.59 / -1.02 / -1.10. 0.4/20: -0.84 / -0.71 / -2.65 /
+-1.05. 0.3/10: -1.08 / -0.91 / -2.41 / -1.62. 0.6/12: -3.28 / -2.54 / -2.74 / -2.10. The loss is in March (-2.2
+Banff, -3.1 Parker at 0.2/20); false facet layers rise (Banff weather-only 527 -> 598, Parker 123 -> 147) and
+false crusts at Banff (439 -> 456). Depth error unchanged. Pit thermometers, Banff top 40 cm at 0.4/20: the mean
+bias at 10-40 cm closes (-3 K -> -0.3 K) but by month it goes from -4.0 to -2.3 K in January and from -2.8 to
++1.9 K in March, so missing subsurface sunlight is not the cause of the cold bias. All three random draws (4415,
+8884, 4556) keep the main model. Pass mark not met; no locked look; genes stay off. Not adopted.

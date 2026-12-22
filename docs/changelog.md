@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — sunlight below the surface (ADR-345)
+- Lab switch `col_sw_pen_frac` / `col_sw_pen_ext_m`: part of the absorbed sunlight can warm the snow below the
+  surface. Off by default. Tested on open winters against the main model: every version loses (best -0.6 Banff,
+  -1.0 Parker Ridge), so it is not adopted. No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored

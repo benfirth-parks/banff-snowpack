@@ -39,10 +39,14 @@ def test_energy_is_shared_out_not_made():
     g = _genes(col_sw_pen_frac=0.4, col_sw_pen_ext_m=20.0)
     q = colmod.shortwave_below(g, _column(), 100.0)
     assert q is not None and q.sum() == pytest.approx(40.0)
-    assert (q[1:-1] > 0).all() and (np.diff(q[1:]) > 0).all()  # most near the top, less with depth
+    assert (q[1:-1] > 0).all() and (
+        np.diff(q[1:]) > 0
+    ).all()  # most near the top, less with depth
     assert q[-1] == pytest.approx(40.0 * (1 - np.exp(-1.0)))  # top 5 cm at 20 per metre
     thin = colmod.shortwave_below(g, _column(1), 100.0)
-    assert thin is not None and thin.sum() == pytest.approx(40.0)  # the rest reaches the ground and stays
+    assert thin is not None and thin.sum() == pytest.approx(
+        40.0
+    )  # the rest reaches the ground and stays
 
 
 def test_sunlight_below_warms_the_snow_under_the_surface():
