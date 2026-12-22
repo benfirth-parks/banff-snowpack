@@ -1,4 +1,4 @@
-"""Tables for the forecast-snowfall diagnosis (ADR-277) from diag.py output.
+"""Tables for the forecast-snowfall diagnosis (ADR-311) from diag.py output.
     python scripts/forecast_snowfall/analyze.py DIR [DIR ...] [--json OUT]
 """
 from __future__ import annotations

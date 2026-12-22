@@ -1,4 +1,4 @@
-"""Per-plot forecast-water factor, chosen leave-one-winter-out (ADR-277 fix test).
+"""Per-plot forecast-water factor, chosen leave-one-winter-out (ADR-311 fix test).
 Depth under factor k is estimated linearly from the base run (k=1) and the pm run (k = plot snowfall gene):
 hs_k = base + (k-1)/(m-1) * (pm - base). The chosen factors are then rerun for real (diag.py --factors).
     python scripts/forecast_snowfall/fit.py DIR

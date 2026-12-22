@@ -314,7 +314,7 @@ def despike_hs(hs: pd.Series, seed_m: float | None = None) -> pd.Series:
     """Readings that jump further from the last kept one than snow can change are dropped (stuck and spiking
     sensors pass the stations' QC; one read 2.2 m for days): at most HS_JUMP_M + HS_RATE_M_H per hour since the last
     kept reading, never more than HS_JUMP_CAP_M. The first kept reading must be under 0.5 m (a season starts bare),
-    unless ``seed_m`` gives the depth to start from (a series that starts in winter, ADR-277)."""
+    unless ``seed_m`` gives the depth to start from (a series that starts in winter, ADR-311)."""
     keep, last_t, last_v = [], None, None
     if seed_m is not None and len(hs):
         last_t, last_v = hs.index[0], float(seed_m)

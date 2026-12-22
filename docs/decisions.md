@@ -6556,7 +6556,7 @@ listed, not placed. The model is unchanged; nothing is invented: every layer com
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
 
-## ADR-277 Forecast snowfall shortfall: diagnosis, fixes tested (none adopted), forecast-check spike filter and "days the forecast called" (owner go 2026-12-22)
+## ADR-311 Forecast snowfall shortfall: diagnosis, fixes tested (none adopted), forecast-check spike filter and "days the forecast called" (owner go 2026-12-22)
 **Context.** The daily forecast check (ADR-223) reported day-1 forecasts giving 42 of 69 cm on this winter's snow
 days. Owner asked why, using past winters (2026-27 is blind: no pits used, nothing chosen on this winter).
 **Method.** `scripts/forecast_snowfall/diag.py`: archived GFS 00 UTC runs Nov-Apr 2021-26, Bow Summit, Goat's Eye,

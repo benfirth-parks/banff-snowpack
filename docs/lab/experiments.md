@@ -59,4 +59,4 @@ How to read it:
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
 
-| 2026-12-22 | 277 | Forecast snowfall shortfall: plot snowfall gene / per-plot factor / lagged runs on forecast water | Past winters 2021-26, leave-one-winter-out | Gene and factor ~0.5 % better in 4/5 (below pass mark); lagged worse | No | forecast-snowfall-2026-12-22 |
+| 2026-12-22 | 311 | Forecast snowfall shortfall: plot snowfall gene / per-plot factor / lagged runs on forecast water | Past winters 2021-26, leave-one-winter-out | Gene and factor ~0.5 % better in 4/5 (below pass mark); lagged worse | No | forecast-snowfall-2026-12-22 |

@@ -189,7 +189,7 @@ def summarize(df: pd.DataFrame) -> dict:
                  "snow_days_model_cm": round(float(storms.model_day_new_cm.sum()), 1)}
         if len(storms):
             cell["snow_days_caught"] = int((storms.model_day_new_cm >= 0.5 * storms.sensor_day_rise_cm).sum())
-        called = sd[sd.model_day_new_cm >= STORM_CM]  # ADR-277: the fair direction, days chosen on the forecast
+        called = sd[sd.model_day_new_cm >= STORM_CM]  # ADR-311: the fair direction, days chosen on the forecast
         cell |= {"called_days": int(len(called)), "called_days_model_cm": round(float(called.model_day_new_cm.sum()), 1),
                  "called_days_sensor_cm": round(float(called.sensor_day_rise_cm.clip(lower=0.0).sum()), 1)}
         dry = sd[sd.sensor_day_rise_cm < 1.0]
@@ -223,7 +223,7 @@ def check_main_forecasts(y: int, web_data: Path, now: pd.Timestamp | None = None
                 continue
             cfg, load = loader(plot) if loader else (lambda c: (c, station_loader(c)))(_plot_cfg(plot))
             obs = observed_snow_depth(cfg["plots"][plot].get("hs_check", []), load)
-            if not obs.empty:  # ADR-277: spikes pass the stations' QC (Bow read 2.2 m for a day in 2022-23)
+            if not obs.empty:  # ADR-311: spikes pass the stations' QC (Bow read 2.2 m for a day in 2022-23)
                 obs = despike_hs(obs, seed_m=float(obs.iloc[:24].median()))
             ta = station_temperature(cfg, plot, load)
             for r in kept.values():
@@ -295,7 +295,7 @@ def report(summary: dict) -> str:
              "check still scores the whole day. A snow day caught means the forecast gave at least half of what "
              "the sensor measured that day. Days picked because the sensor rose always look short for any forecast "
              "(the forecast is low on storms it under-calls or misses), so the days the forecast itself called are "
-             "shown too: there forecast and sensor should match (ADR-277).", ""]
+             "shown too: there forecast and sensor should match (ADR-311).", ""]
     if "issues" not in summary:
         lines.append("Nothing scored yet.")
         return "\n".join(lines) + "\n"

@@ -1,4 +1,4 @@
-"""Why the main model's 3-day forecasts give too little snow on snow days (ADR-277 diagnosis).
+"""Why the main model's 3-day forecasts give too little snow on snow days (ADR-311 diagnosis).
 
 For every 00 UTC issue in past winters (archived GFS 00 UTC runs, Nov-Apr 2021-26, Bow Summit, Goat's Eye, Simpson)
 the main model runs the season on the site's measured forcing to the issue hour, then 72 h under four weathers:

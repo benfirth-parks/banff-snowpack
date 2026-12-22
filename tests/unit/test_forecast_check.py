@@ -112,7 +112,7 @@ def test_check_writes_record_summary_and_report(tmp_path):
 
 
 def test_sensor_spike_is_not_a_snow_day_and_called_days_are_counted(tmp_path):
-    """ADR-277: a one-day spike that passes the station QC (Bow read 2.2 m on 15 Nov 2022) is dropped, and the days
+    """ADR-311: a one-day spike that passes the station QC (Bow read 2.2 m on 15 Nov 2022) is dropped, and the days
     the forecast itself called 5 cm+ are counted with what the sensor got on them."""
     base = tmp_path / "check"
     web = _web(tmp_path, [_forecast(ISSUE, 100.0, {24: 108.0, 48: 108.0, 72: 108.0})], {fc._key(ISSUE): 100.0})
