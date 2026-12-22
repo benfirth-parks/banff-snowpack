@@ -152,7 +152,8 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
         value = pd.Series(np.nan, index=idx)
         source = pd.Series(None, index=idx, dtype=object)
         qc = pd.Series(QualityFlag.missing.value, index=idx, dtype=object)
-        _key, col, conv = RECIPES.get(var, (None, None, None))
+        recipe_key, col, conv = RECIPES.get(var, (None, None, None))
+        since = plot.get(f"{recipe_key}_from") or {}  # stand-in stations that count from a date on (ADR-371)
         for flag in ("ok", "suspect", "bad") if var in RECIPES else ():
             for key in recipes[var]:
                 d = data.get(key)
@@ -161,6 +162,8 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
                 v = conv(d[col].reindex(idx).astype(float))
                 f = d[f"{col}_qc"].reindex(idx) if f"{col}_qc" in d else pd.Series("ok", index=idx)
                 take = (qc == QualityFlag.missing.value) & (f == flag)
+                if key in since:
+                    take &= idx >= pd.Timestamp(since[key], tz="UTC")
                 if flag != "bad":  # a bad value is named and flagged, the value itself is not used
                     take &= v.notna()
                     value[take] = v[take]

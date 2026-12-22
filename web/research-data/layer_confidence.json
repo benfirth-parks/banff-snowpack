@@ -1,7 +1,7 @@
 {
  "version": "layer-confidence-1",
  "decision": "ADR-288",
- "built_utc": "2026-12-22T00:43Z",
+ "built_utc": "2026-12-22T13:31Z",
  "label": "Research and decision support only, not an avalanche forecast. Counts of past pits, not a model output: the model's layers are unchanged.",
  "model_genome_hash": "ce78241e6f5eceb5c240903f735540863d1239feb1192a79b2dac756b1445762",
  "inputs": [
@@ -1012,6 +1012,49 @@
    "clear": 0.425,
    "clear_range": null,
    "winters": 0
+  }
+ },
+ "hardness": {
+  "step": 1.0,
+  "slices": 41552,
+  "inside": 0.912,
+  "by_group": {
+   "new": {
+    "n": 7717,
+    "inside": 0.93
+   },
+   "rounds": {
+    "n": 3543,
+    "inside": 0.951
+   },
+   "facets": {
+    "n": 28456,
+    "inside": 0.908
+   },
+   "melt": {
+    "n": 1812,
+    "inside": 0.819
+   },
+   "hoar": {
+    "n": 24,
+    "inside": 0.914
+   }
+  },
+  "winter_range": [
+   0.84,
+   0.96
+  ],
+  "held_out": {
+   "banff": {
+    "slices": 33750,
+    "said": 0.911,
+    "seen": 0.92
+   },
+   "parker": {
+    "slices": 7802,
+    "said": 0.912,
+    "seen": 0.875
+   }
   }
  },
  "rel_tol": 0.15,

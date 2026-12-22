@@ -5,7 +5,8 @@ each variable (``sources`` frame) so verification can be split by source. Nothin
 engine-adapter's own <=3 h rule downstream.
 
 Elevation transfer (station or ERA5 cell -> plot): temperature by the forcing builder's lapse rate, humidity
-by conserving dewpoint. ERA5 temperature used as fill is additionally shifted by its mean offset to the
+by conserving dewpoint; a recipe file with ``stations_as_measured: true`` (Tak Falls, ADR-353) keeps the station
+values as measured. ERA5 temperature used as fill is additionally shifted by its mean offset to the
 station temperature over the same window (one constant, recorded). Gauge precipitation: hourly increments,
 negative increments (evaporation/noise) set to 0 and recorded; no undercatch correction. Hours of a stuck gauge
 (QC suspect, ADR-113) take the reanalysis times the gauge's usual catch ratio, like implausible gauge days.
@@ -105,6 +106,7 @@ def assemble(plot_id: str, start: str, end: str, cfg_path: Path = Path("config/p
     cfg = yaml.safe_load(Path(cfg_path).read_text())
     p = cfg["plots"][plot_id]
     elevs = cfg["station_elevation_m"]
+    as_measured = bool(cfg.get("stations_as_measured"))
     fcfg = fcfg or ForcingConfig()
     lapse = fcfg.lapse_rate_k_per_m
     idx = pd.date_range(pd.Timestamp(start, tz="UTC"), pd.Timestamp(end, tz="UTC"), freq="h")
@@ -128,6 +130,9 @@ def assemble(plot_id: str, start: str, end: str, cfg_path: Path = Path("config/p
     e5_ta, e5_rh = _to_elevation(e5["ta"], e5["rh"], p["elevation_m"] - e5_elev, lapse)
     notes.append(f"{rname} nearest cell surface height {e5_elev:.0f} m; moved {p['elevation_m'] - e5_elev:+.0f} m")
 
+    if as_measured and not era5_only:
+        notes.append("station temperature and humidity as measured, not moved to the plot's height")
+
     stations: dict[str, pd.DataFrame] = {}
     for key in set() if era5_only else {s for v in ("ta", "rh", "psum") for s in p.get(v, [])}:
         d = load_station(key, fts_raw)
@@ -144,7 +149,7 @@ def assemble(plot_id: str, start: str, end: str, cfg_path: Path = Path("config/p
             if col not in s:
                 continue
             ok = s[qc] == "ok"
-            dz = p["elevation_m"] - elevs[key]
+            dz = 0.0 if as_measured else p["elevation_m"] - elevs[key]
             ta_s = s["ta_k"].where(s.get("ta_k_qc", pd.Series("ok", index=idx)) == "ok")
             if var == "ta":
                 val = _to_elevation(ta_s, None, dz, lapse)[0]
@@ -152,6 +157,9 @@ def assemble(plot_id: str, start: str, end: str, cfg_path: Path = Path("config/p
                 ta_fill = ta_s.fillna(data["ta"])
                 val = _to_elevation(ta_fill, s["rh_frac"].clip(0, 1), dz, lapse)[1]
             take = data[var].isna() & ok & val.notna()
+            since = (p.get(f"{var}_from") or {}).get(key)  # a stand-in station counts from this date on (ADR-371)
+            if since is not None:
+                take &= idx >= pd.Timestamp(since, tz="UTC")
             data.loc[take, var] = val[take]
             src.loc[take, var] = key
     both = data["ta"].notna() & e5_ta.notna()

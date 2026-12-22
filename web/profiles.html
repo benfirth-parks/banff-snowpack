@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banff Snowpack · Profiles</title>
-<meta name="description" content="Simulated snowpack structure at the Goat's Eye, Simpson, Bow Summit and Parker Ridge study plots, compared with observed snow profiles. Experimental.">
+<meta name="description" content="Simulated snowpack structure at the Goat's Eye, Simpson, Bow Summit, Parker Ridge and Tak Falls study plots, compared with observed snow profiles. Experimental.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script defer src="https://banff-app-portal.netlify.app/t.js" data-app="banff-snowpack"></script>
@@ -76,13 +76,21 @@
         <p class="label exp" id="sim-exp" hidden>Experimental evolved agent from the Snowpack Agent Lab. It has not passed the promotion check, so it is not validated: compare it with standard SNOWPACK and the pits, and do not rely on it. Research and decision support only, not an avalanche forecast.</p>
       </div>
       <div class="profile" id="sim-profile"></div>
+      <div>  <!-- one box: the two cards share five rows, so more children than that would overlap -->
       <details class="note" id="sim-conf" hidden><summary>How sure is the model of each layer? The thin grey bar beside the layers: darker = past pits agreed more often. Hover a layer for details.</summary>
         <p>The model draws one answer per layer. The bar and the hover text add how that answer has held up: of the past pits where the main model drew this kind of grain at about this depth (top, middle or bottom third of the pack), at this time of winter, run from the last pit or from weather alone, the share that showed each kind of grain there. It is a count of 26 past winters at Banff and Parker Ridge (the three newest winters and this one left out), not a model output, and it never changes a layer.</p>
         <p>Checked on winters it was not counted on, the shares hold up: when it says 9 in 10, pits agreed about 9 in 10 times, and the same at 2 in 10 or 6 in 10. It sorts layers better than one number for every layer would. It is a guide to the model's usual mistakes, not to this winter's pits.</p>
         <p>Weak-layer flags (facets, depth hoar, surface hoar) also show how often pits had faceted grains near such a layer (about 9 in 10) and how often a clear weak layer with a slab above, a harder bed and a sharp hardness change (about 1 in 3, and anywhere from about 1 in 7 to 1 in 2 from winter to winter). These two did not change with depth or month in the check, so every flag of a kind gets the same numbers. Research and decision support only, not an avalanche forecast.</p>
       </details>
+      <details class="note" id="sim-hard" hidden><summary>How hard could each layer be? The thin line across each layer: its likely hardness, one step either side of the model's value. Hover a layer for details.</summary>
+        <p>Hardness is on the hand hardness scale: fist (F), four fingers (4F), one finger (1F), pencil (P), knife (K) and ice (I) (Fierz et al., 2009). The coloured bar ends at the model's value. The line runs one step softer to one step harder, cut at F and I. Layers too thin for a line have their range in the hover text and the table.</p>
+        <p>Over 26 past winters at Banff and Parker Ridge, the pit's hardness fell inside this range about 9 times in 10 at the same relative depth: 95% where the model drew rounds, 93% new or decomposing snow, 91% facets or depth hoar, and 82% melt forms or ice, so expect more surprises in crusts. Surface hoar was compared at only 24 points, so its figure is borrowed mostly from the other grains. Single winters mostly ran from 84% to 96%.</p>
+        <p>In the three newest winters, kept out of that count, it held a little less often: 86% at Banff and 83% at Parker Ridge. The width is fixed. It does not say this layer is more or less certain than the next, and it is not a stability rating. Research and decision support only, not an avalanche forecast.</p>
+        <p>Fierz, C., and others (2009). The International Classification for Seasonal Snow on the Ground. IHP-VII Technical Documents in Hydrology No. 83, UNESCO-IHP, Paris.</p>
+      </details>
       <details><summary>Layers as a table</summary><div class="table-wrap" id="sim-table"></div></details>
       <p class="note trace" id="sim-trace"></p>
+      </div>
     </article>
     <article class="card" id="obs-card">
       <h2>Observed <span class="h2-sub" id="obs-when"></span></h2>
@@ -142,6 +150,7 @@
         <option value="simpson">Simpson</option>
         <option value="bow_summit">Bow Summit</option>
         <option value="parker_ridge">Parker Ridge (Jasper)</option>
+        <option value="tak_falls">Tak Falls (Yoho)</option>
         <option value="other">Somewhere else (give the location in the notes)</option>
       </select></label>
       <label>Date observed <input type="date" name="observed_date"></label>

@@ -18,6 +18,11 @@ Weak layers get two rates by grain only (FC, DH, SH): how often a pit showed fac
 same family within ``REL_TOL`` of the layer, and how often it showed a clear weak layer there (slab above, harder
 bed, hardness change of more than one step: the scoring's structure, ADR-093/099). Depth and month did not sort these
 in held-out winters, so they are shown as one rate with the spread across winters.
+
+Hand hardness gets a fixed range (ADR-360): one step of the hand hardness scale either side of the model's value. The
+table counts how often a pit's hardness fell inside it, by the model's grain group. The range is not fitted: ranges
+learned per grain and depth did no better on held-out winters. It covers fewer crusts and ice layers, so the rate is
+shown with it.
 """
 
 from __future__ import annotations
@@ -38,6 +43,9 @@ SHRINK = 30.0
 REL_TOL = 0.15  # the scoring's depth tolerance (share of the pack), lab.competition.scoring.REL_TOL
 WEAK_CLASSES = {"facets": "FC", "depth_hoar": "DH", "surface_hoar": "SH"}
 WEAK_FAMILY = {"FC": "faceted", "DH": "faceted", "SH": "surface_hoar"}
+HARD_STEP = 1.0  # half-width of the hardness range, in hand hardness steps (F=1, 4F=2, 1F=3, P=4, K=5, I=6)
+HARD_MIN, HARD_MAX = 1.0, 6.0  # the shown range stops at F and I
+MIN_WINTER_SLICES = 200  # a winter (one area) enters the hardness spread only with at least this many depth points
 MIN_WINTER_LAYERS = 20  # a winter enters the weak-layer spread only with at least this many forecast weak layers
 
 
@@ -167,6 +175,43 @@ def weak_rates(f: pd.DataFrame) -> dict[str, dict]:
         out[code] = {"n": int(len(g)), "faceted": round(float(g["faceted"].mean()), 3),
                      "clear": round(float(g["clear"].mean()), 3), "clear_range": rng, "winters": int(len(per))}
     return out
+
+
+def hard_range(h: float | None) -> tuple[float, float] | None:
+    """The shown hardness range of a model layer, cut at F and I; the page's ``hardRange`` does the same."""
+    if h is None or pd.isna(h):
+        return None
+    return max(HARD_MIN, min(HARD_MAX, h - HARD_STEP)), min(HARD_MAX, max(HARD_MIN, h + HARD_STEP))
+
+
+def prepare_hardness(slices: pd.DataFrame) -> pd.DataFrame:
+    """Slices where both the model (``ph``) and the pit (``oh``) have a hardness, with the model's grain group ``pg``
+    and ``inside``: the pit's hardness lies within ``HARD_STEP`` of the model's. Pits are read in thirds of a step, so
+    a small margin keeps rounding from deciding."""
+    d = slices.assign(pg=slices["pred"].map(grain_group))
+    d = d[d["pg"].notna() & d["oh"].notna() & d["ph"].notna()].copy()
+    d["inside"] = ((d["oh"] - d["ph"]).abs() <= HARD_STEP + 0.01).astype(float)
+    return d
+
+
+def hardness_rates(slices: pd.DataFrame, k: float = SHRINK) -> dict:
+    """How often pits fell inside the range: by grain group (shrunk towards the overall rate), the 10th-90th percentile
+    of single winters, and per area the rate said from the other winters against the rate seen."""
+    d = prepare_hardness(slices)
+    cells = pd.DataFrame({"pg": list(GROUP_ORDER)})
+    rate = _predict(d, cells, [["pg"]], "inside", k)
+    counts = d.groupby("pg").size()
+    per = d.groupby(["area", "season"])["inside"].agg(["mean", "size"])
+    per = per[per["size"] >= MIN_WINTER_SLICES]["mean"]
+    said = pd.concat([_predict(d[d["season"] != s], te, [["pg"]], "inside", k) for s, te in d.groupby("season")])
+    d["said"] = said
+    held = {area: {"slices": int(len(g)), "said": round(float(g["said"].mean()), 3),
+                   "seen": round(float(g["inside"].mean()), 3)} for area, g in d.groupby("area")}
+    return {"step": HARD_STEP, "slices": int(len(d)), "inside": round(float(d["inside"].mean()), 3),
+            "by_group": {g: {"n": int(counts.get(g, 0)), "inside": round(float(rate[i]), 3)}
+                         for i, g in enumerate(GROUP_ORDER)},
+            "winter_range": [round(float(per.quantile(q)), 2) for q in (0.1, 0.9)] if len(per) >= 5 else None,
+            "held_out": held}
 
 
 def lookup(table: dict, grain: str | None, mode: str, rel_depth: float, month: int) -> list[float] | None:

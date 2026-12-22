@@ -6,6 +6,15 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-22 Tak Falls is a live plot (ADR-353)
+- Fifth study plot on the site: Tak Falls (Yoho), from `config/site_tak_falls.yaml`, with Bosworth Lower's temperature
+  and humidity as measured (`stations_as_measured`, new switch in `baseline.assemble`; no other plot sets it).
+- The daily fetch adds GFS and HRDPS at the plot (`archive/forecasts/tak_falls/`), backfilled for this season. Public
+  reports are searched near the plot too. The upload form lists it. Tests in `tests/unit/test_site_tak_falls.py`.
+- Fix: a stuck summer reading no longer silences a snow depth sensor for the next winter (`snow_depth_plan`; Bosworth
+  Lower, June 2026). Seasons that already used their sensor are unchanged.
+- ADR-307 corrected: Bosworth Lower's record starts in November 2015, not May 2021. No model or Banff change.
+
 ## 2026-12-22 reported surface hoar on the regional map (ADR-341)
 - The daily regional run saves, with each nowcast profile, how deep every past day's snow surface lies now
   (`surfaces`), and writes `reported_hoar.json`: the surface hoar layers people reported this winter (MIN, pits,
@@ -14,11 +23,36 @@
   in the spot profiles and a table of layers and reports. Display only: the model, its layers and verification
   numbers are unchanged. Tests in `tests/unit/test_region_hoar.py`, `tests/unit/test_region_live.py`.
 
+## 2026-12-22 experiment log brought up to date
+- `docs/lab/experiments.md` now covers 2 October to 22 December 2026: 40 rows filled in afterwards for October and
+  November, and 27 rows for 20 to 22 December tests that lived only on unmerged branches or in report folders
+  (failed, stopped and still-running tests included). It says how to add a row when a branch will not be merged
+  (a note in `lab/analysis/experiment-log-inbox/` in the project folder). Records only: no model, score, site or
+  config change, so verification numbers are unchanged.
+
 ## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
 - New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
   31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
   on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
 - Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
+- New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
+  list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it
+  came out (failed ideas included), the main model's name, settings fingerprint and changed settings, and the day's
+  scores. The newest three days are open, older ones folded; tests that are not marked important are folded too.
+- The daily update writes the entry (docs/operations.md step 4c) with `scripts/research_updates.py`
+  (`src/snowagent/web/research_updates.py`) in an academic register, with published sources cited in the text and
+  listed in full under each day; the script refuses internal identifiers and fills in the main model.
+  First entry: 22 December (the pit second-opinion main model, the 21-22 December merges and lab results).
+- Page and data only: model behaviour and verification numbers unchanged. Tests in
+  `tests/unit/test_research_updates.py`.
+
+## 2026-12-22 Goat's Eye humidity while Lookout is stuck (ADR-371)
+- From 15 September 2026, Goat's Eye takes humidity from Simpson Lower, then Stanley Lower, moved to plot height, when
+  Lookout has no good reading; the GFS day-1 fill is the last resort. At other plot-height sensors Simpson Lower's
+  hourly error is 8-14 points, against 17-26 for the GFS fill. The lab import follows the same recipe, so this
+  winter's lab cases stop using the stuck 100%. New recipe key `rh_from`; past winters are unchanged, so no past
+  verification number moves. Tests in `tests/unit/test_goat_humidity.py`.
 
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
@@ -26,6 +60,13 @@
   once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+
+## 2026-12-22 likely hardness range for each layer (ADR-360)
+- Profiles page, main model only: a thin line across each layer from one hand hardness step softer to one step harder,
+  with the range in the hover text and the layer table, and how often past pits fell inside it (91% overall, 82% for
+  melt forms and ice). Also fixes the notes and table under the simulated profile printing over each other on wide
+  screens. `layer_confidence.json` gains a `hardness` entry; its other entries are unchanged. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
 
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
