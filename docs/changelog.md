@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 nearby plot's newer pit as the start: not adopted (third list, item 6)
+- Analysis only (scripts and scores in the project folder `lab/analysis/nearby-plot-pit-2026-12-22`): a stored-pit
+  check, then main-model runs with another plot's newer pit swapped into the case. Row added to
+  `docs/lab/experiments.md`.
+- Result: the main model started from a neighbour plot's newer pit scores 5.5 points lower than from the plot's own
+  old pit (21+ days old) and 3.4 lower than its weather-only forecast. No model, config or site change, so
+  verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
