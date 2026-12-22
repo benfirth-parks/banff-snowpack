@@ -6842,3 +6842,34 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-371 — Goat's Eye humidity while Lookout is stuck: Simpson Lower, then Stanley Lower (owner queue item, 2026-12-22)
+Context: Lookout is Goat's Eye's only humidity source and has been stuck at 100% since 2026-03-23. Since ADR-272 the
+site uses the GFS day-1 fill instead. That fill is far too wet: at the sensors that stand at plot height, GFS moved
+to their height reads up to 26 points high on average over Nov-Apr. The lab does not even take a fill: it keeps a
+`suspect` reading when no station is `ok`, so its Goat's Eye cases still carry the stuck 100%.
+Test (weather only): every source was moved to the height of four stations with a humidity sensor at plot height
+(Simpson Lower, Bow Summit, Stanley Lower, Bosworth Lower) and compared with the measured value, never with its own.
+Ranked on Nov-Apr 2021-23, re-measured on 2023-26. Mean hourly error in humidity points, Simpson Lower against GFS:
+Bow Summit 14.0 / 17.7 then 12.5 / 16.6; Stanley Lower 8.1 / 26.0 then 9.0 / 23.4; Bosworth Lower 12.1 / 18.2 then
+14.4 / 17.9. Stanley Lower also beats GFS at all three plots it can be tested at. Simpson Upper loses to GFS at Bow
+Summit. Stanley Lower and Bosworth Lower have no GFS point of their own: the Simpson and Bow Summit points stand in.
+Whymper and Bosworth Upper follow Lookout's good winters best (error about 5 points), but they are ridge stations:
+keeping the dew point and warming the air down to plot height makes a ridge station read 3-27 points too dry at a plot.
+Decision: `rh: [lookout, simpson_lower, stanley_lower]` for Goat's Eye, and Stanley Lower's height (1930 m) in
+`station_elevation_m`. Both stations are already downloaded daily. A repaired Lookout takes over again by itself.
+The GFS fill stays as the last resort. A new recipe key, `rh_from`, counts the two stand-ins only from 2026-09-15, in
+the site forcing and the lab import alike. Without it the lab's Goat's Eye winters 2014-15 to 2017-18, 2024-25 and
+the gaps of others would swap ERA5 humidity for Simpson Lower and move every stored score; with it past winters are
+unchanged. Spring 2026 (from 23 March, a locked winter) therefore keeps the stuck reading in the lab.
+Effect on scores (Goat's Eye cases of open winters, main model / best standard SNOWPACK, our score x100). 24 cases
+2021-23, Simpson Lower against the GFS fill: from a pit +0.0 / +1.6, weather-only -0.2 / +0.1, so the main model is
+level. The ridge chain (Whymper, Bosworth Upper) scored higher there, so a rule was written first and both were run on
+31 unused cases of 2018-21: ridge chain against Simpson Lower -0.2 / +2.4 from a pit and -0.3 / +3.3 weather-only. The
+rule required the main model not to fall behind, so Simpson Lower stays. SNOWPACK does prefer the drier air; whether
+the plot is drier or the dry air offsets another error is open. This winter's weather-only run: main model depth
+within 0.1 cm; SNOWPACK also buries a surface hoar layer on 18 December. Past winters' lab weather is identical.
+Limits: no humidity sensor has ever stood at the Goat's Eye plot, so its true humidity is unknown; the evidence is
+that plot-height stations predict each other better than the fill or a ridge station does. The same evidence says
+Lookout moved to plot height is probably too dry too; it stays first so past winters do not change.
+Report: `lab/analysis/goat-humidity-2026-12-22/report.md`.
