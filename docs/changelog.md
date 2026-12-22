@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 SNOWPACK as a second opinion on grain types: not adopted (ADR-408)
+- Records only (`docs/decisions.md`, `docs/lab/experiments.md`). Offline test on open winters: no rule that lets a
+  SNOWPACK run overrule the main model's grain types gains, from a pit or weather-only. No code or model behaviour
+  changed, so verification numbers are unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),

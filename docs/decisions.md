@@ -7032,3 +7032,40 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-408 — SNOWPACK as a second opinion on grain types: tested, not adopted (owner list item, 2026-12-22)
+
+The pit rule (ADR-278) lets the main model's own weather-only run overrule its from-a-pit run on one grain-type
+point. Question: does a SNOWPACK run of the same case add a further second opinion on grain type, for forecasts from
+a pit (on top of ADR-278) and for weather-only forecasts (where ADR-278 does nothing)?
+
+Test card written first (`lab/analysis/snowpack-second-opinion-2026-12-22/test-card.md`). Offline relabel of stored
+forecasts of the site main model (7ab692eacb) by a stored SNOWPACK forecast at the same relative height; sources the
+tuned SNOWPACK (Adriana Kensington) and `snowpack-era5-fix`, each weather-only and from the same pit. Versions: rounds
+to rounding facets where SNOWPACK has facets (fc); table-driven relabel of any plain layer (any); doubt a weak layer
+(doubt); flagged facets to rounds where SNOWPACK has none (rg, added after a Parker code trial and before any Banff
+score); any/rg keyed also on the main weather-only run. Tables from other winters only (5% slices, cell >= 100,
+share >= 0.5). Open winters only: 872 + 200 from-a-pit cases, 875 + 201 weather-only (Banff + Parker). Draws 4231,
+4442, 2928. Pass mark +0.3 at Banff.
+
+| Version (best source) | Banff pit | Parker pit | Banff weather-only | Parker weather-only |
+|---|---|---|---|---|
+| fc | 0.00 | 0.00 | 0.00 | 0.00 |
+| any | -0.06 | 0.00 | -0.06 | 0.00 |
+| doubt | +0.13 (-0.02 to +0.28) | -0.27 | -0.40 | -1.14 |
+| rg | 0.00 | 0.00 | 0.00 | 0.00 |
+
+Weather-only: all three draws keep main. From a pit: one keeps main, two pick a version ahead by <= 0.05 that loses
+held-out (-0.62, -0.74 Banff). Published measure (Herla): every relabel version within 0.2 of main, ranges include 0.
+
+Why: per slice the main model matches the next pit's grain class 62-65%, the tuned SNOWPACK 57-62%, the standard
+48-61%. Main rounds where SNOWPACK has facets: the pit shows facets 30-40%. Main flagged facets where SNOWPACK has
+rounds: the pit shows facets 53-76%. A free relabel of every slice knowing SNOWPACK's grain as well as the main
+model's adds 0.1-0.4 points of grain agreement (0.9 at Parker weather-only with the standard SNOWPACK), under 0.1 of
+the score.
+
+Decision: not adopted; no code or model change; verification numbers unchanged. No locked look. SNOWPACK as a
+layer-by-layer second opinion is closed with the vote and medoid tests of 22 December. The whole-profile Parker
+spring switch (ADR-239) is a separate idea and still waits for 2026-27 Parker pits.
+
+Decision support only, not an avalanche forecast.
