@@ -6372,6 +6372,13 @@ Warmer snow settles and melts faster in a model whose settling, melt and facetin
 snow: the snow ends 4 to 9 cm shallower than the pits and the layering score drops. All three random-winter draws
 (2305, 6849, 2122, fixed before scoring) keep the main model; no locked look. A warmer surface could only pay off
 with a retrain of those settings alongside it.
+Joint retrain (2026-12-22, owner "do them all now"): the 21 Dec held-out recipe (draw 7561: 2015-16, 2019-20,
+2020-21 held out together; plain start; seed 21; 12 x 12; weather-only 72 h; Parker pits in training) with both genes
+free. Run 1 (sky longwave free, seeds 0 and +35): warm versions were gone by round 2, stopped after round 5. Run 2 (sky
+longwave held at +35, turbulence and the 65 recipe genes free): training 57.8 against 61.5 for the same recipe without
+warmth. On the held-out winters it loses to that cold rebuild, at Banff -2.9/-3.3 from a pit and -0.7/-2.4 weather
+only (ours/published), and at Parker -4.5/-5.0 and -3.6/-2.2; mostly on weak and critical layers. Not adopted; the
+genes stay off. Report `lab/analysis/warm-retrain-2026-12-22/`.
 
 ## ADR-264 SNOWPACK can take Parker Ridge's snowfall and sensor scale, for a fair comparison (owner go 2026-12-14)
 _Renumbered 2026-12-21: written as ADR-225 on branch `claude/project-thread-2ephjc`, a number also used elsewhere._
