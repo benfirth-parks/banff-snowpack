@@ -42,6 +42,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
+                "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
 DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts")  # the data files a season entry of sites.json lists (web/app.js)

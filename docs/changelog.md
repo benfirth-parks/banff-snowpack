@@ -1,5 +1,69 @@
 # Changelog
 
+## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
+- New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
+  conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of
+  the main model at Banff and behind at Parker Ridge; every random draw keeps the main model. Genes stay off, so
+  model behaviour and verification numbers are unchanged. Tests in `tests/unit/test_lab_grain_conductivity.py`.
+
+## 2026-12-22 — Second opinion from the weather-only run for from-a-pit forecasts (ADR-278)
+- Lab switch, off by default: a pit-run layer of fragments, rounds or melt forms that the same model on weather alone
+  has faceted is drawn as rounding facets, at its own presence and not as a weak layer. Fixed genes
+  `proc_pit_second`, `_frac`, `_prob`, `_keep`; `max_genes` 104.
+- Main model with it on, open winters from a pit: our score Banff +0.57, Parker +0.09; published measure Banff
+  +0.71, Parker +0.47. Locked winters (one look): up on both measures in both areas. Weak-layer counts unchanged.
+- Site (takes effect when merged): the main model's file carries the rule (genome 7ab692eacb; ce78241e6f kept in
+  `site_main_model_previous.json`). Under a pit, such layers show as rounding facets; the weak layer tracker and the
+  deep slab check do not count them as weak layers. Weather-only runs, depths, hardness and the regional map are
+  unchanged. Verification: the lab numbers above are the from-a-pit numbers of the new site genome.
+
+## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
+- Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
+  days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
+- Past-winter test of three forecast-water fixes (plot snowfall gene, per-plot factor, lagged runs): none passed,
+  not adopted. Scripts in `scripts/forecast_snowfall/`. Test in `tests/unit/test_forecast_check.py`.
+
+## 2026-12-22 regional map reaches Parker Ridge (ADR-289)
+- 128 new map columns between Saskatchewan Crossing and Parker Ridge (zone "North end"), 24 past winters, from a
+  taller north terrain box so their horizons are whole; the map build reads both columns files. The daily regional
+  run adds Big Bend as a station (sensor x1.3, ADR-181) and the 12 Parker Ridge, Hilda Peak and Saskatchewan Glacier
+  spots are re-matched to it each day instead of Bow Summit. Parker plot pits 2019-23: 9.7 vs 11.0 cm typical
+  depth miss. Main model unchanged. Tests in `tests/unit/test_region_live.py` and `tests/unit/test_region_map.py`.
+
+## 2026-12-22 region check labels MIN pit pictures read by eye (ADR-299 addendum)
+- `obs region-check` labels each MIN pit picture "machine-read" (SnowPilot chart reader) or "read by eye" (other
+  pit pictures, transcribed by hand). Model and verification numbers unchanged. Test in
+  `tests/unit/test_region_check.py`.
+
+## 2026-12-22 SnowPilot profile photos in MIN reports read into layers (ADR-299)
+- New `snowagent obs min-profiles`: finds MIN reports whose photos are SnowPilot profile charts, reads each chart into
+  layers (heights, hardness, grain form and size, moisture, tests) and keeps the result in
+  `observations/min_profiles/<season>/`. `obs region-check` now reads them first and compares them with the regional
+  map like pits, labelled as machine-read MIN photos. Check data only. Needs the free `tesseract` command. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_snowpilot_chart.py` and `tests/unit/test_min_profiles.py`.
+
+## 2026-12-22 layer confidence on the profiles page (ADR-288)
+- The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
+  column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked
+  on held-out and, once, locked winters). Weak-layer flags add how often pits had faceted grains and a clear weak layer
+  near such a layer. Model and verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+
+## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
+- The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
+  the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and
+  dotted lines on the chart). Built by the daily update with the tracker files. Model and verification numbers
+  unchanged. Tests in `tests/unit/test_reported_hoar.py`.
+
+## 2026-12-21 flat-lined humidity QC (ADR-272)
+- Station QC marks humidity suspect when it reads exactly the same value for 14 days or more; those hours take the
+  weather fill. Catches the Lookout sensor stuck at 100% since March 2026 (Goat's Eye humidity). New unit test. Site
+  model behaviour changes only at Goat's Eye (humidity from the fill); verification numbers to be updated after the
+  next lab import.
+
+## 2026-12-21 daily regional deep slab reading kept as issued (ADR-263)
+- The daily regional run keeps that day's deep slab reading in `archive/region_live/<season>/deep_slab/<day>.json`,
+  written once and never rewritten, for a single scoring against this winter's bulletins in spring.
+
 ## 2026-12-21 second outside audit fixes (ADR-261)
 - Deep slab page: the regional ladder shows the range between the two halves of the past-winter check instead of one
   in-sample percentage; trust text says the summary was picked after the results and gives a fair weather figure.
@@ -85,6 +149,13 @@
   not shown to beat it; sum never reached "likely" without the field questions. No model or score change.
 - ADR-252: looser "softer" and depth rules, picked on 2012-17 and tested on 2017-22, did not hold up (0.59 against
   0.62); the paper's rules stay. `scripts/deep_slab/refine.py`.
+
+## Lab results: seed-117 ADR-243 reduced re-run and seed-118 reduced check, both PASS against SNOWPACK — 2026-12-20 (ADR-148)
+- Seed-117 reduced re-run under ADR-243: pooled 0.6595 vs SNOWPACK 0.4334 (+0.2261), 3 wins of 3; against the main model
+  +0.0006 (PASS, inside the spread). Seed-118 reduced check: pooled 0.6580 vs 0.4334 (+0.2246), 3 of 3; against the main
+  model −0.0009 (FAIL). Both carry the ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion.
+  Details in `docs/lab/training.md`. Docs only.
+
 ## Mac queue kind `hardness-fit`: refit the hardness fix without named winters — 2026-12-20 (ADR-246)
 - New `snowagent lab hardness-fit --fit-id ID --exclude-season S ...`, and the Mac queue kind `hardness-fit`, which
   runs it on the Mac (owner's choice B on snowpack-104-p23). It builds the training table once, fits without the named
@@ -243,7 +314,6 @@
   chance-level coverage; signed hardness difference in compare_profiles.
 - DTW similarity via r/dtw_similarity.R (sarp.snowprofile.alignment 2.0.2 from the CRAN archive, ADR-029).
 - Verification numbers updated (docs/verification/baseline_2021_2026.md).
-
 
 ## 0.6.0 — in progress
 - Direction (ADR-058): evolving a forecast agent that predicts observed snowpack structure is the primary purpose; CLAUDE.md product goal updated; SNOWPACK is the incumbent agent.
@@ -637,7 +707,6 @@
   and its results say how the winters were picked. The training report's next step asks for a random draw.
 - 5 new unit tests and an updated app test. No model behaviour or verification number changes.
 
-
 ## Hard refrozen melt layers stay crusts — 2026-11-27 (ADR-167)
 - `proc_sw_meltkeep: refreeze` (process family, fixed, off): a dry melt form below 0 degC that is pencil hard or
   harder by density becomes a melt-freeze crust whatever the crust gate says, so a refrozen melt layer can no longer
@@ -909,7 +978,6 @@
 - Column model gene `col_albedo_refresh_mm` (default 0, unchanged behaviour); the region runs use 5 mm.
 - Exploratory region scripts (scripts/region_terrain/): melt-out against Sentinel-2 at 384 spots, field-pit checks of
   the combined rule, punstable in region profiles (`--pu`), variant `combined_v2`.
-
 
 ## Research page: instability and heat map on the regional map — 2026-12-06 (ADR-203)
 - Page and build ready for punstable per layer from the region runs (colour by instability with a week slider,

@@ -86,6 +86,67 @@ def pick(repeats: int = 2, seed: int = 20261205) -> None:
     print(len(out), "columns ->", COLS)
 
 
+NORTH_COLS = HERE / "region_columns_north.json"
+NORTH_LAT = (51.95, 52.24)  # Saskatchewan Crossing to Parker Ridge; the map stops at Parker (owner, 2026-12-22)
+NORTH_LON = (-117.19, -116.55)
+
+
+def pick_north(repeats: int = 2, seed: int = 20261222) -> None:
+    """Columns for the map's north end, zone "north" (2026-12-22). The main pick keeps 600 cells (18 km) from the
+    box edge for the mountain horizon, so its columns stop near 52.10 N, 10 km short of Parker Ridge. Here the
+    points and their horizons come from the taller north box (build_region_terrain.py --north) and the same
+    classes are drawn between 51.95 and 52.24 N. Snowfall, forest share and wetness as for the other columns."""
+    import rasterio
+    from pyproj import Transformer
+
+    import slope_unit as su
+    from region_rules import wetness
+    from snow_rule_loso import NEED
+    from spot_combined_rule import tree_share
+    from spot_snow_test import near
+    from station_depth_test import ST
+
+    from snowagent.baseline.assemble import era5_cell_series
+
+    src = Path("data/raw/region_terrain_north")
+    su.ELEV = str(src / "elev_30m.tif")
+    rng = np.random.default_rng(seed)
+    arr = {}
+    for k in ("elev", "slope", "aspect", "cover"):
+        with rasterio.open(src / f"{k}_30m.tif") as s:
+            arr[k] = s.read(1)
+            t = s.transform
+    z, sl, asp, cov = (arr[k].astype(float) if k != "cover" else arr[k] for k in ("elev", "slope", "aspect", "cover"))
+    rows, cols = np.indices(z.shape)
+    lon, lat = Transformer.from_crs("EPSG:32611", "EPSG:4326", always_xy=True).transform(
+        t.c + (cols + 0.5) * t.a, t.f + (rows + 0.5) * t.e)
+    sector = ((asp + 22.5) % 360 // 45).astype(int)
+    ok = ((cov != 80) & (cov != 0) & (lat >= NORTH_LAT[0]) & (lat < NORTH_LAT[1])
+          & (lon >= NORTH_LON[0]) & (lon < NORTH_LON[1]))
+    out = []
+    t0 = pd.date_range("2016-01-01", periods=2, freq="h", tz="UTC")
+    for z0, z1 in Z_BANDS:
+        for steep, (s0, s1) in STEEP.items():
+            for k, a in enumerate(ASPECTS):
+                idx = np.flatnonzero(ok & (z >= z0) & (z < z1) & (sl >= s0) & (sl < s1) & (sector == k))
+                if len(idx) == 0:
+                    continue
+                for r in range(repeats):
+                    i = int(rng.choice(idx))
+                    la, lo = float(lat.flat[i]), float(lon.flat[i])
+                    unit, zz = su.slope_unit(la, lo, f"north-{z0}-{steep}-{a}-{r}")
+                    _, ez = era5_cell_series(la, lo, t0, Path("data/interim/era5"))
+                    d, st = near(la, lo)[0]
+                    out.append({"id": unit.unit_id, "band": "north", "z_band": f"{z0}-{z1}", "steep": steep,
+                                "aspect": a, "lat": la, "lon": lo, "elev_m": zz, "era5_elev_m": float(ez),
+                                "station": st, "station_km": round(d, 1), "boost": NEED[st],
+                                "station_elev_m": float(ST[st][2]), "tree_share": round(tree_share(la, lo), 3),
+                                "wetness": round(wetness(la, lo, st), 4),
+                                "unit": json.loads(unit.model_dump_json())})
+    NORTH_COLS.write_text(json.dumps(out, indent=0))
+    print(len(out), "columns ->", NORTH_COLS)
+
+
 def winter_end(y: int, era5: Path = Path("data/interim/era5")) -> str | None:
     """Last day of unbroken ERA5 months from September; None if the box stops before April (pre-2015 winters
     hold Sep-Mar or Sep-Apr only, a few are missing whole months)."""
@@ -229,7 +290,7 @@ def pack(outdir: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["pick", "run", "pack"])
+    ap.add_argument("step", choices=["pick", "pick-north", "run", "pack"])
     ap.add_argument("--out", default="data/processed/region_columns")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--variant", choices=list(VARIANTS), default="base",
@@ -244,6 +305,8 @@ def main() -> None:
     a = ap.parse_args()
     if a.step == "pick":
         pick()
+    elif a.step == "pick-north":
+        pick_north()
     elif a.step == "run":
         run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.pu, a.open_only)
     else:

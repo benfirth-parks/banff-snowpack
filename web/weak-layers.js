@@ -1,4 +1,4 @@
-// Weak layer tracker (ADR-194): research page preview. Reads research-data/weak_layers/index.json and one file per
+// Weak layer tracker (ADR-194, reported surface hoar ADR-276): research page preview. Reads research-data/weak_layers/index.json and one file per
 // plot and season, written by scripts/build_weak_layers.py from the main model's site files. Decision support only.
 (function () {
   "use strict";
@@ -73,7 +73,37 @@
     }).join("");
     $("wl-table").querySelector("tbody").innerHTML = rows ||
       `<tr><td colspan="9" class="muted">No weak layer in the model's snowpack on this day.</td></tr>`;
+    renderReported();
     drawChart();
+  }
+
+  // ADR-276: surface hoar people reported, placed in the model's snowpack (research-data file key "reported")
+  const GRAIN = { PP: "new snow", DF: "broken new snow", RG: "rounds", FC: "facets", DH: "depth hoar", SH: "surface hoar", MF: "melt forms", MFcr: "a crust", IF: "ice" };
+  const shortDate = (iso) => new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+  function seenItem(x) {
+    const src = x.src === "min" ? `MIN report${x.km != null ? `, ${x.km.toFixed(0)} km away` : ""}: ` : "the plot's pit";
+    const what = x.where === "buried" ? `buried${x.depth != null ? ` ${Math.round(x.depth)} cm down` : ""}`
+      : x.where === "surface" ? "on the surface" : "the report doesn't say surface or buried";
+    const title = x.src !== "min" ? "" : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title);
+    return `<li><b>${shortDate(x.t)}</b>, ${what}${x.size ? `, ${x.size} mm` : ""} · ${src}${title}${x.quote ? ` <span class="muted">“${esc(x.quote)}”</span>` : ""}</li>`;
+  }
+  function renderReported() {
+    const R = S.tr.reported, d = S.day, today = S.tr.days[d].t;
+    const tb = $("wl-rep").querySelector("tbody"), other = $("wl-rep-other");
+    if (!R) { tb.innerHTML = `<tr><td colspan="4" class="muted">No report data in this file.</td></tr>`; other.innerHTML = ""; return; }
+    const rows = R.layers.filter((L) => L.first_seen <= today).map((L) => {
+      const p = L.depth.find((x) => x[0] === d);
+      const seen = L.sightings.filter((x) => x.t.slice(0, 10) <= today);
+      let depth = "", model = "";
+      if (!p) { depth = "gone"; model = "the model's snow at that level has melted"; }
+      else if (p[1] < 2) { depth = "at surface"; model = "not buried yet"; }
+      else { depth = p[1].toFixed(0); model = GRAIN[p[2]] || p[2]; }
+      return `<tr><td><span class="wl-sw" style="background:var(--series-4)"></span>${esc(L.name)}</td><td class="n">${depth}</td>
+        <td>${esc(model)}</td><td><ul class="wl-seen">${seen.map(seenItem).join("")}</ul></td></tr>`;
+    }).join("");
+    tb.innerHTML = rows || `<tr><td colspan="4" class="muted">No surface hoar reported near this plot by this day.</td></tr>`;
+    const m = R.mentions.filter((x) => x.t.slice(0, 10) <= today);
+    other.innerHTML = m.length ? `<p class="small">Also reported as buried, with no depth given, so not placed:</p><ul class="wl-seen">${m.map(seenItem).join("")}</ul>` : "";
   }
 
   function drawChart() {
@@ -104,6 +134,18 @@
       s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"><title>${esc(t.name)}</title></path>`;
       const [li, ld] = pts[pts.length - 1];
       if (pts.length > 8) labels.push({ x: X(li), y: Y(ld), n: pts.length, text: t.name.replace(" crust/facet complex", " complex") });
+    });
+    // reported surface hoar (ADR-276): dotted lines from burial on, and a dot at each sighting
+    ((tr.reported && tr.reported.layers) || []).forEach((L) => {
+      const pts = L.depth.filter((p) => p[1] >= 2);
+      let path = "", prev = -9;
+      pts.forEach(([i, dep]) => { path += (i - prev > 1 ? "M" : "L") + X(i).toFixed(1) + "," + Y(dep).toFixed(1); prev = i; });
+      if (path) s += `<path d="${path}" fill="none" stroke="var(--series-4)" stroke-width="2" stroke-dasharray="2 3" opacity="0.8"><title>${esc(L.name)}</title></path>`;
+      L.sightings.forEach((x) => {
+        const i = tr.dates.indexOf(x.t.slice(0, 10)), p = L.depth.find((q) => q[0] === i);
+        if (i < 0 || !p) return;
+        s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(Math.max(0, p[1])).toFixed(1)}" r="3.5" fill="var(--series-4)" stroke="var(--surface-1)"><title>${esc(L.name)}: ${esc(x.title)} (${x.t.slice(0, 10)})</title></circle>`;
+      });
     });
     // direct labels at each line's end, longest-lived first, skipping any that would overlap one already placed
     const placed = [];
