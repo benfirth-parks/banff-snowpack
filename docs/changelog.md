@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 reported surface hoar on the regional map (ADR-341)
+- The daily regional run saves, with each nowcast profile, how deep every past day's snow surface lies now
+  (`surfaces`), and writes `reported_hoar.json`: the surface hoar layers people reported this winter (MIN, pits,
+  MIN profile photos), dated at the nearest spot, grouped across the region and found in every spot's snowpack.
+- Region page, "This winter": colour by a reported layer's depth now, crosses where it was reported, a dotted line
+  in the spot profiles and a table of layers and reports. Display only: the model, its layers and verification
+  numbers are unchanged. Tests in `tests/unit/test_region_hoar.py`, `tests/unit/test_region_live.py`.
+
 ## 2026-12-22 experiment log brought up to date
 - `docs/lab/experiments.md` now covers 2 October to 22 December 2026: 40 rows filled in afterwards for October and
   November, and 27 rows for 20 to 22 December tests that lived only on unmerged branches or in report folders
