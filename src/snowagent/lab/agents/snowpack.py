@@ -310,11 +310,14 @@ HS_SMOOTH_H = 3  # centred running median (hours) over kept readings
 HS_JUMP_M, HS_RATE_M_H, HS_JUMP_CAP_M = 0.10, 0.08, 0.6  # despike: snow cannot change faster than this
 
 
-def despike_hs(hs: pd.Series) -> pd.Series:
+def despike_hs(hs: pd.Series, seed_m: float | None = None) -> pd.Series:
     """Readings that jump further from the last kept one than snow can change are dropped (stuck and spiking
     sensors pass the stations' QC; one read 2.2 m for days): at most HS_JUMP_M + HS_RATE_M_H per hour since the last
-    kept reading, never more than HS_JUMP_CAP_M. The first kept reading must be under 0.5 m (a season starts bare)."""
+    kept reading, never more than HS_JUMP_CAP_M. The first kept reading must be under 0.5 m (a season starts bare),
+    unless ``seed_m`` gives the depth to start from (a series that starts in winter, ADR-311)."""
     keep, last_t, last_v = [], None, None
+    if seed_m is not None and len(hs):
+        last_t, last_v = hs.index[0], float(seed_m)
     for t, v in hs.items():
         if last_t is None:
             ok = v < 0.5

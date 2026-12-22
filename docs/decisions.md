@@ -6639,3 +6639,30 @@ sensors (20 Dec).
 **Limits.** 24 pits in 4 winters is a small check. The 1.3 scale was set from Parker plot pits vs the sensor. The
 first daily run after this change fetches the season's forecasts again for the new Big Bend point (one-off).
 Research preview, decision support only.
+
+## ADR-311 Forecast snowfall shortfall: diagnosis, fixes tested (none adopted), forecast-check spike filter and "days the forecast called" (owner go 2026-12-22)
+**Context.** The daily forecast check (ADR-223) reported day-1 forecasts giving 42 of 69 cm on this winter's snow
+days. Owner asked why, using past winters (2026-27 is blind: no pits used, nothing chosen on this winter).
+**Method.** `scripts/forecast_snowfall/diag.py`: archived GFS 00 UTC runs Nov-Apr 2021-26, Bow Summit, Goat's Eye,
+Simpson, 2,627 issues; the main model (ce78241e6f) runs to the issue on measured weather, then 72 h five ways: raw
+forecast (as the site), the measured weather itself (sensor hidden, a perfect forecast), measured weather with the
+forecast's water, a time-lagged mean of three runs' water, and forecast water x the plot snowfall gene. Scored against
+the despiked depth sensor (`analyze.py`, `fit.py`). Test card written before the last three winters were scored
+(lab/analysis/forecast-snowfall-2026-12-22/test-card.md).
+**Findings (day 1, 371 sensor snow days).** Sensor 4,042 cm; raw forecast 1,640 (41 %); perfect weather 2,982
+(74 %); measured weather + forecast water 1,451 (36 %). Forecast water on gauge snow days 2,313 vs 4,007 mm measured.
+In the fair direction (days the forecast itself called 5 cm+) the forecast gave 1,711 cm and the sensor 2,056 on
+day 1, and 1,800 vs 1,714 on day 3: close. So the "half" is mostly storms the single forecast run under-calls or
+misses, plus about a quarter of the sensor's snow-day rise that no precipitation-driven run explains even with the
+measured weather (sensor jumps on snow days beyond the gauge water: wind, gauge catch, choosing days by the rise).
+Colder forecast temperatures add a little snow (fluffier), they do not cause the gap. HRDPS this winter (side look):
+same pattern; Simpson's HRDPS cell is dry (ADR-226 note) and the 18 Dec storm water was short.
+**Fixes (pass mark: day 1-3 mean depth-change error >= 0.05 cm better and >= 4 of 5 winters).** Plot snowfall gene on
+forecast water: 3.671 -> 3.655 cm, 4/5 winters, snow-day catch 1,640 -> 1,784 cm: fails the size mark. Per-plot
+factor picked leave-one-winter-out (Bow 0.8-0.85, Goat 0.95-1.05, Simpson 1.1-1.15): 3.653, 4/5: fails. Lagged
+three-run mean: worse in 5/5 (day 1). None adopted; the site is unchanged. Depth sensors favour raw water even where
+gauges see 1.5-1.8x more (the model makes 0.68 cm per gauge mm, the sensor 0.59).
+**Check fix.** Bow's sensor read 2.21 m for a day three times in 2022-23 and passed station QC; the forecast check
+(not the model, whose forcing is already despiked) would count each as a 140-186 cm snow day. The check now despikes
+the sensor (`despike_hs`, seeded with the first day's median) and also reports the days the forecast called 5 cm+
+with what the sensor got. No model or site change; this winter's numbers are unchanged by the filter.
