@@ -8,6 +8,13 @@
   in the spot profiles and a table of layers and reports. Display only: the model, its layers and verification
   numbers are unchanged. Tests in `tests/unit/test_region_hoar.py`, `tests/unit/test_region_live.py`.
 
+## 2026-12-22 experiment log brought up to date
+- `docs/lab/experiments.md` now covers 2 October to 22 December 2026: 40 rows filled in afterwards for October and
+  November, and 27 rows for 20 to 22 December tests that lived only on unmerged branches or in report folders
+  (failed, stopped and still-running tests included). It says how to add a row when a branch will not be merged
+  (a note in `lab/analysis/experiment-log-inbox/` in the project folder). Records only: no model, score, site or
+  config change, so verification numbers are unchanged.
+
 ## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
 - New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
   31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
