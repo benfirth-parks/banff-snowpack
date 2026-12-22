@@ -6801,7 +6801,7 @@ Consequences: no prediction, score or site change; Banff, Parker and the blind t
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
 
-## ADR-345 — Early-winter sign for deep slab winters (owner queue item, 2026-12-22; tested, not adopted)
+## ADR-358 — Early-winter sign for deep slab winters (owner queue item, 2026-12-22; tested, not adopted)
 
 Context: Marienthal, Hendrikx, Birkeland and Irvine (2015, Cold Regions Science and Technology 120, 227-236,
 doi:10.1016/j.coldregions.2015.08.007) found, over 44 winters at Bridger Bowl, that winters with deep slab avalanches

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 early-winter sign for deep slab winters (ADR-345, tested, not adopted)
+## 2026-12-22 early-winter sign for deep slab winters (ADR-358, tested, not adopted)
 - `scripts/deep_slab/early_runs.py` and `early_sign.py` test the early-winter low-precipitation sign of Marienthal
   et al. (2015) against ten winters of Banff bulletins, with a test card written first. The sign fails its pass
   mark (rank correlation -0.47, p 0.085). Early snow depth ranks winters better (-0.69) but was not the planned

@@ -1,4 +1,4 @@
-"""Early-winter sign for deep slab winters against the public bulletins (ADR-345; Marienthal et al. 2015).
+"""Early-winter sign for deep slab winters against the public bulletins (ADR-358; Marienthal et al. 2015).
 usage: python scripts/deep_slab/early_sign.py RUNS_DIR BANFF_DAYS_CSV PARKER_DAYS_CSV OUT_JSON
 
 RUNS_DIR: scripts/deep_slab/early_runs.py output (weather-only main model). *_DAYS_CSV: the bulletin rows saved by

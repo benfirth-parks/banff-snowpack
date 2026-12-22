@@ -1,4 +1,4 @@
-"""Weather-only runs of the site's main model for the early-winter deep slab sign test (ADR-345).
+"""Weather-only runs of the site's main model for the early-winter deep slab sign test (ADR-358).
 usage: python scripts/deep_slab/early_runs.py OUT_DIR [--workers 4] [--plots a,b] [--years 2012-2021]
 
 One JSON per plot and winter: for each day the precipitation (mm), mean air temperature (C), modelled snow depth
