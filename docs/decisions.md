@@ -6997,3 +6997,25 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-394 — Faceting from the hour-by-hour size of the temperature gradient: tested, off (owner list item, 2026-12-22)
+Context: the process family drives faceting, rounding and depth hoar with the size of a 24 h running mean of the
+signed temperature gradient (`GRAD_AVG_H`), so near the surface the day and night gradients cancel. Real snow facets
+under a strong gradient of either sign (Birkeland 1998; Slaughter et al. 2011). The existing `proc_sw_surface` rule
+is a separate add-on for light snow in the top 15 cm with its own threshold; training turned it off and it lost
+again in ADR-267. The main rule itself had never been driven by hourly gradients.
+Change: two fixed genes in `proc_weather`, neutral by default (genome ids unchanged, `max_genes` 106):
+`proc_grad_hourly_frac` f and `proc_grad_hourly_avg_h`. The driving gradient becomes
+(1 - f) x |24 h mean signed gradient| + f x (running mean over `avg_h` hours of the hourly |gradient|), kept per
+element in the new `Column.gabs`. Everything downstream (crust and wet boosts, thresholds, rounding, depth hoar)
+is unchanged.
+Test (card written first; open winters, 875 Banff + 201 Parker forecasts, draws 1961 / 5713 / 2446; site main
+model 7ab692eacb, no retrain): f 0.25 / 0.5 / 1.0 over 24 h, f 0.5 / 1.0 over 1 h, and f 1.0 with the facet and
+depth hoar thresholds x1.3. Every version is behind main on our score: Banff weather-only -0.17 to -1.09, Parker
+weather-only -0.17 to -1.22, from a pit -0.12 to -0.81 (three versions run). All three draws keep main. False facet
+layers at Banff weather-only rise from 527 to 564-675 (+7% to +28%) for 4-25 more found; the loss is largest in
+March and April (full version -1.2 and -3.9 at Banff). Published measure (Herla 2021): level for the gentlest
+version in all four sets, mixed for the full one (+0.65 Parker weather-only, -0.26 Banff from a pit).
+Decision: not adopted; the genes stay fixed and off. No locked look. Together with ADR-260, ADR-267, ADR-374 and
+ADR-366 this closes near-surface faceting changes made without a retrain.
+Report: `lab/analysis/hourly-facet-gradient-2026-12-22/report.md`.

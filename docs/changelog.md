@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 hour-by-hour faceting gradient, tested and left off (ADR-394)
+- Process family: fixed genes `proc_grad_hourly_frac` (default 0 = off) and `proc_grad_hourly_avg_h` blend the mean
+  size of the hourly temperature gradient into the gradient that drives faceting, rounding and depth hoar.
+  New per-element state `Column.gabs`. `max_genes` 104 -> 106. Tests in `tests/unit/test_lab_hourly_gradient.py`.
+- Tested on open winters: every version loses to the main model (more false facet layers, mostly in spring).
+  Not adopted. No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
