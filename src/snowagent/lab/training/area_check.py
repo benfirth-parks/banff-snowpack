@@ -24,7 +24,11 @@ AREAS = {"jasper": {"name": "Parker Ridge (Jasper)", "config": "lab_jasper.yaml"
          # ADR-149: the Bald Hills test site (its own weather), and the same pits on ERA5 precipitation
          "bald": {"name": "Bald Hills (Jasper)", "config": "lab_bald.yaml", "data_root": "lab_bald"},
          "bald_era5p": {"name": "Bald Hills (Jasper, ERA5 precipitation)", "config": "lab_bald_era5p.yaml",
-                        "data_root": "lab_bald_era5p"}}
+                        "data_root": "lab_bald_era5p"},
+         # ADR-307: the Tak Falls test site (Yoho; Bosworth weather, ERA5 precipitation)
+         "tak": {"name": "Tak Falls (Yoho)", "config": "lab_tak.yaml", "data_root": "lab_tak"},
+         "tak_asis": {"name": "Tak Falls (Yoho, Bosworth values as measured)", "config": "lab_tak_asis.yaml",
+                      "data_root": "lab_tak_asis"}}
 CASE_SET = "all"
 NOTE = ("pits from outside the training area, scored after selection: never used to choose agents or to stop the "
         "run (ADR-117)")
