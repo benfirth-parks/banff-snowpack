@@ -111,7 +111,7 @@ the main model.
 Tak Falls (ADR-353) adds two parts to the `new_sites` step, GFS and HRDPS at `tak_falls_plot` into
 `archive/forecasts/tak_falls/` (commit these with the other archives); its station (Bosworth Lower) and ERA5 come with
 the Banff fetch. Its past seasons are built once with `snowagent web-build --plots tak_falls --seasons 2016-2025` and
-`--seasons 2000,2001,2002,2003,2009-2013` (one call each range), then `snowagent update main-model --season 2025`.
+`--seasons 2000,2001,2003,2009-2013` (one call each range), then `snowagent update main-model --season 2025`.
 
 ## 3. Transcribe new PDFs and photos
 `python -m snowagent.obs.transcribe_cli prepare --work <tmp dir>` lists every filed profile without a

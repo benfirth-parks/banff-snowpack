@@ -6875,8 +6875,8 @@ Decision:
   station's height in `baseline.assemble` (and in the daily forecast check). Only Tak Falls sets it; every other plot
   is moved as before. The reanalysis fill is still shifted by its mean offset to the station, so it follows.
 - **Weather.** Bosworth Lower (2210 m, 10.6 km) for temperature, humidity and snow depth; no gauge, so ERA5
-  precipitation (live season: GFS day-1), factor 1.0. Station winters from 2016-17; earlier winters with pits (2000-01
-  to 2003-04, 2009-10 to 2013-14) on ERA5 alone with the neutral transfer. The 1996-99 pits (a spot at 1560 m) are
+  precipitation (live season: GFS day-1), factor 1.0. Station winters from 2016-17; earlier winters with pits (2000-01,
+  2001-02, 2003-04, 2009-10 to 2013-14) on ERA5 alone with the neutral transfer. The 1996-99 pits (a spot at 1560 m) are
   left out. Site code `TAK`; the main model uses Bow Summit's snowfall setting there, as in ADR-307.
 - **Forecasts.** GFS and HRDPS at `tak_falls_plot` go to `archive/forecasts/tak_falls/{gfs,hrdps}`, not to
   `new_sites/`: a run is complete only with every point of its folder, so a second point there would have marked Parker

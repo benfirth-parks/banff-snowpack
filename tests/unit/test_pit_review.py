@@ -203,14 +203,14 @@ def test_flagged_pits_cli_writes_the_review_list(tmp_path, monkeypatch):
     assert rows["gps"]["location_qc"] == "location_17.6km_from_site_median" and rows["gps"]["review_flags"] == ""
     # steering per learn/steer.py: measured-weather seasons of the site plots, unique usable pits
     steers = {k: v["steers_site_run"] == "True" for k, v in rows.items()}
-    assert steers == {"gps": True, "date": True, "place": True, "dup": False, "era5_season": False, "tak": False}
+    assert steers == {"gps": True, "date": True, "place": True, "dup": False, "era5_season": False, "tak": True}
     assert rows["gps"]["steer_run"] == "goats_eye/2021-2022"
     assert rows["gps"]["steer_update_utc"] == "2021-12-11T00:00:00+00:00"
     assert rows["gps"]["built_run_update"] == "updated goats_eye/2021-2022 (layers, factor 0.9)"
     assert rows["date"]["built_run_update"].startswith("no update in goats_eye/2021-2022: model too shallow")
     assert rows["place"]["built_run_update"] == "not in the built season files"
     assert rows["tak"]["confidence"] == "medium" and rows["tak"]["source_file"].endswith("2022-02-02 Tak.pdf")
-    assert res["flagged_study_plot_pits"] == 6 and res["not_duplicates"] == 5 and res["steering_site_runs"] == 3
+    assert res["flagged_study_plot_pits"] == 6 and res["not_duplicates"] == 5 and res["steering_site_runs"] == 4
     assert res["by_flag_type"] == {"date": {"pits": 2, "steering_site_runs": 1},
                                    "site": {"pits": 1, "steering_site_runs": 1},
                                    "location": {"pits": 3, "steering_site_runs": 1}}
