@@ -6,6 +6,7 @@
   once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+
 ## 2026-12-22 SnowPilot profile photos in MIN reports read into layers (ADR-299)
 - New `snowagent obs min-profiles`: finds MIN reports whose photos are SnowPilot profile charts, reads each chart into
   layers (heights, hardness, grain form and size, moisture, tests) and keeps the result in
