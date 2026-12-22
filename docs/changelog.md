@@ -21,6 +21,13 @@
   on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
 - Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
 
+## 2026-12-22 Goat's Eye humidity while Lookout is stuck (ADR-371)
+- From 15 September 2026, Goat's Eye takes humidity from Simpson Lower, then Stanley Lower, moved to plot height, when
+  Lookout has no good reading; the GFS day-1 fill is the last resort. At other plot-height sensors Simpson Lower's
+  hourly error is 8-14 points, against 17-26 for the GFS fill. The lab import follows the same recipe, so this
+  winter's lab cases stop using the stuck 100%. New recipe key `rh_from`; past winters are unchanged, so no past
+  verification number moves. Tests in `tests/unit/test_goat_humidity.py`.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
