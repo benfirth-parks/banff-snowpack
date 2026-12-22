@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 pit-start options and recheck (ADR-281)
+- Two fixed column genes for snow taken from the start pit, neutral by default (genome ids unchanged):
+  `col_pit_density_mult` (density guessed from hand hardness) and `col_pit_df_round` (fragments' rounding head
+  start). Genome size guard 96 -> 104. Recheck of the ADR-183 pit-snow settling on today's main model: it holds;
+  nothing tried beats it on held-out winters, so the site model and verification numbers are unchanged. Tests in
+  `tests/unit/test_lab_settle.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

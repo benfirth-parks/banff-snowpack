@@ -6575,3 +6575,10 @@ rounding they need to become rounds. At their defaults nothing changes and genom
 Parker, against: the ADR-183 values off, each of the three moved one step either way, and the two new genes at two
 values each. Picked by random held-out winters (three draws fixed before scoring); adopt only if the draws pick the
 same variant and it wins on the winters held out. Result below.
+
+**Result (2026-12-22, cloud, about 1 h).** Open winters, pits shown, vs today's main model: ADR-183 values off
+-0.37 Banff / -0.96 Parker (the fix holds). All three draws picked facet stiffness 4, which lost on the held-out Banff
+winters each time (-0.5..-0.6), so no change. Best lead: `col_pit_density_mult` 0.9, +0.27 Banff (held-out +0.4,
++0.5, +0.1), -0.09 Parker, second in every draw: not adopted; recheck on 2026-27 pits after the season.
+`col_pit_df_round` ties. Both genes stay at their neutral defaults. Report and scores:
+lab/analysis/pit-start-recheck-2026-12-22 in the project folder.
