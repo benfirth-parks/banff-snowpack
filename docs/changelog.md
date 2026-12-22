@@ -6,6 +6,15 @@
   the main model at Banff and behind at Parker Ridge; every random draw keeps the main model. Genes stay off, so
   model behaviour and verification numbers are unchanged. Tests in `tests/unit/test_lab_grain_conductivity.py`.
 
+
+## 2026-12-22 — Second opinion from the weather-only run for from-a-pit forecasts (ADR-278)
+- Lab switch, off by default: a pit-run layer of fragments, rounds or melt forms that the same model on weather alone
+  has faceted is drawn as rounding facets, at its own presence and not as a weak layer. Fixed genes
+  `proc_pit_second`, `_frac`, `_prob`, `_keep`; `max_genes` 104.
+- Main model with it on, open winters from a pit: our score Banff +0.57, Parker +0.09; published measure Banff
+  +0.71, Parker +0.47. Locked winters (one look): up on both measures in both areas. Weak-layer counts unchanged.
+- Site output unchanged: the switch is off in the site's main model. Verification numbers unchanged.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

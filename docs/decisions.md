@@ -6571,3 +6571,29 @@ DH 0.55: +0.16 / +0.10 / -0.32 / -0.08. DH 0.55 + FC 0.75: -0.12 / -0.13 / -1.19
 fell as expected (527 -> 512 with DH 0.55, 464 with FC 0.75) but found ones fell too (669 -> 666, 650) and grain
 agreement dropped with any FC change. All three random draws (1237, 8452, 4096) keep the main model. Pass mark not
 met; no locked look; genes stay at 1. Not adopted.
+
+## ADR-278 — The start pit as a noisy reading: second opinion from the weather-only run (owner go-ahead, 2026-12-22; passes, off by default)
+**Context.** Idea 2 of the 22 Dec literature review: a pit is one noisy observation (Schweizer et al. 2006), yet a
+from-a-pit run takes its grain calls as given. A 19 Dec branch test relabelled pit-run rounded layers as facets where
+the same model on weather alone had facets; it gained on our score and tied on the published measure.
+**Finding.** Offline blend of the main model's two stored forecasts per case (from a pit, weather-only), with tables
+of what the next pit showed learned leaving the scored winter out. Only one cell passes 50 %: a pit-run layer of
+fragments, rounds, melt forms or ice where the weather-only run has facets is facets in the next pit 54-76 % of
+the time. Doubting the pit-run's weak layers loses at Parker. The 19 Dec published-measure tie was an artefact: the
+relabelled layers were given presence 0.45 and `herla.pred_r` drops layers under 0.5, so they were scored as missing.
+**Decision.** `process.second_opinion` (modes `proc_pit_second` off/rg/rgdf/rgdfmf, `proc_pit_second_frac`,
+`proc_pit_second_prob`) with the new `proc_pit_second_keep`: the relabelled layer is drawn as rounding facets (FCxr),
+keeps its presence and is classed as ordinary snow (`Lyr.extra["not_weak"]`), so no weak-layer count changes. All
+four genes fixed, default off: saved genome ids are unchanged. `max_genes` 98 -> 104. Test card written before
+scoring; the keep version was added after the first our-score results and before any published-measure score, and
+that is recorded on the card.
+**Result (main model ce78241e6f from a pit, no retrain; rgdfmf, frac 0.5, keep on, run in the model).** Open
+winters, our score: Banff 66.33 -> +0.57 (22 of 25 winters), Parker 67.72 -> +0.09 (11 of 17). Published measure
+(x100): Banff 61.99 -> +0.71 [+0.40..+1.01] (20 of 25), Parker 60.96 -> +0.47 [-0.22..+1.13] (12 of 17). Draws
+9187 / 4194 / 7331 (offline versions) all picked it; held-out Banff +0.81 / +0.58 / +0.52, Parker -0.05 / -0.03 /
++0.18. One planned look at the locked winters (offline version, tables from open winters): our score Banff +0.42
+[+0.14..+0.70], all three winters up, Parker +1.63 [+0.35..+2.98]; published Banff +0.33 [-0.47..+1.06], Parker
++0.67 [-0.78..+1.97]. Weak layers found and false: unchanged by construction. Weather-only runs: unchanged.
+**Status.** Passes its pass mark. Off by default; turning it on in `config/site_main_model.json` is the owner's call
+(the site's main model starts from pits, so its drawn grain types would change). Not tried: retraining with it on.
+Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.

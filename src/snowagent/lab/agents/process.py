@@ -400,6 +400,44 @@ class ProcessExt(ColumnExt):
         return rate * wind * float(np.clip(excess / g["proc_sh_vapour_ref_hpa"], 0.0, 3.0))
 
 
+SECOND_FROM = {"rg": ("RG",), "rgdf": ("RG", "DF"), "rgdfmf": ("RG", "DF", "MF")}
+
+
+def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float, mode: str, frac: float,
+                   prob: float = 0.0, keep: bool = False) -> int:
+    """ADR-278: relabel as facets the pit-run layers of the classes ``mode`` names whose relative depth is at least
+    ``frac`` facets (FC or DH) in the same model run on weather alone from the season start. Returns how many."""
+    from snowagent.lab.competition.runner import without_pits
+
+    try:
+        wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
+    except ValueError:
+        return 0
+    whs = wcol.hs
+    if whs <= 0 or hs <= 0 or not len(wcol):
+        return 0
+    top = (whs - np.cumsum(wcol.dz)) / whs  # relative depth of each element's top (surface first ordering not needed)
+    els = [(t, t + dz / whs, c in ("FC", "DH")) for t, dz, c in zip(top, wcol.dz, wcol.cls, strict=True)]
+    want, n = SECOND_FROM[mode], 0
+    for ly in layers:
+        if not ly.grain or ly.grain[:2] not in want or ly.grain.startswith("MFcr") or ly.thickness <= 0:
+            continue
+        a, b = ly.top / hs, ly.bottom / hs
+        fac = sum(max(0.0, min(b, e1) - max(a, e0)) for e0, e1, f in els if f)
+        if fac >= frac * (b - a):
+            ly.extra = {**ly.extra, "second_opinion": True}
+            if keep:  # ADR-278: rounding facets at the layer's own presence, classed as ordinary snow
+                ly.grain = "FCxr"
+                ly.extra["not_weak"] = True
+                n += 1
+                continue
+            ly.grain = "FC"
+            if prob > 0.0:  # a faceted-rounds call, not a persistent weak layer: below the weak-layer line
+                ly.prob = min(ly.prob, prob)
+            n += 1
+    return n
+
+
 class ProcessAgent:
     def __init__(self, genome: AgentGenome) -> None:
         if genome.family not in (AgentFamily.process, AgentFamily.process_melt, AgentFamily.process_settle):
@@ -427,6 +465,14 @@ class ProcessAgent:
                      float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0,
                      guard=str(g.get("proc_hardfix_guard", "off")))
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
+        mode = str(g.get("proc_pit_second", "off"))
+        if mode != "off" and latest_season_pit(case) is not None:  # ADR-278: second opinion from the weather alone
+            n = second_opinion(case, g, layers, col.hs, mode, float(g.get("proc_pit_second_frac", 0.5)),
+                               float(g.get("proc_pit_second_prob", 0.0)),
+                               keep=str(g.get("proc_pit_second_keep", "off")) == "on")
+            notes["second_opinion_facets"] = n
+            if n:
+                limits.append("pit layers the weather-only column has faceted are drawn as facets (ADR-278)")
         yp = float(g.get("col_young_facet_prob", 1.0))
         if yp < 1.0:  # ADR-216: young facets (from new snow, not yet fully faceted) drawn but less sure as weak layers
             for ly in layers:

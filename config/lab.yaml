@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 98                 # size guard: a genome holds a few dozen numbers (98 since ADR-277)
+  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -351,6 +351,10 @@ genome:
       proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
       proc_crust_facet_mult: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "a crust that has gathered this many times the faceting progress that turns snow to facets, since it became a crust, breaks down into facets (0 = never; ADR-195). Strong temperature gradients facet crusts from within (Fierz 1998; Jamieson 2006); in weather-only runs most false crusts sat under strong gradients for weeks where the pits show facets or depth hoar"}
       proc_crust_facet_where: {kind: choice, choices: ["all", "lower"], default: "all", fixed: true, unit: "-", doc: "where crusts break down into facets (ADR-195): anywhere, or only in the lower half of the snowpack"}
+      proc_pit_second: {kind: choice, choices: ["off", "rg", "rgdf", "rgdfmf"], default: "off", fixed: true, unit: "-", doc: "second opinion from the weather-driven column (ADR-244): with a start pit, the column is also run from the season start on weather alone; where a pit-run layer is rounded grains (rg), also decomposed fragments (rgdf), also melt forms (rgdfmf), and at least proc_pit_second_frac of its relative depth is facets in the weather-only column, it is drawn as facets. The pit start knows the observer's call but not the winter's gradient history"}
+      proc_pit_second_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "second opinion (ADR-278): share of the layer's relative depth that must be facets in the weather-only column"}
+      proc_pit_second_prob: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "second opinion (ADR-278): presence probability of a relabelled layer at most this (0 = unchanged); under 0.5 it is drawn as faceted snow but not called a persistent weak layer"}
+      proc_pit_second_keep: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "second opinion (ADR-278): a relabelled layer is drawn as rounding facets (FCxr), keeps its presence and is not classed as a persistent weak layer; proc_pit_second_prob is then unused"}
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
