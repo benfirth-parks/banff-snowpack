@@ -6556,6 +6556,55 @@ listed, not placed. The model is unchanged; nothing is invented: every layer com
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
 
+## ADR-280 — InfoEx local-only verification tools (owner, 2026-12-21)
+**Context.** The owner may get research access to InfoEx (avalanche observations, stability tests, profiles,
+persistent weak layer tracking, hazard assessments, optional weather) to check the model against professional
+observations (proposal drafted 2026-12-20). His rule (2026-12-05): InfoEx reports must never be sent to AI; any tool
+for them runs locally without Claude seeing the data. Whether aggregate scores may ever reach the AI assistant is
+his open decision. The exact InfoEx CSV headings are not published (the help wiki only says each report table
+downloads as a CSV file).
+**Decision.** A separate command, `snowagent-infoex` (`src/snowagent/infoex/`), never called by the daily run, the
+lab or any scheduled routine. Written and tested by the AI assistant on invented files only (`make-samples`).
+- *Vault.* Records live in one folder with a marker file (`.infoex-vault.json`, kind `real`), on a macOS
+  AES-256 encrypted disk image (`vault create/open/close` wrap `hdiutil`; the owner types the password into macOS,
+  never into a chat). Before reading a real vault the tool refuses when: an AI coding agent's environment variables
+  are present (Claude Code, Codex, Cursor, Gemini CLI and others), the command is not run from an interactive
+  terminal, the folder is inside the repository or a cloud-synced folder, or macOS does not report the volume as
+  encrypted. Sample vaults (kind `fake-samples`) skip those run checks, but every file in them must start with the
+  FAKE SAMPLE marker line, so a real export put there is refused. `.gitignore` blocks vault markers and disk images;
+  a unit test fails if any tracked CSV looks like an InfoEx table without the marker.
+- *Reading.* Each record type has a list of accepted headings; the owner can add his own in the vault's
+  `settings.yaml` (`columns:`). Only listed fields are loaded (`usecols`): observer names, comments and any other
+  column are never held. Error messages name a file, row count or field, never a cell's value; unexpected errors
+  print their type only (rich tracebacks off, since they can print local values). Dates stay as the observer's local
+  calendar date: every check is by whole days and the model's daily profile is late morning local (18 UTC).
+- *Places.* A vault table maps InfoEx location names to plots; otherwise records with coordinates go to the nearest
+  plot within 15 km and 400 m of its height. Persistent weak layer tracking and hazard assessments without a mapped
+  location apply to the Banff plots (operation-wide).
+- *Checks* (model side: the public weak layer tracker files, ADR-194; deep slab flags, ADR-246; optional daily
+  signal CSVs such as the instability graph): persistent weak layers found by burial date (±3 days) and grain, with
+  a chance rate from shifted model dates, model weak layers InfoEx never named, and end-date differences; stability
+  test failure depths against model weak layers (±10 cm), with the chance rate from how much of the column the model
+  covers; avalanche days (size 2+ persistent, 2.5+ deep persistent, size 2+ natural; signal on day d against
+  avalanches on d..d+1) and persistent / deep persistent problems in hazard assessments, as area under the ROC curve
+  with a 90% range from resampling whole winters, and likelihood rank correlation; profiles (snow depth, observed
+  persistent layers found, with chance) and weather-plot snow depth.
+- *Output.* Results (summary and one-row-per-record details, with tool version, input file hashes and the model
+  files' run ids) go to `<vault>/results/<time>/` only. The terminal prints nothing about them unless `--show` is
+  given. `export-summary` is refused unless the owner sets `allow_summary_export: true` in the vault; even then it
+  writes aggregates only (blocks with fewer than `min_cell` = 10 records suppressed, no settings, locations or file
+  names) inside the vault, for him to read and move himself.
+- *Blind test.* Winters after 2025-26 are left out unless the owner turns on `include_current_season` (2026-27
+  records are not requested until the season ends). No InfoEx record is ever a model input or training target.
+**Model files for past winters.** `scripts/build_infoex_model_files.py` runs the site's main model for each plot
+and winter 2012-13 to 2024-25 as the daily update does, but on public weather alone (no pit restarts: pits may be
+InfoEx records too, and weather alone is the fair test), and writes tracker and deep slab files in the layout the
+checks read, with a manifest of run ids and forcing hashes. Built 2026-12-21 in the cloud (3 min 22 s, 4 workers):
+48 of 52 plot-winters; Parker Ridge 2014-15 to 2017-18 fail for want of weather. 2012-13 to 2014-15 (and Parker
+2012-14) run on ERA5, the rest on station weather; the two oldest end in April with their ERA5 months.
+**Limits.** Headings are guesses until the first real export: `check` lists headings it did not use. The profile check is a simple layer-presence check, not
+the lab's full pit score. Nothing about the model or site changes.
+
 ## ADR-288 — How sure the main model is of each layer, on the profiles page (owner, 2026-12-22)
 **Context.** The owner asked to show forecasters how sure the main model is of each layer, not just one answer. The
 model's own layer probability is one number for every layer (presence_confidence, about 0.55; ADR-257 found

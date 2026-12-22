@@ -48,6 +48,17 @@
   on held-out and, once, locked winters). Weak-layer flags add how often pits had faceted grains and a clear weak layer
   near such a layer. Model and verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
 
+## 2026-12-21 InfoEx local-only verification tools (ADR-280)
+- New separate command `snowagent-infoex` for checking the model against InfoEx records on the owner's own computer:
+  encrypted vault (macOS disk image), refuses to run under an AI agent, outside a terminal, in the repository or a
+  cloud folder; reads only listed fields; results stay in the vault and are not shown unless asked; shareable
+  aggregate summary off until the owner allows it. Guide in `docs/infoex-local.md`.
+- `scripts/build_infoex_model_files.py`: the main model's weak layer tracker and deep slab files for past winters,
+  on public weather alone, for the checks to compare against.
+- Built and tested on invented sample files only (`tests/unit/test_infoex.py`). No model or site change, so
+  verification numbers are unchanged.
+
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and
