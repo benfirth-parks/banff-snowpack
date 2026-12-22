@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 Tak Falls new-site test (ADR-307)
+- Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
+  code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
+  once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
+  pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
+  `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
   conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of

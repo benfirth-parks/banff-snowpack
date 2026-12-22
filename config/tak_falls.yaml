@@ -1,0 +1,26 @@
+# Plot forcing for the Tak Falls (Takakkaw Falls, Yoho) test site (ADR-307; owner 2026-12-22, card "Tak Falls (Yoho)":
+# a clean, score-once test at a plot no model has seen). Same layout as config/new_sites.yaml, in a file of its own so
+# the Banff lab, the Jasper test sets, the daily update and the public site do not change.
+# Nothing is calibrated: every factor is 1.0, so the site stays an out-of-sample test that no model was tuned to.
+season_start: "09-15"
+season_end: "06-30"
+era5_dir: data/interim/era5          # the Banff ERA5 box reaches Yoho (50.5-52.0 N, 117.0-115.25 W)
+station_dir: data/raw/fts360         # Bosworth Lower/Upper are already in the FTS360 download (config/external_sources.yaml)
+lab_move_to_plot_height: true        # Bosworth Lower stands about 420 m above the plot
+plots:
+  tak_falls:
+    name: Tak Falls study plot (Yoho)
+    # Median of the GPS fixes printed on the transcribed Tak Falls pits (34 fixes); height the middle of the printed
+    # 1780-1800 m. A valley-floor plot below Takakkaw Falls, about 10.6 km WNW of Bosworth Lower.
+    lat: 51.4983
+    lon: -116.4961
+    elevation_m: 1790
+    location_source: pit_headers_2012-2026
+    ta: [bosworth_lower]
+    rh: [bosworth_lower]
+    psum: []               # no precipitation gauge at either Bosworth station: ERA5 precipitation every hour
+    hs_check: [bosworth_lower]   # ultrasonic snow depth at 2210 m, 10.6 km away (not at the plot); record from 2021-05
+    psum_factor: 1.0
+    era5_psum_factor: 1.0
+station_elevation_m:
+  bosworth_lower: 2210
