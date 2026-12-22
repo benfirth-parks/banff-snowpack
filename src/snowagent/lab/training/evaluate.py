@@ -357,7 +357,7 @@ def evaluate_population(refs: list[CaseRef], genomes: list[AgentGenome], ctx: Ev
             notify(by_id[st["case_id"]], not st.get("pairs"))
     rows = [row for r in refs for row in case_rows(r)]
     w = published.train_weight()
-    if w:  # ADR-281: research runs that pick partly on the published measure
+    if w:  # ADR-345: research runs that pick partly on the published measure
         rows = published.blend_rows(rows, refs, genomes, ctx, keys, w, chunks=max(1, workers))
     n = len(keys)
     return EvalResult(scores=pd.DataFrame(rows), pairs=n, hits=hits, misses=n - hits,

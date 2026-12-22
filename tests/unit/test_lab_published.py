@@ -78,7 +78,7 @@ def test_align_identical_profiles_with_r():
     assert res["diff"]["sim"] < res["same"]["sim"]
 
 
-# --------------------------------------------------------------------------------------------- ADR-281
+# --------------------------------------------------------------------------------------------- ADR-345
 
 
 def test_train_weight_off_by_default_and_checked(monkeypatch):

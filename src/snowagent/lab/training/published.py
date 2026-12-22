@@ -1,6 +1,6 @@
 """ADR-237: the published profile similarity (Herla et al. 2021, DTW alignment) beside our score in checks.
 
-Reporting only by default: nothing here feeds a pass/fail rule or a pick. ADR-281 adds one opt-in exception for
+Reporting only by default: nothing here feeds a pass/fail rule or a pick. ADR-345 adds one opt-in exception for
 research runs: with ``SNOWAGENT_TRAIN_PUBLISHED=w`` (0 < w <= 1) every training-round row's composite becomes
 ``(1 - w) x ours + w x published`` (``blend_rows``), so survivors are picked partly on the published measure. Each held-out (case, genome) pair's
 cached forecast is aligned with the case's withheld pit through ``r/dtw_similarity.R`` (sarp.snowprofile.alignment,
@@ -172,13 +172,13 @@ def summarise(holdout, seed: int = 0) -> dict:  # noqa: ANN001 - the check's hel
     return out
 
 
-# --------------------------------------------------------------------------------------------- ADR-281 training
+# --------------------------------------------------------------------------------------------- ADR-345 training
 
 TRAIN_ENV = "SNOWAGENT_TRAIN_PUBLISHED"
 
 
 def train_weight() -> float:
-    """The published measure's share of the training composite (ADR-281); 0 (off) unless ``SNOWAGENT_TRAIN_PUBLISHED``
+    """The published measure's share of the training composite (ADR-345); 0 (off) unless ``SNOWAGENT_TRAIN_PUBLISHED``
     is set. A set weight with no R raises: a run must never fall back to our score alone without saying so."""
     v = os.environ.get(TRAIN_ENV, "").strip()
     if not v:
@@ -206,7 +206,7 @@ def blend(ours: float | None, sim: float | None, w: float) -> float | None:
 
 def blend_rows(rows: list[dict], refs: list, genomes: list, ctx, keys: dict, w: float,  # noqa: ANN001
                chunks: int = 4) -> list[dict]:
-    """ADR-281: each (case, genome) row's ``composite`` becomes the blend of ours and the published similarity of its
+    """ADR-345: each (case, genome) row's ``composite`` becomes the blend of ours and the published similarity of its
     cached forecast with the case's withheld pit; ``composite_ours`` and ``published_sim`` keep both parts. The
     similarity is cached beside the prediction under the same key (cache ``published/``), so a pair is aligned once.
     Truth is read only for the cases the caller passed (the loop passes training cases only)."""

@@ -6556,7 +6556,7 @@ listed, not placed. The model is unchanged; nothing is invented: every layer com
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
 
-## ADR-281 — Train partly on the published measure (owner "Do it all", 2026-12-22; research option, off by default)
+## ADR-345 — Train partly on the published measure (owner "Do it all", 2026-12-22; research option, off by default)
 **Context.** ADR-237 shows the published profile similarity (Herla et al. 2021, ADR-029) beside our score but never
 uses it for picking. Reviewers will judge the model on the published measure, and on held-out winters our score's
 lead over SNOWPACK shrinks a lot on it (21 Dec held-out recipe check). The owner asked to pick training survivors on

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 train partly on the published measure (ADR-281, research option)
+## 2026-12-22 train partly on the published measure (ADR-345, research option)
 - `SNOWAGENT_TRAIN_PUBLISHED=w` makes each training round rank agents on `(1 - w) x our composite + w x published
   similarity` (Herla et al. 2021). Off by default; the site model and verification numbers are unchanged. The R
   script gains a `native` argument that skips the rescaled similarity. Tests in `tests/unit/test_lab_published.py`.

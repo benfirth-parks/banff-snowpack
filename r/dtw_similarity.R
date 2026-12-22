@@ -1,7 +1,7 @@
 # DTW alignment similarity between pairs of snow profiles (sarp.snowprofile.alignment; Herla et al. 2021).
 # JSON in / JSON out (CLAUDE.md: R only via r/*.R scripts).
 #   Rscript r/dtw_similarity.R pairs.json out.json [native]
-#   ("native": skip the rescaled similarity, sim_rescaled stays null; half the work, used in training, ADR-281)
+#   ("native": skip the rescaled similarity, sim_rescaled stays null; half the work, used in training, ADR-345)
 # pairs.json: [{"id": ..., "ref": {"hs": cm, "layers": [{"top": cm, "gtype": "FC", "hardness": 2.0}, ...]},
 #               "query": {...}}, ...]   (layers top-down or bottom-up; heights above ground)
 # out.json:   [{"id": ..., "sim": 0..1 (native depth), "sim_rescaled": 0..1 (query rescaled to ref HS),
