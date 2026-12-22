@@ -184,3 +184,21 @@ def test_hrdps_factor_matched_half_way_to_station_sensor(tmp_path, monkeypatch):
     idx = json.loads((tmp_path / "out" / "index.json").read_text())
     assert idx["settings"]["hrdps_ratio"]["bow_summit"] == pytest.approx(1.25)
     assert idx["settings"]["hrdps_anchor"]["bow_summit"]["fit"] == 1.5
+
+
+def test_north_end_spots_follow_big_bend_scaled_to_plot_depth():
+    """ADR-289: Parker Ridge, Hilda Peak and Saskatchewan Glacier spots are matched to Big Bend (1-9 km away), whose
+    sensor reads are scaled 1.3x to plot depth; every other spot keeps its station; past-winter fields untouched."""
+    cfg = rl.settings()
+    raw = rl.spots()
+    north = [s for s in raw if s.get("live_station")]
+    assert {s["live_station"] for s in north} == {"big_bend"} and len(north) == 12
+    assert all(s["station"] == "bow_summit" for s in north)  # the past-winter map's station stays
+    live = [rl.live_spot(s, cfg) for s in raw]
+    assert sum(s["station"] == "big_bend" for s in live) == 12
+    assert all(s["station_km"] < 10 and s["wetness"] == 1.0 for s in live if s["station"] == "big_bend")
+    assert [rl.live_spot(s, cfg) for s in raw if not s.get("live_station")] == [s for s in raw if not s.get("live_station")]
+    assert rl.live_spot(north[0], {**cfg, "station_boost": {}}) is north[0]  # not configured: unchanged
+    assert rl.depth_scale("big_bend", cfg) == 1.3 and rl.depth_scale("bow_summit", cfg) == 1.0
+    assert rl.scaled_depth({"2026-12-01": 50.0}, "big_bend", cfg) == {"2026-12-01": 65.0}
+    assert "station-big_bend" in {c["id"] for c in rl.check_spots(cfg)}

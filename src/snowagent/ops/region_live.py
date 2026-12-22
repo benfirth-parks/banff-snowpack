@@ -37,8 +37,8 @@ CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
          "preview of the main snowpack model at named spots in Banff, Yoho and Kootenay "
-         "from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the five "
-         "station sensors so far this winter; spots can still run short or deep for a day or two after "
+         "from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the six "
+         "station sensors so far this winter (Big Bend's scaled 1.3x to the Parker Ridge plot's depth); spots can still run short or deep for a day or two after "
          "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 DEEP_SLAB_FILE = "deep_slab.json"  # the regional deep slab reading for the deep slab page (ADR-255)
@@ -82,6 +82,30 @@ def station_depth(st: str, start: pd.Timestamp, end: pd.Timestamp) -> dict[str, 
         return {}
     d = hs[(hs.index >= start) & (hs.index <= end)].resample("D").mean().dropna()
     return {str(k.date()): round(float(v) * 100, 1) for k, v in d.items()}
+
+
+def depth_scale(st: str, cfg: dict) -> float:
+    """Factor from a station's depth sensor to the depth the spots are matched to (ADR-289): Big Bend's sensor
+    stands where the snow is about 1.3 times shallower than at the Parker Ridge plot 3 km away (the main model's
+    ``sensor_scale_park``, ADR-181), so its readings are scaled before the check and the daily re-match."""
+    return float((cfg.get("station_depth_scale") or {}).get(st, 1.0))
+
+
+def scaled_depth(obs: dict[str, float], st: str, cfg: dict) -> dict[str, float]:
+    f = depth_scale(st, cfg)
+    return obs if f == 1.0 else {k: round(v * f, 1) for k, v in obs.items()}
+
+
+def live_spot(spot: dict, cfg: dict) -> dict:
+    """The spot as the daily run uses it (ADR-289): a spot whose ``live_station`` is configured takes that station's
+    snowfall boost, distance and wetness for this winter's run. The north-end spots near Parker Ridge are matched to
+    the Big Bend sensor 1-9 km away rather than to Bow Summit 67-73 km away; the past-winter map keeps Bow Summit
+    (no Big Bend record before 2019)."""
+    ls = spot.get("live_station")
+    if not ls or ls not in cfg["station_boost"]:
+        return spot
+    return spot | {"station": ls, "station_km": spot.get("live_station_km", spot.get("station_km")),
+                   "wetness": spot.get("live_wetness", 1.0), "station_elev_m": cfg["station_elevation_m"][ls]}
 
 
 def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -487,7 +511,7 @@ def anchor_hrdps(y: int, now: pd.Timestamp, cfg: dict, workers: int = 4, obs_fn=
     out = {}
     for s in sp:
         st = s["station"]
-        obs = {k: v for k, v in obs_fn(st, first, last + pd.Timedelta(hours=23)).items()
+        obs = {k: v for k, v in scaled_depth(obs_fn(st, first, last + pd.Timedelta(hours=23)), st, cfg).items()
                if first.strftime("%Y-%m-%d") <= k <= last.strftime("%Y-%m-%d")}
         errs = {}
         for st_, f, hs in runs:
@@ -544,7 +568,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     if anchor:  # ADR-242: today's station-matched HRDPS factors replace the configured ones for this run only
         cfg = json.loads(json.dumps(cfg))
         cfg["hrdps_ratio"] = {**cfg["hrdps_ratio"], **{k: v["used"] for k, v in anchor.items()}}
-    sp = [s for s in spots() + check_spots(cfg) if only is None or s["id"] in only]
+    sp = [s for s in [live_spot(x, cfg) for x in spots()] + check_spots(cfg) if only is None or s["id"] in only]
     with ProcessPoolExecutor(workers) as ex:
         recs = list(ex.map(_one, [(s, y, now.isoformat(), cfg) for s in sp]))
     ok = [r for r in recs if "error" not in r]
@@ -554,10 +578,12 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
         if r.get("kind") != "station":
             continue
         y0 = pd.Timestamp(f"{y}-09-15", tz="UTC")
-        r["hs_obs_cm_daily"] = station_depth(r["station"], y0, now)
+        r["hs_obs_cm_daily"] = scaled_depth(station_depth(r["station"], y0, now), r["station"], cfg)
+        if depth_scale(r["station"], cfg) != 1.0:
+            r["hs_obs_scale"] = depth_scale(r["station"], cfg)
         both = [(r["hs_cm_daily"][k], v) for k, v in r["hs_obs_cm_daily"].items() if k in r["hs_cm_daily"]]
         last = sorted(set(r["hs_cm_daily"]) & set(r["hs_obs_cm_daily"]))[-1:] or [None]
-        checks.append({"station": r["station"], "days": len(both),
+        checks.append({"station": r["station"], "days": len(both), "sensor_scale": depth_scale(r["station"], cfg),
                        "mean_diff_cm": round(float(np.mean([m - o for m, o in both])), 1) if both else None,
                        "mean_abs_diff_cm": round(float(np.mean([abs(m - o) for m, o in both])), 1) if both else None,
                        "last_day": last[0], "last_model_cm": r["hs_cm_daily"].get(last[0]) if last[0] else None,
@@ -585,7 +611,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "config_sha256": cfg_hash, "forcing_hash": forcing.hexdigest()[:16], "engine": "lab column model (no SNOWPACK)",
              "model": {"name": model.name, "genome_hash": genome, "code_version": code_version()},
              "settings": {k: cfg.get(k) for k in ("station_boost", "gfs_ratio", "rdps_ratio", "hrdps_ratio",
-                                              "boost_per_100m_above_station",
+                                              "boost_per_100m_above_station", "station_depth_scale",
                                               "open_slope_tree_share", "open_slope_genes", "genes",
                                               "forecast_hours")} | {"hrdps_anchor": anchor},
              "weather": ("ECCC HRDPS 2.5 km (MSC Datamart): day-1 composite for the season so far (ADR-221); RDPS 10 km "

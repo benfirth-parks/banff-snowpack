@@ -118,3 +118,10 @@ winters 2023-24..2025-26 are now spent for the regional work.
   `snowagent obs profiles`).
 - `region_columns.py --variant combined_v3` reads `wetness` from the columns file; `REGION_WET_ONLY=1` runs only the
   columns where it is above 1 (the rest equal combined_v2).
+
+## North end to Parker Ridge (2026-12-22, ADR-289)
+Owner: the map goes north only as far as Parker Ridge. `build_region_terrain.py --north --step dem|cover|slope`
+(51.75-52.45 N, 30 m, `data/raw/region_terrain_north`, ~15 s) then `region_columns.py pick-north` (128 columns,
+51.95-52.24 N, zone `north`, `region_columns_north.json`) and `run --columns region_columns_north.json --variant
+combined_v4 --weekly --pu`. `north_end_test.py`: Parker Ridge plot pits 2019-23 with Bow Summit vs Big Bend
+(sensor x1.3) snowfall; daily half-way re-match to Big Bend 9.7 cm vs Bow 11.0 cm typical depth miss.

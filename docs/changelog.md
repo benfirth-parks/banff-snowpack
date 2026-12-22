@@ -6,6 +6,13 @@
 - Past-winter test of three forecast-water fixes (plot snowfall gene, per-plot factor, lagged runs): none passed,
   not adopted. Scripts in `scripts/forecast_snowfall/`. Test in `tests/unit/test_forecast_check.py`.
 
+## 2026-12-22 regional map reaches Parker Ridge (ADR-289)
+- 128 new map columns between Saskatchewan Crossing and Parker Ridge (zone "North end"), 24 past winters, from a
+  taller north terrain box so their horizons are whole; the map build reads both columns files. The daily regional
+  run adds Big Bend as a station (sensor x1.3, ADR-181) and the 12 Parker Ridge, Hilda Peak and Saskatchewan Glacier
+  spots are re-matched to it each day instead of Bow Summit. Parker plot pits 2019-23: 9.7 vs 11.0 cm typical
+  depth miss. Main model unchanged. Tests in `tests/unit/test_region_live.py` and `tests/unit/test_region_map.py`.
+
 ## 2026-12-22 region check labels MIN pit pictures read by eye (ADR-299 addendum)
 - `obs region-check` labels each MIN pit picture "machine-read" (SnowPilot chart reader) or "read by eye" (other
   pit pictures, transcribed by hand). Model and verification numbers unchanged. Test in
