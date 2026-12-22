@@ -6997,3 +6997,16 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-386 — Picture-only Parker Ridge pits (2007-08 to 2017-18) transcribed and tried in training (owner queue item, 2026-12-22)
+- 37 flat study plot pits that existed only as pictures were read by eye into `observations/transcriptions/`. The
+  pictures stay in the private pit store (ADR-165). SnowPro charts are filed as `source_format: other`: no change to
+  the transcription format.
+- The review rule (`review_reasons`) is applied as it stands: 5 pits whose printed date or position disagrees with the
+  file name or plot stay out of the lab's cases until reviewed, so 32 are usable.
+- Hilda and Nigel pits are slope test pits, not study plot pits. They are kept in the project folder, not here, so they
+  can never be taken for Parker Ridge plot pits.
+- The new pits need reanalysis for April 2008, April 2009, February to April 2010 and 2015-18 (`snowagent ingest era5
+  --region north_west`), and the seasons 2015-16 to 2017-18 in a run copy of `config/lab_jasper.yaml`. The committed
+  config is unchanged.
+- Test: the fresh-hidden-winters recipe with only these pits added. Result in `docs/lab/experiments.md`.

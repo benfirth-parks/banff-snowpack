@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 old Parker Ridge pits transcribed from pictures (ADR-386)
+- 37 study plot pits from 2007-08 to 2017-18 that existed only as pictures are now in `observations/transcriptions/`
+  (read by eye, unreviewed); 32 pass the review rule. No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
