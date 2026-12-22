@@ -6997,3 +6997,23 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-383 — Pit second-opinion rule extended to hardness and layer boundaries (owner card pick, 2026-12-22; not adopted)
+**Context.** ADR-278 lets the weather-only run overrule a from-a-pit run on one grain call. The owner picked "extend
+it to hardness and layer boundaries" from the 22 Dec list. Not tested before: ADR-267/278 covered grain only.
+**Test (card written first).** Offline blend of the main model's stored forecasts per case (7ab692eacb from a pit,
+its rule-off twin for the original labels, and weather-only), numbers fitted leaving the scored winter out. Hardness:
+halfway to the weather-only value; a least-squares share per grain family; the same by age of the start pit.
+Boundaries: split a layer the weather-only run has 20-80 % faceted; move a boundary toward the weather-only run's
+boundary of the same kind by a fitted share; join same-class neighbours where it shows no boundary. Plus the nine
+combinations. Draws 4938 / 7648 / 6868. Pass mark: +0.3 at Banff on our score, published measure up. Open winters
+only; locked winters and 2026-27 not read.
+**Result (open winters from a pit; Banff 872 cases, Parker 200; our score x100 / published x100).** Main 67.00 and
+67.82 / 62.74 and 61.48. Hardness versions -0.03 to -0.01 Banff, -0.06 to 0.00 Parker / -0.13 to -0.03, -0.17 to
+-0.06. Split -0.01, -0.03 / +0.05, +0.09. Boundary move +0.04 [-0.01..+0.12], +0.01 / +0.03, +0.04; all three draws
+picked it, held-out Banff -0.02 / -0.01 / +0.04. Join -2.83, -6.00 / -0.56, -0.62 (weak layers found 639 -> 491).
+**Why.** The two runs give the same hardness within a third of a step in 90 % of slices (the ADR-177 fix sets it in
+both), and where they differ the gap barely tracks the next pit (r = 0.13). Matched boundaries differ by 3 % of the
+depth between the runs against 5.5 % to the next pit (r = 0.10).
+**Decision.** Not adopted; no code change. The weather-only run's second opinion is worth having on grain type only.
+Report: `lab/analysis/pit-rule-extend-2026-12-22/report.md`.

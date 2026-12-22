@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 pit rule on hardness and layer boundaries: tested, not adopted (ADR-383)
+- Records only (`docs/decisions.md`, `docs/lab/experiments.md`). No code or model behaviour changed, so verification
+  numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
