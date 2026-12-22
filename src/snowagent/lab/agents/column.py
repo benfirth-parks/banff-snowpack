@@ -893,6 +893,9 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
+    if g.get("col_obs_merge_frac", 0.0) > 0.0:  # ADR-304
+        merged = merge_observer_layers(merged, g["col_obs_merge_frac"], g.get("col_obs_merge_min_m", 0.02),
+                                       g.get("col_obs_merge_keep", "crust"))
     prob = g["presence_confidence"]
     floor = None
     if pit is not None and pit_snow_depth(pit):
@@ -985,6 +988,43 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
         th = [ly.bottom_depth_m - ly.top_depth_m for ly in out]
         cand = [k for k, ly in enumerate(out) if th[k] < max_m and not (keep_crust and _is_crust(ly.grain))
                 and (ly.top_depth_m + ly.bottom_depth_m) / 2 >= below_m]
+        if not cand:
+            return out
+        k = min(cand, key=lambda k: th[k])
+
+        def far(j: int, k: int = k) -> float:
+            a, b = out[j], out[k]
+            same = (a.grain or "")[:2] == (b.grain or "")[:2]
+            dh = abs((a.hardness_index or 0.0) - (b.hardness_index or 0.0))
+            return dh - (10.0 if same else 0.0)
+
+        j = min((j for j in (k - 1, k + 1) if 0 <= j < len(out)), key=far)
+        a, b = sorted((k, j))
+        nb = out[j]
+        joined = _join(out[a], out[b], nb.grain)
+        out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
+                        if nb.hardness_index is not None else joined]
+    return out
+
+
+def _is_weak_grain(grain: str | None) -> bool:
+    return bool(grain) and grain[:2] in ("FC", "DH", "SH")
+
+
+def merge_observer_layers(layers: list, frac: float, min_m: float, keep: str = "crust") -> list:
+    """ADR-304: observers draw thicker layers the deeper they dig (pits: median ~9 cm in the top 20 cm, ~14 cm below
+    a metre). A reported layer thinner than ``max(min_m, frac x depth of its middle)`` joins a touching neighbour,
+    thinnest first, as ``merge_thin_layers`` joins it (same grain class first, else nearest in hardness; it takes the
+    neighbour's grain and hardness). ``keep``: ``crust`` keeps melt-freeze crusts and ice layers, ``weak`` keeps
+    those and facet, depth hoar and surface hoar layers, ``none`` keeps nothing."""
+    def kept(ly) -> bool:
+        return (keep in ("crust", "weak") and _is_crust(ly.grain)) or (keep == "weak" and _is_weak_grain(ly.grain))
+
+    out = list(layers)
+    while len(out) > 1:
+        th = [ly.bottom_depth_m - ly.top_depth_m for ly in out]
+        cand = [k for k, ly in enumerate(out) if not kept(ly)
+                and th[k] < max(min_m, frac * (ly.top_depth_m + ly.bottom_depth_m) / 2)]
         if not cand:
             return out
         k = min(cand, key=lambda k: th[k])
