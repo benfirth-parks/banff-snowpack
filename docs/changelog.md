@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 chance of a big snow day on the Today page (ADR-345)
+- New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
+  31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
+  on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
+- Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
   conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of
