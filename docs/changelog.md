@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 weather-only snow depth tests (ADR-277)
+## 2026-12-22 weather-only snow depth tests (ADR-336)
 - Lab-only, off-by-default genes: per-plot reanalysis and gauge snowfall factors and a sensor pull-down. Tested with
   random-winter picking on open winters; none adopted. Site model and verification numbers unchanged.
 

@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 104 since ADR-277)
+  max_genes: 104                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 104 since ADR-336)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -304,14 +304,14 @@ genome:
       sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
-      # ADR-277 (lab test, off by default): extra snowfall factors on reanalysis (ERA5) or gauge hours only, and the scope
-      era5_mult_goat: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Goat's Eye: extra factor on reanalysis (ERA5) precipitation hours (ADR-277)"}
-      era5_mult_bow: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Bow Summit: extra factor on reanalysis (ERA5) precipitation hours (ADR-277)"}
-      era5_mult_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "where the ERA5 factors apply: only runs with no start pit, or all runs (ADR-277)"}
-      gauge_mult_goat: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Goat's Eye: extra factor on gauge precipitation hours (ADR-277)"}
-      gauge_mult_bow: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Bow Summit: extra factor on gauge precipitation hours (ADR-277)"}
-      gauge_mult_simp: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Simpson: extra factor on gauge precipitation hours (ADR-277)"}
-      col_sensor_down_m: {min: 0.0, max: 0.2, default: 0.0, fixed: true, unit: m, doc: "two-way sensor: when the column stands more than this above the snow depth sensor's 24 h median, it is compacted down to it (mass kept); 0 = off (ADR-277)"}
+      # ADR-336 (lab test, off by default): extra snowfall factors on reanalysis (ERA5) or gauge hours only, and the scope
+      era5_mult_goat: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Goat's Eye: extra factor on reanalysis (ERA5) precipitation hours (ADR-336)"}
+      era5_mult_bow: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Bow Summit: extra factor on reanalysis (ERA5) precipitation hours (ADR-336)"}
+      era5_mult_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "where the ERA5 factors apply: only runs with no start pit, or all runs (ADR-336)"}
+      gauge_mult_goat: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Goat's Eye: extra factor on gauge precipitation hours (ADR-336)"}
+      gauge_mult_bow: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Bow Summit: extra factor on gauge precipitation hours (ADR-336)"}
+      gauge_mult_simp: {min: 0.6, max: 1.6, default: 1.0, fixed: true, unit: "1", doc: "Simpson: extra factor on gauge precipitation hours (ADR-336)"}
+      col_sensor_down_m: {min: 0.0, max: 0.2, default: 0.0, fixed: true, unit: m, doc: "two-way sensor: when the column stands more than this above the snow depth sensor's 24 h median, it is compacted down to it (mass kept); 0 = off (ADR-336)"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:
       proc_sw_kinetics: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faceting depends on snow temperature and density (Marbouty 1980)"}

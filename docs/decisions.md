@@ -6556,7 +6556,7 @@ listed, not placed. The model is unchanged; nothing is invented: every layer com
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
 
-## ADR-277 — Weather-only snow depth fixes tested, none adopted (owner card pick, 2026-12-22)
+## ADR-336 — Weather-only snow depth fixes tested, none adopted (owner card pick, 2026-12-22)
 **Context.** Outside audits called snow depth the biggest lever left; the owner asked where the main model still misses
 depth in weather-only (no pit) runs on open winters and to test fixes without costing structure.
 **Findings.** Banff weather-only depth costs 4.1 points of depth score and 3.8 of depth-range score per forecast. Old

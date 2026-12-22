@@ -100,8 +100,8 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 PLOT_ERA5_GENE = {"BOW": "era5_mult_bow", "GOAT": "era5_mult_goat", "SIMP": "era5_mult_simp",
-                  "PARK": "era5_mult_park"}  # ADR-277 (lab test)
-PLOT_GAUGE_GENE = {"BOW": "gauge_mult_bow", "GOAT": "gauge_mult_goat", "SIMP": "gauge_mult_simp"}  # ADR-277
+                  "PARK": "era5_mult_park"}  # ADR-336 (lab test)
+PLOT_GAUGE_GENE = {"BOW": "gauge_mult_bow", "GOAT": "gauge_mult_goat", "SIMP": "gauge_mult_simp"}  # ADR-336
 
 
 def plot_sensor_used(g: dict, plot: str) -> bool:
@@ -517,7 +517,7 @@ def _settle(g: dict, col: Column) -> None:
 
 
 def _compact_to(g: dict, col: Column, target: float) -> None:
-    """ADR-277: shrink the column toward ``target`` metres by settling its dry elements below the maximum density in
+    """ADR-336: shrink the column toward ``target`` metres by settling its dry elements below the maximum density in
     proportion to their thickness (mass kept); elements at the maximum density keep their thickness."""
     mass = col.ice + col.water
     dz_min = np.minimum(col.dz, mass / g["col_max_density_kg_m3"])
@@ -742,7 +742,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
-    # ADR-277 (lab test): a plot's extra factor on reanalysis (ERA5) or gauge hours, and a two-way sensor nudge
+    # ADR-336 (lab test): a plot's extra factor on reanalysis (ERA5) or gauge hours, and a two-way sensor nudge
     era5_x = float(g.get(PLOT_ERA5_GENE.get(plot, ""), 1.0))
     gauge_x = float(g.get(PLOT_GAUGE_GENE.get(plot, ""), 1.0))
     if era5_x != 1.0 and pit is not None and str(g.get("era5_mult_scope", "nopit")) == "nopit":
@@ -838,7 +838,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             # snow the sensor has just added would only make room for more
             inst = wx.hs[i] if np.isfinite(wx.hs[i]) else hs_med[i]
             target = max(hs_med[i], inst) * hs_scale - hs_off
-            if target > 0.0 and col.hs > target + down_m:  # ADR-277: the column stands above the sensor: compact it
+            if target > 0.0 and col.hs > target + down_m:  # ADR-336: the column stands above the sensor: compact it
                 _compact_to(g, col, target + down_m)
         if not ext.metamorphism(g, col, ts, tg_h, hr):
             _metamorphism(g, col, ts, tg_h)

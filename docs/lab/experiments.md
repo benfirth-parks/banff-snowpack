@@ -59,4 +59,4 @@ How to read it:
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
 
-| 2026-12-22 | 277 | Weather-only depth: Goat's Eye reanalysis snowfall, slower base settling, sensor pull-down | Open, draws | Base settling loses; others tie | No | weather-only-depth-2026-12-22 |
+| 2026-12-22 | 336 | Weather-only depth: Goat's Eye reanalysis snowfall, slower base settling, sensor pull-down | Open, draws | Base settling loses; others tie | No | weather-only-depth-2026-12-22 |
