@@ -51,13 +51,15 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     # and the retrain with the fragments rule and the 20 cm facet split (ADR-214/216 genes, ADR-217, owner 2026-12-09)
     assert g.genes["col_facet_max_m"] == 0.2 and 0.85 < g.genes["col_df_facet_frac"] < 0.9
     assert 0.8 < g.genes["col_young_facet_prob"] < 0.85
-    assert g.genome_hash.startswith("ce78241e6f")  # 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and from a pit, layers the weather-only run has faceted are drawn as rounding facets (ADR-278)
+    assert g.genes["proc_pit_second"] == "rgdfmf" and g.genes["proc_pit_second_keep"] == "on"
+    assert g.genome_hash.startswith("7ab692eacb")  # ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-217 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("2d8cea6ce4")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-278 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("ce78241e6f")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -121,6 +123,61 @@ def test_display_layers_are_heights_above_ground_with_flags():
     assert all(r[0] > r[1] for r in rows) and all(len(r) == 8 for r in rows)
     fc = [r for r in rows if r[2] == "FC"]
     assert fc and all(r[7] & 2 for r in fc) and all(r[5] <= 0.0 for r in rows)
+
+
+SECOND = {"proc_pit_second": "rgdfmf", "proc_pit_second_frac": 0.5, "proc_pit_second_keep": "on"}
+
+
+def test_second_opinion_draws_rounding_facets_that_no_site_tool_calls_a_weak_layer():
+    """ADR-278: under a pit, rounds the weather-only column has faceted are drawn FCxr with flag bit 4, not bit 2;
+    the weak layer tracker and the deep slab check leave them alone. With no weather-only column nothing changes."""
+    from snowagent.web import deep_slab, weak_layers
+
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    g = {**g, **SECOND}
+    pit = _pit(0.0, hs=1.0)
+    *_, (col, _n, _i) = cm.run_hours(_wx(hours=3), pit, g, new_ext(), "GOAT", 2.0)
+    plain = mm.site_rows(col, g, pit)
+    assert [r[2] for r in plain] == [r[2] for r in mm.site_rows(col, {**g, "proc_pit_second": "off"}, pit, None,
+                                                                 (np.array([1.0]), ["FC"]))]
+    rows = mm.site_rows(col, g, pit, None, (np.array([1.0]), ["FC"]))  # the weather-only column: all facets
+    assert len(rows) == len(plain) and [r[:2] for r in rows] == [r[:2] for r in plain]
+    changed = [(a, b) for a, b in zip(plain, rows, strict=True) if a[2] != b[2]]
+    assert changed and all(a[2][:2] == "RG" and b[2] == "FCxr" and b[7] & 4 and not b[7] & 2 for a, b in changed)
+    assert all(a[7] == b[7] for a, b in zip(plain, rows, strict=True) if a[2] == b[2])  # the pit's own facets keep bit 2
+    assert weak_layers.Row(60.0, 40.0, "FCxr", 2.0, 250.0, 0.0, 4).kind is None
+    assert weak_layers.Row(60.0, 40.0, "FCxr", 2.0, 250.0, 0.0, 2).kind == "FC"
+    assert weak_layers.sk38_class("FCxr", 4) == "RG"
+    assert len(deep_slab.weak_layers(rows)) == len(deep_slab.weak_layers(plain))
+
+
+def test_the_snow_free_run_carries_on_as_the_second_opinion_only_when_the_rule_is_on():
+    times = pd.date_range("2027-01-01", periods=96, freq="h", tz="UTC")
+    wx = _wx(psum=0.5)
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    rec = {"profile_id": "P1", "obs_time_utc": "2027-01-03T00:00:00+00:00"}
+    starts = [(rec, _pit(48.0, hs=1.5))]
+    seen = []
+    real = mm.site_rows
+
+    def spy(col, g_, pit, fix=None, weather_only=None):
+        seen.append((pit is not None, weather_only is not None))
+        return real(col, g_, pit, fix, weather_only)
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(mm, "site_rows", spy)
+    try:
+        off, hs_off, _u = mm.step_season(wx, times, starts, g, new_ext, "GOAT", lambda ts: ts.hour % 6 == 0)
+        assert not any(w for _p, w in seen)
+        seen.clear()
+        on, hs_on, _u = mm.step_season(wx, times, starts, {**g, **SECOND}, new_ext, "GOAT", lambda ts: ts.hour % 6 == 0)
+    finally:
+        mp.undo()
+    assert all(w == p for p, w in seen) and any(p for p, _w in seen)  # every from-a-pit profile has its second opinion
+    assert [p["t"] for p in on] == [p["t"] for p in off] and [p["hs"] for p in on] == [p["hs"] for p in off]
+    assert hs_on.equals(hs_off)
 
 
 def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(tmp_path, monkeypatch):

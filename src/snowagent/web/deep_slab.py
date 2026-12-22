@@ -84,6 +84,15 @@ class WeakLayer:
         return POINTS["weak_layer"] + POINTS["softer"] * self.softer + POINTS["crust_bed"] * self.crust_bed
 
 
+def _persistent(row: list) -> str | None:
+    """The row's persistent grain class, or None. A layer flagged bit 4 (drawn as rounding facets on the weather-only
+    run's second opinion, ADR-278) is not a weak layer."""
+    g = str(row[2] or "")[:2]
+    if g not in PERSISTENT or (len(row) > 7 and int(row[7] or 0) & 4):
+        return None
+    return g
+
+
 def _is_crust(grain: str, flags: int) -> bool:
     return bool(flags & 1) or grain.startswith(("MFcr", "IF"))
 
@@ -99,12 +108,12 @@ def weak_layers(rows: list[list], min_depth_cm: float = MIN_DEPTH_CM, softer: st
     out: list[WeakLayer] = []
     i = 0
     while i < len(rows):
-        g = str(rows[i][2] or "")[:2]
-        if g not in PERSISTENT:
+        g = _persistent(rows[i])
+        if g is None:
             i += 1
             continue
         j = i
-        while j + 1 < len(rows) and str(rows[j + 1][2] or "")[:2] in PERSISTENT:
+        while j + 1 < len(rows) and _persistent(rows[j + 1]) is not None:
             j += 1
         depth = hs - float(rows[i][0])
         if depth >= min_depth_cm:

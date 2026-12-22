@@ -306,6 +306,18 @@ def conductivity(rho: np.ndarray, mult: float) -> np.ndarray:
     return np.clip(k, 0.02, 2.2) * mult
 
 
+def element_conductivity(g: dict, col: Column, sl: slice = slice(None)) -> np.ndarray:
+    """Conductivity of the column's elements: by density, times ``col_conductivity_mult``, and with ADR-277 times
+    ``col_cond_fc_mult`` for facets and ``col_cond_dh_mult`` for depth hoar (measured depth hoar passes heat less well
+    than other snow of its density; at the defaults of 1 nothing changes)."""
+    k = conductivity(col.rho[sl], g["col_conductivity_mult"])
+    fc, dh = g.get("col_cond_fc_mult", 1.0), g.get("col_cond_dh_mult", 1.0)
+    if fc != 1.0 or dh != 1.0:
+        cls_ = np.asarray(col.cls[sl])
+        k = k * np.where(cls_ == "FC", fc, np.where(cls_ == "DH", dh, 1.0))
+    return k
+
+
 def sat_vapour_hpa(t_c: np.ndarray | float) -> np.ndarray:
     """Saturation vapour pressure over ice, hPa."""
     t = np.asarray(t_c, dtype=float)
@@ -373,7 +385,7 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
                          ) -> tuple[float, float]:
     """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
-    k_top = float(conductivity(col.rho[-1:], g["col_conductivity_mult"])[0])
+    k_top = float(element_conductivity(g, col, slice(-1, None))[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
     h = g["col_turb_base"] + g["col_turb_wind"] * vw
     q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
@@ -392,7 +404,7 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
 
 def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
     n = len(col)
-    k = conductivity(col.rho, g["col_conductivity_mult"])
+    k = element_conductivity(g, col)
     cap = np.maximum(col.ice * C_ICE, 50.0) / DT  # J m-2 K-1 per second
     r = np.maximum(col.dz, 1e-4) / (2.0 * k)
     k_int = 1.0 / (r[:-1] + r[1:]) if n > 1 else np.zeros(0)  # between i and i+1

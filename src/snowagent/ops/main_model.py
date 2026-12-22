@@ -191,10 +191,13 @@ def start_pits(records: list[dict], site_code: str, ref: pd.Timestamp) -> list[t
 # --------------------------------------------------------------------------------------------- output
 
 
-def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
+def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple | None = None) -> list[list]:
     """The column as the site's display layers (top first): [top_cm, bottom_cm, grain, hardness, density, temp_c,
-    lwc_pct, flags] (heights above ground; flags bit 1 crust, bit 2 persistent grain form), the layers the lab scores
-    (``layers_from_column``) with temperature and liquid water averaged over their elements."""
+    lwc_pct, flags] (heights above ground; flags bit 1 crust, bit 2 persistent grain form, bit 4 drawn as rounding
+    facets on the weather-only run's second opinion and not a weak layer, ADR-278), the layers the lab scores
+    (``layers_from_column``) with temperature and liquid water averaged over their elements. ``weather_only``: the
+    same hour's weather-only column as (element thicknesses, classes), for a run from a pit with the rule on."""
+    from snowagent.lab.agents import process as pr
     from snowagent.lab.agents.column import layers_from_column
 
     if not len(col):
@@ -208,6 +211,10 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
         hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")))
+    if weather_only is not None and pit is not None and pr.second_opinion_on(g):  # ADR-278, as the lab's agent
+        pr.second_opinion_layers(layers, hs, weather_only[0], weather_only[1], str(g["proc_pit_second"]),
+                                 float(g.get("proc_pit_second_frac", 0.5)), float(g.get("proc_pit_second_prob", 0.0)),
+                                 keep=str(g.get("proc_pit_second_keep", "off")) == "on")
     for ly in layers:
         top_h, bot_h = hs - ly.top, hs - ly.bottom
         ov = np.clip(np.minimum(tops, top_h) - np.maximum(bots, bot_h), 0.0, None)
@@ -215,7 +222,9 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None) -> list[list]:
         temp = float((col.T * ov).sum() / w) if w > 0 else float("nan")
         lwc = float((water_pct * ov).sum() / w) if w > 0 else 0.0
         grain = ly.grain or ""
-        flags = (1 if grain.startswith(("MFcr", "IF")) else 0) | (2 if grain[:2] in ("FC", "DH", "SH") else 0)
+        not_weak = bool(ly.extra.get("not_weak"))
+        flags = ((1 if grain.startswith(("MFcr", "IF")) else 0) | (4 if not_weak else 0)
+                 | (2 if grain[:2] in ("FC", "DH", "SH") and not not_weak else 0))
         rows.append([max(round(top_h * 100, 1), 0.0), max(round(bot_h * 100, 1), 0.0), grain,
                      None if ly.hardness_index is None else round(float(ly.hardness_index), 2),
                      None if ly.density is None else round(float(ly.density)),
@@ -228,6 +237,7 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
     """The season as consecutive column runs: from snow-free to the first start pit, then from each pit to the next
     (``starts``: ``start_pits``). Returns the profiles at the hours ``want(time)`` selects (time order), the hourly
     modelled depth (m) and the pits the runs started from."""
+    from snowagent.lab.agents import process as pr
     from snowagent.lab.agents.column import run_hours
 
     horizon = float(wx.t[-1])
@@ -235,6 +245,8 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
     hs_hourly = pd.Series(np.nan, index=times)
     used: list[dict] = []
     segments = [(None, None), *starts]
+    second = pr.second_opinion_on(g) and bool(starts)  # ADR-278: the snow-free run carries on as the second opinion
+    weather_only: dict[str, tuple] = {}
     for k, (rec, pit) in enumerate(segments):
         nxt = segments[k + 1][1] if k + 1 < len(segments) else None
         stop = nxt.t_rel_h if nxt is not None else math.inf
@@ -242,9 +254,14 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
             break
         if pit is not None:
             used.append({"id": rec["profile_id"], "t": pd.Timestamp(rec["obs_time_utc"]).strftime("%Y-%m-%dT%H:%M")})
-        for col, _notes, i in run_hours(wx, pit, g, new_ext(), site_code, min(horizon, stop + 1.0)):
-            if i < 0 or wx.t[i] >= stop - 1e-6:
-                continue  # the next pit starts its own run from this hour
+        end = horizon if (second and pit is None) else min(horizon, stop + 1.0)
+        for col, _notes, i in run_hours(wx, pit, g, new_ext(), site_code, end):
+            if i < 0:
+                continue
+            if wx.t[i] >= stop - 1e-6:  # the next pit starts its own run from this hour
+                if second and pit is None and want(times[i]):
+                    weather_only[times[i].strftime("%Y-%m-%dT%H")] = (col.dz.copy(), list(col.cls))
+                continue
             ts = times[i]
             hs_hourly.iloc[i] = col.hs
             if want(ts):
@@ -252,7 +269,7 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
                 key = ts.strftime("%Y-%m-%dT%H")
                 profiles[key] = {"t": key, "hs": round(col.hs * 100, 1), "swe": round(swe),
                                  "L": site_rows(col, g, pit, (wx, float(wx.t[i]), site_code,
-                                                              ts.dayofyear + ts.hour / 24.0))}
+                                                              ts.dayofyear + ts.hour / 24.0), weather_only.get(key))}
     return [profiles[k] for k in sorted(profiles)], hs_hourly, used
 
 
