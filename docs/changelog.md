@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
+- New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
+  31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
+  on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
+- Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
 ## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
 - New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
   list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it
