@@ -76,6 +76,11 @@
         <p class="label exp" id="sim-exp" hidden>Experimental evolved agent from the Snowpack Agent Lab. It has not passed the promotion check, so it is not validated: compare it with standard SNOWPACK and the pits, and do not rely on it. Research and decision support only, not an avalanche forecast.</p>
       </div>
       <div class="profile" id="sim-profile"></div>
+      <details class="note" id="sim-conf" hidden><summary>How sure is the model of each layer? The thin grey bar beside the layers: darker = past pits agreed more often. Hover a layer for details.</summary>
+        <p>The model draws one answer per layer. The bar and the hover text add how that answer has held up: of the past pits where the main model drew this kind of grain at about this depth (top, middle or bottom third of the pack), at this time of winter, run from the last pit or from weather alone, the share that showed each kind of grain there. It is a count of 26 past winters at Banff and Parker Ridge (the three newest winters and this one left out), not a model output, and it never changes a layer.</p>
+        <p>Checked on winters it was not counted on, the shares hold up: when it says 9 in 10, pits agreed about 9 in 10 times, and the same at 2 in 10 or 6 in 10. It sorts layers better than one number for every layer would. It is a guide to the model's usual mistakes, not to this winter's pits.</p>
+        <p>Weak-layer flags (facets, depth hoar, surface hoar) also show how often pits had faceted grains near such a layer (about 9 in 10) and how often a clear weak layer with a slab above, a harder bed and a sharp hardness change (about 1 in 3, and anywhere from about 1 in 7 to 1 in 2 from winter to winter). These two did not change with depth or month in the check, so every flag of a kind gets the same numbers. Research and decision support only, not an avalanche forecast.</p>
+      </details>
       <details><summary>Layers as a table</summary><div class="table-wrap" id="sim-table"></div></details>
       <p class="note trace" id="sim-trace"></p>
     </article>
