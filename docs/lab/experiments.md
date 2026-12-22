@@ -108,6 +108,7 @@ How to add a row (so each experiment can be reported in full later):
 | 2026-12-22 | 293 + 281 | False-layer cost combined with published-measure picking | Held-out draw 7561, test card | Running at the time of writing | Open | fa-plus-published-2026-12-22 |
 | 2026-12-22 | 352 | Chance of a big snow day from the GEFS ensemble (31 members) | Past winters 2021-26, leave-one-winter-out, Brier skill against depth sensors | 15 cm in a day 0.19 / 0.17 / 0.11 on days 1-3, passes; 30 cm in 3 days fails (3 of 5 winters); ensemble ties one GFS run (0.160 vs 0.165) | Built for the Today page; the owner decides | storm-chance-2026-12-22 |
 | 2026-12-22 | 371 | Goat's Eye humidity while Lookout is stuck: Simpson Lower or a ridge station (Whymper) instead of the GFS fill | Against sensors at four plot-height stations (picked 2021-23, re-measured 2023-26); 24 + 31 open Goat's Eye cases | Simpson Lower's hourly error 8-14 points vs 17-26 for the fill; main model level (+0.0 / -0.2), SNOWPACK +1.6 / +0.1; ridge station fails the pre-written tie-break on the main model, though SNOWPACK prefers it (+2.4 / +3.3) | Input fix; the owner decides | goat-humidity-2026-12-22 |
+| 2026-12-22 | none | Does a pit's correction carry to the regional map at nearby spots? | 183 past pits; map corrected from the nearest pit 0 to 14 days earlier, with a dummy-pit control | Layer fix -3.3 points, depth fix 8 cm worse within 40 km; gains only at the pit's own spot | No | pit-map-correction-2026-12-22 |
 
 ## 2 October to 1 December 2026 (filled in afterwards)
 

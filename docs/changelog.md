@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 does a pit's correction carry to nearby map spots? (analysis only)
+- `scripts/region_terrain/pit_correct.py`: on 183 past Parks pits (2015-16 to 2022-23) the regional map at a pit's
+  spot is corrected from the nearest pit dug 0 to 14 days earlier (depth ratio, layer-type error carry-over, or the
+  pit copied across) and scored against the pit, with a dummy pit from another winter as control.
+- Result: not adopted. Within 40 km at a different spot the layer fix loses 3.3 points and the depth fix adds 8 cm
+  of error; only at the pit's own spot does the depth fix help (15.3 to 7.7 cm). Row in `docs/lab/experiments.md`.
+- No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
