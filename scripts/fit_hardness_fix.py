@@ -90,7 +90,7 @@ def case_rows(args):
         age, pit_hs = hf.pit_terms(pit, tv)
         plot = str(getattr(case.site_code, "value", case.site_code))
         rows = hf.layer_rows(layers, col.hs, hf.Windows(wx).at(tv), age, pit_hs, plot,
-                             float(case.as_of_day_of_year) + tv / 24.0)
+                             float(case.as_of_day_of_year) + tv / 24.0, hf.layer_history(col, layers))
         for r in rows:
             hard = [c.hardness for c in (S._at(oc, z) for z in np.linspace(r["top"], min(r["bot"], 0.999), 7))
                     if c is not None and c.hardness is not None]
@@ -123,7 +123,7 @@ def export(m) -> dict:
     return {"baseline": float(np.ravel(m._baseline_prediction)[0]), "trees": trees}
 
 
-def fit(tab: Path, out: Path, exclude: list[str]) -> None:
+def fit(tab: Path, out: Path, exclude: list[str], features: str = "base") -> None:
     import sklearn
     from sklearn.ensemble import HistGradientBoostingRegressor
 
@@ -131,13 +131,14 @@ def fit(tab: Path, out: Path, exclude: list[str]) -> None:
 
     df = pd.read_parquet(tab)
     df = df[~df.season.map(skipped) & ~df.season.isin(exclude) & df.y_hard.notna() & df.hard.notna()]
+    feats = hf.FEATURE_SETS[features]  # ADR-385: "base" is the site's fix; the others add layer age and load
     models, meta = {}, {}
     for name in ("pits", "hidden"):
         sub = df[df.model == name]
-        X = hf.matrix(sub.to_dict("records"))
+        X = hf.matrix(sub.to_dict("records"), feats)
         X[:, np.isnan(X).all(axis=0)] = 0.0  # never-seen features (no pit terms without a pit): never split on
         m = HistGradientBoostingRegressor(random_state=0, **FIT).fit(X, sub.y_hard.to_numpy())
-        d = export(m) | {"features": hf.FEATURES}
+        d = export(m) | {"features": feats}
         check = hf.Trees(d).predict(X)
         gap = float(np.max(np.abs(check - m.predict(X))))
         if gap > 1e-6:
@@ -152,7 +153,7 @@ def fit(tab: Path, out: Path, exclude: list[str]) -> None:
     doc = {"what": "learned hardness fix on the column model's layers (ADR-177); research and decision support only",
            "fitted_utc": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
            "fit": FIT | {"model": "sklearn HistGradientBoostingRegressor", "sklearn": sklearn.__version__},
-           "genome_hash": _genome().genome_hash,
+           "feature_set": features, "genome_hash": _genome().genome_hash,
            "seasons": sorted(df.season.unique()), "excluded": sorted(exclude),
            "never_read": "the locked test winters and the blind winter and later (training.loop)", "meta": meta, "models": models}
     out.write_text(json.dumps(doc, separators=(",", ":")))
@@ -169,11 +170,13 @@ def main(argv: list[str]) -> None:
     b.add_argument("table", type=Path)
     b.add_argument("--out", type=Path, default=ROOT / "config/hardness_fix.json")
     b.add_argument("--exclude-season", action="append", default=[])
+    b.add_argument("--features", choices=("base", "ageload", "history", "only"), default="base",
+                   help="ADR-385: inputs of the fit (base: the site's; the others add layer age and load)")
     ns = ap.parse_args(argv)
     if ns.cmd == "table":
         table(ns.out, ns.workers)
     else:
-        fit(ns.table, ns.out, ns.exclude_season)
+        fit(ns.table, ns.out, ns.exclude_season, ns.features)
 
 
 if __name__ == "__main__":

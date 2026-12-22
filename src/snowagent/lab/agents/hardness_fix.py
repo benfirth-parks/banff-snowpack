@@ -114,11 +114,47 @@ LAYER_NUM = ["hard", "prob", "top", "mid", "bot", "thick_m", "depth_m", "height_
 ONE_HOT = {"plot": PLOTS, "major": MAJORS + ("OT",), "maj_above": MAJORS + ("OT", "none"),
            "maj_below": MAJORS + ("OT", "ground"), "cls": CLASSES}
 FEATURES = CASE_NUM + LAYER_NUM + [f"{k}={v}" for k, vs in ONE_HOT.items() for v in vs]
+# ADR-385: what the column knows of each layer's past and burden (``layer_history``). A fit names the features it
+# uses, so the site's fit (``FEATURES`` only) reads exactly as before.
+HISTORY = ["age_d", "load_kg", "rho", "new_frac"]
+ALL_FEATURES = FEATURES + HISTORY
+FEATURE_SETS = {
+    "base": FEATURES,
+    "ageload": FEATURES + ["age_d", "load_kg"],
+    "history": ALL_FEATURES,
+    "only": HISTORY + [f"{k}={v}" for k in ("major", "cls") for v in ONE_HOT[k]],
+}
+
+
+def layer_history(col, layers) -> list[dict]:
+    """ADR-385: per reported layer (surface first), from the column's elements it covers: ``age_d`` mass-weighted
+    age in days (a layer copied from a start pit carries the stand-in age the column gave it plus the run's hours),
+    ``load_kg`` the snow mass above the layer's middle (kg m-2), ``rho`` its density and ``new_frac`` the share of
+    its mass that fell during the run."""
+    dz = np.asarray(col.dz, dtype=float)
+    mass = np.asarray(col.ice, dtype=float) + np.asarray(col.water, dtype=float)
+    top = float(dz.sum()) - np.cumsum(dz)  # depth below the surface of each element's top (elements bottom first)
+    bot = top + dz
+    per_m = np.where(dz > 0, mass / np.maximum(dz, 1e-9), 0.0)
+    age = np.asarray(col.age, dtype=float)
+    new = np.asarray(col.new, dtype=float)
+    out = []
+    for ly in layers:
+        w = np.clip(np.minimum(bot, ly.bottom) - np.maximum(top, ly.top), 0.0, None) * per_m
+        mid = (ly.top + ly.bottom) / 2
+        above = float(np.sum(np.clip(np.minimum(bot, mid) - top, 0.0, None) * per_m))
+        tot = float(w.sum())
+        thick = ly.bottom - ly.top
+        out.append({"age_d": float(np.sum(w * age) / tot / 24.0) if tot > 0 else math.nan, "load_kg": above,
+                    "rho": tot / thick if tot > 0 and thick > 0 else math.nan,
+                    "new_frac": float(np.sum(w * new) / tot) if tot > 0 else math.nan})
+    return out
 
 
 def layer_rows(layers, hs: float, win: dict[str, float], pit_age_h: float, pit_hs: float, plot: str,
-               doy: float) -> list[dict]:
-    """One feature dict per layer (surface first), the raw values before one-hot coding."""
+               doy: float, history: list[dict] | None = None) -> list[dict]:
+    """One feature dict per layer (surface first), the raw values before one-hot coding. ``history``: the layers'
+    ``layer_history`` (ADR-385), left out when no fit in use asks for it."""
     n = len(layers)
     case = dict(win)
     hsv = float(hs) if hs and hs > 0 else math.nan
@@ -141,13 +177,15 @@ def layer_rows(layers, hs: float, win: dict[str, float], pit_age_h: float, pit_h
             "hard_below": float(below.hardness_index) if below is not None and below.hardness_index is not None
             else math.nan,
             "k": float(k), "major": _major(ly.grain), "maj_above": _major(above.grain) if above else "none",
-            "maj_below": _major(below.grain) if below else "ground", "cls": _class(ly)})
+            "maj_below": _major(below.grain) if below else "ground", "cls": _class(ly)}
+            | (history[k] if history is not None else {}))
     return rows
 
 
-def matrix(rows: list[dict]) -> np.ndarray:
-    """Rows of ``layer_rows`` as the model's input (columns ``FEATURES``; NaN where a value is missing)."""
-    X = np.full((len(rows), len(FEATURES)), np.nan)
+def matrix(rows: list[dict], features: list[str] | None = None) -> np.ndarray:
+    """Rows of ``layer_rows`` as a model's input (columns ``features``, default ``FEATURES``; NaN where a value is
+    missing)."""
+    X = np.full((len(rows), len(ALL_FEATURES)), np.nan)
     num = CASE_NUM + LAYER_NUM
     for i, r in enumerate(rows):
         for j, name in enumerate(num):
@@ -158,7 +196,13 @@ def matrix(rows: list[dict]) -> np.ndarray:
             for v in vals:
                 X[i, j] = 1.0 if r.get(key) == v else 0.0
                 j += 1
-    return X
+        for name in HISTORY:
+            v = r.get(name, math.nan)
+            X[i, j] = v if v is not None else math.nan
+            j += 1
+    if features is None or features == FEATURES:
+        return X[:, : len(FEATURES)]
+    return X[:, [ALL_FEATURES.index(f) for f in features]]
 
 
 def pit_terms(pit, t_valid: float) -> tuple[float, float]:
@@ -206,7 +250,7 @@ def _load(path: str, digest: str) -> dict[str, Trees]:
     d = json.loads(Path(path).read_text())
     models = {k: Trees(v) for k, v in d["models"].items()}
     for m in models.values():
-        if m.features != FEATURES:
+        if not set(m.features) <= set(ALL_FEATURES):
             raise ValueError(f"{path}: the fit's features differ from this code's (refit with scripts/fit_hardness_fix.py)")
     return models
 
@@ -236,16 +280,22 @@ def guarded(grain: str, before: float, fixed: float, guard: str) -> float:
     return fixed
 
 
-def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off") -> list:
+def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off", col=None) -> list:
     """The layers with their hardness replaced by the fit's (clipped to F..I); the same objects, changed in place.
-    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``)."""
+    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``).
+    ``col``: the column the layers were read from, needed only by a fit that uses ``HISTORY`` features (ADR-385)."""
     if not layers or not hs or hs <= 0:
         return layers
     win = Windows(wx).at(t_valid)
     age, pit_hs = pit_terms(pit, t_valid)
-    rows = layer_rows(layers, hs, win, age, pit_hs, plot, doy)
     m = models()["pits" if pit is not None else "hidden"]
-    pred = m.predict(matrix(rows))
+    history = None
+    if set(m.features) & set(HISTORY):
+        if col is None:
+            raise ValueError("this hardness fit uses layer age and load: pass the column")
+        history = layer_history(col, layers)
+    rows = layer_rows(layers, hs, win, age, pit_hs, plot, doy, history)
+    pred = m.predict(matrix(rows, m.features))
     for ly, v in zip(layers, pred, strict=True):
         if ly.hardness_index is not None and math.isfinite(v):
             v = guarded(ly.grain, float(ly.hardness_index), float(np.clip(v, 1.0, 6.0)), guard)
@@ -257,5 +307,6 @@ def is_on(g: dict) -> bool:
     return g.get("proc_sw_hardfix", "off") == "on"
 
 
-__all__ = ["FEATURES", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
+__all__ = ["ALL_FEATURES", "FEATURES", "FEATURE_SETS", "HISTORY", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "layer_history", "layer_rows",
+           "matrix",
            "models", "pit_terms"]

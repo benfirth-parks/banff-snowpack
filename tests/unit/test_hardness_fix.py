@@ -157,3 +157,44 @@ def test_the_guard_keeps_crust_and_weak_layer_contrast():
     assert guarded("DH", 1.5, 2.58, "contrast") == 2.0 and guarded("FCxr", 2.7, 3.2, "contrast") == 2.7
     assert guarded("DH", 1.5, 1.2, "contrast") == 1.2  # softer is kept
     assert guarded("RG", 3.0, 3.6, "contrast") == 3.6  # other grains as fitted
+
+
+def _column():
+    """Bottom first: 0.35 m of old facets (30 days), 0.05 m crust, 0.4 m rounds, 0.2 m of new snow (1 day)."""
+    col = cm.Column.empty()
+    for dz, rho, age, new in ((0.35, 280.0, 720.0, False), (0.05, 400.0, 480.0, False), (0.4, 250.0, 240.0, True),
+                              (0.2, 100.0, 24.0, True)):
+        col.dz = np.append(col.dz, dz)
+        col.ice = np.append(col.ice, dz * rho)
+        col.water = np.append(col.water, 0.0)
+        col.age = np.append(col.age, age)
+        col.new = np.append(col.new, new)
+    return col
+
+
+def test_layer_history_reads_age_load_density_and_new_share_from_the_column():
+    h = hf.layer_history(_column(), _layers())
+    assert [round(x["age_d"], 6) for x in h] == [1.0, 10.0, 20.0, 30.0]
+    assert [round(x["rho"], 6) for x in h] == [100.0, 250.0, 400.0, 280.0]
+    assert [x["new_frac"] for x in h] == [1.0, 1.0, 0.0, 0.0]
+    # the snow above each layer's middle: half of itself plus everything over it
+    assert [round(x["load_kg"], 6) for x in h] == [10.0, 70.0, 130.0, 189.0]
+
+
+def test_a_fit_with_age_and_load_needs_the_column_and_the_site_fit_does_not(tmp_path, monkeypatch):
+    feats = hf.FEATURE_SETS["ageload"]
+    assert feats[: len(hf.FEATURES)] == hf.FEATURES and feats[-2:] == ["age_d", "load_kg"]
+    j = feats.index("age_d")  # one split: layers older than 15 days are made harder
+    tree = {"feature": [j, 0, 0], "threshold": [15.0, 0.0, 0.0], "missing_left": [1, 0, 0], "left": [1, 0, 0],
+            "right": [2, 0, 0], "leaf": [0, 1, 1], "value": [0.0, 0.0, 2.0]}
+    m = {"baseline": 2.0, "trees": [tree], "features": feats}
+    f = tmp_path / "fix.json"
+    f.write_text(json.dumps({"models": {"pits": m, "hidden": m}}))
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", str(f))
+    layers = _layers()
+    with pytest.raises(ValueError, match="pass the column"):
+        hf.apply(layers, 1.0, _wx(), 0.0, None, "GOAT", 60.0)
+    hf.apply(layers, 1.0, _wx(), 0.0, None, "GOAT", 60.0, col=_column())
+    assert [ly.hardness_index for ly in layers] == [2.0, 2.0, 4.0, 4.0]
+    rows = hf.layer_rows(_layers(), 1.0, {}, math.nan, math.nan, "GOAT", 60.0)  # no history given: NaN columns
+    assert np.isnan(hf.matrix(rows, feats)[:, -2:]).all() and hf.matrix(rows).shape[1] == len(hf.FEATURES)

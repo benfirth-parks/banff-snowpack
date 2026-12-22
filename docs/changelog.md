@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 hardness correction with layer age and load: tested, not adopted (ADR-385)
+- `hardness_fix.layer_history` reads each reported layer's age, the snow mass above it, its density and the share
+  that fell during the run from the column. A fit now names the inputs it uses (`FEATURE_SETS`;
+  `scripts/fit_hardness_fix.py fit --features base|ageload|history|only`), and `apply` takes the column for fits
+  that need it. The site's fit uses the base inputs and reads exactly as before.
+- Held-out test on nine drawn winters: a tie with today's correction on both measures, so `config/hardness_fix.json`
+  is unchanged and no verification number moves. Tests in `tests/unit/test_hardness_fix.py`.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).

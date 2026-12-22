@@ -475,7 +475,7 @@ class ProcessAgent:
             plot = str(getattr(case.site_code, "value", case.site_code))
             hf.apply(layers, col.hs, wx, float(case.horizon_hours), pit, plot,
                      float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0,
-                     guard=str(g.get("proc_hardfix_guard", "off")))
+                     guard=str(g.get("proc_hardfix_guard", "off")), col=col)
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
         mode = str(g.get("proc_pit_second", "off"))
         if mode != "off" and latest_season_pit(case) is not None:  # ADR-278: second opinion from the weather alone

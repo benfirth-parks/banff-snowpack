@@ -6997,3 +6997,29 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-385 — Layer age and load as inputs to the hardness correction: tested, not adopted (owner queue item, 2026-12-22)
+**Context.** The learned hardness correction (ADR-177) sees each layer's depth, thickness, grain form, neighbours and
+recent weather, but not its age nor the mass of snow above it, although the column tracks both per element. Snow
+hardness is known to rise with density, age and overburden (e.g. Kojima 1967 on densification under load; Geldsetzer
+and Jamieson 2000, ISSW, on hand hardness against density by grain type). The owner queued "learn hardness from a layer's
+age and the weight of snow above it". Neither input had been tested (`docs/lab/experiments.md`).
+**Decision.** Add `layer_history` (mass-weighted age in days, snow mass above the layer's middle in kg m-2, density,
+share that fell during the run) and let a fit name its inputs: `base` (the site's), `ageload` (base + age + load),
+`history` (base + all four) and `only` (the four and grain type alone, for information). The site's fit stays `base`;
+nothing on the site changes. A layer copied from a start pit carries the column's stand-in age, which is why the
+fell-during-run share is offered with it.
+**Test card (written before scoring).** Three draws of three open winters, fixed 18:13 UTC: 1425 (1997-98, 2003-04,
+2007-08), 6581 (1998-99, 2004-05, 2008-09), 1748 (2010-11, 2011-12, 2014-15); the pool left out the draw-7561 winters
+and both fresh hidden sets. Every version refitted without the drawn winters and scored only on them (304 Banff and
+80 Parker Ridge forecasts per mode) against the base refit. Pass: at least +0.3 on the lab score in one mode with the
+90% range (winters resampled) above zero and not below zero in the other; Banff not behind on the published measure;
+Parker Ridge within 1 point; ahead in 6 of 9 winters.
+**Result.** Main model 7ab692eacb. Held-out layer hardness error (hand-hardness steps): uncorrected 0.788, base 0.542,
+ageload 0.541, history 0.540, only 0.565. Lab score, from a pit / weather-only, both sites: ageload +0.02 / +0.01,
+history +0.02 / +0.01 (base 66.96 / 63.93; ranges within -0.01..+0.05). Published measure x100: ageload -0.02 / +0.01,
+history +0.10 / +0.02. Fail: a tie. For information, `only` ties base on the lab score (-0.00 / -0.02) and is +0.20 /
++0.24 on the published measure at Banff but -0.23 / -0.24 at Parker Ridge: age, load, density and grain type carry
+nearly all of what the correction learns, and depth, neighbours and weather already stand in for them.
+**Consequence.** Not adopted; no locked-winter look, no refit of `config/hardness_fix.json`. Three input sets giving the same
+held-out error suggests further inputs to this correction are unlikely to pay. Report: `lab/analysis/hardness-age-load-2026-12-22/`. Decision support only, not an avalanche forecast.
