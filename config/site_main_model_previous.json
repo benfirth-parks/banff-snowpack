@@ -86,16 +86,19 @@
    "col_slow_facet_where": "lower",
    "proc_crust_facet_mult": 5.0,
    "proc_crust_facet_where": "all",
-   "col_base_merge_frac": 0.15
+   "col_base_merge_frac": 0.15,
+   "col_df_facet_frac": 0.8863838381805431,
+   "col_young_facet_prob": 0.8294527581937096,
+   "col_facet_max_m": 0.2
   },
   "label": "carver-pits-hidden-s72"
  },
  "source": {
-  "run_id": "nopit-carver-s72",
-  "label": "nopit-carver-s72 + hardness fix + pit settling + facet rules",
+  "run_id": "retrain-fragsplit-s101-2026-12-09",
+  "label": "s72 + hardness fix + facet rules + fragments/split retrain",
   "genome_name": "Carver Daniels",
-  "evidence": "Carver trained to forecast from weather alone (ADR-173), a learned hardness fix (ADR-177), pit-snow settling (ADR-180) and facet rules (ADR-188): facets persist, slow faceting low in the pack. Facet rules vs without: weather-only open Banff +0.43, Parker +0.42; locked Banff +0.40; with pits within 0.1. Beats SNOWPACK in every test."
+  "evidence": "Weather-only Carver (ADR-173) with hardness fix (ADR-177), pit settling (ADR-180), facet rules (ADR-188); retrained 9 Dec with fragments rule and 20 cm facet split (ADR-217): open Banff +0.07/+0.08, Parker +1.11/+1.67; locked Banff +0.39/+0.64, Parker +0.79/0.00; random-winter check PASS."
  },
- "chosen_utc": "2026-12-05T14:31:06+00:00",
- "decision": "ADR-137, 173, 177, 183, 188, 191"
+ "chosen_utc": "2026-12-09T19:30:00+00:00",
+ "decision": "ADR-137, 173, 177, 188, 217"
 }

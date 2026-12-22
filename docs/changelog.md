@@ -7,6 +7,23 @@
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
 
+## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
+- New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
+  conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of
+  the main model at Banff and behind at Parker Ridge; every random draw keeps the main model. Genes stay off, so
+  model behaviour and verification numbers are unchanged. Tests in `tests/unit/test_lab_grain_conductivity.py`.
+
+## 2026-12-22 — Second opinion from the weather-only run for from-a-pit forecasts (ADR-278)
+- Lab switch, off by default: a pit-run layer of fragments, rounds or melt forms that the same model on weather alone
+  has faceted is drawn as rounding facets, at its own presence and not as a weak layer. Fixed genes
+  `proc_pit_second`, `_frac`, `_prob`, `_keep`; `max_genes` 104.
+- Main model with it on, open winters from a pit: our score Banff +0.57, Parker +0.09; published measure Banff
+  +0.71, Parker +0.47. Locked winters (one look): up on both measures in both areas. Weak-layer counts unchanged.
+- Site (takes effect when merged): the main model's file carries the rule (genome 7ab692eacb; ce78241e6f kept in
+  `site_main_model_previous.json`). Under a pit, such layers show as rounding facets; the weak layer tracker and the
+  deep slab check do not count them as weak layers. Weather-only runs, depths, hardness and the regional map are
+  unchanged. Verification: the lab numbers above are the from-a-pit numbers of the new site genome.
+
 ## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
 - Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
   days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
