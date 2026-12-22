@@ -151,6 +151,12 @@ def latest_season_pit(case: VisibleBenchmarkCase, with_layers: bool = True) -> V
     return pits[-1] if pits else None
 
 
+def previous_season_pit(case: VisibleBenchmarkCase) -> VisiblePit | None:
+    """The season's pit with layers before the latest one (ADR-380); None with fewer than two."""
+    pits = [p for p in season_pits(case) if p.layers]
+    return pits[-2] if len(pits) > 1 else None
+
+
 # --------------------------------------------------------------------------------------------- layers
 
 

@@ -51,6 +51,7 @@ Pencil. Presence ``presence_confidence``; facets, depth hoar and surface hoar in
 
 from __future__ import annotations
 
+import copy
 import math
 from dataclasses import dataclass, replace
 
@@ -70,6 +71,7 @@ from snowagent.lab.agents.common import (
     latest_season_pit,
     new_snow_density,
     pit_snow_depth,
+    previous_season_pit,
     snow_fraction,
 )
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
@@ -699,16 +701,69 @@ class ColumnExt:
 _NO_EXT = ColumnExt()
 
 
+PIT2_STATE = ("state", "both")  # col_pit2 values that carry the previous pit's run into the start (ADR-380)
+
+
+def carry_state(col: Column, old: Column, has_temps: bool, w: float) -> int:
+    """ADR-380: the start column ``col`` (just built from the latest pit) takes hidden state from ``old``, the column
+    run from the previous pit to the latest pit's time, at the same relative height: the day-mean temperature
+    gradient; the temperature when the pit has no readings; the age and rounding progress of new snow and fragments
+    both have; the rounding and depth hoar progress of facets both have; and, times ``w``, the faceting progress of
+    snow the pit did not call facets (1 where ``old`` has facets, so at ``w`` 1 such snow starts as facets). The
+    pit's layers, grain forms, hardness and depth are not changed. Returns the elements that are facets in ``old``
+    and not in the pit."""
+    hs, ohs = col.hs, old.hs
+    if hs <= 0.0 or ohs <= 0.0 or not len(col) or not len(old):
+        return 0
+    omid = (np.cumsum(old.dz) - old.dz / 2) / ohs
+    mid = (np.cumsum(col.dz) - col.dz / 2) / hs
+    n = 0
+    for i in range(len(col)):
+        j = int(np.argmin(np.abs(omid - mid[i])))
+        c, oc = col.cls[i], old.cls[j]
+        col.gbar[i] = old.gbar[j]
+        if not has_temps:
+            col.T[i] = min(float(old.T[j]), 0.0)
+        if c == oc and c in ("PP", "DF"):
+            col.age[i], col.rnd[i] = old.age[j], old.rnd[j]
+        if c == "FC" and oc == "FC":
+            col.rnd[i], col.dhp[i] = min(float(old.rnd[j]), 0.99), min(float(old.dhp[j]), 0.99)
+        if c in ("PP", "DF", "RG", "MF"):
+            faceted = oc in ("FC", "DH")
+            n += int(faceted)
+            col.fac[i] = w * (1.0 if faceted else min(float(old.fac[j]), 1.0))
+    return n
+
+
+def previous_pit_column(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None, to_rel_h: float) -> Column | None:
+    """ADR-380: the column run from the pit before the latest one to ``to_rel_h`` (the latest pit's time when the
+    start takes its state; the valid time for a second opinion), never seeing the latest pit. None without one."""
+    prev = previous_season_pit(case)
+    if prev is None or not pit_snow_depth(prev):
+        return None
+    plot = str(getattr(case.site_code, "value", case.site_code))
+    try:
+        wx = column_forcing(case, prev.t_rel_h)
+    except ValueError:
+        return None
+    *_, (col, _notes, _i) = run_hours(wx, prev, {**g, "col_pit2": "off"}, ext, plot, to_rel_h)
+    return col if len(col) else None
+
+
 def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) -> tuple[Column, dict]:
     """Run the column to the valid time; returns the column and notes."""
     pit = latest_season_pit(case)
+    seed = None
+    if pit is not None and str(g.get("col_pit2", "off")) in PIT2_STATE:  # ADR-380, before ``ext`` gathers state
+        seed = previous_pit_column(case, g, copy.deepcopy(ext), pit.t_rel_h)
     wx = column_forcing(case, pit.t_rel_h if pit is not None else -math.inf)
     plot = str(getattr(case.site_code, "value", case.site_code))
-    *_, (col, notes, _i) = run_hours(wx, pit, g, ext, plot, case.horizon_hours)  # the last: the final state
+    *_, (col, notes, _i) = run_hours(wx, pit, g, ext, plot, case.horizon_hours, seed)  # the last: the final state
     return col, notes
 
 
-def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
+def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float,
+              seed: Column | None = None):
     """The column stepped hour by hour over ``wx`` from ``pit`` (its layers at ``pit.t_rel_h``; snow-free from the
     first hour when None) to ``horizon_h`` (hours on ``wx.t``'s clock). Yields ``(column, notes, i)`` after every
     hour ``i`` it steps, then once more with ``i = -1`` when the notes are final (the same objects throughout,
@@ -725,6 +780,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg)
+        if seed is not None:  # ADR-380: hidden state from the run that started at the previous pit
+            notes["pit2_facets"] = carry_state(col, seed, bool(pit.temperatures), float(g.get("col_pit2_fac", 0.0)))
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0

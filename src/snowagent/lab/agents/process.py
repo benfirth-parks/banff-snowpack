@@ -450,6 +450,21 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
     return second_opinion_layers(layers, hs, wcol.dz, wcol.cls, mode, frac, prob, keep)
 
 
+PIT2_VOTE = ("vote", "voteobs", "both")  # col_pit2 values with the previous pit's run as a second opinion (ADR-380)
+
+
+def previous_pit_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float, frac: float,
+                         observed_only: bool = False) -> int:
+    """ADR-380: ``second_opinion_layers`` (rounding facets, not weak layers) against the same model run from the pit
+    before the latest one to the valid time, never seeing the latest pit. ``observed_only``: only facets that were
+    already in that pit count, not ones the run made in snow that fell after it."""
+    wcol = cm.previous_pit_column(case, g, ProcessExt(g), float(case.horizon_hours))
+    if wcol is None:
+        return 0
+    wcls = [("XX" if observed_only and new else c) for c, new in zip(wcol.cls, wcol.new, strict=True)]
+    return second_opinion_layers(layers, hs, wcol.dz, wcls, "rgdfmf", frac, 0.0, keep=True)
+
+
 class ProcessAgent:
     def __init__(self, genome: AgentGenome) -> None:
         if genome.family not in (AgentFamily.process, AgentFamily.process_melt, AgentFamily.process_settle):
@@ -485,6 +500,14 @@ class ProcessAgent:
             notes["second_opinion_facets"] = n
             if n:
                 limits.append("pit layers the weather-only column has faceted are drawn as facets (ADR-278)")
+        p2 = str(g.get("col_pit2", "off"))
+        if p2 in PIT2_VOTE and latest_season_pit(case) is not None:  # ADR-380: second opinion from the previous pit
+            n = previous_pit_opinion(case, g, layers, col.hs, float(g.get("proc_pit_second_frac", 0.5)),
+                                     observed_only=p2 == "voteobs")
+            notes["pit2_opinion_facets"] = n
+            if n:
+                limits.append("pit layers the run from the previous pit has faceted are drawn as rounding facets "
+                              "(ADR-380)")
         yp = float(g.get("col_young_facet_prob", 1.0))
         if yp < 1.0:  # ADR-216: young facets (from new snow, not yet fully faceted) drawn but less sure as weak layers
             for ly in layers:
