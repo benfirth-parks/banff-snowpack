@@ -6997,3 +6997,38 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-402 — Regional map: open slopes facet like forest spots (owner queue item, 2026-12-22)
+
+The regional map slowed faceting 2.5x (`col_facet_gradient_k_m` 29.95 against the main model's 11.98) wherever tree
+cover in the 210 m square is under half (set 2026-12-06 on the facet share of the pack, on an older main model). The
+map-blend test of 22 December found the map draws rounded grains where pits show facets over 9.6% of the depth and
+220 crusts against the pits' 168. Looked at by spot, the rounded-for-facets error sits at the open-slope pits (22% of
+the depth at away pits at 2250 m and up) and the extra crusts at the base of the pack.
+
+Test card written first (`lab/analysis/map-grain-crust-rules-2026-12-22/test-card.md`). 183 Parks field pits,
+2015-16 to 2022-23, the map column at each pit's spot and day (`scripts/region_terrain/rule_fix_pits.py`), settings
+chosen leaving each winter out. Layer-type match (`obs.region_check.compare_pit`):
+
+| Setting | All | Away | Plots | Winters better | Map crusts near a real one / false |
+|---|---|---|---|---|---|
+| Map as drawn (2.5x) | 65.7% | 58.0% | 70.3% | | 99 / 121 |
+| 2.0x / 1.5x | 67.7% / 69.3% | 61.2% / 64.4% | 71.5% / 72.3% | 8 of 8 | 97 / 108, 91 / 94 |
+| No slow-down | 72.6% | 69.7% | 74.3% | 8 of 8 | 90 / 74 |
+| x0.75 / x0.5 (added after the first table) | 72.8% / 72.8% | 69.7% / 69.0% | 74.6% / 75.1% | 8, 7 of 8 | 87 / 69, 85 / 63 |
+
+No slow-down was picked in every fold: +6.9 points (+3.9 to +10.3 resampling pits), weak layers found 283 against 264,
+false ones 47 against 75, depth unchanged. Crust settings tried alone (faster breakdown, more rain or a longer warm
+spell at the crust gate, more refrozen water) all removed real crusts about as fast as false ones and none passed.
+The learned guess of the blend test scores 71.8%.
+
+One check on this winter's 12 pits (live map rerun at their 6 spots, same forecast weather): 68% as it is, 82%
+without the slow-down; weak layers found 13 and 14 of 15; crusts drawn 8 and 4 (1 real).
+
+Decision: `open_slope_genes` in `config/region_live.yaml` is empty, so the live map's open slopes use the main model's
+faceting setting. The hook stays. The main model, the plots and their verification numbers are unchanged. The
+past-winters view of the map (`region_columns.py`, combined_v4) still holds runs made with the slow-down until that
+batch is rerun. Caveat: the gain is largely more facets drawn, and the error the other way (facets where pits show
+rounded grains) rose from 6.4% to 8.3% of the depth.
+
+Decision support only, not an avalanche forecast.

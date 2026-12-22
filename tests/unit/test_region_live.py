@@ -47,8 +47,11 @@ def test_spot_boost_and_genes():
     low = s | {"elev_m": 1600.0, "station_km": 10.0}
     assert rl.spot_boost(low, cfg) == pytest.approx((1.54 - 0.4) * 0.96)
     assert rl.spot_boost(low | {"station_km": 60.0}, cfg) == pytest.approx(1.54 * 0.96)
-    assert "col_facet_gradient_k_m" in rl.spot_genes(s, cfg)
-    assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, cfg)
+    # ADR-402: open slopes facet like forest spots (the 2.5x slow-down is gone); the hook still works when set
+    assert "col_facet_gradient_k_m" not in rl.spot_genes(s, cfg)
+    slow = cfg | {"open_slope_genes": {"col_facet_gradient_k_m": 29.9}}
+    assert "col_facet_gradient_k_m" in rl.spot_genes(s, slow)
+    assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, slow)
     assert rl.spot_genes(s, cfg)["col_albedo_refresh_mm"] == 5.0
 
 
