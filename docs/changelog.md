@@ -7,6 +7,11 @@
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
 
+## 2026-12-22 region check labels MIN pit pictures read by eye (ADR-299 addendum)
+- `obs region-check` labels each MIN pit picture "machine-read" (SnowPilot chart reader) or "read by eye" (other
+  pit pictures, transcribed by hand). Model and verification numbers unchanged. Test in
+  `tests/unit/test_region_check.py`.
+
 ## 2026-12-22 SnowPilot profile photos in MIN reports read into layers (ADR-299)
 - New `snowagent obs min-profiles`: finds MIN reports whose photos are SnowPilot profile charts, reads each chart into
   layers (heights, hardness, grain form and size, moisture, tests) and keeps the result in

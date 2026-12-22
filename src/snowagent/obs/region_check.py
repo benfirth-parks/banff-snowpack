@@ -397,9 +397,12 @@ def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_D
                            "km_per_45deg": KM_PER_45DEG, "weak_tol_cm": WEAK_TOL_CM, "weak_tol_frac": WEAK_TOL_FRAC},
                  "pits": [], "min": []}
     files = [(f, "pit") for f in sorted(Path(transcriptions, season).glob("*.json"))]
-    files += [(f, "MIN profile photo, machine-read") for f in sorted(Path(min_profiles, season).glob("*.json"))]
+    files += [(f, "MIN profile photo") for f in sorted(Path(min_profiles, season).glob("*.json"))]
     for f, source in files:
         tr = json.loads(f.read_text())
+        if source != "pit":  # machine-read SnowPilot charts vs other pit pictures read by eye (ADR-299)
+            by_reader = (tr.get("transcriber") or {}).get("method") == "snowpilot-chart-1"
+            source += ", machine-read" if by_reader else ", read by eye"
         if not tr.get("readable", True) or not tr.get("is_snow_profile", True):
             continue
         h = tr.get("header") or {}
