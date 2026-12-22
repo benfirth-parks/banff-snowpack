@@ -106,6 +106,7 @@ How to add a row (so each experiment can be reported in full later):
 | 2026-12-22 | 260 | Joint retrain with warm-surface settings free, then forced on | Held-out draw 7561 | Free run: training rejects the warmth (stopped round 5); forced run under way | Open | warm-retrain-2026-12-22 |
 | 2026-12-22 | none | Parks pits within 6 km of a plot as extra training (17 pits) | Held-out draw 7561 | Running at the time of writing | Open | parks-pits-2026-12-22 |
 | 2026-12-22 | 293 + 281 | False-layer cost combined with published-measure picking | Held-out draw 7561, test card | Running at the time of writing | Open | fa-plus-published-2026-12-22 |
+| 2026-12-22 | 352 | Chance of a big snow day from the GEFS ensemble (31 members) | Past winters 2021-26, leave-one-winter-out, Brier skill against depth sensors | 15 cm in a day 0.19 / 0.17 / 0.11 on days 1-3, passes; 30 cm in 3 days fails (3 of 5 winters); ensemble ties one GFS run (0.160 vs 0.165) | Built for the Today page; the owner decides | storm-chance-2026-12-22 |
 
 ## 2 October to 1 December 2026 (filled in afterwards)
 
