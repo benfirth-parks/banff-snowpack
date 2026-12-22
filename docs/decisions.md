@@ -6843,6 +6843,30 @@ Consequences: no prediction, score or site change; Banff, Parker and the blind t
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
 
+## ADR-340 Research page "Latest updates", written by the daily update (owner ask 2026-12-22)
+**Context.** The owner (2026-12-22): "set up a schedule where every day the site is updated with new changes,
+developments, adjustments, genome etc so that people reading it have the most recent info". The research notes
+page (ADR-189) is hand-written and falls behind between site PRs; the daily update already runs every morning and
+already publishes the site.
+**Decision.** A "Latest updates" section (`#updates`, second in the page's links) rendered by `web/research.js`
+from `web/research-data/updates.json`, one entry a day, newest first. The daily update writes the day's entry after
+the build (docs/operations.md step 4c) rather than a second schedule: one run, one publish. The run writes the items
+in an academic register (precise, quantitative, published sources cited author-year in the text and listed in full in
+the day's `references`) from main's changelog, the day's lab reports and its own checks (owner, 2026-12-22: academic
+wording on the site); `snowagent.web.research_updates` validates them (pydantic: kinds, verdicts, length, reference
+length, and a refusal of decision numbers, hex ids, gene keys and file names, which are internal identifiers); each
+item may name its lab report folder in `source`, kept in the file but not shown and fills in the main model from `config/site_main_model.json`: its name,
+its lab genome id (first 10 characters, as the site's data files carry it), the settings fingerprint the genome
+picture shows, and, when the genome differs from the last entry's and the old one is the one kept in
+`site_main_model_previous.json`, each changed setting with its plain label from `docs/lab/genome_labels.json`.
+A first entry with no earlier one counts the model as changed when it was chosen that day. Re-running a day
+replaces that day's entry; earlier days are never rewritten. Only the daily run writes the file after this PR's
+seed entry, so merging main into the daily branch does not conflict.
+**Simplest options rejected.** Generating the entries from the changelog text alone: the changelog is written for
+developers, and lab results that were not merged (most failed ideas) are not in it. A separate page: the research
+page is where readers already look.
+**Status.** Page and data only; no model, score or data contract change.
+
 ## ADR-360 — A likely hardness range for each layer on the profiles page (owner, 2026-12-22)
 **Context.** The page draws one hand hardness per layer. The owner queued showing a likely range. An earlier test
 learned ranges per grain type and depth on training winters: on held-out winters they did no better than a flat one
