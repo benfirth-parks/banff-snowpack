@@ -6704,6 +6704,15 @@ winters, our score: Banff 66.33 -> +0.57 (22 of 25 winters), Parker 67.72 -> +0.
 +0.18. One planned look at the locked winters (offline version, tables from open winters): our score Banff +0.42
 [+0.14..+0.70], all three winters up, Parker +1.63 [+0.35..+2.98]; published Banff +0.33 [-0.47..+1.06], Parker
 +0.67 [-0.78..+1.97]. Weak layers found and false: unchanged by construction. Weather-only runs: unchanged.
-**Status.** Passes its pass mark. Off by default; turning it on in `config/site_main_model.json` is the owner's call
-(the site's main model starts from pits, so its drawn grain types would change). Not tried: retraining with it on.
+**Status.** Passes its pass mark. The lab default stays off.
+**On the site (prepared 2026-12-22 for the owner's merge decision).** `config/site_main_model.json` carries the rule
+(`proc_pit_second` rgdfmf, frac 0.5, keep on; genome 7ab692eacb, the lab's tested entry; ce78241e6f moves to
+`site_main_model_previous.json`). `ops.main_model.step_season` lets the snow-free run carry on past the first pit as
+the weather-only column and `site_rows` applies `process.second_opinion_layers`, the same function the lab agent
+calls. A relabelled row is `FCxr` with flag bit 4 and without bit 2; the weak layer tracker (`weak_layers.Row.kind`,
+`sk38_class`) and the deep slab check (`deep_slab._persistent`) do not count it as a persistent layer. Real-data
+check, site run with and without the rule: Goat's Eye 2022-23 810 of 8,074 stored layers relabelled, Simpson
+2021-22 489 of 9,381, Bow Summit 2022-23 636 of 5,851; no other field of any row, no depth and no deep slab answer
+changed. Runs with no start pit, the regional map and standard SNOWPACK are untouched. Cost: one more column run
+per plot season. Not tried: retraining with it on.
 Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.

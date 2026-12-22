@@ -403,21 +403,17 @@ class ProcessExt(ColumnExt):
 SECOND_FROM = {"rg": ("RG",), "rgdf": ("RG", "DF"), "rgdfmf": ("RG", "DF", "MF")}
 
 
-def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float, mode: str, frac: float,
-                   prob: float = 0.0, keep: bool = False) -> int:
-    """ADR-278: relabel as facets the pit-run layers of the classes ``mode`` names whose relative depth is at least
-    ``frac`` facets (FC or DH) in the same model run on weather alone from the season start. Returns how many."""
-    from snowagent.lab.competition.runner import without_pits
-
-    try:
-        wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
-    except ValueError:
+def second_opinion_layers(layers: list, hs: float, wdz, wcls, mode: str, frac: float, prob: float = 0.0,
+                          keep: bool = False) -> int:
+    """ADR-278: relabel as facets the pit-run ``layers`` (depth ``hs``) of the classes ``mode`` names whose relative
+    depth is at least ``frac`` facets (FC or DH) in the weather-only column (element thicknesses ``wdz`` and classes
+    ``wcls``, bottom first). Returns how many. The lab's agent and the site's main model both call this."""
+    wdz = np.asarray(wdz, dtype=float)
+    whs = float(wdz.sum())
+    if whs <= 0 or hs <= 0 or not len(wdz) or mode not in SECOND_FROM:
         return 0
-    whs = wcol.hs
-    if whs <= 0 or hs <= 0 or not len(wcol):
-        return 0
-    top = (whs - np.cumsum(wcol.dz)) / whs  # relative depth of each element's top (surface first ordering not needed)
-    els = [(t, t + dz / whs, c in ("FC", "DH")) for t, dz, c in zip(top, wcol.dz, wcol.cls, strict=True)]
+    top = (whs - np.cumsum(wdz)) / whs  # relative depth of each element's top
+    els = [(t, t + dz / whs, c in ("FC", "DH")) for t, dz, c in zip(top, wdz, wcls, strict=True)]
     want, n = SECOND_FROM[mode], 0
     for ly in layers:
         if not ly.grain or ly.grain[:2] not in want or ly.grain.startswith("MFcr") or ly.thickness <= 0:
@@ -426,7 +422,7 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
         fac = sum(max(0.0, min(b, e1) - max(a, e0)) for e0, e1, f in els if f)
         if fac >= frac * (b - a):
             ly.extra = {**ly.extra, "second_opinion": True}
-            if keep:  # ADR-278: rounding facets at the layer's own presence, classed as ordinary snow
+            if keep:  # rounding facets at the layer's own presence, classed as ordinary snow
                 ly.grain = "FCxr"
                 ly.extra["not_weak"] = True
                 n += 1
@@ -436,6 +432,22 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
                 ly.prob = min(ly.prob, prob)
             n += 1
     return n
+
+
+def second_opinion_on(g: dict) -> bool:
+    return str(g.get("proc_pit_second", "off")) != "off"
+
+
+def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float, mode: str, frac: float,
+                   prob: float = 0.0, keep: bool = False) -> int:
+    """ADR-278: ``second_opinion_layers`` against the same model run on weather alone from the season start."""
+    from snowagent.lab.competition.runner import without_pits
+
+    try:
+        wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
+    except ValueError:
+        return 0
+    return second_opinion_layers(layers, hs, wcol.dz, wcol.cls, mode, frac, prob, keep)
 
 
 class ProcessAgent:

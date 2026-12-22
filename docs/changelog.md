@@ -12,7 +12,10 @@
   `proc_pit_second`, `_frac`, `_prob`, `_keep`; `max_genes` 104.
 - Main model with it on, open winters from a pit: our score Banff +0.57, Parker +0.09; published measure Banff
   +0.71, Parker +0.47. Locked winters (one look): up on both measures in both areas. Weak-layer counts unchanged.
-- Site output unchanged: the switch is off in the site's main model. Verification numbers unchanged.
+- Site (takes effect when merged): the main model's file carries the rule (genome 7ab692eacb; ce78241e6f kept in
+  `site_main_model_previous.json`). Under a pit, such layers show as rounding facets; the weak layer tracker and the
+  deep slab check do not count them as weak layers. Weather-only runs, depths, hardness and the regional map are
+  unchanged. Verification: the lab numbers above are the from-a-pit numbers of the new site genome.
 
 ## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
 - Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
