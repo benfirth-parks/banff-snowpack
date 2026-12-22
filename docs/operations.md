@@ -108,6 +108,11 @@ past seasons are built once with `snowagent web-build --plots parker_ridge --sea
 2018-2025` (ERA5 winters stop at the month of their last pit), then `snowagent update main-model --season Y` for
 the main model.
 
+Tak Falls (ADR-353) adds two parts to the `new_sites` step, GFS and HRDPS at `tak_falls_plot` into
+`archive/forecasts/tak_falls/` (commit these with the other archives); its station (Bosworth Lower) and ERA5 come with
+the Banff fetch. Its past seasons are built once with `snowagent web-build --plots tak_falls --seasons 2016-2025` and
+`--seasons 2000,2001,2003,2009-2013` (one call each range), then `snowagent update main-model --season 2025`.
+
 ## 3. Transcribe new PDFs and photos
 `python -m snowagent.obs.transcribe_cli prepare --work <tmp dir>` lists every filed profile without a
 transcription and renders its pages. Transcribe each task's images into its `output` JSON following
@@ -126,7 +131,7 @@ from the trappers_standish image of the same day), `notes`. Never guess a number
 gauge, not model input.
 
 ## 4. Build
-`snowagent update build`: observed-profile set, the live season for all three plots (measured weather to the
+`snowagent update build`: observed-profile set, the live season for every plot (measured weather to the
 latest hour, every day's 00 UTC GFS forecast stored once in `archive/live_forecasts/`), MIN report files, site
 index and `web/data/status.json`. Then `pytest -q tests/unit` must pass.
 The build checks its inputs in code (ADR-043) and returns a `warnings` list, also written to `status.json` and shown

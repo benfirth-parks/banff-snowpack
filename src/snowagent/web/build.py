@@ -33,7 +33,7 @@ import yaml
 from snowagent.contracts import EXPERIMENTAL_LABEL
 
 SITES = {"goats_eye": "Sunshine Village - Goat's Eye", "simpson": "Simpson", "bow_summit": "Bow Summit",
-         "parker_ridge": "Parker Ridge (Jasper)"}
+         "parker_ridge": "Parker Ridge (Jasper)", "tak_falls": "Tak Falls (Yoho)"}
 SEASON_START = "09-15"  # ``season_start`` of config/plot_forcing.yaml when the config is not at hand
 PLOT_FORCING = Path("config/plot_forcing.yaml")
 # ADR-139 (owner 2026-11-22): plots outside Banff whose recipe is in config/new_sites.yaml (ADR-108; its ``site``
@@ -41,11 +41,13 @@ PLOT_FORCING = Path("config/plot_forcing.yaml")
 # Banff's forcing. Their station tables, ERA5 box and forecast extracts are that file's ``station_dir``, ``era5_dir``
 # and ``site.gfs_dir`` / ``site.hrdps_dir``.
 NEW_SITES = Path("config/new_sites.yaml")
-NEW_SITE_PLOTS = ("parker_ridge",)
+# Tak Falls (ADR-353) has a file of its own, so new_sites.yaml, which the lab hashes, does not change.
+NEW_SITE_FILES = {"parker_ridge": NEW_SITES, "tak_falls": Path("config/site_tak_falls.yaml")}
+NEW_SITE_PLOTS = tuple(NEW_SITE_FILES)
 
 
 def _cfg_path(plot: str | None = None) -> Path:
-    return NEW_SITES if plot in NEW_SITE_PLOTS else PLOT_FORCING
+    return NEW_SITE_FILES.get(plot, PLOT_FORCING)
 
 
 def _cfg(plot: str | None = None) -> dict:
@@ -53,9 +55,10 @@ def _cfg(plot: str | None = None) -> dict:
     config/plot_forcing.yaml with the new sites' plot entries added under ``plots``, so ``_cfg()["plots"][plot]``
     finds every site plot (their files' other keys, such as ``station_dir``, come only with ``_cfg(plot)``)."""
     cfg = yaml.safe_load(_cfg_path(plot).read_text())
-    if plot is None and any(pl in SITES for pl in NEW_SITE_PLOTS) and NEW_SITES.exists():
-        extra = yaml.safe_load(NEW_SITES.read_text())["plots"]
-        cfg["plots"] = {**cfg["plots"], **{pl: extra[pl] for pl in NEW_SITE_PLOTS if pl in extra}}
+    if plot is None:
+        for pl, path in NEW_SITE_FILES.items():
+            if pl in SITES and path.exists():
+                cfg["plots"] = {**cfg["plots"], pl: yaml.safe_load(path.read_text())["plots"][pl]}
     return cfg
 
 
@@ -111,7 +114,8 @@ def current_season_year(now: pd.Timestamp | None = None, cfg: dict | None = None
 _Y = current_season_year()
 STATION_SEASONS = {"goats_eye": range(2015, _Y + 1), "simpson": range(2015, _Y + 1),
                    "bow_summit": range(2016, _Y + 1),
-                   "parker_ridge": range(2018, _Y + 1)}  # Big Bend from November 2018 (ADR-108, ADR-139)
+                   "parker_ridge": range(2018, _Y + 1),  # Big Bend from November 2018 (ADR-108, ADR-139)
+                   "tak_falls": range(2016, _Y + 1)}  # Bosworth Lower from 13 November 2015 (ADR-353)
 FORECAST_SEASONS = range(2021, _Y + 1)  # archived GFS runs: Nov-Apr 2021-26, every day of a live season
 FORECAST_MONTHS = (11, 12, 1, 2, 3, 4)
 ISSUED = Path("archive/live_forecasts")  # live-season forecasts, stored once when issued and never recomputed

@@ -34,7 +34,7 @@ BARE_CM = 2.0  # a depth score needs snow on the ground, on the sensor or in the
 MIN_TA_HOURS = 18  # a forecast day's temperature is scored when the station has this many of its 24 hours
 RECENT_DAYS = 7
 SITE_NAMES = {"goats_eye": "Goat's Eye", "simpson": "Simpson", "bow_summit": "Bow Summit",
-              "parker_ridge": "Parker Ridge"}
+              "parker_ridge": "Parker Ridge", "tak_falls": "Tak Falls"}
 
 
 def _t(key: str) -> pd.Timestamp:
@@ -112,7 +112,7 @@ def sensor_depth_cm(obs: pd.Series, t: pd.Timestamp) -> float | None:
 
 def station_temperature(cfg: dict, plot: str, load) -> pd.Series:
     """Hourly QC-ok air temperature (deg C) of the plot's first ``ta`` station with readings, at the plot
-    elevation."""
+    elevation, or as measured where the plot's forcing uses it so (``stations_as_measured``, ADR-353)."""
     p = cfg["plots"][plot]
     elev = cfg.get("station_elevation_m", {})
     for st in p.get("ta", []):
@@ -126,7 +126,8 @@ def station_temperature(cfg: dict, plot: str, load) -> pd.Series:
         idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
         s = pd.Series(ok["ta_k"].to_numpy(dtype=float) - 273.15, index=idx)
         s = s[~s.index.duplicated()].dropna().sort_index()
-        dz = float(p["elevation_m"]) - float(elev.get(st, p["elevation_m"]))
+        dz = (0.0 if cfg.get("stations_as_measured")
+              else float(p["elevation_m"]) - float(elev.get(st, p["elevation_m"])))
         return s + LAPSE_K_PER_M * dz
     return pd.Series(dtype=float)
 

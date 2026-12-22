@@ -1,0 +1,36 @@
+# Site recipe for the Tak Falls (Takakkaw Falls, Yoho) study plot, a live plot on the public site (ADR-353; owner
+# 2026-12-22). Same layout as config/new_sites.yaml, in a file of its own: the labs hash plot_forcing.yaml and
+# new_sites.yaml, and the test recipes (config/tak_falls.yaml, config/tak_falls_asis.yaml, ADR-307) stay as scored.
+# Nothing is calibrated to this plot: every factor is 1.0 and no model has trained on its pits.
+season_start: "09-15"
+season_end: "06-30"
+era5_dir: data/interim/era5          # the Banff ERA5 box reaches Yoho (50.5-52.0 N, 117.0-115.25 W)
+station_dir: data/raw/fts360         # Bosworth Lower is already in the daily FTS360 download (config/external_sources.yaml)
+# Bosworth Lower's temperature and humidity are used as measured, not moved to the plot's height. The station is a pass
+# 420 m above a valley floor where cold air pools: moved down by the lapse rate they were too warm and gave false melt
+# layers (ADR-307). This setup was chosen after seeing those scores, so the 2026-27 pits are its first clean check.
+stations_as_measured: true
+plots:
+  tak_falls:
+    name: Tak Falls study plot (Yoho)
+    lat: 51.4983                     # median of the GPS fixes on the transcribed pits (34 fixes)
+    lon: -116.4961
+    elevation_m: 1790
+    location_source: pit_headers_2012-2026
+    ta: [bosworth_lower]
+    rh: [bosworth_lower]             # recorded from 2021; the reanalysis fills earlier winters
+    psum: []                         # no precipitation gauge at Bosworth: ERA5 (live season: GFS day-1) precipitation
+    hs_check: [bosworth_lower]       # ultrasonic snow depth at 2210 m, 10.6 km away (not at the plot)
+    psum_factor: 1.0
+    era5_psum_factor: 1.0
+    gfs_point: tak_falls_plot
+    station_seasons_from: 2016       # Bosworth Lower's temperature and depth start 13 November 2015
+    era5_transfer: {method: constant, ta_offset_k: 0.0, psum_ratio: 1.0}   # winters before that: ERA5 alone
+station_elevation_m:
+  bosworth_lower: 2210
+site:
+  plots:
+    tak_falls: Tak Falls (Yoho)
+  forecast_source: hrdps
+  gfs_dir: archive/forecasts/tak_falls/gfs
+  hrdps_dir: archive/forecasts/tak_falls/hrdps

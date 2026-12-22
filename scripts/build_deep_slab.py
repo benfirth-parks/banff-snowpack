@@ -16,7 +16,8 @@ from pathlib import Path
 from snowagent.web import deep_slab as ds
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = {"bow_summit": "Bow Summit", "goats_eye": "Goat's Eye", "simpson": "Simpson", "parker_ridge": "Parker Ridge"}
+NAMES = {"bow_summit": "Bow Summit", "goats_eye": "Goat's Eye", "simpson": "Simpson", "parker_ridge": "Parker Ridge",
+         "tak_falls": "Tak Falls"}
 
 
 def build(daily: Path, out: Path) -> dict:
