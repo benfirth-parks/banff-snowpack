@@ -1,11 +1,12 @@
 # Changelog
 
-## 2026-12-22 likely hardness range for each layer (ADR-360)
-- Profiles page, main model only: a thin line across each layer from one hand hardness step softer to one step harder,
-  with the range in the hover text and the layer table, and how often past pits fell inside it (91% overall, 82% for
-  melt forms and ice). Also fixes the notes and table under the simulated profile printing over each other on wide
-  screens. `layer_confidence.json` gains a `hardness` entry; its other entries are unchanged. Model and
-  verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+## 2026-12-22 reported surface hoar on the regional map (ADR-341)
+- The daily regional run saves, with each nowcast profile, how deep every past day's snow surface lies now
+  (`surfaces`), and writes `reported_hoar.json`: the surface hoar layers people reported this winter (MIN, pits,
+  MIN profile photos), dated at the nearest spot, grouped across the region and found in every spot's snowpack.
+- Region page, "This winter": colour by a reported layer's depth now, crosses where it was reported, a dotted line
+  in the spot profiles and a table of layers and reports. Display only: the model, its layers and verification
+  numbers are unchanged. Tests in `tests/unit/test_region_hoar.py`, `tests/unit/test_region_live.py`.
 
 ## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
 - New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
@@ -19,6 +20,13 @@
   once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+
+## 2026-12-22 likely hardness range for each layer (ADR-360)
+- Profiles page, main model only: a thin line across each layer from one hand hardness step softer to one step harder,
+  with the range in the hover text and the layer table, and how often past pits fell inside it (91% overall, 82% for
+  melt forms and ice). Also fixes the notes and table under the simulated profile printing over each other on wide
+  screens. `layer_confidence.json` gains a `hardness` entry; its other entries are unchanged. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
 
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar

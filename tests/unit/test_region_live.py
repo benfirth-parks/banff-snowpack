@@ -14,6 +14,8 @@ from snowagent.ops import region_live as rl
 def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
     return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
+                  "min_dir": str(tmp_path / "min"), "transcriptions_dir": str(tmp_path / "tr"),
+                  "min_profiles_dir": str(tmp_path / "mp"),
                   "hrdps_dir": str(tmp_path / "hrdps")}
 
 
@@ -67,6 +69,8 @@ def test_fetch_then_run_one_spot(tmp_path):
     last = rec["profiles"]["2026-09-20T12"]
     assert all(len(x) == 3 for x in last) and last[-1][2] is None  # [cm, grain, P], none at the surface
     assert "+24h" in rec["forecast"] and rec["forecast"]["+24h"]["hs_cm"] > 0
+    # ADR-341: day surfaces are saved with every nowcast profile (none yet: tracking starts 1 October)
+    assert rec["surfaces_from"] == "2026-10-01" and rec["surfaces"] == {k: [] for k in rec["profiles"]}
 
 
 def test_build_writes_index_and_spots(tmp_path, monkeypatch):
@@ -86,6 +90,8 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
     assert all("deep_slab" not in r for r in recs)  # the map's spot file is unchanged
     assert res["deep_slab"]["latest"] is None  # two spots: under the 20 needed for a regional reading
+    hoar = json.loads((tmp_path / "out" / "reported_hoar.json").read_text())  # ADR-341: no reports here
+    assert hoar["layers"] == [] and hoar["run"]["run_id"] == idx["run_id"] and "error" not in res["reported_hoar"]
 
 
 def test_station_check_spots_are_flat_and_sheltered():
