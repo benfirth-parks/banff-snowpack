@@ -6607,3 +6607,13 @@ naming), grain form 1,036 of 1,055 layers, hardness 1,047 (MAE 0.04 class), mois
 ECTN5), the rest right.
 **Limits.** Only the standard export size; OCR slips remain in test scores and grain sizes (about 1 in 40). A
 machine read is unreviewed: compare, don't score.
+
+## ADR-304 — Observer-style layer merge, lab only, not adopted (2026-12-22)
+
+Owner's "do it all now" on the idea list (idea 11). Pit layers get thicker with depth (median ~9 cm in the top 20 cm, 13-14 cm at
+0.5-1.5 m). New fixed genes on the column families: `col_obs_merge_frac` (a reported layer thinner than this share of the depth
+of its middle, and than `col_obs_merge_min_m`, joins a neighbour as in ADR-199's thin merge; 0 = off), `col_obs_merge_keep`
+(none / crust / weak). Off by default, so genome ids are unchanged; `max_genes` raised from 96 to 100 to fit them. Six versions
+were tested on open winters. They tie on our score and on the published measure (best +0.2, and that version loses with pits and on
+the published measure; the held-out picks are within ±0.3). Not adopted, and the genes stay off. Report:
+lab/analysis/layers-scoring-2026-12-22/report.md (project files).
