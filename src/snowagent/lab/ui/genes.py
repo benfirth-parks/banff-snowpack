@@ -65,7 +65,7 @@ PLAIN = {
     "col_turb_wind": "heat from the air (per bit of wind)", "col_lw_offset_wm2": "heat from the night sky",
     "col_ground_temp_c": "ground temperature", "col_conductivity_mult": "how well snow passes heat",
     "col_viscosity_mult": "how stiff snow is (settling)", "col_destructive_mult": "early settling of new snow",
-    "col_max_density_kg_m3": "densest snow gets", "col_facet_visc_mult": "how stiff facets are (settling)",
+    "col_max_density_kg_m3": "densest snow gets", "col_facet_visc_mult": "how stiff facets are (settling)", "col_cond_fc_mult": "how well facets pass heat (ADR-277)", "col_cond_dh_mult": "how well depth hoar passes heat (ADR-277)", "proc_pit_second_keep": "second opinion: draw as rounding facets, not a weak layer (ADR-278)",
     "col_facet_visc_cold": "cold facets stiffer still",
     "col_pit_visc_mult": "how stiff start-pit snow is", "col_facet_visc_scope": "which facets settle slower", "col_pit_destructive_mult": "early settling of start-pit snow", "col_water_hold_frac": "melt water a layer holds",
     "col_crust_water_frac": "refrozen water that makes a crust",
@@ -87,7 +87,7 @@ PLAIN = {
     "boundary_spread_m": "layer boundary range", "presence_confidence": "how sure a layer is there",
     # process switches (ADR-120)
     "proc_sw_kinetics": "switch: faceting depends on temperature and density",
-    "proc_sw_crust": "switch: faster faceting next to crusts", "proc_sw_hardfix": "switch: learned hardness fix (ADR-177)", "proc_hardfix_guard": "limits on the hardness fix (ADR-228)", "proc_sw_wet": "switch: facets on wet snow",
+    "proc_sw_crust": "switch: faster faceting next to crusts", "proc_sw_hardfix": "switch: learned hardness fix (ADR-177)", "proc_hardfix_guard": "limits on the hardness fix (ADR-228)", "proc_pit_second": "switch: second opinion from the weather-only column (ADR-278)", "proc_pit_second_frac": "second opinion: share of the layer faceted on weather alone (ADR-278)", "proc_pit_second_prob": "second opinion: presence cap of a relabelled layer (ADR-278)", "proc_sw_wet": "switch: facets on wet snow",
     "proc_sw_surface": "switch: near-surface facets in clear cold spells",
     "proc_sw_hoar": "switch: surface hoar likes a light breeze", "proc_sw_wind": "switch: wind packs surface snow",
     "proc_sw_ground": "switch: colder ground under thin snow", "proc_sw_round": "switch: faster rounding when calm",

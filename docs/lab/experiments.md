@@ -60,3 +60,5 @@ How to read it:
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
 
 | 2026-12-22 | 311 | Forecast snowfall shortfall: plot snowfall gene / per-plot factor / lagged runs on forecast water | Past winters 2021-26, leave-one-winter-out | Gene and factor ~0.5 % better in 4/5 (below pass mark); lagged worse | No | forecast-snowfall-2026-12-22 |
+| 2026-12-22 | 277 | Heat flow by grain type: facets and depth hoar conduct less | Open, draws | Best +0.16 Banff, -0.32 Parker; all draws keep main | No | grain-conductivity-2026-12-22 |
+| 2026-12-22 | 278 | Start pit as a noisy reading: weather-only run as second opinion on grain type | Open, draws, locked | Banff +0.57 ours / +0.71 published; Parker +0.09 / +0.47; locked up on both | Switch off by default; site is the owner's call | pit-noisy-reading-2026-12-22 |

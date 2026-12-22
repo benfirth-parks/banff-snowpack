@@ -6666,3 +6666,53 @@ gauges see 1.5-1.8x more (the model makes 0.68 cm per gauge mm, the sensor 0.59)
 (not the model, whose forcing is already despiked) would count each as a 140-186 cm snow day. The check now despikes
 the sensor (`despike_hs`, seeded with the first day's median) and also reports the days the forecast called 5 cm+
 with what the sensor got. No model or site change; this winter's numbers are unchanged by the filter.
+## ADR-277 — Heat flow by grain type (owner card pick, 2026-12-22; tested, not adopted)
+**Context.** The 22 Dec literature review found that the column model gives every grain type the same thermal
+conductivity for its density (Sturm et al. 1997), while measured depth hoar conducts about 0.05 W m-1 K-1 against
+about 0.09 from that formula at 250 kg m-3 (Dutch et al. 2022). A base that conducts less should hold more of the
+temperature difference and leave less to drive false facets higher in the pack, the main model's largest loss.
+**Decision.** Fixed genes `col_cond_fc_mult` and `col_cond_dh_mult` (block `col_switches`, default 1 = unchanged)
+multiply the conductivity of facet and depth hoar elements in `column.element_conductivity`, used by the heat
+conduction step and the surface balance. `max_genes` 96 -> 98. Test card written before scoring
+(`lab/analysis/grain-conductivity-2026-12-22/test-card.md`).
+**Result (open winters, main model ce78241e6f, no retrain; Banff weather-only / from a pit, Parker the same).**
+DH 0.55: +0.16 / +0.10 / -0.32 / -0.08. DH 0.55 + FC 0.75: -0.12 / -0.13 / -1.19 / -0.28. DH 0.40 + FC 0.60:
+-0.68 / -0.35 / -1.64 / -0.65. FC 0.75: -0.16 / -0.22 / -1.02 / -0.22. False facet layers at Banff weather-only
+fell as expected (527 -> 512 with DH 0.55, 464 with FC 0.75) but found ones fell too (669 -> 666, 650) and grain
+agreement dropped with any FC change. All three random draws (1237, 8452, 4096) keep the main model. Pass mark not
+met; no locked look; genes stay at 1. Not adopted.
+
+## ADR-278 — The start pit as a noisy reading: second opinion from the weather-only run (owner go-ahead, 2026-12-22; passes, off by default)
+**Context.** Idea 2 of the 22 Dec literature review: a pit is one noisy observation (Schweizer et al. 2006), yet a
+from-a-pit run takes its grain calls as given. A 19 Dec branch test relabelled pit-run rounded layers as facets where
+the same model on weather alone had facets; it gained on our score and tied on the published measure.
+**Finding.** Offline blend of the main model's two stored forecasts per case (from a pit, weather-only), with tables
+of what the next pit showed learned leaving the scored winter out. Only one cell passes 50 %: a pit-run layer of
+fragments, rounds, melt forms or ice where the weather-only run has facets is facets in the next pit 54-76 % of
+the time. Doubting the pit-run's weak layers loses at Parker. The 19 Dec published-measure tie was an artefact: the
+relabelled layers were given presence 0.45 and `herla.pred_r` drops layers under 0.5, so they were scored as missing.
+**Decision.** `process.second_opinion` (modes `proc_pit_second` off/rg/rgdf/rgdfmf, `proc_pit_second_frac`,
+`proc_pit_second_prob`) with the new `proc_pit_second_keep`: the relabelled layer is drawn as rounding facets (FCxr),
+keeps its presence and is classed as ordinary snow (`Lyr.extra["not_weak"]`), so no weak-layer count changes. All
+four genes fixed, default off: saved genome ids are unchanged. `max_genes` 98 -> 104. Test card written before
+scoring; the keep version was added after the first our-score results and before any published-measure score, and
+that is recorded on the card.
+**Result (main model ce78241e6f from a pit, no retrain; rgdfmf, frac 0.5, keep on, run in the model).** Open
+winters, our score: Banff 66.33 -> +0.57 (22 of 25 winters), Parker 67.72 -> +0.09 (11 of 17). Published measure
+(x100): Banff 61.99 -> +0.71 [+0.40..+1.01] (20 of 25), Parker 60.96 -> +0.47 [-0.22..+1.13] (12 of 17). Draws
+9187 / 4194 / 7331 (offline versions) all picked it; held-out Banff +0.81 / +0.58 / +0.52, Parker -0.05 / -0.03 /
++0.18. One planned look at the locked winters (offline version, tables from open winters): our score Banff +0.42
+[+0.14..+0.70], all three winters up, Parker +1.63 [+0.35..+2.98]; published Banff +0.33 [-0.47..+1.06], Parker
++0.67 [-0.78..+1.97]. Weak layers found and false: unchanged by construction. Weather-only runs: unchanged.
+**Status.** Passes its pass mark. The lab default stays off.
+**On the site (prepared 2026-12-22 for the owner's merge decision).** `config/site_main_model.json` carries the rule
+(`proc_pit_second` rgdfmf, frac 0.5, keep on; genome 7ab692eacb, the lab's tested entry; ce78241e6f moves to
+`site_main_model_previous.json`). `ops.main_model.step_season` lets the snow-free run carry on past the first pit as
+the weather-only column and `site_rows` applies `process.second_opinion_layers`, the same function the lab agent
+calls. A relabelled row is `FCxr` with flag bit 4 and without bit 2; the weak layer tracker (`weak_layers.Row.kind`,
+`sk38_class`) and the deep slab check (`deep_slab._persistent`) do not count it as a persistent layer. Real-data
+check, site run with and without the rule: Goat's Eye 2022-23 810 of 8,074 stored layers relabelled, Simpson
+2021-22 489 of 9,381, Bow Summit 2022-23 636 of 5,851; no other field of any row, no depth and no deep slab answer
+changed. Runs with no start pit, the regional map and standard SNOWPACK are untouched. Cost: one more column run
+per plot season. Not tried: retraining with it on.
+Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.
