@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
+- `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
+  open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
+  false crusts fall from 121 to 74; this winter's 12 pits, checked once: 68% to 82%.
+- `scripts/region_terrain/rule_fix_pits.py`, `rule_fix_report.py`: the test (grain and crust settings at the pits,
+  leave-one-winter-out choice). Crust-only settings did not pass and are not adopted.
+- The main model and the plots are unchanged, so their verification numbers are unchanged. The past-winters view of
+  the map still shows runs made with the old rule.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
