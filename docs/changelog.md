@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 two-pit start tested, not adopted (ADR-380)
+- New fixed lab settings `col_pit2` and `col_pit2_fac`, off by default (saved genome ids unchanged): the column can
+  also be run from the pit before the latest one, to give the start its hidden state or a second opinion on grain
+  type. On open winters every version ties or loses against the site main model; nothing is switched on.
+- Agents that differ only in pit-only settings share the weather-only column of ADR-278 within a case (same result).
+- Tests in `tests/unit/test_lab_two_pit_start.py`. No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).

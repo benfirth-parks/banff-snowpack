@@ -6997,3 +6997,33 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-380 — Start from the last two pits (owner card pick, 2026-12-22; fails, off by default)
+**Question.** A from-a-pit run starts from the latest pit alone. Two pits of a plot agree only about 67 of 100
+(same-plot, same-day pits, measured 13 Dec), and a pit start resets the column's hidden state. Does the pit before the latest one help?
+**Change.** `col_pit2` (off / state / vote / voteobs / both) and `col_pit2_fac`, fixed, default off: saved genome
+ids are unchanged; `max_genes` 104 -> 106. With two pits in the season the column is also run from the previous one
+(`column.previous_pit_column`), never seeing the latest. *state*: `column.carry_state` gives the start built from
+the latest pit that run's state at the same relative height (day-mean gradient; temperature when the pit has no
+readings; age and rounding of PP/DF both have; rounding and depth hoar progress of FC both have; `col_pit2_fac`
+times its faceting progress for snow the pit did not call facets, 1 where that run has facets). The latest pit's
+layers, grain forms, hardness and depth are untouched. *vote*: at the valid time `process.previous_pit_opinion`
+applies `second_opinion_layers` (FCxr, presence kept, not a weak layer) against that run; *voteobs* counts only
+facets already in the previous pit. Also: agents that differ only in pit-only settings now share the weather-only
+column of ADR-278 within a case (same result, about five times faster for such comparisons).
+**Test (card and draws 8138 / 2873 / 2364 written before scoring).** Site main model 7ab692eacb (ADR-278 on), from
+a pit, open winters, no retrain: Banff 877 cases / 25 winters, main 66.90; Parker 203 / 17, main 67.81. Change in
+our score, Banff / Parker [90% range by winters]: state 0.00 / -0.30 [-0.53..-0.08]; state + fac 0.5 -0.15 / -0.83;
+state + fac 1 -0.67 [-1.05..-0.30] / -1.65 [-2.53..-0.63]; vote +0.01 / +0.03; voteobs 0.00 / +0.05; both (0.5)
+-0.17 / -0.77. Published measure (x100; main 62.70 / 61.44): -0.07 / +0.06; +0.06 / +0.05; -0.01 / +0.34; +0.04 /
+0.00; +0.03 / +0.06; +0.09 / +0.19, every range crossing zero. All three draws picked voteobs; held-out Banff
++0.00 / +0.06 / +0.04. Pass mark was >= +0.3 at Banff: **fails (tie)**. Locked winters not looked at; 2026-27 not
+used.
+**Why.** Where the previous pit's run has facets and the latest pit none, keeping them (fac 1) adds 33 found and 122
+false facet layers at Banff, 6 and 78 at Parker: the newer pit is right about four times in five. With ADR-278 on,
+the vote changes 61 of 877 Banff cases, half each way. Side findings: the main model's from-a-pit score is flat in
+the age of the latest pit (Banff 67.5 at 0-3 d, 67.2 at 7-14 d, 67.3 at 14-30 d); cases with one pit in the season
+score 63.4 against 67 to 72 with two or more.
+**Status.** Not adopted; settings stay off; branch not merged. Not tried: a retrain with the settings on, three or
+more pits, matching layers by identity instead of relative height.
+Report: `lab/analysis/two-pit-start-2026-12-22/report.md`.
