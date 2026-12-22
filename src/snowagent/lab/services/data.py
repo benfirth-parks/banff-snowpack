@@ -229,6 +229,7 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             if efiles:
                 def fill(idx, site=site):
                     series, elev = era5_site_series(site.latitude, site.longitude, idx, era5_dir)
+                    series = _gfs_overlay(series, elev, plots[site.plot_id], idx)  # scratch experiment switch
                     return series, source_label(elev)
             df, summary = site_weather(site, plots[site.plot_id], load, run_id, fill, start=first_season_start,
                                        station_heights=heights)
@@ -339,3 +340,112 @@ def coverage(paths: LabPaths, config: LabConfig) -> dict[str, pd.DataFrame]:
 
 def latest_runs(paths: LabPaths, limit: int = 10) -> list[RunManifest]:
     return RunRegistry(paths.registry).latest(limit)
+
+
+_GFS_CACHE: dict = {}
+
+
+def _gfs_day1_all(plot: dict, dirs: str) -> pd.DataFrame:
+    """GFS day-1 composite of every archived run (both folders), hourly, cached per point."""
+    from snowagent.weather.sources import gfs_day1_series
+
+    key = (plot["gfs_point"], dirs)
+    if key not in _GFS_CACHE:
+        full = pd.date_range("2021-09-13", "2026-06-30 23:00", freq="h", tz="UTC")
+        parts, elev = [], float("nan")
+        for d in dirs.split(":"):
+            g, e = gfs_day1_series(plot["gfs_point"], full, gfs_dir=Path(d), fallback_days=2)
+            elev = e if e == e else elev
+            parts.append(g[g["ta"].notna() & g["iswr"].notna() & g["ilwr"].notna() & g["psum"].notna()])
+        g = pd.concat(parts).sort_index()
+        _GFS_CACHE[key] = (g[~g.index.duplicated()], elev)
+    return _GFS_CACHE[key]
+
+
+def _gfs_overlay(series: pd.DataFrame, era5_elev: float, plot: dict, idx: pd.DatetimeIndex) -> pd.DataFrame:
+    """EXPERIMENT (thread "Measure what live weather costs us", not for merge). SNOWAGENT_LAB_GFS_FILL="dir1:dir2":
+    the backfill takes the live site's GFS day-1 composite (00 UTC runs, leads 1-24 h, up to 2 days' fallback)
+    wherever those folders hold a run, inside SNOWAGENT_LAB_GFS_WINDOW ("start,end"), for the variables in
+    SNOWAGENT_LAB_GFS_VARS (default all; ta rh vw dw iswr ilwr psum). Temperature is moved from the GFS surface height
+    to the ERA5 cell height so the one source label still says the right height. Elsewhere ERA5 as before.
+
+    SNOWAGENT_LAB_GFS_STANDIN="first_donor_year,last_donor_year,seed" (with the same FILL folders): no GFS run exists
+    for the window, so wind, sunshine and sky heat are made GFS-like from ERA5: a per-month quantile map ERA5 -> GFS
+    fitted on the donor winters, plus the donor's own hour-by-hour miss (GFS minus mapped ERA5) on the same calendar
+    day and hour, the donor winter drawn at random per 5-day block."""
+    import os
+
+    import numpy as np
+
+    dirs = os.environ.get("SNOWAGENT_LAB_GFS_FILL")
+    if not dirs or not len(idx):
+        return series
+    from snowagent.lab.ingest.era5 import VARIABLES
+
+    a, b = os.environ.get("SNOWAGENT_LAB_GFS_WINDOW", "2021-09-01,2023-06-30").split(",")
+    sub = idx[(idx >= pd.Timestamp(a, tz="UTC")) & (idx <= pd.Timestamp(b + " 23:00", tz="UTC"))]
+    if not len(sub):
+        return series
+    keep = os.environ.get("SNOWAGENT_LAB_GFS_VARS", "ta,rh,vw,dw,iswr,ilwr,psum").split(",")
+    g, gelev = _gfs_day1_all(plot, dirs)
+    out = series.copy()
+    standin = os.environ.get("SNOWAGENT_LAB_GFS_STANDIN")
+    if not standin:
+        g = g.loc[g.index.intersection(sub)]
+        g = g.assign(ta=g["ta"] + (-0.0065) * (era5_elev - gelev))
+        for c, var in VARIABLES.items():
+            if c in keep:
+                out.loc[g.index, var] = g[c].to_numpy(dtype=float)
+        return out
+    y0, y1, seed = (int(x) for x in standin.split(","))
+    rng = np.random.default_rng(seed + sum(map(ord, plot["gfs_point"])))
+    wy = lambda t: np.where(t.month >= 7, t.year, t.year - 1)  # noqa: E731  winter's first year
+    gi = g.index[(wy(g.index) >= y0) & (wy(g.index) <= y1)].intersection(idx)
+    donors = sorted(set(wy(gi)))
+    q = np.linspace(0.0, 1.0, 101)
+    # blocks: 5-day blocks of the target window, one donor winter each
+    blk = ((sub - sub[0]) / pd.Timedelta(days=5)).astype(int)
+    pick = rng.choice(donors, size=blk.max() + 1)
+    dyear = pick[blk]
+    for c in ("vw", "iswr", "ilwr"):
+        if c not in keep:
+            continue
+        var = VARIABLES[c]
+        e_d, g_d = series.loc[gi, var].astype(float), g.loc[gi, c].astype(float)
+        mapped_d = pd.Series(np.nan, index=gi)
+        mapped_t = pd.Series(np.nan, index=sub)
+        for m in range(1, 13):
+            dm, tm = gi.month == m, sub.month == m
+            if not tm.any():
+                continue
+            if dm.sum() < 200:  # no donor hours in this month (May-Aug): ERA5 stays
+                mapped_t[tm] = series.loc[sub[tm], var].to_numpy(dtype=float)
+                continue
+            if c == "iswr":  # map daylight hours only
+                day = e_d[dm] > 1.0
+                qe, qg = np.quantile(e_d[dm][day], q), np.quantile(g_d[dm][day], q)
+            else:
+                qe, qg = np.quantile(e_d[dm], q), np.quantile(g_d[dm], q)
+            f = lambda x: np.interp(x, qe, qg)  # noqa: E731
+            mapped_d[dm] = f(e_d[dm].to_numpy())
+            mapped_t[tm] = f(series.loc[sub[tm], var].to_numpy(dtype=float))
+            if c == "iswr":
+                mapped_d[dm] = np.where(e_d[dm] > 1.0, mapped_d[dm], g_d[dm] * 0.0)
+                mapped_t[tm] = np.where(series.loc[sub[tm], var].to_numpy(dtype=float) > 1.0, mapped_t[tm], 0.0)
+        resid = (g_d - mapped_d)
+        # donor residual at the same month-day-hour (29 Feb -> 28 Feb)
+        def stamp(t, year_first):
+            md = [(mm, min(dd, 28) if mm == 2 else dd) for mm, dd in zip(t.month, t.day)]
+            yy = [yf + (0 if mm >= 7 else 1) for yf, (mm, _d) in zip(year_first, md)]
+            return pd.DatetimeIndex([pd.Timestamp(year=int(y_), month=mm, day=dd, hour=int(h), tz="UTC")
+                                     for y_, (mm, dd), h in zip(yy, md, t.hour)])
+        r = resid.reindex(stamp(sub, dyear)).to_numpy()
+        val = mapped_t.to_numpy() + np.where(np.isfinite(r), r, 0.0)
+        val = np.where(np.isfinite(r) | (mapped_t.to_numpy() == mapped_t.to_numpy()), val, np.nan)
+        hi = float(g_d.max())
+        val = np.clip(val, 0.0 if c != "ilwr" else 80.0, hi)
+        if c == "iswr":
+            val = np.where(series.loc[sub, var].to_numpy(dtype=float) > 1.0, val, 0.0)
+        ok = np.isfinite(val)
+        out.loc[sub[ok], var] = val[ok]
+    return out
