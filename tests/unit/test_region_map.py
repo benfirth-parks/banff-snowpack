@@ -79,7 +79,8 @@ def test_region_page_is_linked_and_its_data_is_committed():
     assert idx["format"] == "region-map-1" and "Checked once" in idx["label"] and "not instability" in idx["label"]
     assert idx["run_id"] and idx["model"]["genome_hash"]  # provenance on the committed map data (ADR-232)
     for v in idx["variants"]:
-        for f in {s["file"] for s in idx["spots"] if not s.get("named")}:  # named spots may await their runs
+        zones = set(idx.get("zones_in", {}).get(v, idx["zones"]))  # the north end runs in the default setting only
+        for f in {s["file"] for s in idx["spots"] if not s.get("named") and s["zone"] in zones}:  # named spots may await their runs
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()
 
 

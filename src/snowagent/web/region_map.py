@@ -172,8 +172,9 @@ def spot_file(recs: list[dict]) -> dict[str, Any]:
                                   "profiles": dict(sorted(snaps.items())), **season_numbers(rec)}
         if pmax:
             winters[rec["winter"]]["pmax"] = dict(sorted(pmax.items()))
-    return {"format": FORMAT, "id": recs[0]["id"], "variant": recs[0].get("variant", "base"),
-            "boost": recs[0].get("boost"), "winters": winters}
+    last = recs[-1]  # archives laid over each other: the last one given is the setting's newest run
+    return {"format": FORMAT, "id": last["id"], "variant": last.get("variant", "base"),
+            "boost": last.get("boost"), "winters": winters}
 
 
 def chunk_name(spot: dict) -> str:
@@ -369,13 +370,13 @@ def build(columns: Path | list[Path], archives: dict[str, Path | list[Path]], ou
         for sid, rs in recs.items():
             if sid not in by_id:
                 continue
-            f = spot_file(rs)
+            f = spot_file(rs) | {"variant": variant}  # the setting it is filed under (overlaid archives carry older labels)
             chunks[chunk_name(by_id[sid])][sid] = f
             by_id[sid]["season"][variant] = {w: [v[k] for k in ("peak", "mar15", "crusts", "facet", "melt")]
                                              for w, v in f["winters"].items()}
             by_id[sid].setdefault("boost", {})[variant] = f["boost"]
             winters |= set(f["winters"])
-            n += len(rs)
+            n += len(f["winters"])  # one per spot and winter, also when archives overlay each other
         for name, spots_ in chunks.items():
             blob = json.dumps({"format": FORMAT, "variant": variant, "spots": spots_}, separators=(",", ":"))
             (vdir / f"{name}.json.gz").write_bytes(gzip.compress(blob.encode(), compresslevel=9, mtime=0))
