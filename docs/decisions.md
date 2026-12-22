@@ -6555,3 +6555,18 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-277 — Weather-only snow depth fixes tested, none adopted (owner card pick, 2026-12-22)
+**Context.** Outside audits called snow depth the biggest lever left; the owner asked where the main model still misses
+depth in weather-only (no pit) runs on open winters and to test fixes without costing structure.
+**Findings.** Banff weather-only depth costs 4.1 points of depth score and 3.8 of depth-range score per forecast. Old
+reanalysis winters at Goat's Eye run 9-13 cm short from February (Nov-Jan near right); measured pit densities show
+the model's oldest snow (bottom 40%) packed to 300-350 kg/m3 where pits hold 245-285. Sensor winters are 3-6 cm too
+deep at Bow and Goat's Eye and the column sits 1-2 cm above the sensor.
+**Decision.** Lab-only genes, fixed, neutral by default (genome ids unchanged): `era5_mult_<plot>` and
+`gauge_mult_<plot>` (extra factor on reanalysis or gauge hours; `era5_mult_scope` nopit by default) and
+`col_sensor_down_m` (compact the column toward the higher of the sensor's hourly reading and 24 h median when it
+stands above it). Random-winter picking (seeds 6604/1937/8251) with base-snow stiffening (`col_facet_visc_scope`
+all) found nothing better: stiff base fixes Goat's Eye depth but loses weak layers and structure (Banff -0.5 to -0.7,
+Parker -1.1 to -1.4, as on 3 Dec); Goat's Eye reanalysis x1.075 +0.24 Banff, picked in 1 of 3 draws; sensor pull-down
+0.03 m tie (+0.01 Banff, +0.16 Parker). `max_genes` 96 -> 104. Report `lab/analysis/weather-only-depth-2026-12-22`.

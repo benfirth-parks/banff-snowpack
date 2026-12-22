@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 weather-only snow depth tests (ADR-277)
+- Lab-only, off-by-default genes: per-plot reanalysis and gauge snowfall factors and a sensor pull-down. Tested with
+  random-winter picking on open winters; none adopted. Site model and verification numbers unchanged.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

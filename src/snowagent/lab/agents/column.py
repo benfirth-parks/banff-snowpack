@@ -99,6 +99,9 @@ PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP
 
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
+PLOT_ERA5_GENE = {"BOW": "era5_mult_bow", "GOAT": "era5_mult_goat", "SIMP": "era5_mult_simp",
+                  "PARK": "era5_mult_park"}  # ADR-277 (lab test)
+PLOT_GAUGE_GENE = {"BOW": "gauge_mult_bow", "GOAT": "gauge_mult_goat", "SIMP": "gauge_mult_simp"}  # ADR-277
 
 
 def plot_sensor_used(g: dict, plot: str) -> bool:
@@ -513,6 +516,18 @@ def _settle(g: dict, col: Column) -> None:
     col.dz = np.maximum(new_dz, np.minimum(col.dz, mass / g["col_max_density_kg_m3"]))
 
 
+def _compact_to(g: dict, col: Column, target: float) -> None:
+    """ADR-277: shrink the column toward ``target`` metres by settling its dry elements below the maximum density in
+    proportion to their thickness (mass kept); elements at the maximum density keep their thickness."""
+    mass = col.ice + col.water
+    dz_min = np.minimum(col.dz, mass / g["col_max_density_kg_m3"])
+    room = col.dz - dz_min
+    excess = col.hs - target
+    if room.sum() <= 1e-9 or excess <= 0.0:
+        return
+    col.dz = col.dz - room * min(1.0, excess / room.sum())
+
+
 def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     z = np.cumsum(col.dz) - col.dz / 2  # mid heights above ground
     zz = np.concatenate([[0.0], z, [col.hs]])
@@ -727,6 +742,15 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
+    # ADR-277 (lab test): a plot's extra factor on reanalysis (ERA5) or gauge hours, and a two-way sensor nudge
+    era5_x = float(g.get(PLOT_ERA5_GENE.get(plot, ""), 1.0))
+    gauge_x = float(g.get(PLOT_GAUGE_GENE.get(plot, ""), 1.0))
+    if era5_x != 1.0 and pit is not None and str(g.get("era5_mult_scope", "nopit")) == "nopit":
+        era5_x = 1.0
+    down_m = float(g.get("col_sensor_down_m", 0.0))
+    hs_med = None
+    if down_m > 0.0 and wx.hs is not None:
+        hs_med = pd.Series(wx.hs).rolling(24, min_periods=6).median().to_numpy()
     since_snow = 240.0
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
@@ -737,6 +761,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         notes["hours"] += 1
         ta, vw, rh = float(wx.ta[i]), float(wx.vw[i]), float(wx.rh[i])
         p = float(wx.psum[i]) * (plot_mult if wx.measured[i] else 1.0)
+        if wx.measured[i] and wx.gauge is not None and (era5_x != 1.0 or gauge_x != 1.0):
+            p *= gauge_x if wx.gauge[i] else era5_x
         if ext is not _NO_EXT:
             p = ext.precip(g, i, wx, p)
             vw, p = ext.weather(g, vw, p, float(wx.dw[i]) if wx.dw is not None else 0.0)
@@ -807,6 +833,13 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             _percolate(g, col, melt + rain)
         # 5 settlement, 6 metamorphism
         _settle(g, col)
+        if hs_med is not None and np.isfinite(hs_med[i]) and len(col):
+            # the higher of the hour's reading and its 24 h median: during a rise the median lags, and compacting
+            # snow the sensor has just added would only make room for more
+            inst = wx.hs[i] if np.isfinite(wx.hs[i]) else hs_med[i]
+            target = max(hs_med[i], inst) * hs_scale - hs_off
+            if target > 0.0 and col.hs > target + down_m:  # ADR-277: the column stands above the sensor: compact it
+                _compact_to(g, col, target + down_m)
         if not ext.metamorphism(g, col, ts, tg_h, hr):
             _metamorphism(g, col, ts, tg_h)
         ext.after_step(g, col, hr)
