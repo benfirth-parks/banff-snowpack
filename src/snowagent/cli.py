@@ -724,6 +724,21 @@ def obs_min_check(
     typer.echo(json.dumps({p: d["agreement"] for p, d in res["plots"].items()}, indent=1))
 
 
+@obs_app.command("min-profiles")
+def obs_min_profiles(
+    season: Annotated[int | None, typer.Option(help="start year of the season (default: the season in progress)")] = None,
+    min_dir: Annotated[Path, typer.Option(help="archived raw MIN reports")] = Path("archive/min_region"),
+    out_dir: Annotated[Path, typer.Option()] = Path("observations/min_profiles"),
+) -> None:
+    """Read the full SnowPilot profiles that MIN reports carry as photos into layer records (ADR-299). Machine
+    read, check data only; needs the free ``tesseract`` command."""
+    from snowagent.obs import min_profiles as mp
+    from snowagent.web.build import current_season_year
+
+    y = season if season is not None else current_season_year()
+    typer.echo(json.dumps(mp.update(min_dir, f"{y}-{y + 1}", out_dir)))
+
+
 @obs_app.command("region-check")
 def obs_region_check(
     season: Annotated[int | None, typer.Option(help="start year of the season (default: the season in progress)")] = None,
@@ -735,6 +750,8 @@ def obs_region_check(
     transcriptions: Annotated[Path, typer.Option()] = Path("observations/transcriptions"),
     out_dir: Annotated[Path, typer.Option()] = Path("data/lab/region_checks"),
     fetch_min: Annotated[bool, typer.Option(help="scan the MIN feed for new reports near the spots first")] = True,
+    read_photos: Annotated[bool, typer.Option(help="read SnowPilot profile photos in the reports (ADR-299)")] = True,
+    min_profiles: Annotated[Path, typer.Option()] = Path("observations/min_profiles"),
     take_snapshot: Annotated[bool, typer.Option("--snapshot/--no-snapshot",
                                                 help="keep today's map profiles first")] = True,
 ) -> None:
@@ -760,7 +777,11 @@ def obs_region_check(
             if last:
                 start = max(start, date.fromisoformat(last[0]["to"]) - timedelta(days=min_feed.REFETCH_DAYS))
         typer.echo(f"MIN: {min_feed.update(start, end, min_dir, radius_km=rc.MIN_RADIUS_KM, points=rc.region_points(spots))}")
-    res = rc.check_season(name, live_dir, snap_dir, min_dir, transcriptions)
+    if read_photos:
+        from snowagent.obs import min_profiles as mp
+
+        typer.echo(f"MIN profile photos: {mp.update(min_dir, name, min_profiles)}")
+    res = rc.check_season(name, live_dir, snap_dir, min_dir, transcriptions, min_profiles)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{name}.json").write_text(json.dumps(res, indent=1))
     (out_dir / f"{name}.md").write_text(rc.season_summary(res))
