@@ -5,6 +5,8 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location('fhf', 'scripts/fit_hardness_fix.py')
 fhf = importlib.util.module_from_spec(spec); sys.modules['fhf'] = fhf; spec.loader.exec_module(fhf)
 from snowagent.lab.schemas.genome import AgentGenome
+from snowagent.lab.schemas import genome as _G
+_G.default_spec.__defaults__ = (Path('config/lab-heldout.yaml').resolve(),)  # same gene list as the check (ids match)
 d = json.loads(Path(sys.argv[1]).read_text()); d = d.get('genome', d)
 d = d | {'genes': {k: v for k, v in d['genes'].items() if k != 'proc_sw_hardfix'}}
 g = AgentGenome.model_validate(d)
