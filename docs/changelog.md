@@ -1129,3 +1129,7 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+## 2026-12-22 — training-area weight for selection (ADR-290)
+- `lab train --area-focus W`: the training area's pits (`--train-area`, e.g. Parker Ridge) weigh 1 + W in survivor
+  selection. Off by default; no model, site or score change, so verification numbers are unchanged.

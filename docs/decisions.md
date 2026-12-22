@@ -6555,3 +6555,15 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-290 — Give the training area's pits more pull in selection (owner "Do it all", 2026-12-22)
+**Context.** Parker Ridge is the main model's weak spot. With `--train-area jasper` (ADR-138) Parker's pits are
+training cases, but they are about a fifth of them, so survivor selection is steered mostly by Banff. Earlier Parker
+retrains (ADR-172) tied. The owner asked for a retrain that gives Parker's pits more pull, judged on held-out winters.
+(ADR numbers 277-289 may be taken on other open lab branches; this one is picked high to avoid a clash.)
+**Decision.** `lab train --area-focus W` (needs `--train-area`): in survivor selection each training-area case weighs
+`1 + W` in the mean case score, like `--early-focus` (ADR-224). Rows from the training area carry `train_area` in
+the round's scores. The composite itself, the reports, the locked winters and every check are unchanged. Off by
+default, so every existing run and plan selects as before.
+**Test.** The 21 Dec held-out recipe exactly (draw 7561, plain start, seed 21, 12 x 12, weather-only 72 h) with
+W = 2 (Parker 3x), compared with that recipe's unweighted winner on the held-out Banff and Parker forecasts.

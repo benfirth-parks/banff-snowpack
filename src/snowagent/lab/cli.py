@@ -642,6 +642,10 @@ Focus = Annotated[float | None, typer.Option(
 EarlyFocus = Annotated[float | None, typer.Option(
     help="aim survivor selection at the early season: pits dug in November and December weigh 1 + this in the mean "
          "case score; reports and locked winters are scored as usual (default 0 = off; ADR-224)")]
+AreaFocus = Annotated[float | None, typer.Option(
+    help="give the training area's pits (--train-area, e.g. Parker Ridge) more pull in survivor selection: each "
+         "weighs 1 + this in the mean case score; reports and locked winters are scored as usual (default 0 = off; "
+         "ADR-290)")]
 Period = Annotated[str | None, typer.Option(
     help="train and test on one part of the winter only: spring (pits March to June), warm (pits after at least 6 "
          "hours at or above 0 degC in the 3 days before) or spring_or_warm; training, locked winters and the area "
@@ -676,6 +680,7 @@ def lab_train(
     area_check: AreaCheck = None, trim: Trim = False, standard: Standard = None, focus: Focus = None,
     train_area: TrainArea = None, genes: Genes = None,
     period: Period = None, hide_pits: HidePits = False, early_focus: EarlyFocus = None,
+    area_focus: AreaFocus = None,
     run_id: Annotated[str | None, typer.Option(help="name the run (default training-<time>-<hash>)")] = None,
     resume: Annotated[bool, typer.Option("--resume", help="continue --run-id (default: the latest unfinished run) "
                                                           "with its stored options")] = False,
@@ -709,6 +714,11 @@ def lab_train(
             from dataclasses import replace
 
             opts = replace(opts, train_area=train_area)
+        if area_focus and not resume:
+            from dataclasses import replace
+
+            opts = replace(opts, area_focus=area_focus)
+            opts.validate()
         if genes and not resume:
             from dataclasses import replace
 
