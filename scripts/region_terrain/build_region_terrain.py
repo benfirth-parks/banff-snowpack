@@ -39,6 +39,11 @@ UTM = "EPSG:32611"
 # lon/lat box: Banff, Yoho and Kootenay national parks (Parks Canada's "Banff, Yoho & Kootenay" forecast region)
 # with Parker Ridge just inside the north-west corner.
 BOX = (-117.20, 50.60, -115.30, 52.25)
+# North end (2026-12-22, owner: the map goes north only as far as Parker Ridge): spots between Saskatchewan Crossing
+# and Parker Ridge sit within 20 km of BOX's top edge, so their horizons are read from this taller box. The map
+# itself keeps BOX; nothing north of 52.25 N is run.
+NORTH_BOX = (-117.45, 51.75, -116.35, 52.45)
+NORTH_OUT = Path("data/raw/region_terrain_north")
 MRDEM = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
 WC = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{t}_Map.tif"
 WC_TILES = ["N48W117", "N48W120", "N51W117", "N51W120"]
@@ -139,12 +144,15 @@ def slope_aspect(z: np.ndarray, res: float) -> tuple[np.ndarray, np.ndarray]:
     return slope.astype("float32"), aspect.astype("float32")
 
 
-def step_derive(manifest: list) -> None:
+def step_slope(manifest: list) -> None:
     z30, tr30 = read("elev_30m")
     s30, a30 = slope_aspect(z30, 30)
     write("slope_30m", s30, tr30, manifest=manifest, src="elev_30m")
     write("aspect_30m", a30, tr30, manifest=manifest, src="elev_30m")
-    del s30, a30
+
+
+def step_derive(manifest: list) -> None:
+    step_slope(manifest)
     z, tr = read("elev_90m")
     res = 90.0
     t0 = time.time()
@@ -212,13 +220,19 @@ def step_derive(manifest: list) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--step", default="all", choices=["dem", "cover", "derive", "all"])
+    ap.add_argument("--step", default="all", choices=["dem", "cover", "slope", "derive", "all"])
+    ap.add_argument("--north", action="store_true",
+                    help="the north-end box (Saskatchewan Crossing to past Parker Ridge) into data/raw/region_terrain_north: "
+                         "30 m layers only, so spots up to the map's north edge get their full mountain horizon")
     a = ap.parse_args()
+    global OUT, BOX
+    if a.north:
+        OUT, BOX = NORTH_OUT, NORTH_BOX
     OUT.mkdir(parents=True, exist_ok=True)
     mpath = OUT / "manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else []
-    for name, fn in (("dem", step_dem), ("cover", step_cover), ("derive", step_derive)):
-        if a.step in (name, "all"):
+    for name, fn in (("dem", step_dem), ("cover", step_cover), ("slope", step_slope), ("derive", step_derive)):
+        if a.step == name or (a.step == "all" and name != "slope"):
             t = time.time()
             fn(manifest)
             print(f"step {name} done in {time.time() - t:.0f} s", flush=True)

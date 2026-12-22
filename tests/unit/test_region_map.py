@@ -112,3 +112,30 @@ def test_persistent_slab_signal_file_for_high_spots_only(tmp_path):
     d = json.loads(gzip.decompress((tmp_path / name).read_bytes()))
     assert d["weeks"] == [28] and set(d["spots"]) == {"hi"}  # 29 Nov only (a whole week from 1 Nov); high spot only
     assert 0 <= d["spots"]["hi"]["2015-16"][0] <= 100
+
+
+def test_build_reads_several_columns_files_and_the_north_zone(tmp_path):
+    """ADR-289: the north end's columns come in their own file; a setting without north runs leaves them out."""
+    def col(i, band, lat):
+        return {"id": i, "band": band, "z_band": "2200-2500", "steep": "steep", "aspect": "S", "lat": lat,
+                "lon": -117.0, "elev_m": 2300.0, "station": "bow_summit", "station_km": 60.0, "unit": {}}
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text(json.dumps([col("west-1", "west", 51.9)]))
+    b.write_text(json.dumps([col("north-1", "north", 52.2)]))
+    archives = {}
+    for v, ids in (("combined_v4", ("west-1", "north-1")), ("base", ("west-1",))):
+        tgz = tmp_path / f"{v}.tgz"
+        with tarfile.open(tgz, "w:gz") as tf:
+            for i in ids:
+                rec = _rec("2015-16", v) | {"id": i}
+                data = json.dumps(rec).encode()
+                info = tarfile.TarInfo(f"region_columns/{i}.json")
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+        archives[v] = tgz
+    idx = build([a, b], archives, tmp_path / "out", terrain=None)
+    assert {s["id"] for s in idx["spots"]} == {"west-1", "north-1"}
+    assert idx["zones"]["north"].startswith("North end")
+    assert idx["zones_in"] == {"combined_v4": ["north", "west"], "base": ["west"]}
+    assert len(idx["columns_sha256"].split(", ")) == 2
+    assert (tmp_path / "out" / "spots" / "combined_v4" / "north_2200-2500.json.gz").is_file()

@@ -1,6 +1,6 @@
 """Regional snowpack map files for the research page (ADR-197), from the region work's column runs.
 
-usage: python scripts/build_region_map.py [--columns scripts/region_terrain/region_columns.json]
+usage: python scripts/build_region_map.py [--columns scripts/region_terrain/region_columns.json ...]
            [--archive base=data/processed/region_columns.tgz ...] [--terrain data/raw/region_terrain]
            [--out web/research-data/region] [--source TEXT]
 
@@ -22,7 +22,9 @@ DEFAULT_ARCHIVES = {"combined_v2": "region_columns_combined_v2_pu.tgz", "combine
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--columns", type=Path, default=ROOT / "scripts" / "region_terrain" / "region_columns.json")
+    ap.add_argument("--columns", type=Path, action="append", default=None,
+                    help="columns file(s); default region_columns.json plus region_columns_north.json (the north end "
+                         "up to Parker Ridge, ADR-289) when present")
     ap.add_argument("--archive", action="append", default=None, metavar="VARIANT=PATH",
                     help="one per model variant; default: the three region_columns*.tgz in data/processed")
     ap.add_argument("--terrain", type=Path, default=ROOT / "data" / "raw" / "region_terrain",
@@ -41,8 +43,11 @@ def main() -> None:
     else:
         archives = {k: ROOT / "data" / "processed" / f for k, f in DEFAULT_ARCHIVES.items()
                     if (ROOT / "data" / "processed" / f).is_file()}
-    if not a.columns.is_file():
-        raise SystemExit(f"{a.columns} missing: it comes with the region work (scripts/region_terrain)")
+    cdir = ROOT / "scripts" / "region_terrain"
+    columns = a.columns or [p for p in (cdir / "region_columns.json", cdir / "region_columns_north.json") if p.is_file()]
+    for c in columns or [cdir / "region_columns.json"]:
+        if not c.is_file():
+            raise SystemExit(f"{c} missing: it comes with the region work (scripts/region_terrain)")
     if not archives:
         raise SystemExit("no column-run archives found; pass --archive base=PATH")
     model = None
@@ -51,7 +56,7 @@ def main() -> None:
 
         m = load_main(Path(a.model_config))
         model = {"name": m.name, "genome_hash": m.checked_genome().genome_hash, "code_version": code_version()}
-    index = build(a.columns, archives, a.out, a.terrain, a.model_config, a.source, a.named, a.roads, model=model)
+    index = build(columns, archives, a.out, a.terrain, a.model_config, a.source, a.named, a.roads, model=model)
     print(f"{len(index['spots'])} spots, {len(index['winters'])} winters, variants: {', '.join(index['variants'])}")
 
 
