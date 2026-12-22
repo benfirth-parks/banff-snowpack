@@ -1350,3 +1350,68 @@ def mac_queue_check(files: Annotated[list[Path], typer.Argument(help="queue entr
             bad += 1
             typer.echo(f"bad  {f.name}: {exc}")
     raise typer.Exit(code=1 if bad else 0)
+
+
+spring_app = typer.Typer(help="Spring retrain tools (ADR-291): close a winter's pit set and give the blind winter's "
+                              "one official verdict. They read pits and stored scores only; nothing trains.",
+                         no_args_is_help=True)
+lab_app.add_typer(spring_app, name="spring")
+Season = Annotated[str, typer.Option("--season", help="winter, e.g. 2026-2027")]
+Observed = Annotated[Path, typer.Option("--observed", help="observed-profile file")]
+
+
+@spring_app.command("close")
+def spring_close(season: Season, observed: Observed = Path("data/interim/obs/observed_profiles.jsonl"),
+                 out_dir: Annotated[Path, typer.Option("--out-dir", help="where <season>.json goes")] =
+                 Path("archive/season_close")) -> None:
+    """Fingerprint every pit of the winter, once (refuses to overwrite)."""
+    from snowagent.lab.services.spring import close_season
+
+    try:
+        f = close_season(season, observed, out_dir)
+    except (FileExistsError, ValueError) as exc:
+        typer.echo(json.dumps({"status": "error", "message": str(exc)}, indent=1))
+        raise typer.Exit(code=1) from None
+    m = json.loads(f.read_text())
+    typer.echo(json.dumps({"status": "ok", "file": str(f), "pits": m["pits"], "by_plot": m["by_plot"],
+                           "set_sha256": m["set_sha256"]}, indent=1))
+
+
+@spring_app.command("verify")
+def spring_verify(season: Season, observed: Observed = Path("data/interim/obs/observed_profiles.jsonl"),
+                  out_dir: Annotated[Path, typer.Option("--out-dir")] = Path("archive/season_close")) -> None:
+    """Pits added, removed or changed since the winter was closed (exit 1 if any)."""
+    from snowagent.lab.services.spring import verify_season
+
+    res = verify_season(season, observed, out_dir)
+    typer.echo(json.dumps(res, indent=1))
+    raise typer.Exit(code=0 if res["unchanged"] else 1)
+
+
+@spring_app.command("blind-final")
+def spring_blind_final(
+    season: Season,
+    entry: Annotated[str, typer.Option("--entry", help="the frozen entry's agent id in the store")],
+    store: Annotated[Path | None, typer.Option("--store", help="score store (default archive/blind_test/<season>/"
+                                                                "scores.jsonl)")] = None,
+    published: Annotated[Path | None, typer.Option("--published", help="CSV case_id,agent_id,similarity (Herla, "
+                                                                        "0-1) for the same cases")] = None,
+    standard: Annotated[str, typer.Option("--standard", help="the standard SNOWPACK agent id")] = "standard",
+    scoring_version: Annotated[str | None, typer.Option("--scoring-version")] = None,
+    after: Annotated[str | None, typer.Option("--after", help="only pits after this UTC time (the freeze)")] = None,
+    plot: Annotated[list[str] | None, typer.Option("--plot", help="plots to count (repeat); default all")] = None,
+    rehearsal: Annotated[bool, typer.Option("--rehearsal", help="a past winter, written to --out only")] = False,
+    out: Annotated[Path | None, typer.Option("--out", help="folder for final.json (default the store's)")] = None,
+) -> None:
+    """The blind winter's one official result under ADR-271's pass mark; final.json is written once."""
+    from snowagent.lab.services.spring import final_result
+
+    try:
+        res, f = final_result(season, entry, store, out, published, standard, scoring_version, after, plot,
+                              rehearsal)
+    except (FileExistsError, ValueError, FileNotFoundError) as exc:
+        typer.echo(json.dumps({"status": "error", "message": str(exc)}, indent=1))
+        raise typer.Exit(code=1) from None
+    typer.echo(json.dumps({"status": "ok", "file": str(f)} | {k: res[k] for k in (
+        "cases", "entry_score", "standard_score", "difference", "won", "lost", "published", "verdict", "reason")},
+        indent=1))

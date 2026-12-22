@@ -3,8 +3,11 @@
   python scripts/fit_hardness_fix.py table OUT.parquet [--workers 4]
       runs the main model (config/site_main_model.json, fix off) on every Banff and Parker Ridge case, with pits and
       with pits hidden (ADR-173), and writes one row per forecast layer: its features (hardness_fix.layer_rows) and
-      what the pit later showed at that depth (mean hand hardness over the layer). Locked winters (2023-26) and later
-      winters are left out here already: their pits are never read.
+      what the pit later showed at that depth (mean hand hardness over the layer). The locked test winters and the
+      blind winter and later are left out here already: their pits are never read (ADR-291: both are read from the
+      training loop's named settings, not fixed dates, so the spring retrain moves them in one place). The
+      environment variable SNOWAGENT_HARDFIT_GENOME names another genome file (``{"genome": ...}`` or a bare genome)
+      to run instead of the main model, e.g. a retrain winner.
   python scripts/fit_hardness_fix.py fit TABLE.parquet [--out config/hardness_fix.json] [--exclude-season S ...]
       fits the two models (pits: columns started from a pit; hidden: no pit) and stores their trees as numbers.
 
@@ -15,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from multiprocessing import Pool
@@ -25,14 +29,23 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 AREAS = (("banff", ROOT / "data/lab"), ("parker", ROOT / "data/lab_jasper"))
-SKIP_FROM = "2023-2024"  # the locked winters (ADR-083) and everything after (2026-27 blind test)
+
+
+def skipped(season: str) -> bool:
+    """ADR-291: never read a locked test winter's or the blind winter's (and later) pits."""
+    from snowagent.lab.training.loop import LOCKED_TEST_WINTERS, blind_from
+
+    return season in LOCKED_TEST_WINTERS or season >= blind_from()
+
 FIT = dict(max_depth=3, learning_rate=0.05, max_iter=200, l2_regularization=1.0, min_samples_leaf=40)
 
 
 def _genome():
     from snowagent.lab.schemas.genome import AgentGenome
 
-    d = json.loads((ROOT / "config/site_main_model.json").read_text())["genome"]
+    f = os.environ.get("SNOWAGENT_HARDFIT_GENOME") or ROOT / "config/site_main_model.json"
+    d = json.loads(Path(f).read_text())
+    d = d.get("genome", d)
     d = d | {"genes": {k: v for k, v in d["genes"].items() if k != "proc_sw_hardfix"}}
     return AgentGenome.model_validate(d)
 
@@ -48,7 +61,7 @@ def case_rows(args):
     from snowagent.lab.competition.runner import without_pits
 
     man = read_manifest(case_dir)
-    if man.season >= SKIP_FROM or man.split.value == "sealed_test" or man.target_scope.value != "full_profile":
+    if skipped(man.season) or man.split.value == "sealed_test" or man.target_scope.value != "full_profile":
         return []
     truth = load_hidden_truth(case_dir).truth_profile
     oc = S.truth_columns(truth)
@@ -117,7 +130,7 @@ def fit(tab: Path, out: Path, exclude: list[str]) -> None:
     from snowagent.lab.agents import hardness_fix as hf
 
     df = pd.read_parquet(tab)
-    df = df[(df.season < SKIP_FROM) & ~df.season.isin(exclude) & df.y_hard.notna() & df.hard.notna()]
+    df = df[~df.season.map(skipped) & ~df.season.isin(exclude) & df.y_hard.notna() & df.hard.notna()]
     models, meta = {}, {}
     for name in ("pits", "hidden"):
         sub = df[df.model == name]
@@ -141,7 +154,7 @@ def fit(tab: Path, out: Path, exclude: list[str]) -> None:
            "fit": FIT | {"model": "sklearn HistGradientBoostingRegressor", "sklearn": sklearn.__version__},
            "genome_hash": _genome().genome_hash,
            "seasons": sorted(df.season.unique()), "excluded": sorted(exclude),
-           "never_read": f"{SKIP_FROM} and later (locked winters, blind test)", "meta": meta, "models": models}
+           "never_read": "the locked test winters and the blind winter and later (training.loop)", "meta": meta, "models": models}
     out.write_text(json.dumps(doc, separators=(",", ":")))
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 

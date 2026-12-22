@@ -6,6 +6,16 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
+- `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
+  the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
+- The stability check, the named-layer check and `scripts/fit_hardness_fix.py` no longer pick "the newest three
+  winters" or "2023-24 and later" by date: they read the training loop's named locked winters and blind winter, so
+  adding 2026-27 in spring cannot quietly shift them.
+- `SNOWAGENT_REHEARSAL_BLIND` lets a dress rehearsal play a past winter as the blind one; it can only keep more
+  winters out, never fewer. `scripts/spring_rehearsal.sh` and `scripts/spring_tools.py` run the spring steps on it.
+- No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 Tak Falls is a live plot (ADR-353)
 - Fifth study plot on the site: Tak Falls (Yoho), from `config/site_tak_falls.yaml`, with Bosworth Lower's temperature
   and humidity as measured (`stations_as_measured`, new switch in `baseline.assemble`; no other plot sets it).

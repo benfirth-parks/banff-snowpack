@@ -69,7 +69,6 @@ TYPE_ALIASES = {"COMPRESSION": "CT", "EXTENDEDCOLUMN": "ECT", "DEEPTAP": "DT", "
                 "RUTSCHBLOCK": "RB", "SHOVEL": "ST", "SHOVELSHEAR": "ST"}
 TAP_TESTS = ("CT", "DT")
 BOOTSTRAP = 2000
-LOCKED_SEASONS = 3  # the training loop's locked test winters (``training.loop.LOCKED_SEASONS``): the newest three
 
 # the numbers looked at: name -> (words, which way is weak, published threshold for "weak")
 INDICATORS: dict[str, tuple[str, str, float]] = {
@@ -644,9 +643,13 @@ def eligible_cases(paths: LabPaths, include_locked: bool = False, plots: list[st
         rows.append({"case_id": m.case_id, "case_dir": str(d), "site": site, "season": m.season,
                      "case_type": m.case_type.value, "pit_hs_m": float(h) if h is not None and h == h else None,
                      "breaks": [b.record() for b in breaks]})
-    seasons = sorted({r["season"] for r in rows} | {read_manifest(d).season for d in case_dirs(paths, "all")})
-    locked = [] if include_locked else seasons[-LOCKED_SEASONS:] if len(seasons) >= LOCKED_SEASONS + 2 else []
-    rows = [r for r in rows if r["season"] not in locked]
+    from snowagent.lab.competition.runner import select_cases
+    from snowagent.lab.training.loop import blind_from, lab_locked_winters
+
+    # ADR-291: the training loop's named locked winters (never "the newest three by date", which a built 2026-27
+    # would shift), and the blind winter and later never scored here, locked or not
+    locked = [] if include_locked else lab_locked_winters(select_cases(paths, "all"))
+    rows = [r for r in rows if r["season"] not in locked and r["season"] < blind_from()]
     rows.sort(key=lambda r: (r["season"], r["site"], r["case_id"]))
     return (rows[:limit] if limit else rows), locked
 

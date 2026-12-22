@@ -6630,6 +6630,36 @@ weak layer rate did worse than one number on the locked winters, so those stay o
 **Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
 changes (genome hash in the file).
 
+## ADR-291 Spring retrain tools and a dress rehearsal (owner card picks, 2026-12-22)
+Context: the owner chose "Two steps, then new blind" for the after-season retrain (plan doc "After-season retrain plan
+for spring 2027"): score this winter once as issued (ADR-271), retrain on every winter to 2025-26 with 2026-27 kept
+out and look at 2026-27 once, then add 2026-27 with the same recipe; 2027-28 becomes the blind winter. He then said
+"Yes, start now" to building the tools and rehearsing them on 2025-26 in the cloud. Building them showed three places
+that still chose test winters by date: the stability check and the named-layer check locked "the newest three
+winters" of the built cases, and the hardness-fix fit skipped "2023-2024 and later". With 2026-27 built, the first two
+would have locked 2024-27 and opened 2023-24, and the fit would have kept skipping 2023-26 after they joined training.
+Decision:
+1. Those three read `training.loop`: `lab_locked_winters` (the named `LOCKED_TEST_WINTERS`) and `blind_from()`. The
+   two checks never score the blind winter and later, locked or not.
+2. `blind_from()` is `BLIND_FROM` unless `SNOWAGENT_REHEARSAL_BLIND` names an EARLIER winter, for a rehearsal. A later
+   or malformed value is refused, so the variable can only keep more winters out and can never let 2026-27 in.
+   `drop_blind`, the training-area guard, the analogue library and the run's case filter all use it.
+3. `snowagent lab spring close --season S` writes `archive/season_close/<S>.json` once (each pit's sha256 of its
+   canonical record, per plot counts, a set hash); `verify` lists pits added, removed or changed since.
+4. `snowagent lab spring blind-final` gives ADR-271's verdict from the blind store: paired case composites (failed or
+   missing count 0), cases won/lost, per plot, the published measure from a CSV made beside it. Without the published
+   measure a passing score reads "pending", not "pass". It refuses before 1 July after the winter, writes
+   `final.json` once, and a `--rehearsal` must name a past winter and write outside `archive/`.
+5. `scripts/spring_rehearsal.sh` runs the plan's steps 4-11 on a past winter (small rounds: plumbing, not results),
+   with `scripts/spring_tools.py` for case lists, store rows and the published measure. `fit_hardness_fix.py` takes
+   `SNOWAGENT_HARDFIT_GENOME` to refit on a retrain winner.
+Not changed: `LOCKED_TEST_WINTERS` and `BLIND_FROM` stay as they are until the spring steps that move them, each an
+owner decision with its own ADR. Rehearsal (22 Dec, cloud, 2 h 20 min, report `lab/analysis/spring-rehearsal-2026-12-22`): every step ran on
+2025-26. It also showed that a pit the published measure cannot read must be left out of its mean (it was counted 0
+for both models), and that the spring edit which retires the locked winters is `LOCKED_SEASONS = 0` with
+`LOCKED_TEST_WINTERS = ()`: until then a check never draws them and the hardness refit never reads them, whatever
+`--include-locked` says. No model setting, score or site profile changes.
+
 ## ADR-299 — Read SnowPilot profile photos in MIN reports (owner, 2026-12-22)
 **Context.** Some MIN reports carry the observer's full SnowPilot profile as a photo (the program's standard 994 x 840
 "graph" export); the region check (ADR-262) read only the captions. Since 2023, 85 such photos were posted within the
