@@ -6,6 +6,12 @@
   once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+## 2026-12-22 SnowPilot profile photos in MIN reports read into layers (ADR-299)
+- New `snowagent obs min-profiles`: finds MIN reports whose photos are SnowPilot profile charts, reads each chart into
+  layers (heights, hardness, grain form and size, moisture, tests) and keeps the result in
+  `observations/min_profiles/<season>/`. `obs region-check` now reads them first and compares them with the regional
+  map like pits, labelled as machine-read MIN photos. Check data only. Needs the free `tesseract` command. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_snowpilot_chart.py` and `tests/unit/test_min_profiles.py`.
 
 ## 2026-12-22 layer confidence on the profiles page (ADR-288)
 - The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table

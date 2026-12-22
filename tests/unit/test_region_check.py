@@ -93,3 +93,17 @@ def test_check_season_end_to_end(tmp_path):
     assert res["summary"]["min_reports"] == 0
     md = rc.season_summary(res)
     assert "plain guess" in md and "Test" in md
+
+
+def test_min_profile_photos_are_compared_like_pits(tmp_path):
+    live = tmp_path / "live"
+    live.mkdir()
+    (live / "index.json").write_text(json.dumps({"season": "2026-2027", "nowcast_end": "2026-12-20T20"}))
+    (live / "spots.json.gz").write_bytes(gzip.compress(json.dumps(SPOTS).encode()))
+    mp = tmp_path / "mp" / "2026-2027"
+    mp.mkdir(parents=True)
+    (mp / "m.json").write_text(json.dumps(PIT | {"record_id": "2026-12-14_min_00000000_0"}))
+    res = rc.check_season("2026-2027", live, tmp_path / "snap", tmp_path / "min", tmp_path / "tr", tmp_path / "mp")
+    assert res["summary"]["pits_compared"] == 1
+    assert res["pits"][0]["source"] == "MIN profile photo, machine-read"
+    assert "machine-read" in rc.season_summary(res)

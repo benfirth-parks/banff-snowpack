@@ -9,13 +9,15 @@ Inputs:
   report can be set beside what the map showed on that day. The weekly profiles are rerun every day with the day's
   station-matched snowfall (ADR-242), so they know the station depth sensors after the date; a snapshot does not;
 - this winter's pit transcriptions (``observations/transcriptions/<season>/``, from the owner's Drive pit folder);
-- MIN reports near any regional spot (``archive/min_region``, the same feed and raw archive rules as ADR-164).
+- MIN reports near any regional spot (``archive/min_region``, the same feed and raw archive rules as ADR-164);
+- the full SnowPilot profiles some of those reports carry as photos, read by ``obs.min_profiles`` (ADR-299) into
+  ``observations/min_profiles/<season>/``; they are compared like pits and labelled as machine-read MIN photos.
 
 Each pit or report is matched to one spot by distance, elevation and aspect (``match_spot``) and compared with the
 spot's profile nearest in time, at most ``MAX_HOURS_OFF`` away. A pit gives four plain checks: snow depth, layer type
 by relative height, its weak layers (facets, depth hoar, surface hoar) and crusts. A MIN report is read with the
 ADR-164 word rules (``obs.min_layers``) and each statement is checked the same way. The map has no hardness, so
-hardness is not compared. Reports' photos are listed for a person to look at; they are not read here.
+hardness is not compared. Other report photos are listed for a person to look at.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ LIVE_DIR = Path("web/research-data/region/live")
 SNAP_DIR = Path("archive/region_live")
 MIN_DIR = Path("archive/min_region")
 TRANSCRIPTIONS = Path("observations/transcriptions")
+MIN_PROFILES = Path("observations/min_profiles")  # SnowPilot profile photos in MIN reports, machine-read (ADR-299)
 MIN_RADIUS_KM = 10.0  # MIN reports kept within this distance of a spot
 MAX_KM = 10.0  # a pit or report further than this from every spot is listed, not compared
 MAX_HOURS_OFF = 84.0  # half the 7-day gap between weekly profiles
@@ -377,7 +380,7 @@ def with_captions(reading: ReportReading, raw_path: Path) -> ReportReading:
 
 # ------------------------------------------------------------------------------------------------ season
 def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_DIR, min_dir: Path = MIN_DIR,
-                 transcriptions: Path = TRANSCRIPTIONS) -> dict:
+                 transcriptions: Path = TRANSCRIPTIONS, min_profiles: Path = MIN_PROFILES) -> dict:
     """Every pit transcription and MIN report of ``season`` (``2026-2027``) set beside its matched map spot."""
     from snowagent.ingest.min import load_reports
     from snowagent.web.build import unique_reports
@@ -393,14 +396,16 @@ def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_D
                  "rules": {"max_km": MAX_KM, "max_hours_off": MAX_HOURS_OFF, "km_per_100m": KM_PER_100M,
                            "km_per_45deg": KM_PER_45DEG, "weak_tol_cm": WEAK_TOL_CM, "weak_tol_frac": WEAK_TOL_FRAC},
                  "pits": [], "min": []}
-    for f in sorted(Path(transcriptions, season).glob("*.json")):
+    files = [(f, "pit") for f in sorted(Path(transcriptions, season).glob("*.json"))]
+    files += [(f, "MIN profile photo, machine-read") for f in sorted(Path(min_profiles, season).glob("*.json"))]
+    for f, source in files:
         tr = json.loads(f.read_text())
         if not tr.get("readable", True) or not tr.get("is_snow_profile", True):
             continue
         h = tr.get("header") or {}
         t = pit_time(tr)
         place = h.get("site_name_as_written") or str(tr.get("record_id", ""))[11:].rsplit("_", 1)[0].replace("_", " ")
-        row = {"record_id": tr.get("record_id"), "place": place, "t": t.isoformat() if t else None,
+        row = {"record_id": tr.get("record_id"), "source": source, "place": place, "t": t.isoformat() if t else None,
                "elev_m": h.get("elevation_m"), "aspect": h.get("aspect")}
         if h.get("lat") is None or h.get("lon") is None or t is None:
             out["pits"].append(row | {"not_compared": "no location or time on the pit"})
@@ -497,7 +502,8 @@ def season_summary(res: dict) -> str:
                   f"hoar): {w['found']} of {w['pit']} found; {w['map_extra']} in the map that the pits don't have. Surface hoar "
                   f"layers on their own: pits {s['pit_surface_hoar']['pit']}, map {s['pit_surface_hoar']['map']}.", ""]
     for p in res["pits"]:
-        head = f"- **{p['t'][:10] if p.get('t') else '?'} {p.get('place')}** ({p.get('elev_m')} m, {p.get('aspect') or 'flat'})"
+        head = (f"- **{p['t'][:10] if p.get('t') else '?'} {p.get('place')}** ({p.get('elev_m')} m, "
+                f"{p.get('aspect') or 'flat'}" + (f"; {p['source']}" if p.get("source", "pit") != "pit" else "") + ")")
         if "compare" not in p:
             lines += [head + f": not compared, {p.get('not_compared')}"]
             continue
