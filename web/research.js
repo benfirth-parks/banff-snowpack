@@ -1,5 +1,6 @@
 // Research notes page (research.html): charts, tables and the genome view. Numbers come from the lab's reports;
-// the genome comes from research-genome.js (scripts/build_research_genome.py). No data files are read.
+// the genome comes from research-genome.js (scripts/build_research_genome.py). The one data file read is
+// research-data/updates.json, the daily "Latest updates" (ADR-340, src/snowagent/web/research_updates.py).
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
@@ -272,6 +273,45 @@
   const TAG = { yes: '<span class="tag yes">On the site</span>', no: '<span class="tag no">Dropped</span>', wip: '<span class="tag wip">Testing</span>' };
   document.querySelector("#tb-changes tbody").innerHTML = CH.map((r) =>
     `<tr><td class="l">${r[0]}</td><td class="l">${esc(r[1])}</td><td class="l">${esc(r[2])}</td><td class="l">${TAG[r[3]]}</td></tr>`).join("");
+
+  // ---- latest updates (ADR-340): one entry a day, written by the daily update ----
+  (function updates() {
+    const box = document.getElementById("up-list");
+    if (!box) return;
+    const KIND = { model: "Main model", settings: "Settings", site: "This site", score: "Scores", check: "Check", data: "Data", test: "Test" };
+    const ORDER = Object.keys(KIND);
+    const VERD = { kept: ["yes", "Kept"], "no gain": ["no", "No gain"], worse: ["no", "Worse"], info: ["info", "Finding"], running: ["wip", "Still running"] };
+    const day = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const val = (v) => (v === null || v === undefined ? "not in the model" : typeof v === "number" ? String(+v.toPrecision(4)) : String(v));
+    const item = (it) => {
+      const vd = it.verdict && VERD[it.verdict] ? (it.verdict === "kept" && it.kind !== "test" ? ["yes", "New"] : VERD[it.verdict]) : null;
+      const v = vd ? `<span class="tag ${vd[0]}">${vd[1]}</span>` : "";
+      return `<li><span class="up-k">${esc(KIND[it.kind] || it.kind)}</span><span class="up-t">${v}${it.important ? "<strong>" + esc(it.text) + "</strong>" : esc(it.text)}</span></li>`;
+    };
+    const entry = (d) => {
+      const m = d.main_model;
+      let mm = `Main model: ${esc(m.name)}, settings fingerprint ${esc(m.settings_fingerprint)}`;
+      mm += m.changed ? `. <strong>Changed today</strong>${m.settings_changed.length ? ` (${m.settings_changed.length} setting${m.settings_changed.length > 1 ? "s" : ""})` : ""}.` : ", unchanged.";
+      const sets = m.settings_changed.length ? `<details><summary>Settings that changed</summary><ul>${m.settings_changed.map((c) =>
+        `<li>${esc(c.label)}: ${esc(val(c.before))} to <strong>${esc(val(c.after))}</strong></li>`).join("")}</ul></details>` : "";
+      const items = [...d.items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+      const top = items.filter((it) => it.important || it.kind !== "test");
+      const rest = items.filter((it) => !(it.important || it.kind !== "test"));
+      const more = rest.length ? `<details><summary>${rest.length} more test${rest.length > 1 ? "s" : ""}</summary><ul class="up-items">${rest.map(item).join("")}</ul></details>` : "";
+      return `<div class="up-day"><h3>${day(d.date)}</h3><p class="up-mm">${mm}</p>${sets}<ul class="up-items">${top.map(item).join("")}</ul>${more}</div>`;
+    };
+    fetch("research-data/updates.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((U) => {
+        const days = U.days || [];
+        if (!days.length) { box.innerHTML = '<p class="small">No updates yet.</p>'; return; }
+        const OPEN = 3;
+        box.innerHTML = days.slice(0, OPEN).map(entry).join("") + (days.length > OPEN
+          ? `<details><summary>Earlier updates (${days.length - OPEN} day${days.length - OPEN > 1 ? "s" : ""})</summary>${days.slice(OPEN).map(entry).join("")}</details>` : "") +
+          `<p class="small">${esc(U.label || "")}</p>`;
+      })
+      .catch(() => { box.innerHTML = '<p class="small">The latest updates could not be loaded.</p>'; });
+  })();
 
   // ---- genome ----
   const G = window.RESEARCH_GENOME;

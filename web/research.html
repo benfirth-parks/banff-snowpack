@@ -49,6 +49,15 @@
   .vs2-row span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
   .vs2-head { font-size: 12.5px; color: var(--text-secondary); }
   .rs details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+  .up-day { border-top: 1px solid var(--grid); padding: 6px 0 4px; }
+  .up-day h3 { margin: 10px 0 2px; }
+  .up-mm { font-size: 13px; color: var(--text-secondary); margin: 2px 0 6px; }
+  .up-items { list-style: none; padding: 0; margin: 4px 0; }
+  .up-items li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 2px 10px; margin: 7px 0; }
+  .up-items .up-k { font-size: 12px; color: var(--text-secondary); padding-top: 2px; }
+  .up-items .up-t .tag { margin-right: 6px; }
+  .tag.info { background: color-mix(in srgb, var(--series-1) 16%, transparent); color: var(--text-primary); }
+  @media (max-width: 560px) { .up-items li { grid-template-columns: 1fr; } }
   .placeholder { border: 1px dashed var(--axis); border-radius: 10px; padding: 14px 16px; color: var(--text-secondary); }
   /* genome */
   .gm { columns: 3 300px; column-gap: 14px; margin: 8px 0 6px; }
@@ -105,7 +114,7 @@
   <p class="label">EXPERIMENTAL research. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
 <nav class="rs-nav" aria-label="Sections">
-  <a href="#summary">Where things stand</a><a href="#week">This week</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
+  <a href="#summary">Where things stand</a><a href="#updates">Latest updates</a><a href="#week">This week</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
   <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
   <a href="#forecasts">3-day forecasts</a><a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
 </nav>
@@ -155,6 +164,14 @@
   </div>
   <p class="small">Bold: the better side. On structure the model is already at a second observer's level; the gap is
     in snow depth and in how wide it sets its depth range.</p>
+</section>
+
+<section id="updates">
+  <h2>Latest updates</h2>
+  <p>Written each morning with the daily update: what changed in the main model and on this site, which ideas were
+    tested and how they came out (the ones that failed too), the main model's settings, and the day's scores against
+    sensors and pits. The newest day is first.</p>
+  <div id="up-list" aria-live="polite"><p class="small">Loading the latest updates...</p></div>
 </section>
 
 <section id="week">

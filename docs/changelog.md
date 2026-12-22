@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
+- New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
+  list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it
+  came out (failed ideas included), the main model's name, settings fingerprint and changed settings, and the day's
+  scores. The newest three days are open, older ones folded; tests that are not marked important are folded too.
+- The daily update writes the entry (docs/operations.md step 4c) with `scripts/research_updates.py`
+  (`src/snowagent/web/research_updates.py`), which checks the items are plain words and fills in the main model.
+  First entry: 22 December (the pit second-opinion main model, the 21-22 December merges and lab results).
+- Page and data only: model behaviour and verification numbers unchanged. Tests in
+  `tests/unit/test_research_updates.py`.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
