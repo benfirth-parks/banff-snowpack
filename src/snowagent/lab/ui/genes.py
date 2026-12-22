@@ -65,7 +65,7 @@ PLAIN = {
     "col_turb_wind": "heat from the air (per bit of wind)", "col_lw_offset_wm2": "heat from the night sky",
     "col_ground_temp_c": "ground temperature", "col_conductivity_mult": "how well snow passes heat",
     "col_viscosity_mult": "how stiff snow is (settling)", "col_destructive_mult": "early settling of new snow",
-    "col_max_density_kg_m3": "densest snow gets", "col_facet_visc_mult": "how stiff facets are (settling)", "col_cond_fc_mult": "how well facets pass heat (ADR-277)", "col_cond_dh_mult": "how well depth hoar passes heat (ADR-277)", "col_sw_pen_frac": "share of sunlight absorbed below the surface (ADR-345)", "col_sw_pen_ext_m": "how fast sunlight fades with depth (ADR-345)", "proc_pit_second_keep": "second opinion: draw as rounding facets, not a weak layer (ADR-278)",
+    "col_max_density_kg_m3": "densest snow gets", "col_facet_visc_mult": "how stiff facets are (settling)", "col_cond_fc_mult": "how well facets pass heat (ADR-277)", "col_cond_dh_mult": "how well depth hoar passes heat (ADR-277)", "col_sw_pen_frac": "share of sunlight absorbed below the surface (ADR-374)", "col_sw_pen_ext_m": "how fast sunlight fades with depth (ADR-374)", "proc_pit_second_keep": "second opinion: draw as rounding facets, not a weak layer (ADR-278)",
     "col_facet_visc_cold": "cold facets stiffer still",
     "col_pit_visc_mult": "how stiff start-pit snow is", "col_facet_visc_scope": "which facets settle slower", "col_pit_destructive_mult": "early settling of start-pit snow", "col_water_hold_frac": "melt water a layer holds",
     "col_crust_water_frac": "refrozen water that makes a crust",

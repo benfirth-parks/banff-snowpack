@@ -6801,7 +6801,7 @@ Consequences: no prediction, score or site change; Banff, Parker and the blind t
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
 
-## ADR-345 — Sunlight absorbed below the surface (owner queue item 4, 2026-12-22; tested, not adopted)
+## ADR-374 — Sunlight absorbed below the surface (owner queue item 4, 2026-12-22; tested, not adopted)
 **Context.** The column model absorbs all net shortwave at the surface. Snow lets visible light in (Jordan 1991:
 extinction of the order of 20-40 m-1; Slaughter et al. 2011 on near-surface faceting from subsurface heating), and
 the main model's top 40 cm runs about 4 K colder than pit thermometers (ADR-260).

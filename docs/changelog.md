@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22 — sunlight below the surface (ADR-345)
+## 2026-12-22 — sunlight below the surface (ADR-374)
 - Lab switch `col_sw_pen_frac` / `col_sw_pen_ext_m`: part of the absorbed sunlight can warm the snow below the
   surface. Off by default. Tested on open winters against the main model: every version loses (best -0.6 Banff,
   -1.0 Parker Ridge), so it is not adopted. No model behaviour changed, so verification numbers are unchanged.
