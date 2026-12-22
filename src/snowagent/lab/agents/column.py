@@ -418,7 +418,7 @@ def _start_from_pit(col: Column, pit, t_air: float, tg: float, g: dict | None = 
         if src is None or top_h <= z + 1e-4:
             prev = src if ly is not None else prev
             continue
-        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg, rho_of(top_h))
+        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg, rho_of(src))
         z = top_h
         prev = src
 
