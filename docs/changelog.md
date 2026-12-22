@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 Tak Falls new-site test (ADR-307)
+- Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
+  code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
+  once: the main model beats best standard SNOWPACK on our score in every setup. On the published measure it ties with
+  pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
+  `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
+
 ## 2026-12-22 layer confidence on the profiles page (ADR-288)
 - The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
   column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked

@@ -6580,3 +6580,38 @@ vs 0.217 (Banff), 0.121 vs 0.245 (Parker); said vs seen within about 4-10 points
 weak layer rate did worse than one number on the locked winters, so those stay one rate per grain with the spread.
 **Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
 changes (genome hash in the file).
+
+## ADR-307 Tak Falls (Yoho) as a score-once new-site test of the main model (owner, 2026-12-22)
+
+Context: the owner picked "Tak Falls (Yoho)" on a card (2026-12-22) for a clean, score-once test at a plot no model
+has seen. The Tak Falls study plot (51.498 N 116.496 W, about 1790 m, valley floor below Takakkaw Falls) has about
+130 pits in the archive (SnowPro files and transcribed charts, 1997-2026) that no training run, promotion check,
+hold-out or blind test ever scored. It has no station; Bosworth Lower (FTS360, 2210 m, 10.6 km ESE, snow depth from
+May 2021) and Bosworth Upper (ridge wind) are the nearest, and neither has a precipitation gauge.
+
+Decision:
+- Site code `TAK`, plot recipe `config/tak_falls.yaml`, lab `config/lab_tak.yaml` (data root `data/lab_tak`, area key
+  `tak`). Temperature, humidity and snow depth from Bosworth Lower, wind from Bosworth Upper, precipitation from ERA5
+  every hour; every factor 1.0 and the snowfall gene is Bow's (`plot_snow_mult` fallback), so nothing is fitted to
+  the site. Station winters 2021-22 to 2025-26; ERA5 seasons from 1999-2000 (the 1996-99 pits print 1560 m, a
+  lower spot). 190 cases (103 three-day forecasts, 87 next-pit).
+- First setup (decided before scoring): Bosworth's temperature and humidity moved down 420 m to the plot by the usual
+  lapse rate, as for Parker Ridge and Bald Hills.
+- Variant `config/tak_falls_asis.yaml` / `config/lab_tak_asis.yaml` (area `tak_asis`), added after the first
+  scores: Bosworth values as measured, the rule the Banff labs use. It differs from the first setup in that one
+  switch only. Because it was chosen after seeing the first scores, it explains them; it is not a clean second test.
+
+Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 90% range resampled by winter):
+- First setup, with pits: our score 52.7 vs 48.0 (+4.7, +2.6..+6.5) vs 46.6; published measure (Herla) 51.3 vs 51.5
+  (-0.2, -2.4..+1.5), a tie. Weather-only: our score 42.6 vs 32.4 (+10.2); published 40.2 vs 37.9 (+2.3, +0.2..+4.2).
+  The 2021-26 sensor winters lose on the published measure (-7.0 with pits, -5.5 weather-only): the main model makes
+  false melt layers (a third of its snow with pits, 62% weather-only, against 2% in the pits). Moved down 420 m,
+  Bosworth gives the valley floor -4 to -8 degC winter means and up to a quarter of winter hours above 0 degC.
+- Variant (values as measured), with pits: our score 54.2 vs 47.3 (+6.9, +5.0..+9.0) vs 46.7; published 54.3 vs
+  52.2 (+2.1, +0.5..+3.7). Weather-only: our score 45.6 vs 32.7 (+12.9); published 44.6 vs 41.0 (+3.6,
+  +2.0..+5.1). Sensor winters: published +2.6 with pits (-4.1..+7.0), -0.6 weather-only (tie).
+- Weather-only runs in ERA5-only winters are about a third too shallow (about 1.0 m against pits of about 1.5 m).
+
+Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
+move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
+avalanche forecast.
