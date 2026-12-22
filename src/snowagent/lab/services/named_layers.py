@@ -40,7 +40,6 @@ from snowagent.lab.storage.paths import LabPaths
 PRESENT_P = 0.5
 TOL_FRAC = 0.10
 CHECK_VERSION = "lab-named-layers-1"
-LOCKED_SEASONS = 3
 
 MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6, "jul": 7, "aug": 8, "sep": 9, "oct": 10,
           "nov": 11, "dec": 12}
@@ -325,11 +324,14 @@ def summarise(df: pd.DataFrame, labels: dict[str, str], locked: list[str]) -> di
 def run_named_layer_check(paths: LabPaths, run_id: str) -> dict:
     """Score a competition run's agents on the named layers; writes ``named_layer_checks/<run>/`` and returns the
     result."""
-    from snowagent.lab.benchmark.loader import case_dirs, read_manifest
+    from snowagent.lab.competition.runner import select_cases
+    from snowagent.lab.training.loop import blind_from, lab_locked_winters
 
     df, labels = check_rows(paths, run_id)
-    seasons = sorted({read_manifest(d).season for d in case_dirs(paths, "all")})
-    locked = seasons[-LOCKED_SEASONS:] if len(seasons) >= LOCKED_SEASONS + 2 else []
+    # ADR-291: the training loop's named locked winters, not the newest three by date; never the blind winter
+    locked = lab_locked_winters(select_cases(paths, "all"))
+    if len(df):
+        df = df[df["season"] < blind_from()]
     res = {"check_version": CHECK_VERSION, "competition_run": run_id, "created_utc": datetime.now(UTC).isoformat(),
            "present_p": PRESENT_P, "tolerance_frac": TOL_FRAC, "locked_seasons": locked,
            "named_layers": int(df[["profile_id", "tag", "formed"]].drop_duplicates().shape[0]) if len(df) else 0,
