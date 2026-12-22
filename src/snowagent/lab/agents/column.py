@@ -402,7 +402,23 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
     return max(ts, -60.0), 0.0
 
 
-def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
+def shortwave_below(g: dict, col: Column, sw_net: float) -> np.ndarray | None:
+    """ADR-345: W m-2 of absorbed sunlight taken up inside each element instead of at the surface. The share
+    ``col_sw_pen_frac`` of the net shortwave ``sw_net`` passes the surface and dies away with depth as
+    exp(-``col_sw_pen_ext_m`` x depth); what reaches the ground warms the lowest element. None when off or dark."""
+    pen = float(g.get("col_sw_pen_frac", 0.0))
+    if pen <= 0.0 or sw_net <= 0.0 or not len(col):
+        return None
+    top = np.cumsum(col.dz)  # height of each element's top above the ground
+    ext = float(g.get("col_sw_pen_ext_m", 20.0))
+    left_top = np.exp(-ext * (top[-1] - top))  # share of the passing light left at each element's top
+    left_bot = np.exp(-ext * (top[-1] - top + col.dz))
+    q = pen * sw_net * (left_top - left_bot)
+    q[0] += pen * sw_net * float(left_bot[0])
+    return q
+
+
+def _conduct(g: dict, col: Column, ts: float, tg: float, q_in: np.ndarray | None = None) -> None:
     n = len(col)
     k = element_conductivity(g, col)
     cap = np.maximum(col.ice * C_ICE, 50.0) / DT  # J m-2 K-1 per second
@@ -414,6 +430,8 @@ def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
     upper = np.zeros(n)
     diag = cap.copy()
     rhs = cap * col.T
+    if q_in is not None:
+        rhs = rhs + q_in  # a heat source inside the elements (sunlight below the surface, ADR-345)
     diag[0] += k_bot
     rhs[0] += k_bot * tg
     diag[-1] += k_top
@@ -801,7 +819,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        sw_i = float(wx.sw[i])
+        sw_pen = float(g.get("col_sw_pen_frac", 0.0)) if sw_i > 0.0 else 0.0  # ADR-345: share absorbed below
+        ts, q_melt = _surface_temperature(g, col, ta, vw, sw_i * (1.0 - sw_pen), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt
@@ -812,7 +832,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             continue
         # 3 conduction and phase change
         tg_h = ext.ground_temp(g, col, tg, hr)
-        _conduct(g, col, ts, tg_h)
+        _conduct(g, col, ts, tg_h, shortwave_below(g, col, (1.0 - albedo) * sw_i) if sw_pen > 0.0 else None)
         _phase(col)
         # 4 water
         if melt + rain > 0 or (col.water > 0).any():
