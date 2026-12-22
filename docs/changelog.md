@@ -7,6 +7,12 @@
   pits (first setup, Bosworth moved to plot height) or wins by +2.1 (Bosworth as measured). Tests in
   `tests/unit/test_tak_falls.py`. No model, site or Banff verification change.
 
+## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
+- Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
+  days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
+- Past-winter test of three forecast-water fixes (plot snowfall gene, per-plot factor, lagged runs): none passed,
+  not adopted. Scripts in `scripts/forecast_snowfall/`. Test in `tests/unit/test_forecast_check.py`.
+
 ## 2026-12-22 regional map reaches Parker Ridge (ADR-289)
 - 128 new map columns between Saskatchewan Crossing and Parker Ridge (zone "North end"), 24 past winters, from a
   taller north terrain box so their horizons are whole; the map build reads both columns files. The daily regional
