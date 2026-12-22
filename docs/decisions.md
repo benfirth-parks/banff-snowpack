@@ -6555,3 +6555,23 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-281 Two more pit-start genes, and a recheck of the pit-snow settling (2026-12-22)
+
+**Context.** Owner 2026-12-22 ("Do it all", idea 1 "pit-start fix"): the pit-start fix of ADR-180/183 has been on the
+site's main model since 2026-12-04, but its values (facet stiffness 2.5, pit-snow viscosity 1.5, pit-snow early
+settling 0.2) were picked on the 3 Dec model, partly with looks at the locked winters. The model was retrained on
+9 Dec with them fixed. Two other choices in how a pit starts the column were never tested: the density a pit layer
+gets from its hand hardness (the pits' median for that hardness, ADR-039) and the decomposing fragments (DF) of a
+pit starting with no rounding at all, though they are at least hours old.
+
+**Decision.** Two fixed genes in `col_settlement`, both acting only on snow taken from the start pit, so a
+weather-only run is unchanged: `col_pit_density_mult` (0.8-1.3, default 1) multiplies the density guessed from
+hardness (a measured density is kept), and `col_pit_df_round` (0-1, default 0) gives a pit's DF that share of the
+rounding they need to become rounds. At their defaults nothing changes and genome ids are kept.
+`_start_from_pit` takes the genome as an optional argument; callers without it (recipe family) are unchanged.
+
+**Check.** Today's main model with pits shown, open winters only (no locked winters, no 2026-27 pits), Banff and
+Parker, against: the ADR-183 values off, each of the three moved one step either way, and the two new genes at two
+values each. Picked by random held-out winters (three draws fixed before scoring); adopt only if the draws pick the
+same variant and it wins on the winters held out. Result below.

@@ -21,7 +21,7 @@ from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
 SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
                 "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult",
-                "col_facet_visc_scope")
+                "col_facet_visc_scope", "col_pit_density_mult", "col_pit_df_round")
 EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
@@ -156,6 +156,44 @@ def test_pit_snow_can_settle_more_slowly_and_new_snow_is_untouched():
     assert np.allclose(run({"col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0}), plain)
     assert stiff[0] > plain[0] and stiff[1] > plain[1]  # pit snow settles less
     assert stiff[2] == pytest.approx(plain[2])  # snow that fell in the run settles as before
+
+
+def test_pit_start_genes_are_neutral_by_default_and_change_only_the_pit_snow():
+    """ADR-281: density guessed from a pit layer's hand hardness, and a pit's fragments' rounding head start."""
+    import numpy as np
+
+    from snowagent.lab.agents import column
+    from snowagent.lab.agents.common import density_from_hardness
+
+    class L:
+        def __init__(self, top, bot, grain, hard, rho=None):
+            self.top_depth_m, self.bottom_depth_m, self.grain_primary = top, bot, grain
+            self.hardness_index, self.density_kg_m3 = hard, rho
+
+    class Pit:
+        layers = [L(0.0, 0.2, "DF", 1.0), L(0.2, 0.5, "RG", 3.0), L(0.5, 0.8, "FC", 2.0, rho=260.0)]
+        temperatures = []
+        snow_depth_m = 0.8
+
+    g = {"col_df_hours": 120.0, "col_round_hours": 1000.0}
+
+    def start(extra):
+        col = column.Column.empty()
+        column._start_from_pit(col, Pit, -5.0, 0.0, g | extra)
+        return col
+
+    old = column.Column.empty()
+    column._start_from_pit(old, Pit, -5.0, 0.0)  # without the genome: as before ADR-281
+    base = start({})
+    assert np.allclose(base.rho, old.rho) and np.allclose(base.rnd, old.rnd) and list(base.cls) == list(old.cls)
+    dense = start({"col_pit_density_mult": 1.2})
+    fc, rg = np.array(base.cls) == "FC", np.array(base.cls) == "RG"
+    assert np.allclose(dense.rho[fc], 260.0)  # a measured density is kept
+    assert np.allclose(dense.rho[rg], 1.2 * density_from_hardness(3.0))
+    rounded = start({"col_pit_df_round": 0.5})
+    df = np.array(base.cls) == "DF"
+    assert np.allclose(rounded.rnd[df], 0.5 * 120.0 / 1000.0) and np.allclose(base.rnd[df], 0.0)
+    assert np.allclose(rounded.rnd[~df], base.rnd[~df])
 
 
 def test_facet_scope_pit_leaves_new_facets_alone():

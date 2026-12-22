@@ -318,8 +318,9 @@ def dew_point_ice_c(ta_c: float, rh: float) -> float:
     return 272.62 * x / (22.46 - x)
 
 
-def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
-    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below."""
+def _start_from_pit(col: Column, pit, t_air: float, tg: float, g: dict | None = None) -> None:
+    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below. ``g`` (the
+    genome) carries the ADR-281 pit-start genes; without it, or at their defaults, nothing changes."""
     hs = pit_snow_depth(pit) or 0.0
     lays = sorted((ly for ly in pit.layers if ly.bottom_depth_m > ly.top_depth_m), key=lambda x: -x.bottom_depth_m)
     temps = sorted((p.depth_m, p.temperature_c) for p in pit.temperatures if p.depth_m <= hs + 1e-6)
@@ -333,26 +334,32 @@ def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
             bot_h, top_h = max(0.0, hs - ly.bottom_depth_m), max(0.0, hs - ly.top_depth_m)
             if bot_h > z + 1e-3 and prev is None:  # snow below the lowest recorded layer
                 src = ly
-                _fill(col, z, bot_h, src, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, src, hs, temps, t_air, tg, g)
                 z = bot_h
             elif bot_h > z + 1e-3:
-                _fill(col, z, bot_h, prev, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, prev, hs, temps, t_air, tg, g)
                 z = bot_h
             src = ly
         if src is None or top_h <= z + 1e-4:
             prev = src if ly is not None else prev
             continue
-        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg)
+        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg, g)
         z = top_h
         prev = src
 
 
-def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float) -> None:
+def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float,
+          g: dict | None = None) -> None:
+    g = g or {}
     code = ly.grain_primary or "UNKNOWN"
     c = _class_of(code)
     hard = ly.hardness_index if ly.hardness_index is not None else math.nan
     rho = ly.density_kg_m3 or density_from_hardness(hard if np.isfinite(hard) else None,
-                                                     default=300.0 if c not in ("PP", "DF") else 150.0)
+                                                     default=300.0 if c not in ("PP", "DF") else 150.0) * float(
+        g.get("col_pit_density_mult", 1.0))  # ADR-281: density guessed from hand hardness (not measured)
+    # ADR-281: a pit's fragments have already rounded part way (share of the DF -> RG rounding they need)
+    df_rnd = float(g.get("col_pit_df_round", 0.0)) * g["col_df_hours"] / g["col_round_hours"] if (
+        c == "DF" and g.get("col_pit_df_round", 0.0) > 0.0) else 0.0
     if c == "MFcr":
         rho = max(rho, 400.0)
     reported = code if code != "UNKNOWN" else "RG"
@@ -367,7 +374,7 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
         col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
                    fac=1.0 if c in ("FC", "DH") else 0.0, dhp=1.0 if c == "DH" else 0.0,
-                   rnd=1.0 if c == "RG" else 0.0, new=False)
+                   rnd=1.0 if c == "RG" else df_rnd, new=False)
 
 
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
@@ -712,7 +719,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     col = Column.empty(ext.n_hist)
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
-        _start_from_pit(col, pit, t_air, tg)
+        _start_from_pit(col, pit, t_air, tg, g)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0
