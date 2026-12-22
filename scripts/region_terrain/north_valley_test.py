@@ -21,7 +21,6 @@ import glob
 import gzip
 import io
 import json
-import math
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -32,7 +31,6 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 import region_rules as rr  # noqa: E402
 from region_columns import winter_end  # noqa: E402
-from snow_rule_loso import NEED  # noqa: E402
 from spot_snow_test import km, near  # noqa: E402
 from station_depth_test import ST  # noqa: E402
 
