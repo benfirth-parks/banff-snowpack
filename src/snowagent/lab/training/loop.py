@@ -1494,12 +1494,15 @@ def held_out_plot_genes(cfg: LabConfig, plots: list[str] | None, initial: list[A
     return sorted(names)
 
 
+HOME_AREA = "banff"  # ADR-277: Banff plot genes; every run trains on Banff
+
+
 def area_genes_off_area(cfg: LabConfig, lists: dict | None, train_area: str | None) -> list[str]:
     """ADR-172: the area genes (e.g. ``snow_mult_park``, area ``jasper``) a run's free-gene lists name while it does
     not train on their area: selection would never see them, so they would only drift."""
     named = {g for genes in (lists or {}).values() for g in genes}
     return sorted(n for blk in cfg.genome.blocks.values() for n, gs in blk.items()
-                  if gs.area and n in named and gs.area != train_area)
+                  if gs.area and n in named and gs.area != train_area and gs.area != HOME_AREA)
 
 
 def all_free_genes(spec: GenomeSpec, family: str) -> list[str]:

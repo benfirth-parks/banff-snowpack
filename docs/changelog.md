@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 per-plot versions of the key settings (ADR-277)
+- New `plot_tuning` genes let each plot tune its own near-surface faceting switch and factors on four key settings;
+  at their defaults nothing changes (existing genomes keep their ids). Lab-only, for a held-out training test. Tests
+  in `tests/unit/test_lab_plot_genes.py`. Model and verification numbers unchanged.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

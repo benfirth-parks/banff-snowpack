@@ -172,7 +172,7 @@ def column_of(case, genome):
         col, _ = cm.simulate(case, dict(genome.genes))
         return col
     if fam in ("process", "process_melt", "process_settle"):
-        g = pr.genes_of(genome)
+        g = pr.plot_genes(pr.genes_of(genome), str(getattr(case.site_code, "value", case.site_code)), fam)
         col, _ = cm.simulate(case, g, pr.ProcessExt(g))
         return col
     raise ValueError(f"family {fam} has no column")

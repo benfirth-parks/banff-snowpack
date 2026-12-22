@@ -6555,3 +6555,19 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-277 — Each plot's own version of the key settings (owner "do it all", 2026-12-22)
+**Context.** Every plot shares one set of process settings, except snowfall (and Parker's depth-sensor scale). The
+lean-model ranking (2026-12-21) found about ten settings that matter; some of them (near-surface faceting, how fast
+facets turn to depth hoar, crust breakdown) could plausibly differ between a windy ridge plot, a treeline plot and
+Parker in the trees.
+**Decision.** A new block `plot_tuning` in the `process_settle` family: for each plot (`bow`, `goat`, `simp`, `park`)
+a gene `<gene>__<plot>` for five settings: `proc_sw_surface` (choice: shared, on, off), and factors 0.5-2 on
+`proc_facet_excess_cap`, `col_dh_hours`, `col_destructive_mult` and `proc_crust_facet_mult` (the product stays inside
+the shared gene's bounds). `process.plot_genes` applies them at the case's plot. They are fixed area genes at their
+defaults (shared, 1), so every existing genome keeps its id and behaviour; a run frees them only by naming them in
+`--genes`. Banff plot genes carry `area: banff`, which `area_genes_off_area` treats as always trained (`HOME_AREA`);
+Parker's carry `area: jasper`. The size guards rise to 128 genes and 6144 bytes. Factors (not free copies) keep the
+shared gene meaningful and let the drift penalty pull each plot back to the shared value. The site run
+(`ops.main_model.model_parts`) does not apply them yet: only a model that proves better on held-out winters would
+need that.

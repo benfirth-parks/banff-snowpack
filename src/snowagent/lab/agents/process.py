@@ -62,6 +62,7 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
@@ -110,6 +111,41 @@ def genes_of(genome: AgentGenome) -> dict:
         if f"snow_mult_{plot}" in g:
             g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
     return g
+
+
+PLOT_CODES = {"BOW": "bow", "GOAT": "goat", "SIMP": "simp", "PARK": "park"}
+
+
+@lru_cache(maxsize=8)
+def _bounds(family: str) -> dict:
+    from snowagent.lab.schemas.genome import default_spec
+
+    return {n: (gs.min, gs.max) for n, (_b, gs) in default_spec().family_genes(AgentFamily(family)).items()
+            if gs.kind != "choice"}
+
+
+def plot_genes(g: dict, plot: str, family: str = "process_settle") -> dict:
+    """ADR-277: the genes at one plot. A gene ``<base>__<plot>`` (plot ``bow``, ``goat``, ``simp`` or ``park``) is
+    that plot's own version of a shared gene: a number multiplies the shared value (kept inside the shared gene's
+    bounds), a choice other than ``shared`` replaces it. At their defaults (1, ``shared``) every plot takes the
+    shared value, so genomes without them are unchanged."""
+    code = PLOT_CODES.get(str(plot).upper())
+    if code is None:
+        return g
+    out = dict(g)
+    bounds = None
+    for k, v in g.items():
+        base, sep, p = k.rpartition("__")
+        if not sep or p != code or base not in g:
+            continue
+        if isinstance(v, str):
+            if v != "shared":
+                out[base] = v
+        elif float(v) != 1.0:
+            bounds = bounds if bounds is not None else _bounds(family)
+            lo, hi = bounds.get(base, (-math.inf, math.inf))
+            out[base] = min(max(float(g[base]) * float(v), lo), hi)
+    return out
 
 
 class Spell:
@@ -408,7 +444,8 @@ class ProcessAgent:
         self.agent_id = genome.agent_id
 
     def predict(self, case: VisibleBenchmarkCase, seed: int) -> SnowpackPrediction:
-        g = genes_of(self.genome)
+        g = plot_genes(genes_of(self.genome), str(getattr(case.site_code, "value", case.site_code)),
+                       self.genome.family.value)
         meta = {"agent_version": AGENT_VERSION}
         if case.site is None or not case.weather_observed:
             return insufficient(case, self.genome, "no visible weather", meta)
@@ -438,4 +475,4 @@ class ProcessAgent:
         return build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits, meta | notes)
 
 
-__all__ = ["ProcessAgent", "ProcessExt", "genes_of"]
+__all__ = ["ProcessAgent", "ProcessExt", "genes_of", "plot_genes"]

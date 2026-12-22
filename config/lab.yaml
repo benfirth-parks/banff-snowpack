@@ -97,8 +97,8 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
-  max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
+  max_genes: 128                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 128 since ADR-277)
+  max_bytes: 6144               # size guard on the genome's JSON (a stored profile would not fit); 6144 since ADR-277
   blocks:
     forcing:                    # how an agent reads the visible weather
       precipitation_factor: {min: 0.5, max: 2.0, default: 1.0, unit: "1", doc: "multiplies precipitation (gauge undercatch, forecast bias)"}
@@ -304,6 +304,31 @@ genome:
       sensor_scale_park: {min: 0.7, max: 1.8, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the Big Bend snow depth sensor's reading to give the plot's depth (Big Bend is windier and holds less snow; ADR-181)"}
       sensor_scale_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, area: jasper, unit: "-", doc: "where sensor_scale_park applies: all runs, or only runs with no start pit (weather-only); with a pit the sensor's rises count unscaled (ADR-184)"}
       sensor_use_park: {kind: choice, choices: ["on", "off"], default: "on", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: off ignores the Big Bend snow depth sensor, so new snow comes from precipitation as in a winter without a sensor (ADR-184)"}
+    # ADR-277: each plot's own version of the five settings that matter most (lean-model ranking, 2026-12-21).
+    # A number multiplies the shared gene at that plot (result kept inside its bounds); a choice other than shared
+    # replaces it. Fixed at the defaults (every plot shares), so genomes without them are unchanged; a run that
+    # names them in --genes frees them (area genes: banff = always trained, jasper = Parker, needs --train-area).
+    plot_tuning:
+      proc_sw_surface__bow: {kind: choice, choices: ["shared", "on", "off"], default: "shared", fixed: true, area: banff, unit: "-", doc: "Bow Summit: its own near-surface faceting switch (shared = the shared proc_sw_surface)"}
+      proc_facet_excess_cap__bow: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Bow Summit: multiplies the shared proc_facet_excess_cap (faceting excess cap) at this plot"}
+      col_dh_hours__bow: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Bow Summit: multiplies the shared col_dh_hours (hours to depth hoar) at this plot"}
+      col_destructive_mult__bow: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Bow Summit: multiplies the shared col_destructive_mult (new-snow early settling) at this plot"}
+      proc_crust_facet_mult__bow: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Bow Summit: multiplies the shared proc_crust_facet_mult (crust breakdown into facets) at this plot"}
+      proc_sw_surface__goat: {kind: choice, choices: ["shared", "on", "off"], default: "shared", fixed: true, area: banff, unit: "-", doc: "Goat's Eye: its own near-surface faceting switch (shared = the shared proc_sw_surface)"}
+      proc_facet_excess_cap__goat: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Goat's Eye: multiplies the shared proc_facet_excess_cap (faceting excess cap) at this plot"}
+      col_dh_hours__goat: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Goat's Eye: multiplies the shared col_dh_hours (hours to depth hoar) at this plot"}
+      col_destructive_mult__goat: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Goat's Eye: multiplies the shared col_destructive_mult (new-snow early settling) at this plot"}
+      proc_crust_facet_mult__goat: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Goat's Eye: multiplies the shared proc_crust_facet_mult (crust breakdown into facets) at this plot"}
+      proc_sw_surface__simp: {kind: choice, choices: ["shared", "on", "off"], default: "shared", fixed: true, area: banff, unit: "-", doc: "Simpson: its own near-surface faceting switch (shared = the shared proc_sw_surface)"}
+      proc_facet_excess_cap__simp: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Simpson: multiplies the shared proc_facet_excess_cap (faceting excess cap) at this plot"}
+      col_dh_hours__simp: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Simpson: multiplies the shared col_dh_hours (hours to depth hoar) at this plot"}
+      col_destructive_mult__simp: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Simpson: multiplies the shared col_destructive_mult (new-snow early settling) at this plot"}
+      proc_crust_facet_mult__simp: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: banff, unit: "1", doc: "Simpson: multiplies the shared proc_crust_facet_mult (crust breakdown into facets) at this plot"}
+      proc_sw_surface__park: {kind: choice, choices: ["shared", "on", "off"], default: "shared", fixed: true, area: jasper, unit: "-", doc: "Parker Ridge: its own near-surface faceting switch (shared = the shared proc_sw_surface)"}
+      proc_facet_excess_cap__park: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the shared proc_facet_excess_cap (faceting excess cap) at this plot"}
+      col_dh_hours__park: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the shared col_dh_hours (hours to depth hoar) at this plot"}
+      col_destructive_mult__park: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the shared col_destructive_mult (new-snow early settling) at this plot"}
+      proc_crust_facet_mult__park: {min: 0.5, max: 2.0, default: 1.0, fixed: true, area: jasper, unit: "1", doc: "Parker Ridge: multiplies the shared proc_crust_facet_mult (crust breakdown into facets) at this plot"}
     # Process agent (snowagent.lab.agents.process): eight named processes, each with a switch and its strengths.
     proc_switches:
       proc_sw_kinetics: {kind: choice, choices: ["on", "off"], default: "on", unit: "-", doc: "faceting depends on snow temperature and density (Marbouty 1980)"}
@@ -450,7 +475,7 @@ genome:
     snowpack: [engine_output, uncertainty, snowpack_physics, snowpack_weak_layers, snowpack_depth_hoar, snowpack_snowfall, snowpack_new_weak, snowpack_era5_precip, snowpack_dh_base]   # physics: ADR-070, ADR-092, ADR-096, ADR-100, ADR-106; output: ADR-103, ADR-154
     column: [col_forcing, new_snow, col_energy, col_settlement, col_water, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, col_switches]   # ADR-118: no SNOWPACK; ADR-128: col_switches
     process: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather]   # ADR-120: the column model with switchable processes; ADR-142: col_switches; ADR-152: proc_weather
-    process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement]   # ADR-169: process switches with the settling (compaction) settings free to evolve
+    process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement, plot_tuning]   # ADR-169: process switches with the settling (compaction) settings free to evolve
     process_melt: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_energy, col_water, col_switches]   # ADR-136: process switches with melt, refreeze and water free to evolve; ADR-142: col_switches
     story: [plot_snowfall, story_facets, story_depth_hoar, story_surface, col_output, engine_output, uncertainty]   # ADR-120: grain forms from each layer's history
     recipe: [plot_snowfall, col_settlement, rcp_surface, rcp_crust, rcp_pack, col_output, engine_output, uncertainty]   # ADR-120: weather recipes on the latest pit, no heat physics

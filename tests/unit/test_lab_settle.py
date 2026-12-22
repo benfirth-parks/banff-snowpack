@@ -49,7 +49,8 @@ def _layers(p):
 
 def test_process_settle_is_process_plus_the_settling_genes():
     settle, proc = default_genome(AgentFamily.process_settle), default_genome(AgentFamily.process)
-    assert set(settle.genes) - set(proc.genes) == set(SETTLE_GENES)
+    plot = {g for g in settle.genes if "__" in g}  # ADR-277: per-plot versions of key genes, process_settle only
+    assert plot and set(settle.genes) - set(proc.genes) - plot == set(SETTLE_GENES)
     assert set(proc.genes) <= set(settle.genes)
     assert AgentFamily.process_settle not in STANDARD_FAMILIES
     assert isinstance(make_agent(settle), ProcessAgent)
