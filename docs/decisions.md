@@ -6574,9 +6574,14 @@ about a third (Banff 0.54 vs 0.75 from a pit, 0.63 vs 0.91 weather only; Parker 
 same share of real weak layers found. Banff, penalised minus control: our score +1.2 from a pit, +1.3 weather only;
 published (Herla) -0.5 and -0.9 (all within chance). Parker published +2.1 and +4.6. Fails the pre-set pass mark
 (published weather only at Banff worse than -0.5). Not adopted; the option stays, off by default.
+Follow-up (same day, own test card): k = 0.04 together with ADR-345's published blend w = 0.5, same recipe, 12 rounds
+in 6 h 37 min. Fewest false weak layers yet (Banff 0.39 / 0.44 per case) but fewer real ones found (76% / 78% vs
+82% / 79%); Banff vs the 21 Dec rebuild our score +0.9 / +1.8, published -0.7 / -1.3; Parker published from a pit
+-3.3. Fails. The published measure does not credit fewer false weak layers, so the two aims pull apart; line closed
+on these winters, which have now been used for several comparisons.
 
 
-## ADR-281 — Train partly on the published measure (owner "Do it all", 2026-12-22; research option, off by default)
+## ADR-345 — Train partly on the published measure (owner "Do it all", 2026-12-22; research option, off by default)
 **Context.** ADR-237 shows the published profile similarity (Herla et al. 2021, ADR-029) beside our score but never
 uses it for picking. Reviewers will judge the model on the published measure, and on held-out winters our score's
 lead over SNOWPACK shrinks a lot on it (21 Dec held-out recipe check). The owner asked to pick training survivors on
@@ -6591,3 +6596,8 @@ weak-layer parts that only our score measures still count. Truth is read only fo
 the training-cases-only rule (ADR-068) is unchanged.
 **Limits.** R alignment adds roughly ten minutes a round on four cores. Held-out results of a check run with the
 switch on are blended too; compare models on held-out winters with the separate scorers on both measures.
+**Result (2026-12-22, tested, not adopted).** Same honest held-out recipe as 21 Dec (draw 7561: 2015-16, 2019-20,
+2020-21 held out together; plain start; seed 21; 12 x 12; weather-only 72 h; Parker pits in), w = 0.5. On the 117
+held-out Banff forecasts it ties the 21 Dec rebuilt model trained on our score alone: published 58.6 vs 58.6 from a
+pit (-0.0, -1.2..+1.2) and 53.7 vs 53.6 weather-only (+0.1); ours -0.6 and -0.5. Parker (20) also ties. Picking on
+the published measure does not raise it on unseen winters; the switch stays off.

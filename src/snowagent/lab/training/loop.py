@@ -585,7 +585,7 @@ def _extensions(opts: TrainOptions, refs: list[CaseRef], locked: tuple[list[str]
     from snowagent.lab.training.published import train_weight
 
     if train_weight():
-        out["train_published"] = train_weight()  # ADR-281: the published measure's share of the training composite
+        out["train_published"] = train_weight()  # ADR-345: the published measure's share of the training composite
     if opts.focus:
         out["focus"] = opts.focus  # ADR-135; a plan without the key (older runs) selects without it
     if opts.early_focus:

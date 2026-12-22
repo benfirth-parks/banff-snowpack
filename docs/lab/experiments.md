@@ -59,3 +59,4 @@ How to read it:
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
 | 2026-12-22 | 293 | Extra cost per false weak layer in training selection | Held-out draw 7561 (rebuild recipe) | A third fewer false layers; ours +1.2, published -0.5/-0.9 at Banff; fails card | No | false-alarm-penalty-2026-12-22 |
+| 2026-12-22 | 293+345 | False-layer penalty plus published-score selection | Held-out draw 7561 (rebuild recipe; winters reused) | Half the false layers, fewer real ones found; published -0.7/-1.3 at Banff; fails card | No | fa-plus-published-2026-12-22 |
