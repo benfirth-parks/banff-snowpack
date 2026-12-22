@@ -119,3 +119,48 @@ def test_page_lookup_matches_python(row, hs, t, from_pit):
     assert js["own"] == want[lc.GROUP_ORDER.index(lc.grain_group(row[2]))]
     assert sorted(d["p"] for d in js["dist"]) == sorted(want)
     assert (js["weak"] is not None) == bool(row[7] & 2)
+
+
+def test_hard_range_is_one_step_and_stops_at_fist_and_ice():
+    assert lc.hard_range(3.0) == (2.0, 4.0)
+    assert lc.hard_range(1.06) == (1.0, pytest.approx(2.06))
+    assert lc.hard_range(5.5) == (4.5, 6.0)
+    assert lc.hard_range(None) is None and lc.hard_range(float("nan")) is None
+
+
+def test_hardness_rates_count_pits_inside_one_step():
+    d = _slices(1000, 0).assign(ph=3.0, oh=[4.0] * 800 + [4.34] * 200)  # one step off is inside, a third more is not
+    d = pd.concat([d, d.assign(season="2011-2012"), _slices(5, 0, pred="SH").assign(ph=float("nan"), oh=2.0)])
+    r = lc.hardness_rates(d)
+    assert r["slices"] == 2000 and r["inside"] == 0.8  # points without a model hardness are not counted
+    assert r["by_group"]["facets"] == {"n": 2000, "inside": 0.8}
+    assert r["by_group"]["hoar"] == {"n": 0, "inside": 0.8}  # no points: the overall rate
+    assert r["held_out"]["banff"] == {"slices": 2000, "said": 0.8, "seen": 0.8}
+
+
+def test_committed_hardness_rates_match_the_page_text():
+    h = json.loads(TABLE.read_text())["hardness"]
+    assert h["step"] == lc.HARD_STEP
+    for r in h["held_out"].values():
+        assert abs(r["said"] - r["seen"]) < 0.05
+    page = (ROOT / "web" / "profiles.html").read_text()
+    note = page[page.index('id="sim-hard"'):page.index('id="sim-table"')]
+    for g, words in {"rounds": "rounds", "new": "new or decomposing", "facets": "facets", "melt": "melt forms"}.items():
+        assert f"{round(100 * h['by_group'][g]['inside'])}% " in note and words in note
+    assert "{:.0f}% to {:.0f}%".format(*(100 * x for x in h["winter_range"])) in note
+    assert f"only {h['by_group']['hoar']['n']} points" in note
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+@pytest.mark.parametrize("h", [1.06, 2.61, 3.0, 5.5, None])
+def test_page_hard_range_matches_python(h):
+    table = json.loads(TABLE.read_text())
+    row = [80, 50, "FCxr", h, 300, -3, 0, 0]
+    out = subprocess.run([NODE, "-e", _block() + f"\nconsole.log(JSON.stringify(hardRange({json.dumps(table)}, "
+                          f"{json.dumps(row)})));"], capture_output=True, text=True, check=True)
+    js, want = json.loads(out.stdout), lc.hard_range(h)
+    if want is None:
+        assert js is None
+    else:
+        assert (js["lo"], js["hi"]) == pytest.approx(want)
+        assert js["inside"] == table["hardness"]["by_group"]["facets"]["inside"]
