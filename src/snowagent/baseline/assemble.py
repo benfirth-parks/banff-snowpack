@@ -157,6 +157,9 @@ def assemble(plot_id: str, start: str, end: str, cfg_path: Path = Path("config/p
                 ta_fill = ta_s.fillna(data["ta"])
                 val = _to_elevation(ta_fill, s["rh_frac"].clip(0, 1), dz, lapse)[1]
             take = data[var].isna() & ok & val.notna()
+            since = (p.get(f"{var}_from") or {}).get(key)  # a stand-in station counts from this date on (ADR-371)
+            if since is not None:
+                take &= idx >= pd.Timestamp(since, tz="UTC")
             data.loc[take, var] = val[take]
             src.loc[take, var] = key
     both = data["ta"].notna() & e5_ta.notna()

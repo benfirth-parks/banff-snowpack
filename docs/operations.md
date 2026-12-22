@@ -182,10 +182,29 @@ day to `archive/snowpackbc/` (six points, about 100 KB; committed in step 5 with
 could not save is an info warning and needs nothing: the next day's fetch tries again. Its results never go on the
 public site.
 
+## 4c. Latest updates on the research page (ADR-340)
+After the build, write the day's entry of the research page's "Latest updates" (`web/research-data/updates.json`,
+committed in step 5 and published with the site). `python scripts/research_updates.py sources --lab <lab reports>`
+lists main's changelog headings and the lab report folders dated since the last entry. Write one item per change or
+test in an academic register: precise, impersonal and quantitative, with the sample and the comparison stated
+(evolved model versus best-configured SNOWPACK; profile-initialised or weather-only; winters withheld from training;
+project composite and published similarity, Herla et al., 2021). Cite published methods and data author-year in the
+text and give each work cited in full, with its DOI where there is one, under `references`. No internal identifiers
+(decision numbers, ids, gene keys or file names; the script refuses them). The file is
+`{"items": [...], "references": [...]}`, each item `{"kind", "text", "verdict", "important", "source"}`: kinds
+`model`, `settings`, `site`, `score`, `check`, `data`, `test`; verdicts `kept`, `no gain`, `worse`, `info`,
+`running`; `source` is the lab report folder (kept in the file, not shown). Cover what was merged since the last
+entry, every lab result of those days (negative results too, with the number that decided them), and the day's
+scores (the forecast check's summary line, the regional map check, the blind test on any new pit). Then
+`python scripts/research_updates.py add --date <today, local> --items <file>`: it adds the main model's name, ids
+and the settings that changed since the last entry. Re-running a day replaces that day's entry; earlier days are
+never rewritten. Only the daily run writes this file.
+
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.
 1. Store new pit files with `snowagent obs pits-save` (they print observer names and never go to git, ADR-165).
-   Commit the new raw files and the run log (`archive/`, `observations/`) with a message
+   Commit the new raw files and the run log (`archive/`, `observations/`), and `web/research-data/updates.json`
+   (step 4c), with a message
    `Daily update <date>: <n> MIN reports, <n> GFS runs, <n> profiles` and push. If the commit or the push failed
    (rejected, network, conflict), do not publish. Each day's forecasts are stored once in `archive/live_forecasts/`
    and never recomputed, so a site deployed before they are pushed would show forecasts that git does not have if

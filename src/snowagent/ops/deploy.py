@@ -39,6 +39,7 @@ from snowagent.ops import update
 STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", "app.js", "styles.css", "site.js",
                 "netlify.toml",
                 "research.html", "research.js", "research-genome.js",  # the research notes page
+                "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)

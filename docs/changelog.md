@@ -29,6 +29,24 @@
   31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
   on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
 - Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
+- New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
+  list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it
+  came out (failed ideas included), the main model's name, settings fingerprint and changed settings, and the day's
+  scores. The newest three days are open, older ones folded; tests that are not marked important are folded too.
+- The daily update writes the entry (docs/operations.md step 4c) with `scripts/research_updates.py`
+  (`src/snowagent/web/research_updates.py`) in an academic register, with published sources cited in the text and
+  listed in full under each day; the script refuses internal identifiers and fills in the main model.
+  First entry: 22 December (the pit second-opinion main model, the 21-22 December merges and lab results).
+- Page and data only: model behaviour and verification numbers unchanged. Tests in
+  `tests/unit/test_research_updates.py`.
+
+## 2026-12-22 Goat's Eye humidity while Lookout is stuck (ADR-371)
+- From 15 September 2026, Goat's Eye takes humidity from Simpson Lower, then Stanley Lower, moved to plot height, when
+  Lookout has no good reading; the GFS day-1 fill is the last resort. At other plot-height sensors Simpson Lower's
+  hourly error is 8-14 points, against 17-26 for the GFS fill. The lab import follows the same recipe, so this
+  winter's lab cases stop using the stuck 100%. New recipe key `rh_from`; past winters are unchanged, so no past
+  verification number moves. Tests in `tests/unit/test_goat_humidity.py`.
 
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site

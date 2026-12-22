@@ -1,0 +1,324 @@
+{
+ "version": "research-updates-1",
+ "decision": "ADR-340",
+ "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
+ "days": [
+  {
+   "date": "2026-12-22",
+   "written_utc": "2026-12-22T13:33:52Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "7ab692eacb",
+    "settings_fingerprint": "638e5fb6db",
+    "chosen_utc": "2026-12-22T05:30:00+00:00",
+    "changed": true,
+    "previous_id": "ce78241e6f",
+    "settings_changed": [
+     {
+      "key": "proc_pit_second",
+      "label": "Second opinion on the last pit's grain types",
+      "before": null,
+      "after": "rgdfmf"
+     },
+     {
+      "key": "proc_pit_second_frac",
+      "label": "How much of the layer the weather-only run must have faceted",
+      "before": null,
+      "after": 0.5
+     },
+     {
+      "key": "proc_pit_second_keep",
+      "label": "Redrawn layers are rounding facets, not weak layers",
+      "before": null,
+      "after": "on"
+     },
+     {
+      "key": "proc_pit_second_prob",
+      "label": "Confidence cap on a redrawn layer",
+      "before": null,
+      "after": 0.0
+     }
+    ]
+   },
+   "items": [
+    {
+     "kind": "model",
+     "text": "Profile-initialised runs of the evolved model now take a second opinion from its own weather-only run: layers that run has already faceted are reclassified as rounding facets and are not counted as weak layers. On past open winters this raised the project composite by 0.57 points at Banff (22 of 25 winters better) and the published similarity (Herla et al., 2021) by 0.71. On the three locked winters the composite gain was +0.42 (interval +0.14 to +0.70), while the published-similarity gain (+0.33, interval -0.47 to +1.06) is within chance. Operational from today.",
+     "verdict": "kept",
+     "important": true,
+     "source": "pit-noisy-reading-2026-12-22"
+    },
+    {
+     "kind": "site",
+     "text": "The profiles page now gives a per-layer confidence: the observed frequency, in past pits, of the grain type the model predicts at that depth and time of winter. On winters withheld from the table, the stated frequencies are well calibrated (a stated 9 in 10 was observed about 9 in 10).",
+     "verdict": "kept",
+     "important": true,
+     "source": "layer-confidence-2026-12-22"
+    },
+    {
+     "kind": "site",
+     "text": "The weak layer tracker now shows surface hoar reported in pits and public backcountry reports alongside the modelled layers, since the model resolves almost none of the buried surface hoar currently being observed.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "The regional map now extends north to Parker Ridge, with 128 additional columns between Saskatchewan Crossing and Parker Ridge; the daily runs there are matched to the Big Bend station instead of Bow Summit.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "data",
+     "text": "Goat's Eye relative humidity is now taken from the forecast-based gap fill, because the station sensor has flat-lined at 100%. Flat-lined humidity series are now flagged as suspect by quality control.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "data",
+     "text": "An automated reader for SnowPilot profile images in public backcountry reports now supplies observations to the regional map evaluation. Against manual transcription it agrees on grain type and hand hardness for 98 to 99% of layers.",
+     "verdict": "kept",
+     "important": true,
+     "source": "min-snowpilot-reader-2026-12-22"
+    },
+    {
+     "kind": "data",
+     "text": "Six profiles transcribed manually from public report photographs were added to the regional map evaluation set. They are used for evaluation only, never for training.",
+     "verdict": "kept",
+     "important": false,
+     "source": "min-pit-pictures-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "The daily verification of 3-day forecasts now removes depth-sensor spikes before scoring and lists the days on which the forecast itself predicted 5 cm or more, beside the measured change.",
+     "verdict": "kept",
+     "important": false,
+     "source": "forecast-snowfall-2026-12-22"
+    },
+    {
+     "kind": "data",
+     "text": "Each day's regional deep slab indicator (after Conlan and Jamieson, 2017) is now archived as issued, so it can be verified later against observed avalanche activity.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "Out-of-sample site test at Tak Falls, Yoho (about 110 pits, never used in training): the main model exceeded best-configured SNOWPACK by about 5 points profile-initialised and 10 weather-only on the project composite; on the published similarity (Herla et al., 2021) the two were tied when profiles were available.",
+     "verdict": "info",
+     "important": true,
+     "source": "tak-falls-test-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "A training penalty on false weak layers reduced them by about a third and raised the project composite by 1.2 points, but the published similarity (Herla et al., 2021) fell slightly, so it failed its pre-registered criterion.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "false-alarm-penalty-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "An ensemble of ten independently trained models scored within 0.2 points of the main model alone, because their errors are highly correlated; adding SNOWPACK members lowered the score.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "ensemble-trained-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Weighting Parker Ridge pits three times as heavily in training lowered scores on winters withheld from training by 1.4 to 3.1 points, including at Parker Ridge itself.",
+     "verdict": "worse",
+     "important": false,
+     "source": "parker-weight-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Four alternative training schemes were compared on winters withheld from training: training only on winters with station forcing tied; the other three were 2 to 5 points worse.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "training-methods-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "A covariance-matrix adaptation search improved a reduced 12-parameter model by about 2.5 points over the standard search on Banff winters withheld from training, but it remains 2 to 4 points below the main model: a better optimiser, not a better model.",
+     "verdict": "info",
+     "important": false,
+     "source": "cma-search-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Six physical process changes (including wind packing, radiative cooling on clear nights and water ponding at layer interfaces) did not beat the main model on winters withheld from training; a grain-size faceting rule lost up to 1.9 points.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "snow-physics-ideas-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Lower thermal conductivity for depth hoar, as field measurements suggest, changed the score by +0.16 at Banff and -0.32 at Parker Ridge: within sampling noise. Other variants were worse.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "grain-conductivity-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Plot-specific values for five key parameters were barely used by training and tied on winters withheld from training (0.7 points lower at Banff, within chance).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "plot-settings-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Re-evaluation of the profile initialisation: the 4 December correction still helps (removing it costs 0.4 points at Banff and 1 at Parker Ridge), and no variant beat it on winters withheld from training.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "pit-start-recheck-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "The learned hardness correction was re-evaluated on unseen winters: it still adds 0.64 points without a pit and 0.32 with one. A larger version added nothing.",
+     "verdict": "info",
+     "important": false,
+     "source": "hardness-retest-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Four variants of thin-layer merging, hardness ranges and the profile comparison all tied with the current method; the main model's lead holds under every variant of the score.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "layers-scoring-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Four forcing corrections (blended precipitation, measured shortwave radiation, corrected wind and humidity) tied or lost.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "weather-inputs-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Without a pit, simulated depth is close in winters with a depth sensor (typical error 6 to 9 cm). Slower settlement of old basal snow closed a depth gap in older winters but degraded weak-layer skill, so nothing was changed.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "weather-only-depth-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "The 3-day forecasts carry about half the observed snowfall on snow days, mainly because the weather model under-predicts storms rather than because of the snowpack model. Three corrections fell short.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "forecast-snowfall-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Corrections for the regional map's northern end and valley floors were tested: the valley corrections failed, and the northern one changed little while moving this winter's already-shallow north end the wrong way.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "region-north-valley-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "All 681 photographs in this winter's public backcountry reports were reviewed and 7 profiles near the map were found. At those sites the map is about 18 cm too shallow and misses the buried surface hoar that three of them show.",
+     "verdict": "info",
+     "important": false,
+     "source": "min-pit-pictures-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Against 613 past public backcountry reports near Banff, every model scored only about 5 points above chance, so such reports can reveal missed layers (for example surface hoar) but cannot rank models.",
+     "verdict": "info",
+     "important": false,
+     "source": "min-test-set-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "The Bosworth depth sensor shows normal post-storm settlement (about half the storm's gain remains after 5 days, as at the other Parks sensors), so no station-specific correction is needed.",
+     "verdict": "info",
+     "important": false,
+     "source": "bosworth-storm-drop-2026-12-22"
+    },
+    {
+     "kind": "data",
+     "text": "The spring retraining was rehearsed with last winter as a stand-in. The full chain ran in 2 h 20 min and exposed three code faults, now fixed.",
+     "verdict": "info",
+     "important": false,
+     "source": "spring-rehearsal-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: retraining the main model with the profile second-opinion rule active during training rather than added afterwards.",
+     "verdict": "running",
+     "important": false,
+     "source": "second-opinion-retrain-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: probabilities of heavy snowfall at the plots from the 31 members of a US ensemble forecast, evaluated on five past winters.",
+     "verdict": "running",
+     "important": false,
+     "source": "storm-chance-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: an ensemble of perturbed forcings for the main model, retaining the members whose simulated depth matches the plot's depth sensor.",
+     "verdict": "running",
+     "important": false,
+     "source": "weather-filter-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: down-weighting, in training, pits that disagree with the preceding pit at the same plot, since such disagreement may reflect observational noise.",
+     "verdict": "running",
+     "important": false,
+     "source": "agreed-pits-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: training with both a false weak-layer penalty and the published similarity (Herla et al., 2021) as objectives, to test whether both scores can improve together.",
+     "verdict": "running",
+     "important": false,
+     "source": "fa-plus-published-2026-12-22"
+    },
+    {
+     "kind": "score",
+     "text": "Verification of the evolved model's 3-day forecasts against plot sensors this winter (40 day-1 forecasts, kept as issued): mean absolute error of the day-1 snow-depth change 1.9 cm (persistence 4.7 cm) and 3.6 cm at day 3 (persistence 8.4 cm); day-1 air temperature error 2.6 °C. On snow days the day-1 forecasts carried 55 of the 78 cm measured.",
+     "verdict": "info",
+     "important": true,
+     "source": "archive main forecast check 2026-2027"
+    },
+    {
+     "kind": "check",
+     "text": "Regional map against this winter's 12 profiles (5 at study plots, 7 transcribed from public backcountry report photographs): grain-type agreement over 66% of the depth, below the 79% of a naive baseline (facets in the lower half, new snow above); simulated depth 12 cm shallower on average; 13 of 15 observed weak layers reproduced, 2 spurious; none of 7 observed surface hoar layers reproduced.",
+     "verdict": "info",
+     "important": true,
+     "source": "region check 2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Regional map against 43 comparable public backcountry reports this winter: statements on faceted layers agreed in 26 of 26 cases, snow depth in 12 of 20, crusts in 9 of 13, depth hoar in 3 of 7 and surface hoar in 0 of 18.",
+     "verdict": "info",
+     "important": false,
+     "source": "region check 2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Regional map depth against six snow-depth stations this winter (65 to 99 days each): mean absolute difference 2.3 to 6.2 cm. On 22 December the map was 11 cm deeper than the Sunshine Village sensor and 16 cm shallower than Big Bend (sensor scaled by 1.3).",
+     "verdict": "info",
+     "important": false,
+     "source": "build region live 2026-12-22"
+    },
+    {
+     "kind": "score",
+     "text": "Blind test of the models frozen before this winter: no new study-plot profile today, so no new scores.",
+     "verdict": "info",
+     "important": false,
+     "source": "blind test 2026-2027"
+    }
+   ],
+   "references": [
+    "Conlan, M. and Jamieson, B. (2017). A decision support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada. Cold Regions Science and Technology, 144, 16-27. doi:10.1016/j.coldregions.2017.06.013",
+    "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Snow profile alignment and similarity assessment for aggregating, clustering, and evaluating snowpack model output for avalanche forecasting. Geoscientific Model Development, 14, 239-258. doi:10.5194/gmd-14-239-2021"
+   ]
+  }
+ ]
+}

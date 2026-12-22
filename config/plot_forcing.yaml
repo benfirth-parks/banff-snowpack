@@ -15,7 +15,13 @@ plots:
     lon: -115.754620
     elevation_m: 2280                   # user: use the pit-header elevation
     ta: [sunshine_village_ab_env, lookout]
-    rh: [lookout]                       # Sunshine AB Env has no humidity; Lookout 2.6 km away, 2640 m
+    # Sunshine AB Env has no humidity; Lookout is 2.6 km away, 2640 m, but stuck at 100% since 2026-03-23 (ADR-272).
+    # ADR-371: while Lookout is out, stations nearer plot height stand in: Simpson Lower (19 km), then Stanley Lower
+    # (25 km). Ridge stations (Whymper) match Lookout better but read 3-27 points too dry once moved down to a plot.
+    # A repaired Lookout takes over again by itself. rh_from: the stand-ins count only from this winter on, so the lab's
+    # past winters (and every score made on them) keep the humidity they had.
+    rh: [lookout, simpson_lower, stanley_lower]
+    rh_from: {simpson_lower: "2026-09-15", stanley_lower: "2026-09-15"}
     psum: [sunshine_village_ab_env]     # weighing gauge, uncorrected for undercatch
     hs_check: [sunshine_village_ab_env]
     hs_check_ghcnd: [CA003056267]       # Sunshine CS, 2187 m, daily snow depth 1997-2007 (ERA5-only seasons)
@@ -64,6 +70,7 @@ station_elevation_m:   # from the user's station list / config
   bow_summit_precip_ab_env: 2040
   simpson_lower: 2115
   simpson_upper: 2320
+  stanley_lower: 1930
 # wind and radiation: no study-plot station measures them -> ERA5 (vw, dw, iswr, ilwr), flagged
 # Stations switched off for part of the year (ADR-043). User 2026-10-03: Lookout is seasonal, off for the summer,
 # not retired. In off_months a stale record is reported as expected (status level "info"); in other months it is a

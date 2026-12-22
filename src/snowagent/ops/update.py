@@ -755,7 +755,7 @@ LEVELS = ("error", "warning", "info")
 STATION_NAMES = {"sunshine_village_ab_env": "Sunshine Village AB station", "lookout": "Lookout",
                  "simpson_lower": "Simpson Lower", "simpson_upper": "Simpson Upper", "bow_summit": "Bow Summit",
                  "bow_summit_precip_ab_env": "Bow Summit gauge", "big_bend": "Big Bend", "tangle_ridge": "Tangle Ridge",
-                 "bosworth_lower": "Bosworth Lower"}
+                 "stanley_lower": "Stanley Lower", "bosworth_lower": "Bosworth Lower"}
 ROLES = {"ta": "temperature", "rh": "humidity", "psum": "precipitation", "hs_check": "snow-depth check"}
 FILL = "GFS day-1 fill"  # the live season's fill for recent hours (ERA5 is ~3 months late; ADR-037)
 
