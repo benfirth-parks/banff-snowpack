@@ -23,9 +23,10 @@ opts = _train_options(cfg, int(os.environ.get('ROUNDS', 12)), 12, 3, None, None,
                       hide_pits=True, stop_when_flat=0)
 opts = replace(opts, train_area='jasper', area_config='config/lab_jasper-heldout.yaml')
 opts = replace(opts, trim=True, trimmed_genes=_gene_lists(cfg, opts, [','.join(plan['evolve'])]))
-res = loso.check_loso(LabPaths(Path('data/lab')), cfg, str(O / 'genomes/plain-start.json'), opts, workers=int(os.environ.get('WORKERS', 6)),
-                      check_id=os.environ.get('CHECK_ID', 'heldout-recipe-d8823'), source=Path('.').resolve(),
-                      seasons=draw['drawn'], log=lambda m: print(m, flush=True), exclude_locked=True,
-                      main_ref='config/site_main_model.json')
-print(json.dumps({k: res.result.get(k) for k in ('per_season', 'pooled_cases', 'pooled_evolved_composite',
-      'pooled_incumbent_composite', 'pooled_vs_main', 'caveats', 'wall_s', 'published')}, indent=1, default=str))
+if __name__ == '__main__':  # macOS starts worker processes that re-import this file: run once, in the parent only
+    res = loso.check_loso(LabPaths(Path('data/lab')), cfg, str(O / 'genomes/plain-start.json'), opts, workers=int(os.environ.get('WORKERS', 6)),
+                          check_id=os.environ.get('CHECK_ID', 'heldout-recipe-d8823'), source=Path('.').resolve(),
+                          seasons=draw['drawn'], log=lambda m: print(m, flush=True), exclude_locked=True,
+                          main_ref='config/site_main_model.json')
+    print(json.dumps({k: res.result.get(k) for k in ('per_season', 'pooled_cases', 'pooled_evolved_composite',
+          'pooled_incumbent_composite', 'pooled_vs_main', 'caveats', 'wall_s', 'published')}, indent=1, default=str))

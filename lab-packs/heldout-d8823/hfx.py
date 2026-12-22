@@ -9,5 +9,6 @@ d = json.loads(Path(sys.argv[1]).read_text()); d = d.get('genome', d)
 d = d | {'genes': {k: v for k, v in d['genes'].items() if k != 'proc_sw_hardfix'}}
 g = AgentGenome.model_validate(d)
 fhf._genome = lambda: g
-print('genome', g.genome_hash[:10], flush=True)
-fhf.main(sys.argv[2:])
+if __name__ == '__main__':  # macOS starts worker processes that re-import this file: run once, in the parent only
+    print('genome', g.genome_hash[:10], flush=True)
+    fhf.main(sys.argv[2:])
