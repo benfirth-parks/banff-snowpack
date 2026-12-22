@@ -6800,3 +6800,38 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-345 — Early-winter sign for deep slab winters (owner queue item, 2026-12-22; tested, not adopted)
+
+Context: Marienthal, Hendrikx, Birkeland and Irvine (2015, Cold Regions Science and Technology 120, 227-236,
+doi:10.1016/j.coldregions.2015.08.007) found, over 44 winters at Bridger Bowl, that winters with deep slab avalanches
+on persistent weak layers typically had less precipitation from November through January. The question here is
+whether such an early-winter sign separates deep slab winters at Banff, and beats what the bulletin has itself said
+by the same date. The 21 Dec audits found the deep slab tool's first results overstated for want of a fair baseline,
+so the test card (label, signs, baselines, pass mark) was written before any scoring.
+
+Decision:
+- Test only. `scripts/deep_slab/early_runs.py` runs the site's main model on weather alone (no pit is read) and
+  saves daily precipitation, air temperature, snow depth and the 18 UTC profile; `scripts/deep_slab/early_sign.py`
+  scores one value per winter against the saved Banff-Yoho-Kootenay bulletin rows, 2012-13 to 2021-22 (10 winters).
+- Label: share of bulletin days from 1 February to 30 April listing a deep persistent slab problem. Primary sign:
+  precipitation from 1 November to the cut-off (31 December; 31 January), mean of the three Banff plots. For interest
+  only: mean snow depth, facets and depth hoar in the lower half of the modelled pack, and a depth-hoar index
+  (mean of -air temperature / snow depth). Baselines: the other winters' mean, and the bulletin's own share of deep
+  persistent (or any persistent) days up to the cut-off.
+- Pass mark, set beforehand: rank correlation in the paper's direction with one-sided permutation p < 0.025 at a
+  cut-off, a lower leave-one-winter-out error than both baselines, and the same direction for Jasper bulletins
+  against Parker Ridge.
+
+Result: the paper's sign fails. Precipitation to 31 December: rank correlation -0.47 (p 0.085); to 31 January -0.48
+(p 0.080). Its leave-one-winter-out error (0.34) is a little under the baselines' (0.39 no information, 0.42 to 0.43
+bulletin so far), and at Parker Ridge (6 part winters) the direction does not hold (-0.09, +0.09). For interest
+only: early snow depth -0.69 / -0.72 (p 0.017 / 0.012) and the depth-hoar index to 31 January +0.74 (p 0.010) rank
+the winters better, but they are the best of eight looks, the direction of depth had been glimpsed in whole-winter
+averages, and neither holds at Parker Ridge. The modelled basal facet share (+0.28 / +0.13) and the bulletin so far
+(-0.03 / +0.39) carry no skill. Weather source changes within the decade (ERA5 to 2014-15, stations after), which
+limits any precipitation comparison between winters.
+
+Consequences: nothing goes on the site and no model or score changes. A shallow early pack is kept as a hypothesis to
+confirm on winters not yet looked at (bulletins after 2021-22, if an archive is obtained). No 2026-27 pit and no
+check winter was used. Decision support only, not an avalanche forecast.

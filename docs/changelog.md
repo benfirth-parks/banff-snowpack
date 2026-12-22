@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 early-winter sign for deep slab winters (ADR-345, tested, not adopted)
+- `scripts/deep_slab/early_runs.py` and `early_sign.py` test the early-winter low-precipitation sign of Marienthal
+  et al. (2015) against ten winters of Banff bulletins, with a test card written first. The sign fails its pass
+  mark (rank correlation -0.47, p 0.085). Early snow depth ranks winters better (-0.69) but was not the planned
+  sign and does not hold at Parker Ridge. No site, model or verification change.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
