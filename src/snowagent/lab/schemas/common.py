@@ -30,6 +30,7 @@ class SiteCode(StrEnum):
     # root), never in the Banff training cases. config/lab.yaml does not list them.
     PARK = "PARK"  # Parker Ridge study plot
     BALD = "BALD"  # Bald Hills (Maligne Lake)
+    TAK = "TAK"  # Tak Falls study plot, Yoho (ADR-307): scored once, never trained
 
 
 class QualityFlag(StrEnum):

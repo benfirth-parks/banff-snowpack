@@ -1,0 +1,32 @@
+# Tak Falls test site, Bosworth temperature and humidity as measured (ADR-307 variant; owner 2026-12-22): the Yoho study plot, scored with Banff's rules as a held-out test of
+# models chosen in Banff. No model was ever trained, selected or tuned on these pits. Its weather is Bosworth (Kicking
+# Horse Pass), which no training plot uses, and ERA5 precipitation. Decision support and research only, not an
+# avalanche forecast. Keep it in its own data root so its cases never enter another lab's case set:
+#   snowagent lab prepare-area tak --no-bundle
+#   snowagent lab init        --config config/lab_tak.yaml --data-root data/lab_tak_asis
+#   snowagent lab import      --config config/lab_tak.yaml --data-root data/lab_tak_asis \
+#                             --profiles-file data/lab_tak_asis/observed_profiles.jsonl
+#   snowagent lab build-cases --config config/lab_tak.yaml --data-root data/lab_tak_asis
+extends: lab.yaml
+plot_forcing_config: tak_falls_asis.yaml
+sites:
+  TAK:
+    plot_id: tak_falls
+    display_name: Tak Falls
+    # Bosworth Upper, the ridge station above Kicking Horse Pass, as Goat's Eye takes Lookout and Simpson takes
+    # Simpson Upper; wind stays as measured.
+    wind: [bosworth_upper]
+    reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
+weather:
+  era5_backfill: true
+  era5_dir: data/interim/era5
+# Bosworth's FTS360 record starts in May 2021: station winters 2021-22 to 2025-26. Earlier Tak pits run on ERA5 alone,
+# from 1999-2000: the 1996-97 to 1998-99 pits print 1560 m (a lower spot than today's plot at about 1790 m) and are
+# left out.
+splits:
+  mode: all
+  all_seasons: [2021-2022, 2022-2023, 2023-2024, 2024-2025, 2025-2026]
+  include_reanalysis_seasons: true
+  reanalysis_seasons: [1999-2000, 2000-2001, 2001-2002, 2002-2003, 2003-2004, 2004-2005, 2005-2006, 2006-2007,
+                       2007-2008, 2008-2009, 2009-2010, 2010-2011, 2011-2012, 2012-2013, 2013-2014, 2014-2015,
+                       2015-2016, 2016-2017, 2017-2018, 2018-2019, 2019-2020, 2020-2021]

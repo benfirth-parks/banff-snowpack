@@ -15,3 +15,9 @@ web/data/
 # (ADR-165; `snowagent obs pits-restore` fills this folder, `snowagent obs pits-save` stores new ones)
 /profiles/
 web/research-data/region/live/
+# InfoEx records never enter this repository (ADR-280): vault disk images, vault markers, vault folders
+*.sparsebundle
+*.sparseimage
+.infoex-vault.json
+/InfoEx/
+/infoex-vault*/
