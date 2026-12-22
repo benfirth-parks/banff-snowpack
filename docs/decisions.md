@@ -6555,3 +6555,19 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-281 — Train partly on the published measure (owner "Do it all", 2026-12-22; research option, off by default)
+**Context.** ADR-237 shows the published profile similarity (Herla et al. 2021, ADR-029) beside our score but never
+uses it for picking. Reviewers will judge the model on the published measure, and on held-out winters our score's
+lead over SNOWPACK shrinks a lot on it (21 Dec held-out recipe check). The owner asked to pick training survivors on
+the published measure, so any gain counts with reviewers.
+**Decision.** Opt-in switch `SNOWAGENT_TRAIN_PUBLISHED=w` (0 to 1, off when unset). In every training round each
+(case, agent) row's composite becomes `(1 - w) x ours + w x published` before ranking; the parts stay in the rows
+(`composite_ours`, `published_sim`). Where the measure has no value (no typed pit layer, or a failed or empty
+forecast) the row keeps our composite. The similarity is aligned once per cached prediction (native depth only, the
+rescaled one is skipped) and cached beside it under `cache/published/`. The run plan records `train_published`. A set
+weight with no R stops the run rather than training on our score alone. The first test uses w = 0.5 so the depth and
+weak-layer parts that only our score measures still count. Truth is read only for the cases the loop passes in, so
+the training-cases-only rule (ADR-068) is unchanged.
+**Limits.** R alignment adds roughly ten minutes a round on four cores. Held-out results of a check run with the
+switch on are blended too; compare models on held-out winters with the separate scorers on both measures.
