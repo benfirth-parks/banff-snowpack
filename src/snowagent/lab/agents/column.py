@@ -94,10 +94,10 @@ SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow 
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
 PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP": "col_precip_mult_simp",
-             "PARK": "col_precip_mult_park"}  # ADR-172
+             "PARK": "col_precip_mult_park", "TAK": "col_precip_mult_tak"}  # ADR-172, ADR-382
 
 
-PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
+PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park", "TAK": "sensor_scale_tak"}  # ADR-181, ADR-382
 PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 
 

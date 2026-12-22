@@ -63,7 +63,7 @@ SH_DZ_M, SH_KG_M2 = 0.01, 1.0
 def genes_of(genome: AgentGenome) -> dict:
     """The genome's genes over the fixed column settings (plot snowfall genes map onto the column's)."""
     g = block_defaults(*FIXED_BLOCKS) | dict(genome.genes)
-    for plot in ("bow", "goat", "simp", "park"):  # park: ADR-172
+    for plot in ("bow", "goat", "simp", "park", "tak"):  # park: ADR-172, tak: ADR-382
         if f"snow_mult_{plot}" in g:
             g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
     return g

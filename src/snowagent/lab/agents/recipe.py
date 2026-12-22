@@ -57,7 +57,7 @@ AIR_AVG_H = 240.0
 
 def genes_of(genome: AgentGenome) -> dict:
     g = block_defaults(*FIXED_BLOCKS) | dict(genome.genes)
-    for plot in ("bow", "goat", "simp", "park"):  # park: ADR-172
+    for plot in ("bow", "goat", "simp", "park", "tak"):  # park: ADR-172, tak: ADR-382
         if f"snow_mult_{plot}" in g:
             g[f"col_precip_mult_{plot}"] = g[f"snow_mult_{plot}"]
     return g
