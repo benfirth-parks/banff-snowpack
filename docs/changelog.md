@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
+- New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
+  31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
+  on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
+- Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
