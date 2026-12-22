@@ -6800,3 +6800,35 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-365: groups of similar snowpacks on the regional map (2026-12-22)
+
+Context: the "This winter" view of the regional map shows about 150 named slopes, each with its own profile. The
+owner asked for spots with similar snowpacks to be grouped so the map reads faster. Horton, Herla and Haegeli (2025,
+doi:10.5194/gmd-18-193-2025) cluster simulated profiles by profile similarity to form forecast regions.
+
+Decision: `snowagent.web.region_groups` groups the named slopes by their modelled profiles at each daily build and
+writes `live/groups.json` (now and each forecast step). A light version of the published method: profiles are cut
+into 20 slices of their own height holding grain-class shares; slices are compared with a grain similarity table
+simplified from Herla et al. (2021, doi:10.5194/gmd-14-239-2021); structure and snow depth (`min/max`) are mixed
+0.7 : 0.3; average-linkage clustering, 3 to 6 groups by best silhouette; forecast steps keep today's group count.
+No dynamic time warping (all spots are runs of one model, and the build must stay cheap: under a second). Groups
+are numbered thinnest first and carry a plain-word summary, a depth range and a typical (most central) spot. The
+page offers them as one more "Colour by" entry plus a short table; nothing else on the map changes and the default
+view is unchanged. Settings were fixed before the check below and not tuned on it.
+
+Check (test card written first, `lab/analysis/region-groups-2026-12-22/test-card.md`): past-winters map
+(combined_v4, weekly profiles, main model ce78241e6f, weather-only) grouped every week of 2014-15 to 2022-23; 193
+located field pits matched to their nearest spot; 91 pairs of pits in the same week at different spots at least
+2 km apart. Pit-to-pit likeness (same measure) of same-group pairs 0.755 against 0.722 for different-group pairs:
+gap +0.033 (95% range over winters -0.029..+0.113, shuffle p = 0.70). Baselines on the same pairs: same zone and
+height band -0.093; same model depth class +0.040 (p = 0.34). The pass mark (gap above 0 at p < 0.05 and at least
+the zone-and-band baseline) is NOT met: the pits cannot show that the groups carry field meaning. Most pits sit at
+three plots, so the test has little power. Exploratory, not pre-registered: pair by pair, model likeness and pit
+likeness correlate weakly (Spearman 0.35, range over winters -0.08..+0.62).
+
+Consequences: the groups are labelled on the page as a summary of the model's own output, not checked against
+field pits. They add no layer, property or probability (principle 1) and no model, score or verification number
+changes. Data contract: one new optional file `live/groups.json`; `index.json` and `spots.json.gz` are unchanged,
+and the page works without the file. Decision support only, not an avalanche forecast. Recheck when this winter's
+pits away from the plots allow a stronger test.
