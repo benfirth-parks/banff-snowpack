@@ -6821,7 +6821,8 @@ Decision:
   `tak`). Temperature, humidity and snow depth from Bosworth Lower, wind from Bosworth Upper, precipitation from ERA5
   every hour; every factor 1.0 and the snowfall gene is Bow's (`plot_snow_mult` fallback), so nothing is fitted to
   the site. Station winters 2021-22 to 2025-26; ERA5 seasons from 1999-2000 (the 1996-99 pits print 1560 m, a
-  lower spot). 190 cases (103 three-day forecasts, 87 next-pit).
+  lower spot). 190 cases (103 three-day forecasts, 87 next-pit). Corrected by ADR-353: Bosworth Lower's temperature
+  and depth start in November 2015 and only its humidity in 2021, so the 2016-17 to 2020-21 cases ran on it too.
 - First setup (decided before scoring): Bosworth's temperature and humidity moved down 420 m to the plot by the usual
   lapse rate, as for Parker Ridge and Bald Hills.
 - Variant `config/tak_falls_asis.yaml` / `config/lab_tak_asis.yaml` (area `tak_asis`), added after the first
@@ -6914,3 +6915,55 @@ Limits: no humidity sensor has ever stood at the Goat's Eye plot, so its true hu
 that plot-height stations predict each other better than the fill or a ridge station does. The same evidence says
 Lookout moved to plot height is probably too dry too; it stays first so past winters do not change.
 Report: `lab/analysis/goat-humidity-2026-12-22/report.md`.
+
+## ADR-353 Tak Falls as a live plot, with Bosworth's temperatures as measured (owner, 2026-12-22)
+
+Context: the owner queued "add Tak Falls as a live plot, with its temperature setup fixed" after the score-once test
+(ADR-307). There, Bosworth Lower's temperatures moved down 420 m to the plot by the lapse rate made a valley floor
+where cold air pools too warm, and the models drew melt layers the pits do not have.
+
+Decision:
+- **A fifth plot, from a recipe file of its own.** `config/site_tak_falls.yaml` (layout of `config/new_sites.yaml`).
+  Not added to `plot_forcing.yaml` or `new_sites.yaml`: the labs hash both. `web.build.NEW_SITE_FILES` maps each plot
+  outside Banff to its file; `NEW_SITE_PLOTS` is its keys.
+- **Station values as measured.** A recipe file with `stations_as_measured: true` keeps temperature and humidity at the
+  station's height in `baseline.assemble` (and in the daily forecast check). Only Tak Falls sets it; every other plot
+  is moved as before. The reanalysis fill is still shifted by its mean offset to the station, so it follows.
+- **Weather.** Bosworth Lower (2210 m, 10.6 km) for temperature, humidity and snow depth; no gauge, so ERA5
+  precipitation (live season: GFS day-1), factor 1.0. Station winters from 2016-17; earlier winters with pits (2000-01,
+  2001-02, 2003-04, 2009-10 to 2013-14) on ERA5 alone with the neutral transfer. The 1996-99 pits (a spot at 1560 m) are
+  left out. Site code `TAK`; the main model uses Bow Summit's snowfall setting there, as in ADR-307.
+- **Forecasts.** GFS and HRDPS at `tak_falls_plot` go to `archive/forecasts/tak_falls/{gfs,hrdps}`, not to
+  `new_sites/`: a run is complete only with every point of its folder, so a second point there would have marked Parker
+  Ridge's archived runs incomplete, and HRDPS runs older than 45 days could never be completed. This season's runs are
+  backfilled here (GFS from 14 September, HRDPS from 7 November, the oldest still published).
+- **Public reports** (MIN) are searched near Tak Falls as well.
+- **Nothing is fitted to the plot**, and its pits stay out of training. The as-measured setup was chosen after seeing
+  the ADR-307 scores, so the past pits do not test it. The 2026-27 pits are the first clean check, on both scores,
+  against best standard SNOWPACK; nothing is tuned on them.
+
+Correction to ADR-307: Bosworth Lower's temperature and snow depth start on 13 November 2015, not May 2021 (humidity
+does start in 2021). The sensor winters are 2016-17 to 2025-26. Main model against best standard SNOWPACK on their 74
+cases (x100, 90% range resampled by winter):
+| Setup | With pits, ours | With pits, published | Weather-only, ours | Weather-only, published |
+|---|---|---|---|---|
+| Moved to the plot's height | +3.1 (0.0..+6.9) | -2.8 (-7.5..+1.2) | +10.2 (+7.2..+12.8) | -1.9 (-5.0..+0.6) |
+| As measured | +8.9 (+5.6..+12.8) | +3.1 (-0.8..+6.4) | +17.0 (+14.1..+19.3) | +1.3 (-0.7..+3.4) |
+
+The scores over all 190 cases are unchanged. The ADR-307 recipe files keep their old comment, since they are the files
+that were scored.
+
+A fault found while building this winter: the snow depth plan despikes a station's whole record, and at Bosworth Lower a
+reading stuck in June 2026 made the rule reject every later one, so the plot would have run on forecast precipitation
+alone (61 cm on 22 December against 91 cm at the sensor). `baseline.snow_depth.snow_depth_plan` now tries the season's
+readings alone when the whole record gives no plan. Seasons that had a plan are unchanged, by construction.
+
+Check (this change's build, nothing tuned):
+- 2026-27 to 22 December: standard SNOWPACK 88.8 cm and the main model 90.8 cm, Bosworth Lower 91 cm; no Tak Falls pit yet.
+- Past sensor winters, standard SNOWPACK against 37 plot pits: 22 cm too shallow on average with pit updates (30 cm in
+  the free run), grain-class agreement 0.44, hardness error 1.1 steps. The plot holds more snow than Bosworth's sensor
+  reads. A depth scale would be a separate, tested change; it is not made here, since it would be fitted to these pits.
+- The weather inputs of the other four plots are identical before and after (season hashes, 2024-25, and Bow Summit
+  2005-06).
+
+Decision support only, not an avalanche forecast.
