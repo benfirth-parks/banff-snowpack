@@ -1260,3 +1260,5 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+- 2026-12-22: regional map grain types blended with a simple guess (scripts/region_terrain/blend_pits.py): no blend beats the learned guess on past pits; not adopted, map unchanged. Report lab/analysis/region-blend-2026-12-22.
