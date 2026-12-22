@@ -6571,3 +6571,7 @@ Parker's carry `area: jasper`. The size guards rise to 128 genes and 6144 bytes.
 shared gene meaningful and let the drift penalty pull each plot back to the shared value. The site run
 (`ops.main_model.model_parts`) does not apply them yet: only a model that proves better on held-out winters would
 need that.
+**Result (2026-12-22, cloud, report `lab/analysis/plot-settings-2026-12-22`).** Continuing the 21 Dec held-out
+winner (draw 7561) for 8 rounds with the 12 key genes and these 20 free: training 61.6 -> 62.3, per-plot factors
+stayed within 0.79-1.10. Held-out Banff (117 forecasts): our score -0.7 from a pit, -0.4 weather-only; published
+measure +0.1 / +0.4 (ties). Parker (20): ours -1.2 / +0.9, published +1.7 / +2.4. Not adopted; the genes stay off.
