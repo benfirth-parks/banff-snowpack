@@ -148,6 +148,10 @@ def test_failed_cases_count_zero_and_the_verdict_needs_the_published_measure(tmp
     good = pd.DataFrame(_store(fail_one=False))
     assert spring.blind_verdict(good, "frozen")["verdict"] == "pending"
     assert spring.blind_verdict(good, "frozen", published=pub)["verdict"] == "pass"
+    pub.loc[(pub.case_id == "k0"), "similarity"] = None  # a pit with no typed layer: left out of the published mean
+    pub.loc[(pub.case_id == "k1") & (pub.agent_id == "frozen"), "similarity"] = None  # an unreadable forecast: 0
+    res = spring.blind_verdict(good, "frozen", published=pub)["published"]
+    assert res["cases"] == 15 and res["difference"] == pytest.approx(-100 * 0.5 / 15, abs=1e-3)
 
 
 def test_the_final_result_waits_for_july_and_is_written_once(tmp_path):

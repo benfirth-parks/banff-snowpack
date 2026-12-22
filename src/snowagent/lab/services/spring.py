@@ -155,6 +155,8 @@ def verdict(n: int, diff_pts: float | None, won: int, lost: int, pub_diff_pts: f
             return "pending", "passes on our score; the published measure is still to be added"
         if pub_diff_pts >= PUB_PASS_FLOOR:
             return "pass", (f"{diff_pts:+.2f} on our score, {won} of {n} cases won, published {pub_diff_pts:+.2f}")
+        return "tie", (f"{diff_pts:+.2f} on our score with {won} of {n} won, but {pub_diff_pts:+.2f} on the published "
+                       f"measure is below the {PUB_PASS_FLOOR:+.1f} a pass needs: keep the model, read nothing into it")
     return "tie", f"{diff_pts:+.2f} on our score, {won} won and {lost} lost of {n}: keep the model, read nothing into it"
 
 
@@ -174,7 +176,9 @@ def blind_verdict(store: pd.DataFrame, entry: str, standard: str = "standard", s
         q = published[published["case_id"].isin(p["case_id"])]
         w = q.pivot_table(index="case_id", columns="agent_id", values="similarity", aggfunc="first")
         if entry in w and standard in w:
-            w = w.reindex(p["case_id"]).fillna(0.0)
+            # a pit the published measure cannot read (no typed layer) scores for nobody and is left out; a forecast
+            # it cannot read counts 0, as a failed forecast does on our score
+            w = w.reindex(p["case_id"])[[entry, standard]].dropna(how="all").fillna(0.0)
             pub = {"cases": int(len(w)), "entry": round(100 * float(w[entry].mean()), 3),
                    "standard": round(100 * float(w[standard].mean()), 3)}
             pub["difference"] = round(pub["entry"] - pub["standard"], 3)

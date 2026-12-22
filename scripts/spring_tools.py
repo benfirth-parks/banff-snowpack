@@ -41,8 +41,9 @@ def case_ids(season: str, root: Path, plots: list[str] | None, types: list[str] 
 
 def _role(row: dict, roles: dict[str, str]) -> str | None:
     for key, name in roles.items():
-        if key in (row.get("agent_id"), row.get("label")) or str(row.get("agent_id", "")).startswith(key) \
-                or str(row.get("genome_hash", "")).startswith(key):
+        aid, gh = str(row.get("agent_id", "")), str(row.get("genome_hash", ""))
+        if key in (row.get("agent_id"), row.get("label"), row.get("family")) or aid.startswith(key) \
+                or gh.startswith(key):
             return name
     return None
 
@@ -117,7 +118,8 @@ def main(argv: list[str]) -> None:
     ns = ap.parse_args(argv)
     if ns.cmd == "case-ids":
         split = lambda s: [x for x in s.split(",") if x] or None  # noqa: E731
-        print("\n".join(case_ids(ns.season, ns.data_root, split(ns.plots), split(ns.types))))
+        for c in case_ids(ns.season, ns.data_root, split(ns.plots), split(ns.types)):
+            print(c)
         return
     roles = dict(r.split("=", 1) for r in ns.role)
     n = (store if ns.cmd == "store" else published)(ns.run_dir, ns.out, roles, ns.data_root)

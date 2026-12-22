@@ -42,6 +42,7 @@ step() {
 ids() { sed 's/^/--case-id /' "$1" | tr '\n' ' '; }
 compete() {  # compete RUN_ID IDS_FILE [extra args...]: skips a finished run
   local id=$1 f=$2; shift 2
+  [ -s "$f" ] || { echo "no cases in $f: $id skipped" | tee -a "$LOG"; return 0; }  # never "every case"
   [ -f "data/lab/outputs/competitions/$id/scores.parquet" ] && [ "${AREA:-banff}" = banff ] && return 0
   [ -f "data/lab_jasper/outputs/competitions/$id/scores.parquet" ] && [ "${AREA:-banff}" = parker ] && return 0
   # shellcheck disable=SC2046
@@ -79,12 +80,12 @@ step ids bash -c "python scripts/spring_tools.py case-ids --season $S --plots $P
 
 # 5. official verdict (rehearsal): frozen = today's main model, standard = plain SNOWPACK, ADR-271 pass mark
 official() {
-  compete "$TAG-official" "$O/ids-banff.txt" --agents "$MAIN" --agents snowpack-default || return 1
+  compete "$TAG-official" "$O/ids-banff.txt" --agents "$MAIN" --agents snowpack || return 1
   local rd=data/lab/outputs/competitions/$TAG-official
-  python scripts/spring_tools.py store "$rd" "$O/official/scores.jsonl" --role snowpack-default=standard \
-    --role "Carver Daniels=frozen" --role process_settle=frozen || return 1
-  python scripts/spring_tools.py published "$rd" "$O/official/published.csv" --role snowpack-default=standard \
-    --role "Carver Daniels=frozen" --role process_settle=frozen || echo "published measure skipped" | tee -a "$LOG"
+  python scripts/spring_tools.py store "$rd" "$O/official/scores.jsonl" --role snowpack=standard \
+    --role process_settle=frozen || return 1
+  python scripts/spring_tools.py published "$rd" "$O/official/published.csv" --role snowpack=standard \
+    --role process_settle=frozen || echo "published measure skipped" | tee -a "$LOG"
   local pub=""; [ -s "$O/official/published.csv" ] && pub="--published $O/official/published.csv"
   # shellcheck disable=SC2086
   snowagent lab spring blind-final --season "$S" --entry frozen --store "$O/official/scores.jsonl" $pub --rehearsal \
