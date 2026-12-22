@@ -6556,6 +6556,55 @@ listed, not placed. The model is unchanged; nothing is invented: every layer com
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
 
+## ADR-280 — InfoEx local-only verification tools (owner, 2026-12-21)
+**Context.** The owner may get research access to InfoEx (avalanche observations, stability tests, profiles,
+persistent weak layer tracking, hazard assessments, optional weather) to check the model against professional
+observations (proposal drafted 2026-12-20). His rule (2026-12-05): InfoEx reports must never be sent to AI; any tool
+for them runs locally without Claude seeing the data. Whether aggregate scores may ever reach the AI assistant is
+his open decision. The exact InfoEx CSV headings are not published (the help wiki only says each report table
+downloads as a CSV file).
+**Decision.** A separate command, `snowagent-infoex` (`src/snowagent/infoex/`), never called by the daily run, the
+lab or any scheduled routine. Written and tested by the AI assistant on invented files only (`make-samples`).
+- *Vault.* Records live in one folder with a marker file (`.infoex-vault.json`, kind `real`), on a macOS
+  AES-256 encrypted disk image (`vault create/open/close` wrap `hdiutil`; the owner types the password into macOS,
+  never into a chat). Before reading a real vault the tool refuses when: an AI coding agent's environment variables
+  are present (Claude Code, Codex, Cursor, Gemini CLI and others), the command is not run from an interactive
+  terminal, the folder is inside the repository or a cloud-synced folder, or macOS does not report the volume as
+  encrypted. Sample vaults (kind `fake-samples`) skip those run checks, but every file in them must start with the
+  FAKE SAMPLE marker line, so a real export put there is refused. `.gitignore` blocks vault markers and disk images;
+  a unit test fails if any tracked CSV looks like an InfoEx table without the marker.
+- *Reading.* Each record type has a list of accepted headings; the owner can add his own in the vault's
+  `settings.yaml` (`columns:`). Only listed fields are loaded (`usecols`): observer names, comments and any other
+  column are never held. Error messages name a file, row count or field, never a cell's value; unexpected errors
+  print their type only (rich tracebacks off, since they can print local values). Dates stay as the observer's local
+  calendar date: every check is by whole days and the model's daily profile is late morning local (18 UTC).
+- *Places.* A vault table maps InfoEx location names to plots; otherwise records with coordinates go to the nearest
+  plot within 15 km and 400 m of its height. Persistent weak layer tracking and hazard assessments without a mapped
+  location apply to the Banff plots (operation-wide).
+- *Checks* (model side: the public weak layer tracker files, ADR-194; deep slab flags, ADR-246; optional daily
+  signal CSVs such as the instability graph): persistent weak layers found by burial date (±3 days) and grain, with
+  a chance rate from shifted model dates, model weak layers InfoEx never named, and end-date differences; stability
+  test failure depths against model weak layers (±10 cm), with the chance rate from how much of the column the model
+  covers; avalanche days (size 2+ persistent, 2.5+ deep persistent, size 2+ natural; signal on day d against
+  avalanches on d..d+1) and persistent / deep persistent problems in hazard assessments, as area under the ROC curve
+  with a 90% range from resampling whole winters, and likelihood rank correlation; profiles (snow depth, observed
+  persistent layers found, with chance) and weather-plot snow depth.
+- *Output.* Results (summary and one-row-per-record details, with tool version, input file hashes and the model
+  files' run ids) go to `<vault>/results/<time>/` only. The terminal prints nothing about them unless `--show` is
+  given. `export-summary` is refused unless the owner sets `allow_summary_export: true` in the vault; even then it
+  writes aggregates only (blocks with fewer than `min_cell` = 10 records suppressed, no settings, locations or file
+  names) inside the vault, for him to read and move himself.
+- *Blind test.* Winters after 2025-26 are left out unless the owner turns on `include_current_season` (2026-27
+  records are not requested until the season ends). No InfoEx record is ever a model input or training target.
+**Model files for past winters.** `scripts/build_infoex_model_files.py` runs the site's main model for each plot
+and winter 2012-13 to 2024-25 as the daily update does, but on public weather alone (no pit restarts: pits may be
+InfoEx records too, and weather alone is the fair test), and writes tracker and deep slab files in the layout the
+checks read, with a manifest of run ids and forcing hashes. Built 2026-12-21 in the cloud (3 min 22 s, 4 workers):
+48 of 52 plot-winters; Parker Ridge 2014-15 to 2017-18 fail for want of weather. 2012-13 to 2014-15 (and Parker
+2012-14) run on ERA5, the rest on station weather; the two oldest end in April with their ERA5 months.
+**Limits.** Headings are guesses until the first real export: `check` lists headings it did not use. The profile check is a simple layer-presence check, not
+the lab's full pit score. Nothing about the model or site changes.
+
 ## ADR-288 — How sure the main model is of each layer, on the profiles page (owner, 2026-12-22)
 **Context.** The owner asked to show forecasters how sure the main model is of each layer, not just one answer. The
 model's own layer probability is one number for every layer (presence_confidence, about 0.55; ADR-257 found
@@ -6744,3 +6793,37 @@ spot: surface hoar varies with wind, sun and trees over tens of metres. Depths c
 mass-weighted on merging). MIN reports arrive with the daily region check, so a report can be a day late. 2026-27
 reports and pits are shown and used as a check only; nothing is trained or tuned on them.
 
+## ADR-307 Tak Falls (Yoho) as a score-once new-site test of the main model (owner, 2026-12-22)
+
+Context: the owner picked "Tak Falls (Yoho)" on a card (2026-12-22) for a clean, score-once test at a plot no model
+has seen. The Tak Falls study plot (51.498 N 116.496 W, about 1790 m, valley floor below Takakkaw Falls) has about
+130 pits in the archive (SnowPro files and transcribed charts, 1997-2026) that no training run, promotion check,
+hold-out or blind test ever scored. It has no station; Bosworth Lower (FTS360, 2210 m, 10.6 km ESE, snow depth from
+May 2021) and Bosworth Upper (ridge wind) are the nearest, and neither has a precipitation gauge.
+
+Decision:
+- Site code `TAK`, plot recipe `config/tak_falls.yaml`, lab `config/lab_tak.yaml` (data root `data/lab_tak`, area key
+  `tak`). Temperature, humidity and snow depth from Bosworth Lower, wind from Bosworth Upper, precipitation from ERA5
+  every hour; every factor 1.0 and the snowfall gene is Bow's (`plot_snow_mult` fallback), so nothing is fitted to
+  the site. Station winters 2021-22 to 2025-26; ERA5 seasons from 1999-2000 (the 1996-99 pits print 1560 m, a
+  lower spot). 190 cases (103 three-day forecasts, 87 next-pit).
+- First setup (decided before scoring): Bosworth's temperature and humidity moved down 420 m to the plot by the usual
+  lapse rate, as for Parker Ridge and Bald Hills.
+- Variant `config/tak_falls_asis.yaml` / `config/lab_tak_asis.yaml` (area `tak_asis`), added after the first
+  scores: Bosworth values as measured, the rule the Banff labs use. It differs from the first setup in that one
+  switch only. Because it was chosen after seeing the first scores, it explains them; it is not a clean second test.
+
+Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 90% range resampled by winter):
+- First setup, with pits: our score 52.7 vs 48.0 (+4.7, +2.6..+6.5) vs 46.6; published measure (Herla) 51.3 vs 51.5
+  (-0.2, -2.4..+1.5), a tie. Weather-only: our score 42.6 vs 32.4 (+10.2); published 40.2 vs 37.9 (+2.3, +0.2..+4.2).
+  The 2021-26 sensor winters lose on the published measure (-7.0 with pits, -5.5 weather-only): the main model makes
+  false melt layers (a third of its snow with pits, 62% weather-only, against 2% in the pits). Moved down 420 m,
+  Bosworth gives the valley floor -4 to -8 degC winter means and up to a quarter of winter hours above 0 degC.
+- Variant (values as measured), with pits: our score 54.2 vs 47.3 (+6.9, +5.0..+9.0) vs 46.7; published 54.3 vs
+  52.2 (+2.1, +0.5..+3.7). Weather-only: our score 45.6 vs 32.7 (+12.9); published 44.6 vs 41.0 (+3.6,
+  +2.0..+5.1). Sensor winters: published +2.6 with pits (-4.1..+7.0), -0.6 weather-only (tie).
+- Weather-only runs in ERA5-only winters are about a third too shallow (about 1.0 m against pits of about 1.5 m).
+
+Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
+move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
+avalanche forecast.

@@ -38,6 +38,8 @@ feedback = ["anthropic>=2.10"]
 
 [project.scripts]
 snowagent = "snowagent.cli:app"
+# InfoEx local-only checks (ADR-280): a separate command, never called by the daily run or any AI routine.
+snowagent-infoex = "snowagent.infoex.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
