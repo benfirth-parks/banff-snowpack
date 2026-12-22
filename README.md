@@ -1,8 +1,8 @@
 # Snowpack Structure Agent
 
 > **Status (2026-12-14).** EXPERIMENTAL snowpack-structure predictions for expert decision support — not avalanche
-> forecasts or operational guidance. The site runs daily on real station weather and forecasts at four study plots
-> (Goat's Eye, Simpson and Bow Summit in Banff; Parker Ridge in Jasper). Its main simulated snowpack is an evolved lab
+> forecasts or operational guidance. The site runs daily on real station weather and forecasts at five study plots
+> (Goat's Eye, Simpson and Bow Summit in Banff; Parker Ridge in Jasper; Tak Falls in Yoho). Its main simulated snowpack is an evolved lab
 > column model, Carver Daniels (`config/site_main_model.json`, ADR-137), with standard SNOWPACK one choice away; the
 > Snowpack Agent Lab (`src/snowagent/lab`) evolves and tests challengers against past pits, and the 2026-27 pits are a
 > blind test nothing is trained on. Site pages: Today (`web/index.html`), profiles (`web/profiles.html`), how it

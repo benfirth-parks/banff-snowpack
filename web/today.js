@@ -19,7 +19,7 @@
   const fmtDay = (d) => { const l = local(d); return `${l.getUTCDate()} ${MON[l.getUTCMonth()]}`; };
   const fmtTime = (d) => { const l = local(d); return `${fmtDay(d)}, ${String(l.getUTCHours()).padStart(2, "0")}:00 ${atOff(d.getTime()) === 6 ? "AT" : "MST"}`; };
   const signed = (v) => `${v > 0.5 ? "+" : v < -0.5 ? "−" : "±"}${Math.abs(Math.round(v))}`;
-  const name = (n) => n.replace(/^Sunshine Village - /, "").replace(/ \(Jasper\)$/, "");
+  const name = (n) => n.replace(/^Sunshine Village - /, "").replace(/ \((Jasper|Yoho)\)$/, "");
 
   function column(L, hs) {
     // layers [top_cm, bottom_cm, grain, hardness_index, ...]; width by hand hardness (F=1 ... I=6)

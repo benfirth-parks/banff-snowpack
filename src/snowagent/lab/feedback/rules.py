@@ -28,7 +28,7 @@ MIN_FACTOR, MAX_FACTOR = 0.5, 1.5
 NEAR_SURFACE_M = 0.30
 NOTES_ERA_START = datetime(2026, 11, 1, tzinfo=UTC)  # first winter with the feedback box
 RULES_FILE = "rules.json"
-PLOTS = ("bow_summit", "simpson", "goats_eye", "parker_ridge", "fidelity")
+PLOTS = ("bow_summit", "simpson", "goats_eye", "parker_ridge", "fidelity", "tak_falls")
 
 
 class RuleClass(StrEnum):

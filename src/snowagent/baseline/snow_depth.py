@@ -30,7 +30,8 @@ def snow_depth_plan(obs: pd.Series, index: pd.DatetimeIndex, start: pd.Timestamp
                     ) -> tuple[pd.Series | None, pd.Timestamp | None]:
     """HS forcing (m) on ``index`` and the switch to precipitation (ADR-101): 00 UTC of the last reading's day before
     ``end``, a day earlier when that leaves under 6 h (the last segment must write a profile). ``(None, None)`` when
-    no switch fits inside the run or the readings cover too little of it (lab rule, ADR-100)."""
+    no switch fits inside the run or the readings cover too little of it (lab rule, ADR-100), over the whole record and
+    over the season's readings alone."""
     from snowagent.lab.agents.snowpack import snow_depth_forcing
 
     obs = obs[obs.index <= end] if not obs.empty else obs
@@ -42,4 +43,6 @@ def snow_depth_plan(obs: pd.Series, index: pd.DatetimeIndex, start: pd.Timestamp
     if not start < switch < end:
         return None, None
     hs = snow_depth_forcing(obs, index, start, switch)
+    if hs is None:  # ADR-353: despiking the whole record can lock on a stuck summer reading (Bosworth Lower, June 2026)
+        hs = snow_depth_forcing(obs[obs.index >= start], index, start, switch)  # the season alone, from bare ground
     return (None, None) if hs is None else (hs, switch)

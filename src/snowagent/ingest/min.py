@@ -5,7 +5,7 @@ receiving reports in October 2026): ``GET https://avcan-services-api.prod.avalan
 &todate=&bbox=`` lists every report in a window of at most 31 days, newest first, with no paging (dates are local,
 so windows overlap by a day and ids are de-duplicated), and ``GET .../submissions/<id>`` returns one report as JSON.
 Avalanche Canada's API page calls the endpoint undocumented and subject to change. Reports within ``RADIUS_KM`` of
-any study plot are kept (the Banff plots of config/plot_forcing.yaml and the site plots of config/new_sites.yaml).
+any study plot are kept (the Banff plots of config/plot_forcing.yaml and the site plots of ``NEW_SITES``).
 
 Two report formats come back: the old one (``observations`` with structured snowpack, weather and avalanche parts)
 for reports filed before the move, and the 2026-27 trip report (``schemaVersions.dataSchemaId`` ``data_3...``: a
@@ -45,25 +45,27 @@ PAUSE_S = 0.2  # between requests (open API; be polite)
 HEADERS = {"User-Agent": "banff-snowpack (snowpack-structure research prototype; contact via repository owner)"}
 
 
-NEW_SITES = Path("config/new_sites.yaml")
+NEW_SITES = (Path("config/new_sites.yaml"), Path("config/site_tak_falls.yaml"))  # ADR-139, ADR-353
 BBOX_PAD_DEG = 0.25  # the listing's bounding box: the plots' box plus this (> RADIUS_KM at these latitudes)
 
 
-def _plots(cfg: Path, new_sites: Path | None) -> dict[str, dict]:
+def _plots(cfg: Path, new_sites: Path | tuple[Path, ...] | None) -> dict[str, dict]:
     plots = dict(yaml.safe_load(Path(cfg).read_text())["plots"])
-    if new_sites is not None and Path(new_sites).exists():  # the site's plots outside Banff (ADR-139)
-        ns = yaml.safe_load(Path(new_sites).read_text())
+    for f in new_sites if isinstance(new_sites, tuple) else (new_sites,):  # the site's plots outside Banff (ADR-139)
+        if f is None or not Path(f).exists():
+            continue
+        ns = yaml.safe_load(Path(f).read_text())
         for k in (ns.get("site") or {}).get("plots") or {}:
             plots.setdefault(k, ns["plots"][k])
     return plots
 
 
-def plot_points(cfg: Path = Path("config/plot_forcing.yaml"), new_sites: Path | None = NEW_SITES
+def plot_points(cfg: Path = Path("config/plot_forcing.yaml"), new_sites: Path | tuple[Path, ...] | None = NEW_SITES
                 ) -> dict[str, tuple[float, float]]:
     return {k: (float(v["lat"]), float(v["lon"])) for k, v in _plots(cfg, new_sites).items()}
 
 
-def plot_elevations(cfg: Path = Path("config/plot_forcing.yaml"), new_sites: Path | None = NEW_SITES
+def plot_elevations(cfg: Path = Path("config/plot_forcing.yaml"), new_sites: Path | tuple[Path, ...] | None = NEW_SITES
                     ) -> dict[str, float]:
     return {k: float(v["elevation_m"]) for k, v in _plots(cfg, new_sites).items() if v.get("elevation_m")}
 
