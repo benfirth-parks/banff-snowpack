@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 experiment log brought up to date
+- `docs/lab/experiments.md` now covers 2 October to 22 December 2026: 40 rows filled in afterwards for October and
+  November, and 27 rows for 20 to 22 December tests that lived only on unmerged branches or in report folders
+  (failed, stopped and still-running tests included). It says how to add a row when a branch will not be merged
+  (a note in `lab/analysis/experiment-log-inbox/` in the project folder). Records only: no model, score, site or
+  config change, so verification numbers are unchanged.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
