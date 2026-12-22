@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 snow physics switches, off (ADR-297)
+- Lab-only switches for wind-packed new snow, deeper wind packing, faceting by grain size, water ponding above density
+  jumps, clear-night sky heat and ground temperature by plot and month. All off; tested, none adopted. Model and
+  verification numbers unchanged.
+
 ## 2026-12-22 layer confidence on the profiles page (ADR-288)
 - The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
   column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked

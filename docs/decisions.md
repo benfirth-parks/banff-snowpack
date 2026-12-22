@@ -6580,3 +6580,15 @@ vs 0.217 (Banff), 0.121 vs 0.245 (Parker); said vs seen within about 4-10 points
 weak layer rate did worse than one number on the locked winters, so those stay one rate per grain with the spread.
 **Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
 changes (genome hash in the file).
+
+## ADR-297 Snow physics switches for ideas 5-10 (2026-12-22, lab only, not adopted)
+**Context.** Owner 2026-12-22 "Do it all now" to a list of model ideas; ideas 5-10 are snow physics.
+**Decision.** Fixed genes, off by default (nothing changes when off): `col_nsw_add`/`col_nsw_wind_ms` (falling snow
+lands denser in wind), `proc_pack_depth_m`/`proc_pack_old`/`proc_pack_old_rho` (drifting wind packs deeper and older
+surface snow), `proc_fsize_p` (faceting rate by a grain-size stand-in from the grain form), `col_jump_ratio`/
+`col_jump_pond_mult` (water ponds above a denser layer), `col_clear_night_lw_wm2` (clear-night sky heat),
+`proc_ground_add_banff`/`_park`, `proc_ground_early_k`/`_days`, `proc_ground_late_k` (ground by plot and month).
+max_genes 96 -> 112.
+**Result.** On open winters vs the main model with three random held-out draws (seeds 4257 2912 1048): every
+version ties or loses (best held-out gains under 0.2 points; grain size loses up to 1.9 at Parker). None adopted.
+Report: project files lab/analysis/snow-physics-ideas-2026-12-22/report.md.
