@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 Tak Falls is a live plot (ADR-353)
+- Fifth study plot on the site: Tak Falls (Yoho), from `config/site_tak_falls.yaml`, with Bosworth Lower's temperature
+  and humidity as measured (`stations_as_measured`, new switch in `baseline.assemble`; no other plot sets it).
+- The daily fetch adds GFS and HRDPS at the plot (`archive/forecasts/tak_falls/`), backfilled for this season. Public
+  reports are searched near the plot too. The upload form lists it. Tests in `tests/unit/test_site_tak_falls.py`.
+- Fix: a stuck summer reading no longer silences a snow depth sensor for the next winter (`snow_depth_plan`; Bosworth
+  Lower, June 2026). Seasons that already used their sensor are unchanged.
+- ADR-307 corrected: Bosworth Lower's record starts in November 2015, not May 2021. No model or Banff change.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored

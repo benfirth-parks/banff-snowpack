@@ -14,7 +14,7 @@
     else if (/^#(agent-lab|modules|about|main-brief)$/.test(h)) location.replace("how-it-works.html" + h);
   })();
 </script>
-<meta name="description" content="Today's simulated snowpack at the Goat's Eye, Simpson, Bow Summit and Parker Ridge study plots: snow depth, the 3-day forecast and the buried layers to watch. Experimental.">
+<meta name="description" content="Today's simulated snowpack at the Goat's Eye, Simpson, Bow Summit, Parker Ridge and Tak Falls study plots: snow depth, the 3-day forecast and the buried layers to watch. Experimental.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script defer src="https://banff-app-portal.netlify.app/t.js" data-app="banff-snowpack"></script>
@@ -26,7 +26,7 @@
 <header class="page-head">
   <div>
     <h1 id="today-title">Simulated snowpack at the study plots</h1>
-    <p class="sub">The site's main snowpack model at four study plots in Banff and Jasper, built from the weather and
+    <p class="sub">The site's main snowpack model at five study plots in Banff, Jasper and Yoho, built from the weather and
       restarted from the latest pit dug at each plot. <span id="today-when"></span></p>
   </div>
   <p class="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
@@ -43,8 +43,9 @@
       layer the model would watch first. The small column is the layering from the surface down to the ground, coloured
       by grain form. Open a card for the full profile, the pits, the weather that built it and the scores.</p>
     <p>On past winters held back from training, the main model matches the next pit about as well as a second observer
-      digging at the same plot on the same day would, on layers and weak layers; it is less good on snow depth. It is a
-      model of one flat study plot, with no slope, aspect or wind loading.
+      digging at the same plot on the same day would, on layers and weak layers; it is less good on snow depth. Tak Falls,
+      added in December 2026, is not part of that check: its weather comes from a pass station 10.6 km away and no model
+      has been trained on its pits, so expect larger errors there. Each is a model of one flat study plot, with no slope, aspect or wind loading.
       <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a> ·
       <a href="weak-layers.html">Weak layer tracker</a></p>
   </section>

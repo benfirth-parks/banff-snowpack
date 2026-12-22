@@ -17,7 +17,8 @@ def test_parker_ridge_is_a_site_plot_read_from_the_new_sites_file(monkeypatch):
 
     monkeypatch.chdir(REPO)
     new = yaml.safe_load((REPO / "config" / "new_sites.yaml").read_text())
-    assert set(new["site"]["plots"]) == set(build.NEW_SITE_PLOTS) <= set(build.SITES)
+    assert {pl for pl, f in build.NEW_SITE_FILES.items() if f == build.NEW_SITES} == set(new["site"]["plots"])
+    assert set(build.NEW_SITE_PLOTS) <= set(build.SITES)
     assert build.SITES["parker_ridge"] == new["site"]["plots"]["parker_ridge"]
     # plot_forcing.yaml (the lab's Banff forcing) does not change: the plot lives in its own file
     assert "parker_ridge" not in yaml.safe_load((REPO / "config" / "plot_forcing.yaml").read_text())["plots"]
@@ -74,13 +75,14 @@ def test_the_daily_fetch_gets_parker_inputs_into_their_own_folders(tmp_path, mon
     got: dict = {}
     monkeypatch.setattr(jasper, "update_stations", lambda cfg, keys, start, end, raw, archive, dest: got.update(
         fts=(keys, start, dest)) or {"errors": {"big_bend": [], "tangle_ridge": ["HTTP 500"]}})
-    monkeypatch.setattr(update, "fetch_gfs", lambda start, now, **k: got.update(gfs=k) or {"warnings": []})
-    monkeypatch.setattr(update, "fetch_hrdps", lambda start, now, **k: got.update(hrdps=k) or {"warnings": []})
+    monkeypatch.setattr(update, "fetch_gfs", lambda start, now, **k: got.setdefault("gfs", []).append(k) or {"warnings": []})
+    monkeypatch.setattr(update, "fetch_hrdps", lambda start, now, **k: got.setdefault("hrdps", []).append(k) or {"warnings": []})
     monkeypatch.setattr(update, "fetch_era5", lambda y, now, d: got.setdefault("era5", []).append((y, d)) or {
         "warnings": []})
     monkeypatch.setattr(update, "era5_months_missing", lambda y, d=None: ["2026-06"])
     res = update.fetch_new_sites(T("2026-11-22T13:00"))
     assert got["fts"] == (["big_bend", "tangle_ridge"], "2026-10-01T00:00:00Z", Path("data/interim/new_sites/stations"))
+    got["gfs"], got["hrdps"] = got["gfs"][0], got["hrdps"][0]  # the others: Tak Falls (test_site_tak_falls)
     assert got["gfs"]["points"] == {"parker_ridge_plot": (52.19587, -117.10408)}
     assert got["gfs"]["archive"] == Path("archive/forecasts/new_sites/gfs") and got["gfs"]["sync_args"] == ("new_sites",)
     assert got["gfs"]["lookback_days"] >= 68  # the whole live season: the AWS archive keeps every GFS run
