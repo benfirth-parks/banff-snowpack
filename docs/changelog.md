@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
+- `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
+  the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
+- The stability check, the named-layer check and `scripts/fit_hardness_fix.py` no longer pick "the newest three
+  winters" or "2023-24 and later" by date: they read the training loop's named locked winters and blind winter, so
+  adding 2026-27 in spring cannot quietly shift them.
+- `SNOWAGENT_REHEARSAL_BLIND` lets a dress rehearsal play a past winter as the blind one; it can only keep more
+  winters out, never fewer. `scripts/spring_rehearsal.sh` and `scripts/spring_tools.py` run the spring steps on it.
+- No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 layer confidence on the profiles page (ADR-288)
 - The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
   column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked
