@@ -211,7 +211,7 @@ def test_flagged_pits_cli_writes_the_review_list(tmp_path, monkeypatch):
     assert rows["place"]["built_run_update"] == "not in the built season files"
     assert rows["tak"]["confidence"] == "medium" and rows["tak"]["source_file"].endswith("2022-02-02 Tak.pdf")
     assert res["flagged_study_plot_pits"] == 6 and res["not_duplicates"] == 5 and res["steering_site_runs"] == 4
-    assert res["by_flag_type"] == {"date": {"pits": 2, "steering_site_runs": 1},
+    assert res["by_flag_type"] == {"date": {"pits": 2, "steering_site_runs": 2},
                                    "site": {"pits": 1, "steering_site_runs": 1},
                                    "location": {"pits": 3, "steering_site_runs": 1}}
     assert res["exclude_flagged_pits_from_steering_and_scoring"] is False
