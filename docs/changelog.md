@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-22 reported surface hoar on the regional map (ADR-341)
+- The daily regional run saves, with each nowcast profile, how deep every past day's snow surface lies now
+  (`surfaces`), and writes `reported_hoar.json`: the surface hoar layers people reported this winter (MIN, pits,
+  MIN profile photos), dated at the nearest spot, grouped across the region and found in every spot's snowpack.
+- Region page, "This winter": colour by a reported layer's depth now, crosses where it was reported, a dotted line
+  in the spot profiles and a table of layers and reports. Display only: the model, its layers and verification
+  numbers are unchanged. Tests in `tests/unit/test_region_hoar.py`, `tests/unit/test_region_live.py`.
+
+## 2026-12-22 chance of a big snow day on the Today page (ADR-352)
+- New: calibrated chance of 15 cm or more in a day for the next three days at Bow Summit, Goat's Eye and Simpson, from
+  31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
+  on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
+- Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+
 ## 2026-12-22 groups of similar snowpacks on the regional map (ADR-365, field check not passed)
 - `snowagent.web.region_groups`: the daily live map build writes `live/groups.json`, 3 to 6 groups of named slopes
   whose modelled profiles look alike (layer types by height 70%, snow depth 30%; idea from Horton et al. 2025), for

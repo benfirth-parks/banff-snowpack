@@ -332,6 +332,32 @@ def _layers(col, g: dict) -> tuple[list, list | None]:
     return lay, [lay[kk][2], round(float(top[kk] + dz[kk] / 2) * 100, 1)]
 
 
+SURFACE_FROM = "10-01"  # ADR-341: day surfaces are tracked from 1 October of the season
+
+
+def day_surfaces(col, t: pd.Timestamp, d0: pd.Timestamp) -> list[float | None]:
+    """ADR-341: how far below the snow surface at ``t`` each past day's surface now lies (cm), one value per UTC day
+    from ``d0`` to the day before ``t``'s. A day's surface is the top of the snow that was there at the end of that
+    day: the depth of the first element, from the surface down, whose snow is older than that (each element's age,
+    mass-weighted when elements merge). Days before the first snow lie on the ground (the whole snow depth); None
+    when there is no snow at ``t``. It lets the page find a dated layer (such as surface hoar people reported)
+    in any spot's profile without the model keeping it."""
+    n = int((t.normalize() - d0) / pd.Timedelta(days=1))
+    if n <= 0:
+        return []
+    if not len(col):
+        return [None] * n
+    dz = np.asarray(col.dz, dtype=float)[::-1] * 100.0  # surface first
+    born = (t - pd.to_timedelta(np.asarray(col.age, dtype=float)[::-1], unit="h"))  # when each element's snow fell
+    above = np.concatenate([[0.0], np.cumsum(dz)])
+    out = []
+    for k in range(n):
+        end_k = d0 + pd.Timedelta(days=k + 1)
+        j = next((i for i in range(len(dz)) if born[i] <= end_k), len(dz))
+        out.append(round(float(above[j]), 1))
+    return out
+
+
 def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     """The main model at one spot for season ``y`` up to ``now`` and the newest forecast."""
     from snowagent.baseline.assemble import assemble
@@ -422,7 +448,8 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     weekly = set(pd.date_range(pd.Timestamp(f"{y}-11-01 18:00", tz="UTC"), end, freq="7D"))
     want = weekly | {end, fc_end} | {end + pd.Timedelta(hours=h) for h in (24, 48, 72) if h <= fc_h}
     hs = np.full(len(idx), np.nan)
-    profiles, pmax, forecast = {}, {}, {}
+    profiles, pmax, forecast, surfaces = {}, {}, {}, {}
+    d0 = pd.Timestamp(f"{y}-{SURFACE_FROM}", tz="UTC")
     from snowagent.ops.main_model import site_rows
     from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
 
@@ -441,6 +468,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
             if t <= end:
                 key = t.strftime("%Y-%m-%d") if t != end else t.strftime("%Y-%m-%dT%H")
                 profiles[key] = lay
+                surfaces[key] = day_surfaces(col, t, d0)
                 if pm:
                     pmax[key] = pm
             else:
@@ -473,7 +501,8 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
                   "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
-                  "profiles": profiles, "pmax": pmax, "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
+                  "profiles": profiles, "pmax": pmax, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
+                  "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
                   "deep_slab": slab}
 
 
@@ -631,10 +660,22 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                                  "nowcast_end", "forecast_issue")}
     slab = deep_slab.region_summary(slabs, run)
     (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
+    from snowagent.obs import region_check as rc
+    from snowagent.web import region_hoar  # reported surface hoar found in each spot's snowpack (ADR-341)
+
+    try:
+        hoar = region_hoar.write(ok, index["season"], out, run, Path(cfg.get("min_dir", rc.MIN_DIR)),
+                                 Path(cfg.get("transcriptions_dir", rc.TRANSCRIPTIONS)),
+                                 Path(cfg.get("min_profiles_dir", rc.MIN_PROFILES)))
+    except Exception as e:  # noqa: BLE001 - a display extra: the map still publishes without it
+        hoar = {"error": f"{type(e).__name__}: {e}"}
     kept = archive_deep_slab(slab, Path(cfg.get("archive_dir", ARCHIVE)),
                              {"weather": index["weather"], "settings": index["settings"]})
     return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"], "archived": kept and str(kept),
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
+            "reported_hoar": hoar,
             "warnings": [{"level": "warning", "source": f"region:{r['id']}", "message": f"Region spot {r['id']} "
-                          f"not run: {r['error']}"} for r in bad]}
+                          f"not run: {r['error']}"} for r in bad]
+            + ([{"level": "info", "source": "region:reported_hoar", "message": "Reported surface hoar file not "
+                 f"written: {hoar['error']}"}] if "error" in hoar else [])}

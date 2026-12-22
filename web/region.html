@@ -38,6 +38,8 @@
   #map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #map .spot { stroke: #fff; stroke-width: 1.2; cursor: pointer; }
   #map .spot.dim { opacity: 0.18; }
+  #map .spot.far { opacity: 0.4; }
+  #map .rshmark { cursor: pointer; }
   #map .spot.sel { stroke: #000; stroke-width: 2.5; }
   #map .spot.named { stroke: #222; stroke-width: 1.4; }
   #map text { font-size: 11.5px; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; fill: #222; pointer-events: none; }
@@ -169,6 +171,7 @@
         <div id="profile"></div>
       </div>
     </div>
+    <div class="card" style="margin-top:12px" id="rshbox" hidden></div>
     <div class="grains" id="grains"></div>
     <div class="soon card" style="margin-top:12px" id="forecastbox">
       <h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3>
@@ -179,6 +182,12 @@
 
   <h2>What to keep in mind</h2>
   <ul id="caveats">
+    <li><b>Surface hoar comes from reports, not from the model.</b> The model does not keep thin buried surface hoar
+      (three ways of adding it made past winters worse). Under "This winter", "Colour by" lists the surface hoar
+      layers people reported (MIN reports, pits). Each is dated by the next snowfall at the nearest spot, and the map
+      shows how deep that day's snow surface lies at every spot now. That is where to look for the layer, not proof
+      it formed or survived there: surface hoar changes with wind, sun and trees over short distances, and the depth
+      carries the map's own snow depth error. Faded spots have no report of the layer within 15 km.</li>
     <li><b>Checked once on three held-back winters (2023-24 to 2025-26)</b>, which were never used to set anything up.
       Against 48 Parks field pits away from the study plots, this setting missed snow depth by 37 cm on average
       (one shared snowfall boost: 52 cm; nearest station's boost alone: 44 cm) and the share of facets by 29 points

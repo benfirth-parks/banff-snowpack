@@ -74,7 +74,18 @@
     const tot = st.layers.reduce((a, l) => a + (l[0] > 0 ? l[0] : 0), 0); if (!tot) return null;
     if (metric === "facet") return 100 * st.layers.filter((l) => /^(FC|DH)/.test(l[1])).reduce((a, l) => a + l[0], 0) / tot;
     if (metric === "crusts") return mergeLive(st.layers).filter((l) => l[1] === "MFcr").length;
+    if (metric.startsWith("rsh")) { const v = rshAt(metric, rec.id); return v ? v[0] : null; }  // ADR-341: depth now
     return null;
+  }
+  // ADR-341: surface hoar people reported this winter, found in each spot's snowpack by its date (live/reported_hoar.json)
+  const rshLayer = (metric = S.lmetric) => (S.rsh && metric.startsWith("rsh") ? S.rsh.layers[+metric.slice(3)] : null);
+  const rshAt = (metric, id) => { const L = rshLayer(metric); return L ? L.spots[id] || null : null; };
+  const rshFar = (s) => { if (!isLive()) return false; const v = rshAt(S.lmetric, s.id); return !!rshLayer() && (!v || v[2] > S.rsh.radius_km); };
+  function rshDepthAt(rec, L, key) {
+    // depth of the layer's day surface in a saved profile of this spot (weekly or now); null when not dated or not yet buried
+    if (!L.date || !rec.surfaces || !rec.surfaces[key]) return null;
+    const i = Math.round((Date.parse(L.date + "T00:00:00Z") - Date.parse(rec.surfaces_from + "T00:00:00Z")) / 864e5);
+    const a = rec.surfaces[key]; return i >= 0 && i < a.length ? a[i] : null;
   }
   const RAMP_HOT = ["#fff4d6", "#fdd49e", "#fc9d5a", "#ef6a32", "#c8371e", "#8a1c0e"];
   const RAMP = ["#e6f0fb", "#bcd5f3", "#88b4e8", "#5690d6", "#2f6bba", "#1a4785"];
@@ -283,14 +294,25 @@
     for (const s of order) {
       if (!s.xy || (isLive() && !S.liveById[s.id])) continue; const [x, y] = P(s.xy); const v = value(s); const on = passes(s);
       const rr = s === S.sel ? rad + 2 : rad;
-      const cls = `spot${s.named ? " named" : ""}${on ? "" : " dim"}${s === S.sel ? " sel" : ""}`;
+      const cls = `spot${s.named ? " named" : ""}${on ? "" : " dim"}${on && rshFar(s) ? " far" : ""}${s === S.sel ? " sel" : ""}`;
       const c = !s.named ? sv("circle", { cx: x, cy: y, r: rr, fill: colour(v), class: cls })
         : s.named.kind === "hwy" ? sv("path", { d: `M${x},${y - rr * 1.35}L${x + rr * 1.2},${y + rr * 0.8}L${x - rr * 1.2},${y + rr * 0.8}Z`, fill: colour(v), class: cls })
           : sv("path", { d: `M${x},${y - rr * 1.3}L${x + rr * 1.1},${y}L${x},${y + rr * 1.3}L${x - rr * 1.1},${y}Z`, fill: colour(v), class: cls });
-      c.addEventListener("pointermove", (e) => showTip(e, `<b>${spotName(s)}</b><br>${curMetric().name}: <span class="tv">${v == null ? "no value" : curMetric().fmt(v)}</span><br><span class="tk">${s.named ? KIND[s.named.kind] + ", " : ""}click for the profile and season</span>`));
+      const rv = isLive() ? rshAt(S.lmetric, s.id) : null;
+      const rx = rv ? `<br>Model calls the snow just under it ${gname(rv[1] || "")}; nearest report of this layer ${Math.round(rv[2])} km away${rv[2] > S.rsh.radius_km ? " (none within " + S.rsh.radius_km + " km)" : ""}` : "";
+      c.addEventListener("pointermove", (e) => showTip(e, `<b>${spotName(s)}</b><br>${curMetric().name}: <span class="tv">${v == null ? "no value" : curMetric().fmt(v)}</span>${rx}<br><span class="tk">${s.named ? KIND[s.named.kind] + ", " : ""}click for the profile and season</span>`));
       c.addEventListener("pointerleave", hideTip);
       c.addEventListener("click", () => { S.dwinter = S.winter === "avg" || isLive() ? null : S.winter; showSpot(s); });
       svg.append(c);
+    }
+    const RL = isLive() ? rshLayer() : null;
+    if (RL) for (const o of RL.sightings) {  // ADR-341: where the layer was reported
+      const q = rshXY(o.lat, o.lon); if (!q) continue; const [x, y] = P(q); const a = 6;
+      const m = sv("path", { d: `M${x - a},${y - a}L${x + a},${y + a}M${x - a},${y + a}L${x + a},${y - a}`, stroke: "#6a1b9a", "stroke-width": 2.5, class: "rshmark" });
+      m.addEventListener("pointermove", (e) => showTip(e, rshSightingHtml(o)));
+      m.addEventListener("pointerleave", hideTip);
+      if (/^https:\/\//.test(o.url || "")) m.addEventListener("click", () => window.open(o.url, "_blank", "noopener"));
+      svg.append(m);
     }
     for (const p of S.idx.places) {
       if (!p.xy) continue; const [x, y] = P(p.xy);
@@ -308,6 +330,50 @@
       r.addEventListener("pointerleave", hideTip);
       if (lrec) r.addEventListener("click", () => showSpot(stationSpot(st)));
       svg.append(r);
+    }
+  }
+  let rshFit = null;
+  function rshXY(lat, lon) {
+    // map position of a report: a straight-line fit of the spots' map positions to latitude and longitude
+    if (!rshFit) {
+      const pts = S.idx.spots.filter((s) => s.xy && s.lat != null && s.lon != null);
+      if (pts.length < 3) return null;
+      const solve = (k) => {  // least squares xy[k] = a + b lat + c lon
+        let A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], r = [0, 0, 0];
+        for (const s of pts) { const v = [1, s.lat, s.lon]; for (let i = 0; i < 3; i++) { r[i] += v[i] * s.xy[k]; for (let j = 0; j < 3; j++) A[i][j] += v[i] * v[j]; } }
+        for (let i = 0; i < 3; i++) { const p = A[i][i]; for (let j = i + 1; j < 3; j++) { const f = A[j][i] / p; for (let m = i; m < 3; m++) A[j][m] -= f * A[i][m]; r[j] -= f * r[i]; } }
+        const x = [0, 0, 0]; for (let i = 2; i >= 0; i--) { let t = r[i]; for (let j = i + 1; j < 3; j++) t -= A[i][j] * x[j]; x[i] = t / A[i][i]; }
+        return x;
+      };
+      rshFit = [solve(0), solve(1)];
+    }
+    return rshFit.map((c) => c[0] + c[1] * lat + c[2] * lon);
+  }
+  const rshEsc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));  // report text is other people's
+  const rshUrl = (u) => (/^https:\/\//.test(u || "") ? rshEsc(u) : "");
+  const RSH_SRC = { min: "MIN report", pit: "Pit", "min-profile": "MIN profile photo" };
+  function rshSightingHtml(o) {
+    const where = o.where === "buried" ? `buried${o.depth != null ? " " + Math.round(o.depth) + " cm down" : ""}` : "on the surface";
+    return `<b>${RSH_SRC[o.src] || "Report"}: ${rshEsc(o.title)}</b><br>${fmtDateY(o.t.slice(0, 10))}${o.elev ? ", " + Math.round(o.elev).toLocaleString("en-CA") + " m" : ""}: surface hoar ${where}${o.size ? `, ${o.size} mm` : ""}`
+      + `<br><i>“${rshEsc(o.quote)}”</i><br><span class="tk">${o.by_depth ? "dated by its depth in the nearest spot's snowpack (about)" : "dated by the next snow at the nearest spot"}${o.url ? "; click to open the report" : ""}</span>`;
+  }
+  function drawRshBox(s, rec) {
+    // the reported layers at this spot: depth now, the model's grain there, the reports
+    const box = $("rshbox"); if (!box) return;
+    if (!S.rsh || !S.rsh.layers.length || s.stationSpot) { box.hidden = true; return; }
+    box.hidden = false; box.replaceChildren(el("h3", { style: "margin-top:0", text: "Surface hoar people reported this winter" }), el("p", { class: "small", text: S.rsh.note }));
+    const t = el("table"); t.append(el("tr", {}, el("th", { text: "Layer" }), el("th", { class: "n", text: "Depth here now" }), el("th", { text: "Model's snow just under it" }), el("th", { class: "n", text: "Nearest report" }), el("th", { text: "Reports" })));
+    for (const L of S.rsh.layers) {
+      const v = L.spots[rec.id]; const td = el("td"); td.style.whiteSpace = "normal";
+      td.innerHTML = L.sightings.map((o) => `${rshUrl(o.url) ? `<a href="${rshUrl(o.url)}" target="_blank" rel="noopener">` : ""}${fmtDate(o.t.slice(0, 10))} ${RSH_SRC[o.src] || ""}${rshUrl(o.url) ? "</a>" : ""}`).join(", ");
+      t.append(el("tr", {}, el("td", { text: L.name }), el("td", { class: "n", text: v ? (L.date ? `${Math.round(v[0])} cm` : "on the surface") : "–" }),
+        el("td", { text: v && v[1] ? gname(v[1]) : "–" }), el("td", { class: "n", text: v ? `${Math.round(v[2])} km${v[2] > S.rsh.radius_km ? " (far)" : ""}` : "–" }), td));
+    }
+    box.append(t);
+    if (S.rsh.mentions.length) {
+      const p = el("p", { class: "small" });
+      p.innerHTML = `Surface hoar reports the map could not place (no depth given, or no dated layer near that depth): ` + S.rsh.mentions.map((o) => `${rshUrl(o.url) ? `<a href="${rshUrl(o.url)}" target="_blank" rel="noopener">` : ""}${fmtDate(o.t.slice(0, 10))} ${rshEsc(o.title)}${rshUrl(o.url) ? "</a>" : ""}`).join("; ") + ".";
+      box.append(p);
     }
   }
   function drawLegend() {
@@ -329,6 +395,7 @@
     const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
     if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days better than the instability number but not checked against field pits."}` }));
     else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
+    if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
     if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
@@ -402,7 +469,7 @@
     for (const r of sc) {
       const st = S.idx.stations.find((x) => x.id === r.station);
       t.append(el("tr", {}, el("td", { text: st ? st.name : r.station }), el("td", { class: "n", text: `${Math.round(r.last_model_cm)} cm` }), el("td", { class: "n", text: `${Math.round(r.last_station_cm)} cm` }),
-        el("td", { class: "n", text: `${r.mean_diff_cm > 0 ? "+" : ""}${r.mean_diff_cm.toFixed(0)} cm` }), el("td", { class: "n", text: r.days })));
+        el("td", { class: "n", text: r.mean_diff_cm == null ? "–" : `${r.mean_diff_cm > 0 ? "+" : ""}${r.mean_diff_cm.toFixed(0)} cm` }), el("td", { class: "n", text: r.days })));
     }
     $("zonetable").replaceChildren(t, el("p", { class: "small", text: `The model run at each snow station this winter, against the station's own snow depth sensor. "Average gap" is the model minus the sensor over the days with a reading (plus means the model is deeper). The station's snowfall boost is fitted on past winters only, so this is a fair check of the snowfall part, not of layers or instability. Last reading ${sc.length ? fmtDate(sc[0].last_day) : "–"}.` }));
   }
@@ -482,6 +549,7 @@
   }
   async function showSpot(s) {
     if (isLive() && S.liveById[s.id]) return showLiveSpot(s);
+    $("rshbox").hidden = true;
     if (s.stationSpot) { $("detail").hidden = true; S.sel = null; draw(); return; }
     S.sel = s; draw();
     const d = $("detail"); d.hidden = false;
@@ -648,7 +716,8 @@
     const box = $("profile"); box.replaceChildren();
     if (!total) return;
     const top = [...layers].reverse();
-    const rowH = 18, wd = 420, colW = 70, ht = Math.max(220, top.length * rowH + 20);
+    const hoarLines = ((W.rsh && W.rsh[S.snap]) || []).filter((x) => x[1] != null && x[1] >= 1 && x[1] <= total).sort((a, b) => a[1] - b[1]);
+    const rowH = 18, wd = hoarLines.length ? 560 : 420, colW = 70, ht = Math.max(220, top.length * rowH + 20);
     const svg = sv("svg", { viewBox: `0 0 ${wd} ${ht}`, role: "img", "aria-label": `Snow profile on ${S.snap}` });
     const Y = (z) => 10 + (1 - z / total) * (ht - 20);
     let z = total;
@@ -681,6 +750,19 @@
     for (let v = 0; v <= total; v += total > 150 ? 50 : total > 60 ? 20 : 10) {
       const t = sv("text", { x: 25, y: Y(v) + 3.5, "text-anchor": "end" }); t.textContent = v; svg.append(t);
     }
+    let lastY = -99;
+    for (const [name, d] of hoarLines) {  // ADR-341: reported surface hoar, by its date
+      const y = Y(total - d); const ty = Math.max(y + 3, lastY + 10); lastY = ty;
+      const ln = sv("line", { x1: 22, x2: 30 + colW + 6, y1: y, y2: y, stroke: "#6a1b9a", "stroke-width": 2, "stroke-dasharray": "4 2" });
+      const tx = sv("text", { x: 410, y: ty, style: "fill:#6a1b9a" });
+      svg.append(sv("path", { d: `M${30 + colW + 6},${y} L404,${ty - 3}`, stroke: "#6a1b9a", "stroke-width": 0.6, "stroke-dasharray": "1 3", fill: "none" }));
+      tx.textContent = `${name.replace(/ surface hoar.*/, "")} hoar, ${Math.round(d)} cm`;
+      for (const e of [ln, tx]) {
+        e.addEventListener("pointermove", (ev) => showTip(ev, `<b>${name}</b><br>${Math.round(d)} cm down: where that day's snow surface lies in this spot's model. The model doesn't keep thin buried surface hoar, so this line comes from the reports.`));
+        e.addEventListener("pointerleave", hideTip);
+      }
+      svg.append(ln, tx);
+    }
     box.append(svg);
   }
 
@@ -707,7 +789,15 @@
     for (const k of Object.keys(rec.forecast || {})) {
       const f = liveState(rec, k); W.profiles[k] = mergeLive(f.layers); W.pmax[k] = f.pmax; W.labels[k] = `Forecast ${k}`; W.longLabels[k] = `Forecast ${k} (${fmtHour(f.t)})`;
     }
+    if (S.rsh) {  // reported surface hoar lines in the saved profiles (weekly and now); forecasts use now's depth
+      W.rsh = {};
+      for (const k of Object.keys(W.profiles)) {
+        const key = k === "now" ? now.t : rec.surfaces && rec.surfaces[k] ? k : now.t;
+        W.rsh[k] = S.rsh.layers.filter((L) => L.date && (k.length < 10 || k.startsWith("+") || L.date < k.slice(0, 10))).map((L) => [L.name, rshDepthAt(rec, L, key)]);
+      }
+    }
     if (!S.snap || !W.profiles[S.snap]) S.snap = liveSnapKey();
+    drawRshBox(s, rec);
     drawLiveSeason(s, rec, past);
     drawSnaps(s, null, W);
     drawLiveForecast(rec);
@@ -828,6 +918,10 @@
       try { const g = await getJSON(BASE + "live/groups.json"); if (g && g.times && g.times.now) S.live.groups = g; } catch (e) { /* groups are optional (ADR-365) */ }
       for (const r of recs) S.liveById[r.id] = r;
       $("live-label").textContent = li.label; $("live-label").hidden = false;
+      try {  // ADR-341: reported surface hoar layers (optional file)
+        S.rsh = await getJSON(BASE + "live/reported_hoar.json");
+        S.rsh.layers.forEach((L, i) => { L.name = String(L.name); LIVE_METRICS[`rsh${i}`] = { name: `${L.name}: depth now`, unit: "cm", fmt: (v) => (L.date ? `${Math.round(v)} cm down` : "on the surface") }; });
+      } catch (e) { S.rsh = null; }
     } catch (e) { S.live = null; }
     setupControls(); drawGrains(); trace(); resetForecastBox(); await ensureInstab(); computeScale(); setupMap(); refresh();
   }
