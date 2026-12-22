@@ -6,7 +6,6 @@
   the main model at Banff and behind at Parker Ridge; every random draw keeps the main model. Genes stay off, so
   model behaviour and verification numbers are unchanged. Tests in `tests/unit/test_lab_grain_conductivity.py`.
 
-
 ## 2026-12-22 — Second opinion from the weather-only run for from-a-pit forecasts (ADR-278)
 - Lab switch, off by default: a pit-run layer of fragments, rounds or melt forms that the same model on weather alone
   has faceted is drawn as rounding facets, at its own presence and not as a weak layer. Fixed genes
@@ -14,6 +13,7 @@
 - Main model with it on, open winters from a pit: our score Banff +0.57, Parker +0.09; published measure Banff
   +0.71, Parker +0.47. Locked winters (one look): up on both measures in both areas. Weak-layer counts unchanged.
 - Site output unchanged: the switch is off in the site's main model. Verification numbers unchanged.
+
 ## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-311)
 - Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
   days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
