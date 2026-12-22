@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 forecast snowfall shortfall diagnosis and forecast-check spike filter (ADR-277)
+- Daily forecast check: depth-sensor spikes that pass station QC are dropped before scoring, and the report adds the
+  days the forecast itself called 5 cm+ next to what the sensor got. Model and verification numbers unchanged.
+- Past-winter test of three forecast-water fixes (plot snowfall gene, per-plot factor, lagged runs): none passed,
+  not adopted. Scripts in `scripts/forecast_snowfall/`. Test in `tests/unit/test_forecast_check.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

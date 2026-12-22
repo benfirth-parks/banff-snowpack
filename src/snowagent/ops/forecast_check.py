@@ -189,6 +189,9 @@ def summarize(df: pd.DataFrame) -> dict:
                  "snow_days_model_cm": round(float(storms.model_day_new_cm.sum()), 1)}
         if len(storms):
             cell["snow_days_caught"] = int((storms.model_day_new_cm >= 0.5 * storms.sensor_day_rise_cm).sum())
+        called = sd[sd.model_day_new_cm >= STORM_CM]  # ADR-277: the fair direction, days chosen on the forecast
+        cell |= {"called_days": int(len(called)), "called_days_model_cm": round(float(called.model_day_new_cm.sum()), 1),
+                 "called_days_sensor_cm": round(float(called.sensor_day_rise_cm.clip(lower=0.0).sum()), 1)}
         dry = sd[sd.sensor_day_rise_cm < 1.0]
         if len(dry):
             cell |= {"dry_days": int(len(dry)), "dry_days_false_snow": int((dry.model_day_new_cm >= STORM_CM).sum())}
@@ -205,6 +208,7 @@ def check_main_forecasts(y: int, web_data: Path, now: pd.Timestamp | None = None
     """Keep the new issues of every plot and rescore all kept issues of season ``y``; writes ``scores.jsonl``,
     ``summary.json`` and ``report.md`` under ``base/<season>``. ``loader``: ``plot -> (cfg, load_station)``."""
     from snowagent.baseline.snow_depth import observed_snow_depth
+    from snowagent.lab.agents.snowpack import despike_hs
     from snowagent.web.build import SITES, _plot_cfg, station_loader
 
     now = now or pd.Timestamp.now(tz="UTC")
@@ -219,6 +223,8 @@ def check_main_forecasts(y: int, web_data: Path, now: pd.Timestamp | None = None
                 continue
             cfg, load = loader(plot) if loader else (lambda c: (c, station_loader(c)))(_plot_cfg(plot))
             obs = observed_snow_depth(cfg["plots"][plot].get("hs_check", []), load)
+            if not obs.empty:  # ADR-277: spikes pass the stations' QC (Bow read 2.2 m for a day in 2022-23)
+                obs = despike_hs(obs, seed_m=float(obs.iloc[:24].median()))
             ta = station_temperature(cfg, plot, load)
             for r in kept.values():
                 rows += score_issue(plot, r, obs, ta, now)
@@ -266,6 +272,9 @@ def _cell_words(c: dict, what: str) -> str:
         bits.append(f" Snow days (sensor up {STORM_CM:.0f} cm or more that day): {c['snow_days']}, sensor "
                     f"{c['snow_days_sensor_cm']:.0f} cm, forecast {c['snow_days_model_cm']:.0f} cm; "
                     f"{c.get('snow_days_caught', 0)} of {c['snow_days']} got at least half.")
+    if c.get("called_days"):
+        bits.append(f" Days the forecast called {STORM_CM:.0f} cm or more: {c['called_days']}, forecast "
+                    f"{c['called_days_model_cm']:.0f} cm, sensor {c['called_days_sensor_cm']:.0f} cm.")
     if c.get("dry_days"):
         bits.append(f" Dry days with a false {STORM_CM:.0f} cm+ snowfall: {c['dry_days_false_snow']} of "
                     f"{c['dry_days']}.")
@@ -284,7 +293,9 @@ def report(summary: dict) -> str:
              "counted from the forecast start, so a day-3 error includes days 1 and 2. The morning update makes each "
              "forecast about 13 hours after its start, so on the site part of day 1 has already happened; the "
              "check still scores the whole day. A snow day caught means the forecast gave at least half of what "
-             "the sensor measured that day.", ""]
+             "the sensor measured that day. Days picked because the sensor rose always look short for any forecast "
+             "(the forecast is low on storms it under-calls or misses), so the days the forecast itself called are "
+             "shown too: there forecast and sensor should match (ADR-277).", ""]
     if "issues" not in summary:
         lines.append("Nothing scored yet.")
         return "\n".join(lines) + "\n"
