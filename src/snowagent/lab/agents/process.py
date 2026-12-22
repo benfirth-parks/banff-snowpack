@@ -249,6 +249,11 @@ class ProcessExt(ColumnExt):
         g_now = (tt[:-2] - tt[2:]) / np.maximum(zz[2:] - zz[:-2], 1e-3)
         col.gbar = col.gbar + (g_now - col.gbar) / cm.GRAD_AVG_H
         grad = np.abs(col.gbar)
+        hourly = float(g.get("proc_grad_hourly_frac", 0.0))
+        if hourly > 0.0:  # ADR-394: part of the driving gradient is the mean SIZE of the hourly gradient, so the
+            # day and night swings near the surface add up instead of cancelling (off by default)
+            col.gabs = col.gabs + (np.abs(g_now) - col.gabs) / max(float(g.get("proc_grad_hourly_avg_h", 24.0)), 1.0)
+            grad = (1.0 - hourly) * grad + hourly * col.gabs
         dry = col.water <= 1e-6
         rho = col.rho
         crust = np.array([c == "MFcr" for c in col.cls], dtype=bool)

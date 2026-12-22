@@ -160,13 +160,14 @@ class Column:
     frz: np.ndarray  # refrozen water since the element was last dry and cold, kg m-2
     new: np.ndarray  # fell during the run (after the start pit)
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
+    gabs: np.ndarray  # size of the hourly temperature gradient (K m-1), running mean (ADR-394; process family)
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
         z = np.zeros(0)
         return cls(z.copy(), z.copy(), z.copy(), z.copy(), [], [], z.copy(), z.copy(), z.copy(), z.copy(), z.copy(),
-                   z.copy(), z.copy(), z.copy(), np.zeros(0, dtype=bool), z.copy(),
+                   z.copy(), z.copy(), z.copy(), np.zeros(0, dtype=bool), z.copy(), z.copy(),
                    np.zeros((0, n_hist)) if n_hist else None)
 
     def __len__(self) -> int:
@@ -180,13 +181,13 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar", "gabs")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
                new: bool = True) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0, "gabs": 0.0}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -207,7 +208,7 @@ class Column:
         j = i + 1
         wi, wj = self.ice[i] + 1e-9, self.ice[j] + 1e-9
         w = wi + wj
-        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar"):
+        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar", "gabs"):
             a = getattr(self, k)
             a[i] = (a[i] * wi + a[j] * wj) / w
         if self.hist is not None:
