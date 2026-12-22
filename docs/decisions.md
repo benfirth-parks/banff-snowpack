@@ -6630,6 +6630,36 @@ weak layer rate did worse than one number on the locked winters, so those stay o
 **Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
 changes (genome hash in the file).
 
+## ADR-291 Spring retrain tools and a dress rehearsal (owner card picks, 2026-12-22)
+Context: the owner chose "Two steps, then new blind" for the after-season retrain (plan doc "After-season retrain plan
+for spring 2027"): score this winter once as issued (ADR-271), retrain on every winter to 2025-26 with 2026-27 kept
+out and look at 2026-27 once, then add 2026-27 with the same recipe; 2027-28 becomes the blind winter. He then said
+"Yes, start now" to building the tools and rehearsing them on 2025-26 in the cloud. Building them showed three places
+that still chose test winters by date: the stability check and the named-layer check locked "the newest three
+winters" of the built cases, and the hardness-fix fit skipped "2023-2024 and later". With 2026-27 built, the first two
+would have locked 2024-27 and opened 2023-24, and the fit would have kept skipping 2023-26 after they joined training.
+Decision:
+1. Those three read `training.loop`: `lab_locked_winters` (the named `LOCKED_TEST_WINTERS`) and `blind_from()`. The
+   two checks never score the blind winter and later, locked or not.
+2. `blind_from()` is `BLIND_FROM` unless `SNOWAGENT_REHEARSAL_BLIND` names an EARLIER winter, for a rehearsal. A later
+   or malformed value is refused, so the variable can only keep more winters out and can never let 2026-27 in.
+   `drop_blind`, the training-area guard, the analogue library and the run's case filter all use it.
+3. `snowagent lab spring close --season S` writes `archive/season_close/<S>.json` once (each pit's sha256 of its
+   canonical record, per plot counts, a set hash); `verify` lists pits added, removed or changed since.
+4. `snowagent lab spring blind-final` gives ADR-271's verdict from the blind store: paired case composites (failed or
+   missing count 0), cases won/lost, per plot, the published measure from a CSV made beside it. Without the published
+   measure a passing score reads "pending", not "pass". It refuses before 1 July after the winter, writes
+   `final.json` once, and a `--rehearsal` must name a past winter and write outside `archive/`.
+5. `scripts/spring_rehearsal.sh` runs the plan's steps 4-11 on a past winter (small rounds: plumbing, not results),
+   with `scripts/spring_tools.py` for case lists, store rows and the published measure. `fit_hardness_fix.py` takes
+   `SNOWAGENT_HARDFIT_GENOME` to refit on a retrain winner.
+Not changed: `LOCKED_TEST_WINTERS` and `BLIND_FROM` stay as they are until the spring steps that move them, each an
+owner decision with its own ADR. Rehearsal (22 Dec, cloud, 2 h 20 min, report `lab/analysis/spring-rehearsal-2026-12-22`): every step ran on
+2025-26. It also showed that a pit the published measure cannot read must be left out of its mean (it was counted 0
+for both models), and that the spring edit which retires the locked winters is `LOCKED_SEASONS = 0` with
+`LOCKED_TEST_WINTERS = ()`: until then a check never draws them and the hardness refit never reads them, whatever
+`--include-locked` says. No model setting, score or site profile changes.
+
 ## ADR-299 — Read SnowPilot profile photos in MIN reports (owner, 2026-12-22)
 **Context.** Some MIN reports carry the observer's full SnowPilot profile as a photo (the program's standard 994 x 840
 "graph" export); the region check (ADR-262) read only the captions. Since 2023, 85 such photos were posted within the
@@ -6965,6 +6995,41 @@ Check (this change's build, nothing tuned):
   reads. A depth scale would be a separate, tested change; it is not made here, since it would be fitted to these pits.
 - The weather inputs of the other four plots are identical before and after (season hashes, 2024-25, and Bow Summit
   2005-06).
+
+Decision support only, not an avalanche forecast.
+
+## ADR-402 — Regional map: open slopes facet like forest spots (owner queue item, 2026-12-22)
+
+The regional map slowed faceting 2.5x (`col_facet_gradient_k_m` 29.95 against the main model's 11.98) wherever tree
+cover in the 210 m square is under half (set 2026-12-06 on the facet share of the pack, on an older main model). The
+map-blend test of 22 December found the map draws rounded grains where pits show facets over 9.6% of the depth and
+220 crusts against the pits' 168. Looked at by spot, the rounded-for-facets error sits at the open-slope pits (22% of
+the depth at away pits at 2250 m and up) and the extra crusts at the base of the pack.
+
+Test card written first (`lab/analysis/map-grain-crust-rules-2026-12-22/test-card.md`). 183 Parks field pits,
+2015-16 to 2022-23, the map column at each pit's spot and day (`scripts/region_terrain/rule_fix_pits.py`), settings
+chosen leaving each winter out. Layer-type match (`obs.region_check.compare_pit`):
+
+| Setting | All | Away | Plots | Winters better | Map crusts near a real one / false |
+|---|---|---|---|---|---|
+| Map as drawn (2.5x) | 65.7% | 58.0% | 70.3% | | 99 / 121 |
+| 2.0x / 1.5x | 67.7% / 69.3% | 61.2% / 64.4% | 71.5% / 72.3% | 8 of 8 | 97 / 108, 91 / 94 |
+| No slow-down | 72.6% | 69.7% | 74.3% | 8 of 8 | 90 / 74 |
+| x0.75 / x0.5 (added after the first table) | 72.8% / 72.8% | 69.7% / 69.0% | 74.6% / 75.1% | 8, 7 of 8 | 87 / 69, 85 / 63 |
+
+No slow-down was picked in every fold: +6.9 points (+3.9 to +10.3 resampling pits), weak layers found 283 against 264,
+false ones 47 against 75, depth unchanged. Crust settings tried alone (faster breakdown, more rain or a longer warm
+spell at the crust gate, more refrozen water) all removed real crusts about as fast as false ones and none passed.
+The learned guess of the blend test scores 71.8%.
+
+One check on this winter's 12 pits (live map rerun at their 6 spots, same forecast weather): 68% as it is, 82%
+without the slow-down; weak layers found 13 and 14 of 15; crusts drawn 8 and 4 (1 real).
+
+Decision: `open_slope_genes` in `config/region_live.yaml` is empty, so the live map's open slopes use the main model's
+faceting setting. The hook stays. The main model, the plots and their verification numbers are unchanged. The
+past-winters view of the map (`region_columns.py`, combined_v4) still holds runs made with the slow-down until that
+batch is rerun. Caveat: the gain is largely more facets drawn, and the error the other way (facets where pits show
+rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
 

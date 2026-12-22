@@ -30,6 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import time
 from collections.abc import Callable
@@ -97,11 +98,29 @@ LOCKED_SEASONS = 3
 # on 2026-27 pits until the season ends). Moving either is an owner decision: edit here, with an ADR.
 LOCKED_TEST_WINTERS = ("2023-2024", "2024-2025", "2025-2026")
 BLIND_FROM = "2026-2027"
+# ADR-291: a dress rehearsal of the spring retrain plays an earlier winter as the blind one. This variable can only move
+# the blind winter EARLIER than ``BLIND_FROM`` (more winters kept out), never later, so it can never let 2026-27 in.
+REHEARSAL_BLIND_ENV = "SNOWAGENT_REHEARSAL_BLIND"
+
+
+def blind_from() -> str:
+    """The first winter kept out as blind: ``BLIND_FROM``, or an earlier winter named by ``SNOWAGENT_REHEARSAL_BLIND``
+    for a rehearsal (ADR-291). A later or malformed value is refused rather than ignored."""
+    v = os.environ.get(REHEARSAL_BLIND_ENV, "").strip()
+    if not v:
+        return BLIND_FROM
+    if not re.fullmatch(r"\d{4}-\d{4}", v) or int(v[5:]) != int(v[:4]) + 1:
+        raise ValueError(f"{REHEARSAL_BLIND_ENV}={v!r} is not a winter like 2025-2026")
+    if v > BLIND_FROM:
+        raise ValueError(f"{REHEARSAL_BLIND_ENV}={v} is later than the blind winter {BLIND_FROM}: it can only move "
+                         "the blind winter earlier")
+    return v
 
 
 def drop_blind(cases: list) -> list:
-    """ADR-243: the cases of a training run or check without the blind-test winter (``BLIND_FROM``) and later."""
-    return [c for c in cases if c[1].season < BLIND_FROM]
+    """ADR-243: the cases of a training run or check without the blind-test winter (``blind_from()``) and later."""
+    b = blind_from()
+    return [c for c in cases if c[1].season < b]
 # ADR-087: new runs choose survivors by the composite less a penalty for uneven results across winters and plots
 SELECTION = "consistent"
 CONSISTENCY_K = 0.5  # penalty per unit of spread (standard deviation of season-plot residuals)
@@ -742,7 +761,7 @@ def prepare(paths: LabPaths, cfg: LabConfig, opts: TrainOptions, run_id: str | N
         cpath, aroot = area_check.resolve(key, paths.root, opts.area_config and Path(opts.area_config),
                                           opts.area_data_root and Path(opts.area_data_root))
         a = area_check.load_area(key, cpath, aroot)
-        a = replace(a, refs=[r for r in a.refs if r.manifest.season < BLIND_FROM])  # ADR-271: never the blind winter
+        a = replace(a, refs=[r for r in a.refs if r.manifest.season < blind_from()])  # ADR-271: never the blind winter
         if opts.period:  # ADR-136: the area check scores the same part of the winter
             a = replace(a, refs=periods.filter_refs(a.refs, opts.period))
         if not a.refs:
@@ -794,7 +813,7 @@ def area_barred_seasons(paths: LabPaths, opts: TrainOptions) -> set[str]:
 
 def area_season_ok(season: str, barred: set[str]) -> bool:
     """ADR-244: may a training area's pit of this winter train? Never the blind winter or later, nor a barred one."""
-    return season < BLIND_FROM and season not in barred
+    return season < blind_from() and season not in barred
 
 
 def latest_unfinished(paths: LabPaths) -> str | None:
