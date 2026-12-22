@@ -6800,3 +6800,28 @@ Results (main model vs snowpack-era5-fix vs copy-last-pit; scores x100, paired, 
 Consequences: no prediction, score or site change; Banff, Parker and the blind test are untouched. The lapse-rate
 move of a pass station to a valley-floor plot is a known weak point for any new site. Decision support only, not an
 avalanche forecast.
+
+## ADR-342 Ground with a memory under thin early snow: tested, not adopted (owner queue 2026-12-22, item 5)
+
+**Context.** The process families cool the ground under thin snow (`proc_sw_ground`: base temperature +
+`proc_ground_cool_frac` x ten-day air temperature x exp(-depth / 0.3 m)), but the value has no memory: the ground is
+back at its base temperature as soon as the snow deepens, and the air temperature is not followed while the plot is
+snow-free. Frozen ground under shallow early-season snow is standard in soil-snow models (Zhang 2005, Rev. Geophys.
+43, RG4002, doi:10.1029/2004RG000157). ADR-297 tested fixed ground shifts by plot and month (tie); the 9 December
+warm-ground test lost. A ground that responds to depth and air temperature with a lag had not been tried.
+
+**Decision.** Three fixed genes, all off by default, so every existing genome runs unchanged:
+`proc_ground_freeze_days` (e-folding days to cool toward the thin-snow value), `proc_ground_thaw_days` (e-folding days
+to warm back) and `proc_ground_bare` (follow the air while snow-free, through the new `ColumnExt.bare_ground` hook).
+`max_genes` 104 -> 107. Not adopted; the site's main model is unchanged.
+
+**Test.** Main model 7ab692eacb, nothing retrained; nine versions; open winters only (Banff 875 cases, Parker Ridge
+201; weather-only and from the last pit); pass mark written before scoring (+0.3 on the four-set mean and picked
+with a held-out gain in 2 of 3 random draws, seeds 8622 6742 3912). Result: every version within 0.3 of the main
+model on every set (four-set means -0.02 to -0.10; best single set +0.10 Banff weather-only, worst -0.28 Parker
+weather-only); all three draws keep the main model. No published-measure run and no locked look, since the pass mark
+failed. Report: `lab/analysis/ground-frost-memory-2026-12-22/` in the project files.
+
+**Consequence.** The ground-temperature line (ADR-297 shifts, warm-ground melt, this memory) is closed for the
+current model unless a retrain changes how the base facets.
+

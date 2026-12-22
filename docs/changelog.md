@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 ground with a memory under thin snow (ADR-342, tested, not adopted)
+- New fixed lab genes `proc_ground_freeze_days`, `proc_ground_thaw_days` and `proc_ground_bare` (all off = no change)
+  let the ground under thin early snow freeze slowly, stay cold under deeper snow, and freeze before the first snow.
+  On open past winters every one of nine versions is within 0.3 of the main model and none passes the pass mark; all
+  three random-winter draws keep the main model. Tests in `tests/unit/test_lab_ground_memory.py`. No model, site or
+  verification change.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
