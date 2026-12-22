@@ -681,6 +681,9 @@ class ColumnExt:
     def ground_temp(self, g: dict, col: Column, tg: float, hr: Hour) -> float:
         return tg
 
+    def bare_ground(self, g: dict, hr: Hour) -> None:
+        """An hour with no snow on the ground (ADR-342)."""
+
     def before_snowfall(self, g: dict, col: Column, hr: Hour) -> None:
         """New snow is about to bury the surface (``hr.ts`` is the last hour's surface temperature)."""
 
@@ -796,6 +799,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             since_snow += 1.0
             alb_h += 1.0
         if not len(col):
+            ext.bare_ground(g, hr)
             yield col, notes, i
             continue
         # 2 surface energy balance and melt

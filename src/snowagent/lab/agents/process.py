@@ -25,7 +25,11 @@ strongly. Every default is a published or textbook value written down before any
   above ``proc_drift_wind_ms`` dry new snow in the top 10 cm densifies toward ``proc_slab_density_kg_m3`` and
   becomes small rounded grains.
 - ``proc_sw_ground``: the ground under thin snow is colder than 0 degC: ground temperature + ``proc_ground_cool_frac``
-  x the air temperature of about the last ten days x exp(-depth / 0.3 m).
+  x the air temperature of about the last ten days x exp(-depth / 0.3 m). ADR-342 (fixed, off): the ground has a
+  memory. It takes ``proc_ground_freeze_days`` (e-folding) to cool toward that value (the latent heat of freezing
+  soil) and ``proc_ground_thaw_days`` to warm back once deeper snow covers it (frozen ground stays cold);
+  ``proc_ground_bare`` = on also follows the air temperature while the plot is snow-free, so the first snow can
+  land on ground that is already frozen. Both 0 days and bare off: the rule above, unchanged.
 - ``proc_sw_round``: rounding is faster the weaker the gradient: rate x 2 x (1 - gradient / the faceting gradient).
 
 Weather switches (ADR-152, fixed, off unless a run or a check turns them on), published numbers only:
@@ -198,6 +202,7 @@ class ProcessExt(ColumnExt):
         self.pit_sh_min = float(g.get("proc_pitsh_min_mm", 6.0))
         self.catch_k = 1.0
         self.ta_bar: float | None = None
+        self.frost = 0.0  # ADR-342: the ground's stored cooling below its base temperature, K (<= 0)
         self.spell = Spell()
 
     def start(self, g: dict, col: Column, pit) -> None:
@@ -239,7 +244,20 @@ class ProcessExt(ColumnExt):
         self.ta_bar = hr.ta if self.ta_bar is None else self.ta_bar + (hr.ta - self.ta_bar) / GROUND_AVG_H
         if not self.on["ground"]:
             return tg
-        return tg + g["proc_ground_cool_frac"] * min(self.ta_bar, 0.0) * math.exp(-col.hs / GROUND_E_FOLD_M)
+        return tg + self._frost(g, col.hs)
+
+    def bare_ground(self, g: dict, hr: Hour) -> None:
+        if self.on["ground"] and str(g.get("proc_ground_bare", "off")) == "on":
+            self.ta_bar = hr.ta if self.ta_bar is None else self.ta_bar + (hr.ta - self.ta_bar) / GROUND_AVG_H
+            self._frost(g, 0.0)
+
+    def _frost(self, g: dict, hs: float) -> float:
+        """The ground's cooling below its base temperature (K, <= 0). ADR-342: with freeze or thaw days above 0 it
+        follows the thin-snow value with a first-order lag, slower one way than the other."""
+        drive = g["proc_ground_cool_frac"] * min(self.ta_bar, 0.0) * math.exp(-hs / GROUND_E_FOLD_M)
+        days = float(g.get("proc_ground_freeze_days" if drive < self.frost else "proc_ground_thaw_days", 0.0))
+        self.frost = drive if days <= 0.0 else self.frost + (drive - self.frost) / (days * 24.0)
+        return self.frost
 
     def metamorphism(self, g: dict, col: Column, ts: float, tg: float, hr: Hour) -> bool:
         n = len(col)

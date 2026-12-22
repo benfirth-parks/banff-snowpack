@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
+  max_genes: 107                # size guard: a genome holds a few dozen numbers (107 since ADR-342)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -335,6 +335,9 @@ genome:
       proc_drift_wind_ms: {min: 4.0, max: 12.0, default: 7.7, unit: m s-1, doc: "wind: speed above which dry surface snow drifts and packs (Li and Pomeroy 1997)"}
       proc_slab_density_kg_m3: {min: 200.0, max: 400.0, default: 280.0, unit: kg m-3, doc: "wind: density wind-packed snow approaches"}
       proc_ground_cool_frac: {min: 0.0, max: 0.6, default: 0.2, unit: "1", doc: "ground: share of the ten-day air temperature (below 0 degC) the ground takes under no snow, fading with depth"}
+      proc_ground_freeze_days: {min: 0.0, max: 60.0, default: 0.0, fixed: true, unit: d, doc: "ground: e-folding days the ground takes to cool under thin snow (freezing soil gives up heat slowly); 0 = at once (ADR-342)"}
+      proc_ground_thaw_days: {min: 0.0, max: 200.0, default: 0.0, fixed: true, unit: d, doc: "ground: e-folding days frozen ground takes to warm back once deeper snow covers it; 0 = at once (ADR-342)"}
+      proc_ground_bare: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "ground: on = the ground also cools with the air while the plot is snow-free, so the first snow can land on frozen ground (ADR-342)"}
       proc_cg_rain_mm: {min: 0.5, max: 30.0, default: 5.0, fixed: true, unit: mm, doc: "crust gate: rain in a warm spell that makes a crust (learned on training winters)"}
       proc_cg_warm_h: {min: 2.0, max: 96.0, default: 24.0, fixed: true, unit: h, doc: "crust gate: hours above 0 degC in a warm spell that make a crust (learned on training winters)"}
       proc_cg_sun_wm2: {min: 100.0, max: 400.0, default: 200.0, fixed: true, unit: W m-2, doc: "crust gate: day-mean sunlight of a strong-sun day"}
