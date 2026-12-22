@@ -67,6 +67,7 @@ import numpy as np
 
 from snowagent.lab.agents import column as cm
 from snowagent.lab.agents import hardness_fix as hf
+from snowagent.lab.agents import weather_pf as wpf
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
 from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient, latest_season_pit
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
@@ -464,7 +465,10 @@ class ProcessAgent:
             return insufficient(case, self.genome, "no visible weather", meta)
         ext = ProcessExt(g)
         try:
-            col, notes = cm.simulate(case, g, ext)
+            if wpf.is_on(g):  # ADR-345 (lab only): weather versions kept by how well they match the depth sensor
+                col, notes = wpf.simulate(case, g, lambda: ProcessExt(g))
+            else:
+                col, notes = cm.simulate(case, g, ext)
         except ValueError as exc:
             return insufficient(case, self.genome, f"no forcing: {exc}"[:300], meta)
         layers = cm.column_layers(col, g, case)

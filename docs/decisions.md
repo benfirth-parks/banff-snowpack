@@ -6716,3 +6716,35 @@ check, site run with and without the rule: Goat's Eye 2022-23 810 of 8,074 store
 changed. Runs with no start pit, the regional map and standard SNOWPACK are untouched. Cost: one more column run
 per plot season. Not tried: retraining with it on.
 Report: `lab/analysis/pit-noisy-reading-2026-12-22/report.md`.
+
+## ADR-345 — Weather particle filter on the depth sensor (owner card pick, 2026-12-22; tested, not adopted)
+**Context.** Literature idea 9 of the 22 Dec review (Magnusson et al. 2017; Smyth et al. 2020): run the model on many
+perturbed versions of the weather and keep those whose snow depth matches the sensor. The owner picked it from the
+22 Dec list of next steps.
+**Decision.** `lab.agents.weather_pf` (lab only, off by default; fixed genes `pf_mode` off/precip/sensor and `pf_n`;
+the spreads are module constants, so the process genome stays under its size guard; `max_genes` 106). `pf_n` versions of the
+visible weather with AR(1) drifts (temperature 1.5 K and longwave with it, sun 0.2, wind 0.3 log sd over 72 h;
+precipitation 0.5 log sd over 24 h) up to the last visible sensor reading; weighed daily against the sensor
+(4 cm), systematic resampling when the effective number falls under half; the best-weighted version runs on to the
+valid time. `precip`: versions take snow from precipitation, the sensor only judges; `sensor`: snow from the sensor
+as now. No look-ahead (only readings the case shows); random numbers from the case key. To resample, the body of
+`column.run_hours` moved into `column.ColumnRun` (`step`, `clone`, `finish`); `run_hours` wraps it and gives the
+same results (the main model's baselines reproduce to the digit; unit test on a stepped and cloned run).
+**Result (test card written before scoring; main genome 7ab692eacb, no retrain, 24 versions, weather-only, open
+winters).** Banff 64.39: precip -0.21 [-0.52..+0.04], sensor -0.04 [-0.20..+0.12]; on the 253 cases with a sensor
+-0.73 and -0.13. Parker 65.47: precip +0.46 [+0.08..+1.02], sensor +0.08; on the 38 Big Bend cases +2.43 and +0.43.
+Draws 5813 / 2290 / 7046 pick precip on Parker's gain; held-out Banff 0.00 / -0.06 / -0.66. Pass mark (>= +0.3 at
+Banff weather-only) failed, so no from-a-pit runs and no locked look. The precip versions track the sensor (median
+rms 2.8 cm Banff, 3.7 cm Parker) but layers get worse (Banff grain agreement 0.559 -> 0.544, false crusts 360 ->
+378): the column already takes its snow from the sensor, so the filter has little depth error left to remove.
+Follow-up at Parker (declared on the card, not for picking): the main model with `sensor_use_park` off and no
+filter scores +2.62 on the same 38 cases (+0.49 on all 203; false crusts 63 -> 40), a second filter seed +3.16 (run with a `pf_seed` gene and the spreads as genes, trimmed afterwards to two
+genes for the size guard; same defaults);
+the Parker gain is the Big Bend sensor's snowfall timing, not the filter. ADR-184's draws preferred the 1.3 scale
+over off on 4 Dec on an older model.
+**Recheck of `sensor_use_park` off (same day, own test card; the weather-only open number was already seen and
+not counted).** From-a-pit open Parker 67.81 -> -0.32 (25 cases change: -2.59, depth score 0.671 -> 0.494); pass
+mark (not worse than -0.3) failed, no locked look. Untested: sensor off only until the season's first pit (needs a
+new scope gene; its only fresh evidence would be a locked look, the owner's call).
+**Status.** Not adopted; genes stay off; model behaviour and verification numbers unchanged.
+Report: `lab/analysis/weather-filter-2026-12-22/report.md`.

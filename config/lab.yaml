@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
+  max_genes: 106                # size guard: a genome holds a few dozen numbers (106 since ADR-345)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -357,6 +357,8 @@ genome:
       proc_pit_second_keep: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "second opinion (ADR-278): a relabelled layer is drawn as rounding facets (FCxr), keeps its presence and is not classed as a persistent weak layer; proc_pit_second_prob is then unused"}
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
+      pf_mode: {kind: choice, choices: ["off", "precip", "sensor"], default: "off", fixed: true, unit: "-", doc: "weather particle filter on the snow depth sensor (ADR-345, lab only): pf_n versions of the visible weather, kept day by day by how well their depth matches the sensor; precip = versions take new snow from precipitation (sensor only judges), sensor = new snow from the sensor as usual"}
+      pf_n: {min: 1, max: 64, default: 1, fixed: true, unit: "1", doc: "weather particle filter (ADR-345): number of weather versions (1 = off); version 0 is the weather unchanged"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}

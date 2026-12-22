@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 weather particle filter on the depth sensor (ADR-345, tested, not adopted)
+- New lab-only module `lab.agents.weather_pf` and fixed genes `pf_mode`, `pf_n` (off by default; `max_genes` 106): the column
+  run on many perturbed weather versions, resampled daily by how well their depth matches the plot's sensor. On open
+  past winters, weather-only: Banff -0.21 (snow from precipitation) and -0.04 (snow from the sensor), Parker +0.46
+  and +0.08; the Parker gain is matched by switching the Big Bend sensor off with no filter. Pass mark failed; genes
+  stay off, so model behaviour and verification numbers are unchanged.
+- `column.run_hours` now wraps `column.ColumnRun` (`step`, `clone`, `finish`), which gives the same results and
+  lets a run be copied between hours. Tests in `tests/unit/test_weather_pf.py`.
+
 ## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
 - New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
   conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of

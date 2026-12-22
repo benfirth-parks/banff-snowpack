@@ -708,148 +708,198 @@ def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) 
     return col, notes
 
 
+class ColumnRun:
+    """The state of one column run between hours (the body of ``run_hours``, ADR-345): ``step(i)`` advances hour
+    ``i``. A run can be copied (``clone``) between hours, so a particle filter can resample runs (lab only)."""
+
+    def __init__(self, wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float) -> None:
+        ext = ext or _NO_EXT
+        notes: dict = {"start": "pit" if pit is not None else "snow-free season start", "hours": 0,
+                       "snowfall": "precipitation", "sensor_snow_m": 0.0, "precip_snow_mm": 0.0, "rain_mm": 0.0,
+                       "melt_mm": 0.0}
+        t = wx.t
+        i0 = 0 if pit is None else int(np.searchsorted(t, pit.t_rel_h - 1e-6))
+        tg = g["col_ground_temp_c"]
+        col = Column.empty(ext.n_hist)
+        if pit is not None:
+            t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
+            _start_from_pit(col, pit, t_air, tg)
+        ext.start(g, col, pit)
+        ext.prepare(g, wx)
+        ts = 0.0
+        plot_mult = plot_snow_mult(g, plot)
+        hs_scale = plot_sensor_scale(g, plot)
+        if pit is not None and str(g.get("sensor_scale_scope", "all")) == "nopit":
+            hs_scale = 1.0  # ADR-184: a start pit already sets the plot's depth; the sensor's rises count as they are
+        if wx.hs is not None and not plot_sensor_used(g, plot):
+            wx = replace(wx, hs=None)
+        hs_off = 0.0
+        if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
+            hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
+        if wx.hs is not None:
+            notes["snowfall"] = "snow depth sensor, then precipitation"
+        since_snow = 240.0
+        alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
+        fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
+        refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+        self.t = t
+        self.horizon_h = horizon_h
+        self.notes = notes
+        self.wx = wx
+        self.plot_mult = plot_mult
+        self.ext = ext
+        self.g = g
+        self.hs_off = hs_off
+        self.hs_scale = hs_scale
+        self.col = col
+        self.since_snow = since_snow
+        self.alb_h = alb_h
+        self.fresh_mm = fresh_mm
+        self.refresh_mm = refresh_mm
+        self.ts = ts
+        self.tg = tg
+        self.i0 = i0
+        self.plot = plot
+
+    def clone(self, wx: Forcing | None = None) -> ColumnRun:
+        """A copy whose column, extension and notes are independent of this one; ``wx`` (default: the same arrays)
+        drives its later hours."""
+        import copy
+
+        twin = copy.copy(self)
+        twin.col = copy.deepcopy(self.col)
+        twin.ext = self.ext if self.ext is _NO_EXT else copy.deepcopy(self.ext)
+        twin.notes = dict(self.notes)
+        if wx is not None:
+            twin.wx = wx
+        return twin
+
+    def step(self, i: int) -> None:
+        notes, wx, plot_mult, ext, g = self.notes, self.wx, self.plot_mult, self.ext, self.g
+        hs_off, hs_scale, col, ts, tg = self.hs_off, self.hs_scale, self.col, self.ts, self.tg
+        since_snow, alb_h, fresh_mm, refresh_mm = self.since_snow, self.alb_h, self.fresh_mm, self.refresh_mm
+        try:
+            notes["hours"] += 1
+            ta, vw, rh = float(wx.ta[i]), float(wx.vw[i]), float(wx.rh[i])
+            p = float(wx.psum[i]) * (plot_mult if wx.measured[i] else 1.0)
+            if ext is not _NO_EXT:
+                p = ext.precip(g, i, wx, p)
+                vw, p = ext.weather(g, vw, p, float(wx.dw[i]) if wx.dw is not None else 0.0)
+            sf = ext.snow_share(g, ta, rh)
+            rain = p * (1.0 - sf)
+            rho_new = float(new_snow_density(ta, vw, g))
+            sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
+            dz_new = 0.0
+            if np.isfinite(sensor):
+                gap = (sensor - hs_off) - col.hs
+                if gap > g["col_sensor_add_m"] and sf > 0.0:
+                    dz_new = gap
+                    notes["sensor_snow_m"] += gap
+            else:
+                dz_new = p * sf / rho_new
+                notes["precip_snow_mm"] += p * sf
+            hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
+                      since_snow=since_snow)
+            # 1 snowfall
+            if dz_new > 0.0:
+                if len(col):
+                    ext.before_snowfall(g, col, hr)
+                t_new = min(ta, 0.0)
+                if len(col) > 1 and col.cls[-1] == "SH" and col.dz[-1] < SH_MIN_BURIED_M:
+                    col.merge(len(col) - 2)  # too little hoar to survive burial as a layer
+                    if col.cls[-1] == "SH":
+                        _set(col, len(col) - 1, "DF")
+                if (len(col) and col.cls[-1] == "PP" and col.new[-1] and since_snow <= g["storm_gap_h"]
+                        and col.dz[-1] + dz_new <= MAX_DZ_TOP):
+                    col.dz[-1] += dz_new
+                    col.ice[-1] += dz_new * rho_new
+                else:
+                    left = dz_new
+                    while left > 1e-6:
+                        d = min(left, MAX_DZ_TOP)
+                        col.append(d, d * rho_new, t_new, "PP", "PP", new=True)
+                        left -= d
+                fresh_mm = (fresh_mm if since_snow <= g["storm_gap_h"] else 0.0) + p * sf
+                since_snow = 0.0
+                if fresh_mm >= refresh_mm:
+                    alb_h, fresh_mm = 0.0, 0.0
+                else:
+                    alb_h += 1.0
+            else:
+                since_snow += 1.0
+                alb_h += 1.0
+            if not len(col):
+                return
+            # 2 surface energy balance and melt
+            albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
+                -alb_h / 24.0 / g["col_albedo_decay_days"])
+            ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+            hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
+            melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
+            notes["melt_mm"] += melt
+            notes["rain_mm"] += rain
+            _tidy(col)
+            if not len(col):
+                return
+            # 3 conduction and phase change
+            tg_h = ext.ground_temp(g, col, tg, hr)
+            _conduct(g, col, ts, tg_h)
+            _phase(col)
+            # 4 water
+            if melt + rain > 0 or (col.water > 0).any():
+                _percolate(g, col, melt + rain)
+            # 5 settlement, 6 metamorphism
+            _settle(g, col)
+            if not ext.metamorphism(g, col, ts, tg_h, hr):
+                _metamorphism(g, col, ts, tg_h)
+            ext.after_step(g, col, hr)
+            # 7 surface hoar
+            if len(col):
+                top_sh = col.cls[-1] == "SH"
+                if top_sh and (vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0):
+                    if len(col) > 1:
+                        col.merge(len(col) - 2)
+                        col.cls[-1] = col.cls[-1] if col.cls[-1] != "SH" else "DF"
+                    else:
+                        col.keep(np.zeros(1, dtype=bool))
+                elif p <= 0.01 and q_melt == 0.0:
+                    td = dew_point_ice_c(ta, rh)
+                    d = g["col_sh_growth_m_h"]
+                    grow = ext.hoar_growth(g, hr, td, d)
+                    if grow > 0.0:  # deposition
+                        if top_sh:
+                            col.dz[-1] += grow
+                            col.ice[-1] += grow * 100.0
+                        else:
+                            col.append(grow, grow * 100.0, ts, "SH", "SH", new=True)
+                    elif top_sh and ts > td:  # sublimation in the day
+                        col.dz[-1] -= d
+                        col.ice[-1] = max(col.ice[-1] - d * 100.0, 0.0)
+            _tidy(col)
+        finally:
+            self.since_snow, self.alb_h, self.fresh_mm, self.ts = since_snow, alb_h, fresh_mm, ts
+
+    def finish(self) -> None:
+        """Round the notes once the run is over (as ``run_hours``' last yield)."""
+        rounded = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in self.notes.items()}
+        self.notes.clear()
+        self.notes.update(rounded)
+
+
 def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
     """The column stepped hour by hour over ``wx`` from ``pit`` (its layers at ``pit.t_rel_h``; snow-free from the
     first hour when None) to ``horizon_h`` (hours on ``wx.t``'s clock). Yields ``(column, notes, i)`` after every
     hour ``i`` it steps, then once more with ``i = -1`` when the notes are final (the same objects throughout,
     updated in place): the lab's ``simulate`` keeps the last; the site's main model (ADR-137) also reads the column
     at its output hours."""
-    ext = ext or _NO_EXT
-    notes: dict = {"start": "pit" if pit is not None else "snow-free season start", "hours": 0,
-                   "snowfall": "precipitation", "sensor_snow_m": 0.0, "precip_snow_mm": 0.0, "rain_mm": 0.0,
-                   "melt_mm": 0.0}
-    t = wx.t
-    i0 = 0 if pit is None else int(np.searchsorted(t, pit.t_rel_h - 1e-6))
-    tg = g["col_ground_temp_c"]
-    col = Column.empty(ext.n_hist)
-    if pit is not None:
-        t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
-        _start_from_pit(col, pit, t_air, tg)
-    ext.start(g, col, pit)
-    ext.prepare(g, wx)
-    ts = 0.0
-    plot_mult = plot_snow_mult(g, plot)
-    hs_scale = plot_sensor_scale(g, plot)
-    if pit is not None and str(g.get("sensor_scale_scope", "all")) == "nopit":
-        hs_scale = 1.0  # ADR-184: a start pit already sets the plot's depth; the sensor's rises count as they are
-    if wx.hs is not None and not plot_sensor_used(g, plot):
-        wx = replace(wx, hs=None)
-    hs_off = 0.0
-    if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):
-        hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
-    if wx.hs is not None:
-        notes["snowfall"] = "snow depth sensor, then precipitation"
-    since_snow = 240.0
-    alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
-    fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
-    refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
-    for i in range(i0, len(t)):
-        if t[i] > horizon_h + 1e-6:
+    run = ColumnRun(wx, pit, g, ext, plot, horizon_h)
+    for i in range(run.i0, len(run.t)):
+        if run.t[i] > horizon_h + 1e-6:
             break
-        notes["hours"] += 1
-        ta, vw, rh = float(wx.ta[i]), float(wx.vw[i]), float(wx.rh[i])
-        p = float(wx.psum[i]) * (plot_mult if wx.measured[i] else 1.0)
-        if ext is not _NO_EXT:
-            p = ext.precip(g, i, wx, p)
-            vw, p = ext.weather(g, vw, p, float(wx.dw[i]) if wx.dw is not None else 0.0)
-        sf = ext.snow_share(g, ta, rh)
-        rain = p * (1.0 - sf)
-        rho_new = float(new_snow_density(ta, vw, g))
-        sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
-        dz_new = 0.0
-        if np.isfinite(sensor):
-            gap = (sensor - hs_off) - col.hs
-            if gap > g["col_sensor_add_m"] and sf > 0.0:
-                dz_new = gap
-                notes["sensor_snow_m"] += gap
-        else:
-            dz_new = p * sf / rho_new
-            notes["precip_snow_mm"] += p * sf
-        hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
-                  since_snow=since_snow)
-        # 1 snowfall
-        if dz_new > 0.0:
-            if len(col):
-                ext.before_snowfall(g, col, hr)
-            t_new = min(ta, 0.0)
-            if len(col) > 1 and col.cls[-1] == "SH" and col.dz[-1] < SH_MIN_BURIED_M:
-                col.merge(len(col) - 2)  # too little hoar to survive burial as a layer
-                if col.cls[-1] == "SH":
-                    _set(col, len(col) - 1, "DF")
-            if (len(col) and col.cls[-1] == "PP" and col.new[-1] and since_snow <= g["storm_gap_h"]
-                    and col.dz[-1] + dz_new <= MAX_DZ_TOP):
-                col.dz[-1] += dz_new
-                col.ice[-1] += dz_new * rho_new
-            else:
-                left = dz_new
-                while left > 1e-6:
-                    d = min(left, MAX_DZ_TOP)
-                    col.append(d, d * rho_new, t_new, "PP", "PP", new=True)
-                    left -= d
-            fresh_mm = (fresh_mm if since_snow <= g["storm_gap_h"] else 0.0) + p * sf
-            since_snow = 0.0
-            if fresh_mm >= refresh_mm:
-                alb_h, fresh_mm = 0.0, 0.0
-            else:
-                alb_h += 1.0
-        else:
-            since_snow += 1.0
-            alb_h += 1.0
-        if not len(col):
-            yield col, notes, i
-            continue
-        # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
-        hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
-        melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
-        notes["melt_mm"] += melt
-        notes["rain_mm"] += rain
-        _tidy(col)
-        if not len(col):
-            yield col, notes, i
-            continue
-        # 3 conduction and phase change
-        tg_h = ext.ground_temp(g, col, tg, hr)
-        _conduct(g, col, ts, tg_h)
-        _phase(col)
-        # 4 water
-        if melt + rain > 0 or (col.water > 0).any():
-            _percolate(g, col, melt + rain)
-        # 5 settlement, 6 metamorphism
-        _settle(g, col)
-        if not ext.metamorphism(g, col, ts, tg_h, hr):
-            _metamorphism(g, col, ts, tg_h)
-        ext.after_step(g, col, hr)
-        # 7 surface hoar
-        if len(col):
-            top_sh = col.cls[-1] == "SH"
-            if top_sh and (vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0):
-                if len(col) > 1:
-                    col.merge(len(col) - 2)
-                    col.cls[-1] = col.cls[-1] if col.cls[-1] != "SH" else "DF"
-                else:
-                    col.keep(np.zeros(1, dtype=bool))
-            elif p <= 0.01 and q_melt == 0.0:
-                td = dew_point_ice_c(ta, rh)
-                d = g["col_sh_growth_m_h"]
-                grow = ext.hoar_growth(g, hr, td, d)
-                if grow > 0.0:  # deposition
-                    if top_sh:
-                        col.dz[-1] += grow
-                        col.ice[-1] += grow * 100.0
-                    else:
-                        col.append(grow, grow * 100.0, ts, "SH", "SH", new=True)
-                elif top_sh and ts > td:  # sublimation in the day
-                    col.dz[-1] -= d
-                    col.ice[-1] = max(col.ice[-1] - d * 100.0, 0.0)
-        _tidy(col)
-        yield col, notes, i
-    rounded = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in notes.items()}
-    notes.clear()
-    notes.update(rounded)
-    yield col, notes, -1
+        run.step(i)
+        yield run.col, run.notes, i
+    run.finish()
+    yield run.col, run.notes, -1
 
 
 def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]:
