@@ -48,7 +48,10 @@
   "proc_nsf_gradient_k_m": "proc_sw_surface",
   "proc_nsf_hours": "proc_sw_surface",
   "proc_nsf_depth_m": "proc_sw_surface",
-  "proc_nsf_max_density": "proc_sw_surface"
+  "proc_nsf_max_density": "proc_sw_surface",
+  "proc_pit_second_frac": "proc_pit_second",
+  "proc_pit_second_prob": "proc_pit_second",
+  "proc_pit_second_keep": "proc_pit_second"
  },
  "genes": [
   {
@@ -1330,6 +1333,70 @@
    "u": "1",
    "ch": null,
    "nov": 0.0
+  },
+  {
+   "k": "proc_pit_second",
+   "g": "switch",
+   "l": "Second opinion on the last pit's grain types",
+   "s": "Pit second opinion",
+   "p": "report",
+   "x": "When the run starts from a pit, a layer the pit called rounds, fragments or melt forms is drawn as facets if the same model run on weather alone has facets there (December 2026).",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "rg",
+    "rgdf",
+    "rgdfmf"
+   ],
+   "nov": "off"
+  },
+  {
+   "k": "proc_pit_second_frac",
+   "g": "report",
+   "l": "How much of the layer the weather-only run must have faceted",
+   "s": "Second opinion share",
+   "p": "report",
+   "x": "Share of the layer's depth that must be facets in the weather-only run before it is redrawn.",
+   "min": 0.1,
+   "max": 1.0,
+   "d": 0.5,
+   "u": "1",
+   "ch": null,
+   "nov": 0.5
+  },
+  {
+   "k": "proc_pit_second_prob",
+   "g": "report",
+   "l": "Confidence cap on a redrawn layer",
+   "s": "Second opinion cap",
+   "p": "report",
+   "x": "Not used while redrawn layers keep their own confidence (0 = no cap).",
+   "min": 0.0,
+   "max": 1.0,
+   "d": 0.0,
+   "u": "1",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "proc_pit_second_keep",
+   "g": "switch",
+   "l": "Redrawn layers are rounding facets, not weak layers",
+   "s": "Redrawn = rounding facets",
+   "p": "report",
+   "x": "A redrawn layer is shown as rounding facets, keeps its confidence and is not counted as a persistent weak layer.",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "on"
+   ],
+   "nov": "off"
   }
  ]
 }

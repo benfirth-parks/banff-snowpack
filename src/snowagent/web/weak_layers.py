@@ -42,6 +42,8 @@ def sk38_class(grain: str, flags: int) -> str:
     if flags & 1 or grain.startswith(("MFcr", "IF")):
         return "MFcr"
     g = grain[:2]
+    if flags & 4 and g == "FC":  # ADR-278: not a weak layer
+        return "RG"
     return g if g in ("PP", "DF", "RG", "FC", "DH", "SH", "MF") else "RG"
 
 
@@ -64,6 +66,8 @@ class Row:
     @property
     def kind(self) -> str | None:
         g = self.grain[:2]
+        if self.flags & 4:  # ADR-278: rounding facets on the weather-only run's second opinion, not a weak layer
+            return None
         return g if g in PERSISTENT else None
 
 

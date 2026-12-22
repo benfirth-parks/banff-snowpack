@@ -173,6 +173,8 @@ class Lyr:
 
     @property
     def critical(self) -> CriticalClass:
+        if self.extra.get("not_weak"):  # ADR-278: drawn as faceted snow, not called a persistent weak layer
+            return CriticalClass.other
         return critical_class(self.grain)[0]
 
 
