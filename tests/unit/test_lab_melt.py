@@ -64,7 +64,7 @@ def test_process_melt_is_process_plus_the_melt_genes():
     melt, proc = default_genome(AgentFamily.process_melt), default_genome(AgentFamily.process)
     assert set(melt.genes) - set(proc.genes) == set(MELT_GENES)  # see below for ADR-152
     weather = {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k", "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh", "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_crust_facet_mult", "proc_crust_facet_where"}  # ADR-152/153/156/171/177/195/228: process only
-    assert set(proc.genes) - weather < set(melt.genes) and len(melt.genes) <= 96  # cap raised by ADR-154, ADR-188
+    assert set(proc.genes) - weather < set(melt.genes) and len(melt.genes) <= 112  # cap raised by ADR-154, ADR-188, ADR-297
     assert AgentFamily.process_melt not in STANDARD_FAMILIES
     assert isinstance(make_agent(melt), ProcessAgent)
     assert WIDER_FAMILY[AgentFamily.process] == AgentFamily.process_melt

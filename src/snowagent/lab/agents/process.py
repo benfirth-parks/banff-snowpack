@@ -78,6 +78,8 @@ FIXED_BLOCKS = ("col_forcing", "new_snow", "col_energy", "col_settlement", "col_
 PACK_DEPTH_M = 0.10  # wind packs the top 10 cm
 GROUND_E_FOLD_M = 0.3
 GROUND_AVG_H = 240.0
+FSIZE_MM = {"PP": 0.3, "DF": 0.3, "RG": 0.5, "FC": 1.0, "DH": 2.0, "MF": 1.0, "MFcr": 1.0, "SH": 3.0}  # ADR-297
+FSIZE_REF_MM = 0.5
 HARD_MELT_RHO = cm.density_from_hardness(cm.CRUST_MIN_HARD)  # ADR-167: pencil on the pits' density line
 SPELL_END_H = 24.0  # hours below 0 degC that end a warm spell (ADR-141)
 # ADR-152 published coefficients
@@ -199,6 +201,8 @@ class ProcessExt(ColumnExt):
         self.catch_k = 1.0
         self.ta_bar: float | None = None
         self.spell = Spell()
+        self.plot = ""  # ADR-297: set by the agent for the plot and calendar genes
+        self.doy: float | None = None
 
     def start(self, g: dict, col: Column, pit) -> None:
         if self.pit_sh == "facets" and pit is not None:
@@ -237,9 +241,25 @@ class ProcessExt(ColumnExt):
 
     def ground_temp(self, g: dict, col: Column, tg: float, hr: Hour) -> float:
         self.ta_bar = hr.ta if self.ta_bar is None else self.ta_bar + (hr.ta - self.ta_bar) / GROUND_AVG_H
+        tg = tg + self.ground_shift(g, hr)
         if not self.on["ground"]:
             return tg
         return tg + g["proc_ground_cool_frac"] * min(self.ta_bar, 0.0) * math.exp(-col.hs / GROUND_E_FOLD_M)
+
+    def ground_shift(self, g: dict, hr: Hour) -> float:
+        """ADR-297: the ground's temperature by plot and month. ``proc_ground_add_<area>`` shifts it at the plot
+        (Banff plots or Parker Ridge); ``proc_ground_early_k`` adds warmth left from summer that fades with
+        e-folding time ``proc_ground_early_days`` from 1 October; ``proc_ground_late_k`` is added from 1 February
+        (ground cooled through the winter)."""
+        add = float(g.get("proc_ground_add_park" if self.plot == "PARK" else "proc_ground_add_banff", 0.0))
+        ek, lk = float(g.get("proc_ground_early_k", 0.0)), float(g.get("proc_ground_late_k", 0.0))
+        if (ek or lk) and self.doy is not None:
+            doy = (self.doy + hr.t / 24.0 - 1.0) % 365.0 + 1.0
+            since_oct = (doy - 274.0) % 365.0  # days since 1 October
+            add += ek * math.exp(-since_oct / max(float(g.get("proc_ground_early_days", 45.0)), 1.0))
+            if 123.0 <= since_oct < 273.0:  # 1 Feb to 30 Jun
+                add += lk
+        return add
 
     def metamorphism(self, g: dict, col: Column, ts: float, tg: float, hr: Hour) -> bool:
         n = len(col)
@@ -285,6 +305,11 @@ class ProcessExt(ColumnExt):
         excess = (grad - g0) / g0
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
             excess = np.minimum(excess, g["proc_facet_excess_cap"])
+        p_size = float(g.get("proc_fsize_p", 0.0))
+        if p_size != 0.0:  # ADR-297: small grains facet faster than large ones (size stand-in by grain form)
+            size = np.array([FSIZE_MM.get(c, 0.5) for c in col.cls]) * np.where(col.fac >= 1.0,
+                                                                                  1.0 + np.minimum(col.fac - 1.0, 2.0), 1.0)
+            rate = rate * (FSIZE_REF_MM / size) ** p_size
         col.fac = np.where(strong, col.fac + excess * tf * room * rate / g["col_facet_hours"], col.fac)
         slow_f = float(g.get("col_slow_facet_frac", 1.0))
         if slow_f < 1.0:  # ADR-188: slow faceting under a moderate gradient, between slow_f x g0 and g0
@@ -369,18 +394,21 @@ class ProcessExt(ColumnExt):
         target = g["proc_slab_density_kg_m3"]
         share = min(1.0, 0.1 * (hr.vw - g["proc_drift_wind_ms"] + 1.0))  # of the way to the slab density, per hour
         depth = 0.0
+        pack_m = float(g.get("proc_pack_depth_m", PACK_DEPTH_M))  # ADR-297
+        kinds = ("PP", "DF", "RG") if str(g.get("proc_pack_old", "off")) == "on" else ("PP", "DF")
         for i in range(len(col) - 1, -1, -1):
-            if depth >= PACK_DEPTH_M or col.cls[i] not in ("PP", "DF") or col.water[i] > 1e-6:
+            if depth >= pack_m or col.cls[i] not in kinds or col.water[i] > 1e-6:
                 break
             depth += col.dz[i]
             mass = col.ice[i]
             rho = mass / max(col.dz[i], 1e-6)
-            if rho < target:
-                rho += share * (target - rho)
+            tgt = target if col.cls[i] != "RG" else float(g.get("proc_pack_old_rho", target))
+            if rho < tgt:
+                rho += share * (tgt - rho)
                 col.dz[i] = mass / rho
             if col.cls[i] == "PP":
                 cm._set(col, i, "DF")
-            elif rho >= 0.85 * target:
+            elif col.cls[i] == "DF" and rho >= 0.85 * target:
                 cm._set(col, i, "RG")
                 col.rnd[i] = max(col.rnd[i], g["col_df_hours"] / g["col_round_hours"])
 
@@ -413,6 +441,8 @@ class ProcessAgent:
         if case.site is None or not case.weather_observed:
             return insufficient(case, self.genome, "no visible weather", meta)
         ext = ProcessExt(g)
+        ext.plot = str(getattr(case.site_code, "value", case.site_code))
+        ext.doy = float(case.as_of_day_of_year)
         try:
             col, notes = cm.simulate(case, g, ext)
         except ValueError as exc:

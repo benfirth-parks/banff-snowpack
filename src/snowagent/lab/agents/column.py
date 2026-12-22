@@ -440,6 +440,7 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
     """Water from the top (melt, rain) down the column; each element holds a share of its ice mass, cold snow
     refreezes what reaches it."""
     hold = g["col_water_hold_frac"]
+    jump, pond = float(g.get("col_jump_ratio", 0.0)), float(g.get("col_jump_pond_mult", 3.0))
     w = inflow
     for i in range(len(col) - 1, -1, -1):
         w += col.water[i]
@@ -453,7 +454,10 @@ def _percolate(g: dict, col: Column, inflow: float) -> None:
             col.ice[i] += frz
             col.frz[i] += frz
             col.T[i] += frz * LF / capk
-        keep = min(w, hold * col.ice[i])
+        h = hold
+        if jump > 0.0 and i > 0 and col.rho[i - 1] >= jump * col.rho[i]:
+            h = hold * pond  # ADR-297: water ponds above a denser layer, not only on a crust
+        keep = min(w, h * col.ice[i])
         col.water[i] = keep
         w -= keep
         if col.water[i] > 1e-6:
@@ -633,6 +637,7 @@ class Hour:
     ts: float = 0.0  # snow surface temperature, degC
     q_melt: float = 0.0
     since_snow: float = 0.0  # hours since snow last fell
+    t: float = 0.0  # hours after the as-of time (end of hour), as on the forcing's clock
 
     @property
     def clear(self) -> bool:
@@ -731,6 +736,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    clear_lw = float(g.get("col_clear_night_lw_wm2", 0.0))  # ADR-297
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -753,8 +759,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         else:
             dz_new = p * sf / rho_new
             notes["precip_snow_mm"] += p * sf
-        hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
-                  since_snow=since_snow)
+        lw_i = float(wx.lw[i])
+        if clear_lw != 0.0 and float(wx.sw[i]) < 5.0 and lw_i <= 0.8 * SIGMA * (ta + 273.15) ** 4:
+            lw_i += clear_lw  # ADR-297: clear nights lose more (or less) heat to the sky than the forcing says
+        hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=lw_i, p=p, rain=rain, dz_new=dz_new, ts=ts,
+                  since_snow=since_snow, t=float(t[i]))
         # 1 snowfall
         if dz_new > 0.0:
             if len(col):
@@ -789,7 +798,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), lw_i, albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt

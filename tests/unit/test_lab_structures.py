@@ -54,7 +54,7 @@ def built(tmp_path_factory):
 @pytest.mark.parametrize("family", list(NEW))
 def test_each_structure_predicts_every_case_in_the_contract(built, family):
     genome = default_genome(family)
-    assert len(genome.genes) <= 96  # size guard, ADR-154, ADR-188
+    assert len(genome.genes) <= 112  # size guard, ADR-154, ADR-188, ADR-297
     agent = make_agent(genome)
     assert isinstance(agent, NEW[family])
     ok = 0
