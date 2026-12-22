@@ -6613,6 +6613,32 @@ app screenshots, app print-outs, a field book page), so the near-spot ones were 
 format (`transcriber.method = "vision_model"`). The region check labels each MIN pit "machine-read" or "read by
 eye" from its transcriber. Two of them were the same pits as Drive pits already in the check (and read the same).
 
+## ADR-289 — Regional map north end: columns up to Parker Ridge and Big Bend for the live spots (owner, 2026-12-22)
+**Context.** The owner asked to extend the regional map north, "Jasper should just go to Parker's": the map stops at
+Parker Ridge. The named spots already reached Parker Ridge (Parker Ridge, Hilda Peak, Saskatchewan Glacier), but the
+background columns stopped near 52.10 N, because the main draw keeps 18 km from the terrain box edge for the
+mountain horizon, and every north-end spot took its snowfall from Bow Summit, 67-73 km away. Big Bend (FTS360, 2125 m,
+3 km from the Parker Ridge plot) has a depth sensor from 2019; it reads about 1.3x shallower than the plot (the main
+model's `sensor_scale_park`, ADR-181).
+**Decision.** (1) A taller terrain box for the north end only (`build_region_terrain.py --north`, 51.75-52.45 N,
+30 m, `data/raw/region_terrain_north`) gives full horizons; `region_columns.py pick-north` draws the usual classes
+(4 heights x 8 aspects x 2 steepness x 2) between 51.95 and 52.24 N, zone `north`, 128 columns in
+`region_columns_north.json`, same snowfall rule as the rest (Bow Summit's boost x wetness + height, valley cut). The
+map build reads both columns files; nothing north of 52.25 N is run or drawn. (2) The daily regional run adds Big
+Bend as a station (check spot and daily re-match, ADR-242) with its sensor scaled 1.3x (`station_depth_scale`), and
+the 12 named spots nearer Big Bend than Bow Summit use it (`live_station` in the spot file; wetness 1 within 9 km of
+the station: CaSR's cell edge there jumps 1.0 -> 1.47 over 8 km). The past-winter map keeps Bow Summit, since Big
+Bend has no record before 2019 and its fixed boost did not beat Bow's.
+**Evidence (training winters only).** `north_end_test.py`, 24 Parker Ridge plot pits 2019-20..2022-23, typical
+depth miss: Bow Summit (today's rule) 11.0 cm, Big Bend fixed boost (1.3x sensor, leave one winter out) 12.1 cm,
+Big Bend re-matched half-way to that winter's sensor so far 9.7 cm (better in 3 of 4 winters, tie in 2022-23).
+Another thread's check (`lab/analysis/region-north-valley-2026-12-22`): a boost fitted to the raw sensor (0.8) wrecks
+the plot pits (11.9 -> 37.5 cm) and the GHCN Parker Ridge snow course (7.1 -> 28.9); fitted to 1.3x the sensor
+they stay (12.2, 6.9). This winter the live Parker Ridge spots ran 8-18 cm below the unscaled Big Bend and Coleman
+sensors (20 Dec).
+**Limits.** 24 pits in 4 winters is a small check. The 1.3 scale was set from Parker plot pits vs the sensor. The
+first daily run after this change fetches the season's forecasts again for the new Big Bend point (one-off).
+Research preview, decision support only.
 
 ## ADR-307 Tak Falls (Yoho) as a score-once new-site test of the main model (owner, 2026-12-22)
 
