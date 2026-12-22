@@ -6997,3 +6997,49 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-401 — Are a start pit's measured temperatures and densities fully used? (owner list item 8, 2026-12-22)
+
+**Question.** When the main model starts from a pit, does it use the pit's measured snow temperatures and layer
+densities, and would using them more fully help?
+
+**What the code does (checked, unchanged by default).** `ingest.profiles` keeps every temperature reading with a valid
+depth and every layer density in 0..1000 kg/m3; the lab's cases pass both to the agent (`temperatures_json`,
+`density_kg_m3`). `column._start_from_pit` sets each starting element's temperature by straight-line interpolation
+between the readings (elements above the shallowest or below the deepest reading take that reading; a pit without
+readings gets a line from the ground to the day's air temperature), and each element's density from its layer's
+measurement, falling back to the pits' median density for the layer's hand hardness (ADR-039). Crusts start at 400
+kg/m3 or more. Nothing is replaced by typical values where a measurement exists.
+
+**Counts (open winters, pits with layers).** Banff 507 pits: temperatures in 471 (93%, median 10 readings; in 33 the
+readings stop more than 10 cm above the ground), a layer density in 151 (30%; 25% of all layers). Parker 114 pits:
+temperatures in 110 (96%), densities in 77 (68%; 58% of layers). Measured density against the hardness guess: median
+ratio 0.94 Banff, 1.01 Parker, median difference 32 and 40 kg/m3.
+
+**How long they last (main model, 80 Banff runs each).** Ignoring the temperatures changes the column by 1.8 degC at
+the start, 0.9 after 3 days, 0.6 after 7, 0.2 after 14. Ignoring the densities changes it by 33 kg/m3 at the start and
+still 26 after 14 days, with snow depth 1.7 cm apart after 7 days and 4.3 cm after 14.
+
+**Decision.** Two fixed choice genes in `col_settlement`, neutral by default (genome ids unchanged; `max_genes` 104 to
+106): `col_pit_temp_use` (measured / anchored: carried on to the ground along the two deepest readings when they stop
+more than 10 cm short / off) and `col_pit_rho_use` (measured / calib: unmeasured layers' hardness guess scaled by the
+pit's own measured-to-guess ratio, 0.7..1.4, two measured layers needed / off).
+
+**Test.** Main genome ce78241e6f from each pit, open winters only (877 Banff cases in 25 winters, 203 Parker in 17);
+three random 3-winter draws fixed before scoring (6296, 2485, 9345). Change against main, x100, with 95% range:
+| Version | Banff | Parker |
+|---|---|---|
+| temperatures ignored | -0.02 (-0.30..+0.25) | -0.33 (-0.82..+0.11) |
+| temperatures anchored | +0.01 (0.00..+0.02) | +0.01 |
+| densities ignored | -0.12 (-0.32..+0.07) | -0.18 (-0.93..+0.55) |
+| densities calibrated | 0.00 | -0.01 |
+| anchored + calibrated | +0.01 | 0.00 |
+
+The draws picked "densities ignored" once (held-out Banff +0.14, Parker -1.74) and "anchored" twice (held-out +0.00 to
++0.04). All ties.
+
+**Outcome.** The measurements are read and used; nothing was dropped. Using them more fully changes nothing
+measurable, so both genes stay at `measured` and the site is unchanged. No locked or 2026-27 pits were looked at.
+Report: `/mnt/project-files/lab/analysis/pit-measurements-2026-12-22/report.md`.
+
+Decision support only, not an avalanche forecast.

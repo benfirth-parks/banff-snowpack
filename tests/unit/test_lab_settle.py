@@ -21,7 +21,7 @@ from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
 SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
                 "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult",
-                "col_facet_visc_scope")
+                "col_facet_visc_scope", "col_pit_temp_use", "col_pit_rho_use")
 EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 

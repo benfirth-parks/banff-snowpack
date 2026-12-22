@@ -84,17 +84,28 @@ RHO_ICE = 917.0
 G = 9.81
 EPS_SNOW = 0.98
 DT = 3600.0
-MAX_DZ_TOP, MAX_DZ = 0.03, 0.06  # element size: new snow and the top 30 cm; deeper pit layers
+MAX_DZ_TOP, MAX_DZ = (
+    0.03,
+    0.06,
+)  # element size: new snow and the top 30 cm; deeper pit layers
 MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
-GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
-SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
+GRAD_AVG_H = (
+    24.0  # the gradient that drives metamorphism is averaged over about this many hours
+)
+SH_MIN_BURIED_M = (
+    0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
+)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
-PLOT_GENE = {"BOW": "col_precip_mult_bow", "GOAT": "col_precip_mult_goat", "SIMP": "col_precip_mult_simp",
-             "PARK": "col_precip_mult_park"}  # ADR-172
+PLOT_GENE = {
+    "BOW": "col_precip_mult_bow",
+    "GOAT": "col_precip_mult_goat",
+    "SIMP": "col_precip_mult_simp",
+    "PARK": "col_precip_mult_park",
+}  # ADR-172
 
 
 PLOT_SENSOR_GENE = {"PARK": "sensor_scale_park"}  # ADR-181
@@ -103,27 +114,40 @@ PLOT_SENSOR_USE_GENE = {"PARK": "sensor_use_park"}  # ADR-184
 
 def plot_sensor_used(g: dict, plot: str) -> bool:
     """False when the genome turns the plot's snow depth sensor off (ADR-184): the column then takes its new snow from
-    precipitation (gauge, ERA5 or GFS with the plot's factors) as in a winter without a sensor; True elsewhere."""
+    precipitation (gauge, ERA5 or GFS with the plot's factors) as in a winter without a sensor; True elsewhere.
+    """
     name = PLOT_SENSOR_USE_GENE.get(plot)
     return str(g.get(name, "on")) != "off" if name else True
 
 
 def plot_sensor_scale(g: dict, plot: str) -> float:
     """The factor from the snow depth sensor's reading to the plot's depth (ADR-181): Parker Ridge's sensor is at Big
-    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; 1 elsewhere."""
+    Bend, a windier site 2.9 km away that holds less snow than the plot in the trees; 1 elsewhere.
+    """
     name = PLOT_SENSOR_GENE.get(plot)
     return float(g.get(name, 1.0)) if name else 1.0
 
 
 def plot_snow_mult(g: dict, plot: str) -> float:
     """The plot's snowfall multiplier: its own gene where the genome has one, else Bow Summit's (as every plot
-    outside Banff took before ADR-172, and still does in families without a Parker gene)."""
+    outside Banff took before ADR-172, and still does in families without a Parker gene).
+    """
     name = PLOT_GENE.get(plot)
     return float(g[name] if name in g else g["col_precip_mult_bow"])
 
+
 # model grain state codes (internal) -> IACS code reported
-_BASE = {"PP": "PP", "DF": "DF", "RG": "RG", "FC": "FC", "DH": "DH", "SH": "SH", "MF": "MF", "MFcr": "MFcr",
-         "IF": "IF"}
+_BASE = {
+    "PP": "PP",
+    "DF": "DF",
+    "RG": "RG",
+    "FC": "FC",
+    "DH": "DH",
+    "SH": "SH",
+    "MF": "MF",
+    "MFcr": "MFcr",
+    "IF": "IF",
+}
 
 
 def _class_of(code: str) -> str:
@@ -159,15 +183,35 @@ class Column:
     wet_h: np.ndarray
     frz: np.ndarray  # refrozen water since the element was last dry and cold, kg m-2
     new: np.ndarray  # fell during the run (after the start pit)
-    gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
-    hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
+    gbar: (
+        np.ndarray
+    )  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
+    hist: np.ndarray | None = (
+        None  # per-element history features (n x k), for models that keep them (ADR-120)
+    )
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
         z = np.zeros(0)
-        return cls(z.copy(), z.copy(), z.copy(), z.copy(), [], [], z.copy(), z.copy(), z.copy(), z.copy(), z.copy(),
-                   z.copy(), z.copy(), z.copy(), np.zeros(0, dtype=bool), z.copy(),
-                   np.zeros((0, n_hist)) if n_hist else None)
+        return cls(
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            [],
+            [],
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            z.copy(),
+            np.zeros(0, dtype=bool),
+            z.copy(),
+            np.zeros((0, n_hist)) if n_hist else None,
+        )
 
     def __len__(self) -> int:
         return len(self.dz)
@@ -180,13 +224,54 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = (
+        "dz",
+        "ice",
+        "water",
+        "T",
+        "hard0",
+        "rho0",
+        "age",
+        "fac",
+        "dhp",
+        "rnd",
+        "wet_h",
+        "frz",
+        "new",
+        "gbar",
+    )
 
-    def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
-               rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
-               new: bool = True) -> None:
-        vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+    def append(
+        self,
+        dz: float,
+        ice: float,
+        T: float,
+        cls_: str,
+        code: str,
+        hard0: float = math.nan,
+        rho0: float = math.nan,
+        age: float = 0.0,
+        fac: float = 0.0,
+        dhp: float = 0.0,
+        rnd: float = 0.0,
+        new: bool = True,
+    ) -> None:
+        vals = {
+            "dz": dz,
+            "ice": ice,
+            "water": 0.0,
+            "T": T,
+            "hard0": hard0,
+            "rho0": rho0,
+            "age": age,
+            "fac": fac,
+            "dhp": dhp,
+            "rnd": rnd,
+            "wet_h": 0.0,
+            "frz": 0.0,
+            "new": new,
+            "gbar": 0.0,
+        }
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -237,12 +322,22 @@ class Forcing:
     vw: np.ndarray
     sw: np.ndarray
     lw: np.ndarray
-    psum: np.ndarray  # mm, the plot's adopted factor applied on measured hours (raw GFS)
+    psum: (
+        np.ndarray
+    )  # mm, the plot's adopted factor applied on measured hours (raw GFS)
     measured: np.ndarray  # True: the precipitation gene applies (not GFS)
-    hs: np.ndarray | None  # sensor snow depth (m), NaN after the switch; None without a usable sensor
-    dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
-    gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
-    gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    hs: (
+        np.ndarray | None
+    )  # sensor snow depth (m), NaN after the switch; None without a usable sensor
+    dw: np.ndarray | None = (
+        None  # wind direction, degrees the wind blows from (0 where the record has none)
+    )
+    gauge: np.ndarray | None = (
+        None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
+    )
+    gauge_factor: float = (
+        1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    )
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -258,7 +353,8 @@ def _plot_factors(plot_id: str) -> tuple[float, float]:
 
 def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     """The visible weather as the SNOWPACK agent's forcing builder makes it (plot elevation, gaps filled), from the
-    first visible hour; the sensor snow depth from ``start_rel_h`` (the run start) to the switch (ADR-100)."""
+    first visible hour; the sensor snow depth from ``start_rel_h`` (the run start) to the switch (ADR-100).
+    """
     key = (id(case), round(start_rel_h, 3))
     hit = _FORCING_CACHE.get(key)
     if hit is not None and hit[0] is case:
@@ -274,22 +370,40 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     f, _ = engine_forcing(case, 1.0)  # factors applied below, per hour
     ref = pd.Timestamp(reference_time(case.as_of_day_of_year))
     h = _hours_frame(case)
-    h.index = pd.DatetimeIndex([ref + pd.Timedelta(hours=float(t)) for t in h.index]).round("h")
+    h.index = pd.DatetimeIndex(
+        [ref + pd.Timedelta(hours=float(t)) for t in h.index]
+    ).round("h")
     h = h[~h.index.duplicated(keep="first")].reindex(f.index)
     gfs = h["gfs"].eq(True).to_numpy()
     era5_h = h["psum_src"].astype(str).str.startswith("era5").to_numpy()
     fac = np.where(gfs, 1.0, np.where(era5_h, era5, gauge))
     t = ((f.index - ref) / pd.Timedelta(hours=1)).to_numpy(dtype=float)
-    start = ref + pd.Timedelta(hours=float(start_rel_h)) if math.isfinite(start_rel_h) else f.index[0]
+    start = (
+        ref + pd.Timedelta(hours=float(start_rel_h))
+        if math.isfinite(start_rel_h)
+        else f.index[0]
+    )
     hs = None
     if start < f.index[-1]:
-        hs_s, switch = measured_snow_depth(case, f.index, ref, max(start.floor("h"), f.index[0]), f.index[-1])
+        hs_s, switch = measured_snow_depth(
+            case, f.index, ref, max(start.floor("h"), f.index[0]), f.index[-1]
+        )
         if hs_s is not None:
             hs = hs_s.to_numpy(dtype=float)
-    out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
-                  sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
-                  measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge)
+    out = Forcing(
+        t=t,
+        ta=f["ta"].to_numpy() - 273.15,
+        rh=f["rh"].to_numpy(),
+        vw=f["vw"].to_numpy(),
+        sw=f["iswr"].to_numpy(),
+        lw=f["ilwr"].to_numpy(),
+        psum=f["psum"].to_numpy() * fac,
+        measured=~gfs,
+        hs=hs,
+        dw=f["dw"].to_numpy() if "dw" in f else None,
+        gauge=~gfs & ~era5_h,
+        gauge_factor=gauge,
+    )
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -325,16 +439,87 @@ def sat_vapour_hpa(t_c: np.ndarray | float) -> np.ndarray:
 
 
 def dew_point_ice_c(ta_c: float, rh: float) -> float:
-    e = max(rh, 0.05) * 6.112 * math.exp(17.62 * ta_c / (243.12 + ta_c))  # over water (station RH)
+    e = (
+        max(rh, 0.05) * 6.112 * math.exp(17.62 * ta_c / (243.12 + ta_c))
+    )  # over water (station RH)
     x = math.log(e / 6.112)
     return 272.62 * x / (22.46 - x)
 
 
-def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
-    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below."""
+def _pit_density(ly, use: str = "measured", scale: float = 1.0) -> float:
+    """Starting density of a pit layer: the observer's measurement when the layer has one, else the pits' median for
+    its hand hardness. ``use`` (ADR-401): ``off`` ignores measurements; ``calib`` multiplies the guess of an unmeasured
+    layer by ``scale``, the pit's own measured-to-guessed ratio (``_pit_density_scale``).
+    """
+    c = _class_of(ly.grain_primary or "UNKNOWN")
+    hard = ly.hardness_index
+    guess = density_from_hardness(
+        hard, default=300.0 if c not in ("PP", "DF") else 150.0
+    )
+    if ly.density_kg_m3 and use != "off":
+        rho = ly.density_kg_m3
+    else:
+        rho = guess * (scale if use == "calib" else 1.0)
+    return max(rho, 400.0) if c == "MFcr" else rho
+
+
+def _pit_density_scale(lays) -> float:
+    """Thickness-weighted ratio of measured density to the hardness guess over a pit's measured layers (crusts left
+    out), kept within 0.7..1.4; 1 when fewer than two layers were measured (ADR-401)."""
+    num = den = 0.0
+    n = 0
+    for ly in lays:
+        c = _class_of(ly.grain_primary or "UNKNOWN")
+        if not ly.density_kg_m3 or c == "MFcr":
+            continue
+        dz = ly.bottom_depth_m - ly.top_depth_m
+        num += dz * ly.density_kg_m3
+        den += dz * density_from_hardness(
+            ly.hardness_index, default=300.0 if c not in ("PP", "DF") else 150.0
+        )
+        n += 1
+    return float(np.clip(num / den, 0.7, 1.4)) if n >= 2 and den > 0 else 1.0
+
+
+def _pit_temps(
+    pit, hs: float, t_air: float, tg: float, use: str = "measured"
+) -> list[tuple[float, float]]:
+    """The pit's temperature readings as (depth m, degC), shallowest first. ``use`` (ADR-401): ``measured`` as read
+    (elements above the shallowest or below the deepest reading take that reading); ``anchored`` carries the profile on
+    to the ground along the slope of the two deepest readings (no warmer than 0 degC) when the readings stop more than
+    10 cm above it; ``off`` ignores the readings (a straight line from the ground to the day's air temperature).
+    """
+    if use == "off":
+        return []
+    temps = sorted(
+        (p.depth_m, p.temperature_c) for p in pit.temperatures if p.depth_m <= hs + 1e-6
+    )
+    if use == "anchored" and len(temps) >= 2 and hs - temps[-1][0] > 0.1:
+        (d1, t1), (d2, t2) = temps[-2], temps[-1]
+        slope = (t2 - t1) / (d2 - d1) if d2 - d1 > 0.05 else 0.0
+        temps.append((hs, float(np.clip(t2 + max(slope, 0.0) * (hs - d2), t2, 0.0))))
+    return temps
+
+
+def _start_from_pit(
+    col: Column, pit, t_air: float, tg: float, g: dict | None = None
+) -> None:
+    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below. Measured
+    temperatures and layer densities are used as read; ``col_pit_temp_use`` and ``col_pit_rho_use`` (ADR-401) change
+    that."""
+    g = g or {}
     hs = pit_snow_depth(pit) or 0.0
-    lays = sorted((ly for ly in pit.layers if ly.bottom_depth_m > ly.top_depth_m), key=lambda x: -x.bottom_depth_m)
-    temps = sorted((p.depth_m, p.temperature_c) for p in pit.temperatures if p.depth_m <= hs + 1e-6)
+    lays = sorted(
+        (ly for ly in pit.layers if ly.bottom_depth_m > ly.top_depth_m),
+        key=lambda x: -x.bottom_depth_m,
+    )
+    temps = _pit_temps(pit, hs, t_air, tg, str(g.get("col_pit_temp_use", "measured")))
+    rho_use = str(g.get("col_pit_rho_use", "measured"))
+    rho_scale = _pit_density_scale(lays) if rho_use == "calib" else 1.0
+
+    def rho_of(ly) -> float:
+        return _pit_density(ly, rho_use, rho_scale)
+
     z = 0.0  # height above ground
     prev = None
     for ly in lays + [None]:
@@ -342,33 +527,46 @@ def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
             top_h = hs
             src = prev
         else:
-            bot_h, top_h = max(0.0, hs - ly.bottom_depth_m), max(0.0, hs - ly.top_depth_m)
-            if bot_h > z + 1e-3 and prev is None:  # snow below the lowest recorded layer
+            bot_h, top_h = max(0.0, hs - ly.bottom_depth_m), max(
+                0.0, hs - ly.top_depth_m
+            )
+            if (
+                bot_h > z + 1e-3 and prev is None
+            ):  # snow below the lowest recorded layer
                 src = ly
-                _fill(col, z, bot_h, src, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, src, hs, temps, t_air, tg, rho_of(src))
                 z = bot_h
             elif bot_h > z + 1e-3:
-                _fill(col, z, bot_h, prev, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, prev, hs, temps, t_air, tg, rho_of(prev))
                 z = bot_h
             src = ly
         if src is None or top_h <= z + 1e-4:
             prev = src if ly is not None else prev
             continue
-        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg)
+        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg, rho_of(src))
         z = top_h
         prev = src
 
 
-def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float) -> None:
+def _fill(
+    col: Column,
+    z0: float,
+    z1: float,
+    ly,
+    hs: float,
+    temps,
+    t_air: float,
+    tg: float,
+    rho: float | None = None,
+) -> None:
     code = ly.grain_primary or "UNKNOWN"
     c = _class_of(code)
     hard = ly.hardness_index if ly.hardness_index is not None else math.nan
-    rho = ly.density_kg_m3 or density_from_hardness(hard if np.isfinite(hard) else None,
-                                                     default=300.0 if c not in ("PP", "DF") else 150.0)
-    if c == "MFcr":
-        rho = max(rho, 400.0)
+    rho = _pit_density(ly) if rho is None else rho
     reported = code if code != "UNKNOWN" else "RG"
-    n = max(1, int(math.ceil((z1 - z0) / (MAX_DZ_TOP if hs - z1 < 0.3 else MAX_DZ) - 1e-9)))
+    n = max(
+        1, int(math.ceil((z1 - z0) / (MAX_DZ_TOP if hs - z1 < 0.3 else MAX_DZ) - 1e-9))
+    )
     edges = np.linspace(z0, z1, n + 1)
     for a, b in zip(edges[:-1], edges[1:], strict=True):
         depth = hs - (a + b) / 2
@@ -376,14 +574,25 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
             T = float(np.interp(depth, [d for d, _ in temps], [v for _, v in temps]))
         else:
             T = tg + (min(t_air, 0.0) - tg) * (a + b) / 2 / max(hs, 1e-3)
-        col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
-                   age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
-                   fac=1.0 if c in ("FC", "DH") else 0.0, dhp=1.0 if c == "DH" else 0.0,
-                   rnd=1.0 if c == "RG" else 0.0, new=False)
+        col.append(
+            b - a,
+            (b - a) * rho,
+            min(T, 0.0),
+            c,
+            reported,
+            hard,
+            rho,
+            age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
+            fac=1.0 if c in ("FC", "DH") else 0.0,
+            dhp=1.0 if c == "DH" else 0.0,
+            rnd=1.0 if c == "RG" else 0.0,
+            new=False,
+        )
 
 
-def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
-                         ) -> tuple[float, float]:
+def _surface_temperature(
+    g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
+) -> tuple[float, float]:
     """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
     k_top = float(element_conductivity(g, col, slice(-1, None))[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
@@ -493,19 +702,31 @@ def _settle(g: dict, col: Column) -> None:
     above = np.cumsum(mass[::-1])[::-1] - mass  # load of the elements above
     sigma = G * (above + 0.5 * mass)
     cold = -np.minimum(col.T, 0.0)
-    theta = col.water / (1000.0 * np.maximum(col.dz, 1e-6))  # liquid water volume fraction
+    theta = col.water / (
+        1000.0 * np.maximum(col.dz, 1e-6)
+    )  # liquid water volume fraction
     r_ = np.clip(rho, 50.0, 700.0)
     # Crocus' grain factor f2 (up to 4 for grains over about 0.3 mm): this model has no grain size, so new snow (PP,
     # DF) takes 1 and older snow the maximum
     f2 = np.where(np.isin(col.cls, ["PP", "DF"]), 1.0, OLD_SNOW_F2)
-    eta = (g["col_viscosity_mult"] * 7.62237e6 * f2 / (1.0 + 60.0 * theta) * (r_ / 250.0)
-           * np.exp(0.1 * cold + 0.023 * r_))
+    eta = (
+        g["col_viscosity_mult"]
+        * 7.62237e6
+        * f2
+        / (1.0 + 60.0 * theta)
+        * (r_ / 250.0)
+        * np.exp(0.1 * cold + 0.023 * r_)
+    )
     # ADR-179: faceted grains (FC, DH) resist settling, more so when cold; at the defaults (1, 0) nothing changes
     facet = np.isin(col.cls, ["FC", "DH"])
-    if g.get("col_facet_visc_scope", "all") == "pit":  # ADR-180: only the start pit's facets (none in a weather-only run)
+    if (
+        g.get("col_facet_visc_scope", "all") == "pit"
+    ):  # ADR-180: only the start pit's facets (none in a weather-only run)
         facet = facet & ~col.new.astype(bool)
     if facet.any():
-        fm = g.get("col_facet_visc_mult", 1.0) * np.exp(g.get("col_facet_visc_cold", 0.0) * cold)
+        fm = g.get("col_facet_visc_mult", 1.0) * np.exp(
+            g.get("col_facet_visc_cold", 0.0) * cold
+        )
         eta = eta * np.where(facet, fm, 1.0)
     # ADR-180: snow from the start pit (never new in this run) can settle more slowly; a weather-only run has none
     pit = ~col.new.astype(bool)
@@ -529,28 +750,49 @@ def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     z = np.cumsum(col.dz) - col.dz / 2  # mid heights above ground
     zz = np.concatenate([[0.0], z, [col.hs]])
     tt = np.concatenate([[tg], col.T, [ts]])
-    g_now = (tt[:-2] - tt[2:]) / np.maximum(zz[2:] - zz[:-2], 1e-3)  # positive: warmer below
-    col.gbar = col.gbar + (g_now - col.gbar) / GRAD_AVG_H  # the diurnal swing near the surface largely cancels
+    g_now = (tt[:-2] - tt[2:]) / np.maximum(
+        zz[2:] - zz[:-2], 1e-3
+    )  # positive: warmer below
+    col.gbar = (
+        col.gbar + (g_now - col.gbar) / GRAD_AVG_H
+    )  # the diurnal swing near the surface largely cancels
     grad = np.abs(col.gbar)
     tf = np.exp(g["col_temp_coeff"] * np.minimum(col.T, 0.0))
     g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
     dry = col.water <= 1e-6
     col.age += 1.0
     strong = dry & (grad >= g0)
-    col.fac = np.where(strong, col.fac + (grad - g0) / g0 * tf / g["col_facet_hours"], col.fac)
-    col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
-                       np.where(dry, col.rnd + tf / g["col_round_hours"], col.rnd))
-    col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf / g["col_dh_hours"], col.dhp)
+    col.fac = np.where(
+        strong, col.fac + (grad - g0) / g0 * tf / g["col_facet_hours"], col.fac
+    )
+    col.rnd = np.where(
+        strong,
+        np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
+        np.where(dry, col.rnd + tf / g["col_round_hours"], col.rnd),
+    )
+    col.dhp = np.where(
+        dry & (grad >= gdh) & (col.fac >= 1.0),
+        col.dhp + tf / g["col_dh_hours"],
+        col.dhp,
+    )
     col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
     grain_changes(g, col, dry, tf)
 
 
 def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None:
     """Each element's grain form from its progress counters (crusts and melt forms from its water history)."""
-    old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
-    persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
-    df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
-    df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
+    old_facets = (
+        g.get("col_old_facets", "off") == "on"
+    )  # ADR-128 (families without the switch: off)
+    persist = (
+        g.get("col_facet_persist", "off") == "on"
+    )  # ADR-188 (families without the switch: off)
+    df_frac = float(
+        g.get("col_df_facet_frac", 1.0)
+    )  # ADR-216: 1 = new snow needs as much faceting as other snow
+    df_old_h = 24.0 * float(
+        g.get("col_df_max_days", 0.0)
+    )  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
     for i in range(len(col)):
@@ -572,10 +814,16 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
         if c == "MFcr":
             continue
         if c == "FC" and old_facets and not col.new[i]:
-            col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
+            col.rnd[i] = min(
+                col.rnd[i], 0.99
+            )  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
-            col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
+            col.rnd[i] = min(
+                col.rnd[i], 0.99
+            )  # ADR-188: facets the model made do not round back in dry snow either
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (
+            df_frac if c in ("PP", "DF") else 1.0
+        ):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
         elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
@@ -599,11 +847,17 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
 
 def dh_allowed(g: dict, col: Column) -> np.ndarray:
     """Elements that may become depth hoar: all, or with ``col_dh_base`` on (ADR-154) those whose bottom lies within
-    ``col_dh_base_m`` of the ground and in the lowest ``col_dh_base_frac`` of the snow depth."""
+    ``col_dh_base_m`` of the ground and in the lowest ``col_dh_base_frac`` of the snow depth.
+    """
     if g.get("col_dh_base", "off") != "on":
         return np.ones(len(col), dtype=bool)
-    bottom = np.cumsum(col.dz) - col.dz  # height of each element's bottom above the ground
-    top = min(g.get("col_dh_base_m", DH_BASE_M), g.get("col_dh_base_frac", DH_BASE_FRAC) * float(np.sum(col.dz)))
+    bottom = (
+        np.cumsum(col.dz) - col.dz
+    )  # height of each element's bottom above the ground
+    top = min(
+        g.get("col_dh_base_m", DH_BASE_M),
+        g.get("col_dh_base_frac", DH_BASE_FRAC) * float(np.sum(col.dz)),
+    )
     return bottom <= top + 1e-9
 
 
@@ -654,7 +908,8 @@ class Hour:
 
 class ColumnExt:
     """Hooks by which another model family changes or replaces steps of the column model (ADR-120). The base does
-    nothing: ``simulate`` without an extension is the column model of ADR-118, unchanged."""
+    nothing: ``simulate`` without an extension is the column model of ADR-118, unchanged.
+    """
 
     n_hist = 0  # history features kept per element
 
@@ -671,7 +926,9 @@ class ColumnExt:
 
     def snow_share(self, g: dict, ta: float, rh: float) -> float:
         """Solid share of the hour's precipitation (ADR-152): the column's linear ramp in air temperature."""
-        return float(snow_fraction(ta, g["col_rain_snow_mid_c"], g["col_rain_snow_width_k"]))
+        return float(
+            snow_fraction(ta, g["col_rain_snow_mid_c"], g["col_rain_snow_width_k"])
+        )
 
     def weather(self, g: dict, vw: float, p: float, wd: float) -> tuple[float, float]:
         """The hour's wind speed (m s-1) and precipitation (mm) as the plot gets them; ``wd``: the direction the
@@ -684,7 +941,9 @@ class ColumnExt:
     def before_snowfall(self, g: dict, col: Column, hr: Hour) -> None:
         """New snow is about to bury the surface (``hr.ts`` is the last hour's surface temperature)."""
 
-    def metamorphism(self, g: dict, col: Column, ts: float, tg: float, hr: Hour) -> bool:
+    def metamorphism(
+        self, g: dict, col: Column, ts: float, tg: float, hr: Hour
+    ) -> bool:
         """True: the extension did the grain step itself (the column's own is skipped)."""
         return False
 
@@ -699,32 +958,44 @@ class ColumnExt:
 _NO_EXT = ColumnExt()
 
 
-def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) -> tuple[Column, dict]:
+def simulate(
+    case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None
+) -> tuple[Column, dict]:
     """Run the column to the valid time; returns the column and notes."""
     pit = latest_season_pit(case)
     wx = column_forcing(case, pit.t_rel_h if pit is not None else -math.inf)
     plot = str(getattr(case.site_code, "value", case.site_code))
-    *_, (col, notes, _i) = run_hours(wx, pit, g, ext, plot, case.horizon_hours)  # the last: the final state
+    *_, (col, notes, _i) = run_hours(
+        wx, pit, g, ext, plot, case.horizon_hours
+    )  # the last: the final state
     return col, notes
 
 
-def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
+def run_hours(
+    wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float
+):
     """The column stepped hour by hour over ``wx`` from ``pit`` (its layers at ``pit.t_rel_h``; snow-free from the
     first hour when None) to ``horizon_h`` (hours on ``wx.t``'s clock). Yields ``(column, notes, i)`` after every
     hour ``i`` it steps, then once more with ``i = -1`` when the notes are final (the same objects throughout,
     updated in place): the lab's ``simulate`` keeps the last; the site's main model (ADR-137) also reads the column
     at its output hours."""
     ext = ext or _NO_EXT
-    notes: dict = {"start": "pit" if pit is not None else "snow-free season start", "hours": 0,
-                   "snowfall": "precipitation", "sensor_snow_m": 0.0, "precip_snow_mm": 0.0, "rain_mm": 0.0,
-                   "melt_mm": 0.0}
+    notes: dict = {
+        "start": "pit" if pit is not None else "snow-free season start",
+        "hours": 0,
+        "snowfall": "precipitation",
+        "sensor_snow_m": 0.0,
+        "precip_snow_mm": 0.0,
+        "rain_mm": 0.0,
+        "melt_mm": 0.0,
+    }
     t = wx.t
     i0 = 0 if pit is None else int(np.searchsorted(t, pit.t_rel_h - 1e-6))
     tg = g["col_ground_temp_c"]
     col = Column.empty(ext.n_hist)
     if pit is not None:
-        t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
-        _start_from_pit(col, pit, t_air, tg)
+        t_air = float(np.mean(wx.ta[max(0, i0 - 24) : i0 + 1])) if i0 < len(t) else -5.0
+        _start_from_pit(col, pit, t_air, tg, g)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0
@@ -765,8 +1036,18 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         else:
             dz_new = p * sf / rho_new
             notes["precip_snow_mm"] += p * sf
-        hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
-                  since_snow=since_snow)
+        hr = Hour(
+            ta=ta,
+            vw=vw,
+            rh=rh,
+            sw=float(wx.sw[i]),
+            lw=float(wx.lw[i]),
+            p=p,
+            rain=rain,
+            dz_new=dz_new,
+            ts=ts,
+            since_snow=since_snow,
+        )
         # 1 snowfall
         if dz_new > 0.0:
             if len(col):
@@ -776,8 +1057,13 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                 col.merge(len(col) - 2)  # too little hoar to survive burial as a layer
                 if col.cls[-1] == "SH":
                     _set(col, len(col) - 1, "DF")
-            if (len(col) and col.cls[-1] == "PP" and col.new[-1] and since_snow <= g["storm_gap_h"]
-                    and col.dz[-1] + dz_new <= MAX_DZ_TOP):
+            if (
+                len(col)
+                and col.cls[-1] == "PP"
+                and col.new[-1]
+                and since_snow <= g["storm_gap_h"]
+                and col.dz[-1] + dz_new <= MAX_DZ_TOP
+            ):
                 col.dz[-1] += dz_new
                 col.ice[-1] += dz_new * rho_new
             else:
@@ -799,9 +1085,12 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        albedo = g["col_albedo_old"] + (
+            g["col_albedo_fresh"] - g["col_albedo_old"]
+        ) * math.exp(-alb_h / 24.0 / g["col_albedo_decay_days"])
+        ts, q_melt = _surface_temperature(
+            g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo
+        )
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt
@@ -825,7 +1114,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 7 surface hoar
         if len(col):
             top_sh = col.cls[-1] == "SH"
-            if top_sh and (vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0):
+            if top_sh and (
+                vw > g["col_sh_destroy_wind_ms"] or rain > 0.05 or q_melt > 0
+            ):
                 if len(col) > 1:
                     col.merge(len(col) - 2)
                     col.cls[-1] = col.cls[-1] if col.cls[-1] != "SH" else "DF"
@@ -846,7 +1137,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                     col.ice[-1] = max(col.ice[-1] - d * 100.0, 0.0)
         _tidy(col)
         yield col, notes, i
-    rounded = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in notes.items()}
+    rounded = {
+        k: (round(v, 3) if isinstance(v, float) else v) for k, v in notes.items()
+    }
     notes.clear()
     notes.update(rounded)
     yield col, notes, -1
@@ -880,21 +1173,40 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         c = col.cls[i]
         if np.isfinite(col.hard0[i]):
             base = col.rho0[i] if np.isfinite(col.rho0[i]) else rho[i]
-            hard = col.hard0[i] + (hardness_from_density(rho[i]) - hardness_from_density(base))
+            hard = col.hard0[i] + (
+                hardness_from_density(rho[i]) - hardness_from_density(base)
+            )
             if old_facets and c in ("FC", "DH"):
-                hard = col.hard0[i]  # ADR-128: faceted snow does not gain hardness as it settles
+                hard = col.hard0[
+                    i
+                ]  # ADR-128: faceted snow does not gain hardness as it settles
         else:
-            hard = hardness_from_density(rho[i]) + (g["col_hard_facet_offset"] if c in ("FC", "DH") else 0.0)
+            hard = hardness_from_density(rho[i]) + (
+                g["col_hard_facet_offset"] if c in ("FC", "DH") else 0.0
+            )
             if c == "SH":
                 hard = 1.0
         if c == "MFcr":
             hard = max(hard, CRUST_MIN_HARD)
         hard = float(np.clip(hard, 1.0, 6.0))
-        els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
-                               hardness_index=hard, density_kg_m3=float(rho[i])))
-    if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
-        merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
-                                   g.get("col_facet_max_m", 0.0))
+        els.append(
+            EngineLayer(
+                top_depth_m=max(top, 0.0),
+                bottom_depth_m=max(bot, 0.0),
+                grain=col.code[i],
+                hardness_index=hard,
+                density_kg_m3=float(rho[i]),
+            )
+        )
+    if (
+        g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0
+    ):  # ADR-214
+        merged = merge_facet_split(
+            els,
+            g["hardness_merge_tol"],
+            g.get("col_facet_merge_tol", -1.0),
+            g.get("col_facet_max_m", 0.0),
+        )
     else:
         merged = merge_engine_layers(els, g["hardness_merge_tol"])
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
@@ -902,9 +1214,15 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     nopit = pit is None or not pit_snow_depth(pit)
     if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
         merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
-    if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
-        merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
-                                   hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
+    if g.get("col_thin_merge_m", 0.0) > 0.0 and (
+        nopit or g.get("col_thin_merge_scope", "nopit") == "all"
+    ):  # ADR-199
+        merged = merge_thin_layers(
+            merged,
+            g["col_thin_merge_m"],
+            g.get("col_thin_merge_keep", "none") == "crust",
+            hs * (1.0 - g.get("col_thin_merge_frac", 1.0)),
+        )
     prob = g["presence_confidence"]
     floor = None
     if pit is not None and pit_snow_depth(pit):
@@ -913,12 +1231,25 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         floor = NEW_SNOW_FRAC * pit_snow_depth(pit)
     out = []
     for ly in merged:
-        lyr = Lyr(top=ly.top_depth_m, bottom=ly.bottom_depth_m, grain=ly.grain or "UNKNOWN",
-                  hardness_index=ly.hardness_index, density=ly.density_kg_m3, prob=prob, source="column")
-        if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
+        lyr = Lyr(
+            top=ly.top_depth_m,
+            bottom=ly.bottom_depth_m,
+            grain=ly.grain or "UNKNOWN",
+            hardness_index=ly.hardness_index,
+            density=ly.density_kg_m3,
+            prob=prob,
+            source="column",
+        )
+        if (
+            floor is not None
+            and lyr.critical in NEW_WEAK
+            and hs - (lyr.top + lyr.bottom) / 2 > floor
+        ):
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
         out.append(lyr)
-    if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
+    if (
+        float(g.get("col_young_facet_prob", 1.0)) < 1.0
+    ):  # ADR-216: mark facets still young (made from new snow)
         mark_young_facets(col, out)
     return out
 
@@ -927,7 +1258,11 @@ def mark_young_facets(col: Column, layers: list[Lyr]) -> None:
     """ADR-216: a reported facet layer at least half of whose thickness is young facets (snow that fell in the run and
     turned to facets before its faceting progress reached 1, under ``col_df_facet_frac``) is marked
     ``extra["young_facet"]``; the agent lowers its presence after the hardness fix."""
-    young = np.array([c == "FC" for c in col.cls], dtype=bool) & (col.fac < 1.0) & col.new.astype(bool)
+    young = (
+        np.array([c == "FC" for c in col.cls], dtype=bool)
+        & (col.fac < 1.0)
+        & col.new.astype(bool)
+    )
     if not young.any():
         return
     top = col.hs - np.cumsum(col.dz)  # depth below the surface of each element's top
@@ -935,7 +1270,9 @@ def mark_young_facets(col: Column, layers: list[Lyr]) -> None:
     for ly in layers:
         if ly.critical != CriticalClass.facets or ly.thickness <= 0:
             continue
-        yt = sum(max(0.0, min(ly.bottom, d1) - max(ly.top, d0)) for d0, d1, y in els if y)
+        yt = sum(
+            max(0.0, min(ly.bottom, d1) - max(ly.top, d0)) for d0, d1, y in els if y
+        )
         if yt >= 0.5 * ly.thickness:
             ly.extra = {**ly.extra, "young_facet": True}
 
@@ -957,19 +1294,35 @@ def merge_thin_melt(layers: list, max_m: float) -> list:
             t = ly.bottom_depth_m - ly.top_depth_m
             if not _is_melt(ly.grain) or t >= max_m:
                 continue
-            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)]
+            nbs = [
+                j
+                for j in (k - 1, k + 1)
+                if 0 <= j < len(out) and _is_melt(out[j].grain)
+            ]
             if nbs and (best is None or t < best[0]):
-                best = (t, k, min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m))
+                best = (
+                    t,
+                    k,
+                    min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m),
+                )
         if best is None:
             return out
         _, k, j = best
         a, b = sorted((k, j))
         la, lb = out[a], out[b]
         ta, tb = la.bottom_depth_m - la.top_depth_m, lb.bottom_depth_m - lb.top_depth_m
-        out[a:b + 1] = [la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m,
-                                              "grain": la.grain if ta >= tb else lb.grain,
-                                              "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
-                                              "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})]
+        out[a : b + 1] = [
+            la.model_copy(
+                update={
+                    "bottom_depth_m": lb.bottom_depth_m,
+                    "grain": la.grain if ta >= tb else lb.grain,
+                    "hardness_index": _wavg(
+                        la.hardness_index, lb.hardness_index, ta, tb
+                    ),
+                    "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb),
+                }
+            )
+        ]
 
 
 def _join(la, lb, grain: str | None):
@@ -977,26 +1330,39 @@ def _join(la, lb, grain: str | None):
     from snowagent.lab.agents.snowpack import _wavg
 
     ta, tb = la.bottom_depth_m - la.top_depth_m, lb.bottom_depth_m - lb.top_depth_m
-    return la.model_copy(update={"bottom_depth_m": lb.bottom_depth_m, "grain": grain,
-                                 "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
-                                 "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb)})
+    return la.model_copy(
+        update={
+            "bottom_depth_m": lb.bottom_depth_m,
+            "grain": grain,
+            "hardness_index": _wavg(la.hardness_index, lb.hardness_index, ta, tb),
+            "density_kg_m3": _wavg(la.density_kg_m3, lb.density_kg_m3, ta, tb),
+        }
+    )
 
 
 def _is_crust(grain: str | None) -> bool:
     return bool(grain) and (grain.startswith("MFcr") or grain.startswith("IF"))
 
 
-def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, below_m: float = 0.0) -> list:
+def merge_thin_layers(
+    layers: list, max_m: float, keep_crust: bool = False, below_m: float = 0.0
+) -> list:
     """ADR-199: a reported layer thinner than ``max_m`` joins a touching neighbour, thinnest first, until none is
     left: the neighbour of the same grain class (first two letters) if there is one, else the one nearest in
     hardness. The joined layer takes the neighbour's grain and hardness (the thin layer is drawn into it, as an
     observer would not draw a centimetre-thick layer of its own); density is thickness-weighted. ``keep_crust``:
-    melt-freeze crusts and ice layers stay. ``below_m``: only layers whose middle lies deeper than this are drawn in."""
+    melt-freeze crusts and ice layers stay. ``below_m``: only layers whose middle lies deeper than this are drawn in.
+    """
     out = list(layers)
     while len(out) > 1:
         th = [ly.bottom_depth_m - ly.top_depth_m for ly in out]
-        cand = [k for k, ly in enumerate(out) if th[k] < max_m and not (keep_crust and _is_crust(ly.grain))
-                and (ly.top_depth_m + ly.bottom_depth_m) / 2 >= below_m]
+        cand = [
+            k
+            for k, ly in enumerate(out)
+            if th[k] < max_m
+            and not (keep_crust and _is_crust(ly.grain))
+            and (ly.top_depth_m + ly.bottom_depth_m) / 2 >= below_m
+        ]
         if not cand:
             return out
         k = min(cand, key=lambda k: th[k])
@@ -1011,21 +1377,35 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
         a, b = sorted((k, j))
         nb = out[j]
         joined = _join(out[a], out[b], nb.grain)
-        out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
-                        if nb.hardness_index is not None else joined]
+        out[a : b + 1] = [
+            (
+                joined.model_copy(update={"hardness_index": nb.hardness_index})
+                if nb.hardness_index is not None
+                else joined
+            )
+        ]
     return out
 
 
 def merge_basal_facets(layers: list, hs: float, frac: float) -> list:
     """ADR-199: in the lowest ``frac`` of the snow depth, touching facet (FC) and depth hoar (DH) layers are reported
-    as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack."""
+    as one faceted layer with the thicker one's grain, as observers draw the faceted base of a shallow pack.
+    """
     out: list = []
     lo = hs * (1.0 - frac)
     for ly in layers:
         m = out[-1] if out else None
-        if (m is not None and m.top_depth_m >= lo and ly.top_depth_m >= lo and (m.grain or "")[:2] in ("FC", "DH")
-                and (ly.grain or "")[:2] in ("FC", "DH")):
-            tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
+        if (
+            m is not None
+            and m.top_depth_m >= lo
+            and ly.top_depth_m >= lo
+            and (m.grain or "")[:2] in ("FC", "DH")
+            and (ly.grain or "")[:2] in ("FC", "DH")
+        ):
+            tm, tl = (
+                m.bottom_depth_m - m.top_depth_m,
+                ly.bottom_depth_m - ly.top_depth_m,
+            )
             out[-1] = _join(m, ly, m.grain if tm >= tl else ly.grain)
         else:
             out.append(ly)
@@ -1052,17 +1432,41 @@ class ColumnAgent:
         limits = ["the lab's own column model (no SNOWPACK); flat-plot column"]
         if case.forecast_source == ForecastSource.archived_gfs:
             limits.append("forecast hours are raw GFS at the plot (no correction)")
-        if any(ly.extra.get("in_new_snow") for ly in layers) and g["col_new_weak_factor"] < 1.0:
-            limits.append("weak layers formed in snow since the last pit are given a lower probability")
-        return build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits,
-                                meta | notes)
+        if (
+            any(ly.extra.get("in_new_snow") for ly in layers)
+            and g["col_new_weak_factor"] < 1.0
+        ):
+            limits.append(
+                "weak layers formed in snow since the last pit are given a lower probability"
+            )
+        return build_prediction(
+            case,
+            self.genome,
+            col.hs,
+            layers,
+            g["presence_confidence"],
+            limits,
+            meta | notes,
+        )
 
 
-__all__ = ["Column", "ColumnAgent", "ColumnExt", "Forcing", "Hour", "column_forcing", "column_layers",
-           "layers_from_column", "run_hours", "simulate"]
+__all__ = [
+    "Column",
+    "ColumnAgent",
+    "ColumnExt",
+    "Forcing",
+    "Hour",
+    "column_forcing",
+    "column_layers",
+    "layers_from_column",
+    "run_hours",
+    "simulate",
+]
 
 
-def merge_facet_split(layers: list, tol: float, facet_tol: float, facet_max_m: float) -> list:
+def merge_facet_split(
+    layers: list, tol: float, facet_tol: float, facet_max_m: float
+) -> list:
     """ADR-214: as ``merge_engine_layers``, but faceted elements (FC, DH) merge only within ``facet_tol`` hand
     hardness (below 0: ``tol``) and a faceted layer stops growing once it is ``facet_max_m`` thick (0: no limit), so
     runs of facets are drawn as several layers, as pits draw them."""
@@ -1073,17 +1477,42 @@ def merge_facet_split(layers: list, tol: float, facet_tol: float, facet_max_m: f
         m = out[-1] if out else None
         fac = bool(ly.grain) and ly.grain[:2] in ("FC", "DH")
         t = facet_tol if fac and facet_tol >= 0.0 else tol
-        ok = m is not None and m.grain == ly.grain and (m.hardness_index is None or ly.hardness_index is None
-                                                        or abs(m.hardness_index - ly.hardness_index) <= t)
-        if ok and fac and facet_max_m > 0.0 and m.bottom_depth_m - m.top_depth_m >= facet_max_m:
+        ok = (
+            m is not None
+            and m.grain == ly.grain
+            and (
+                m.hardness_index is None
+                or ly.hardness_index is None
+                or abs(m.hardness_index - ly.hardness_index) <= t
+            )
+        )
+        if (
+            ok
+            and fac
+            and facet_max_m > 0.0
+            and m.bottom_depth_m - m.top_depth_m >= facet_max_m
+        ):
             ok = False
         if ok:
-            tm, tl = m.bottom_depth_m - m.top_depth_m, ly.bottom_depth_m - ly.top_depth_m
+            tm, tl = (
+                m.bottom_depth_m - m.top_depth_m,
+                ly.bottom_depth_m - ly.top_depth_m,
+            )
+
             def wa(a, b, tm=tm, tl=tl):
-                return a if b is None else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
-            out[-1] = m.model_copy(update={"bottom_depth_m": ly.bottom_depth_m,
-                                           "hardness_index": wa(m.hardness_index, ly.hardness_index),
-                                           "density_kg_m3": wa(m.density_kg_m3, ly.density_kg_m3)})
+                return (
+                    a
+                    if b is None
+                    else b if a is None else (a * tm + b * tl) / max(tm + tl, 1e-12)
+                )
+
+            out[-1] = m.model_copy(
+                update={
+                    "bottom_depth_m": ly.bottom_depth_m,
+                    "hardness_index": wa(m.hardness_index, ly.hardness_index),
+                    "density_kg_m3": wa(m.density_kg_m3, ly.density_kg_m3),
+                }
+            )
         else:
             out.append(ly)
     return out

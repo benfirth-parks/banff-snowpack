@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 pit temperatures and densities check (ADR-401)
+- Checked that a start pit's measured snow temperatures and layer densities reach the main model's starting column:
+  they do, as measured. Two fixed switches, off by default, to ignore them or use them more fully
+  (`col_pit_temp_use`, `col_pit_rho_use`); `max_genes` 104 to 106. Tests in `tests/unit/test_lab_pit_measurements.py`.
+- On open winters every version ties with the main model, so nothing is switched on. No model behaviour changed, so
+  verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
