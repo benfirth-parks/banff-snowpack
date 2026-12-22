@@ -118,11 +118,14 @@ COLUMNS = {
     "PC": ("pc_cum_mm", lambda v: v),  # AB Env weighing-gauge cumulative precipitation
     "Rn_1": ("rain_1h_mm", lambda v: v),  # tipping bucket (rain only)
     "SW": ("swe_mm", lambda v: v),  # AB Env snow pillow, snow water equivalent (mm = kg m-2)
+    # ADR-330: Big Bend's upward-facing pyranometer (global shortwave, W m-2); no Banff station has one ("Islr" is
+    # the solar panel's charging current, not radiation)
+    "PYR": ("iswr_wm2", lambda v: v),
 }
 HS_SPIKE_M = 0.30  # departure from the centred 24 h median that marks a snow-depth value as a spike
 RANGES = {"ta_k": (228.15, 308.15), "rh_frac": (0.0, 1.05), "vw_ms": (0.0, 40.0), "vw_max_ms": (0.0, 60.0),
           "dw_deg": (0.0, 360.0), "hs_m": (0.0, 6.0), "pc_cum_mm": (0.0, 5000.0), "rain_1h_mm": (0.0, 50.0),
-          "swe_mm": (0.0, 3000.0)}
+          "swe_mm": (0.0, 3000.0), "iswr_wm2": (-5.0, 1500.0)}
 SWE_DENSITY_KGM3 = (50.0, 650.0)  # plausible bulk density SWE/HS where HS > 0.3 m; outside -> pillow suspect
 # ADR-113 stuck gauge: the cumulative reading does not change for at least STUCK_GAUGE_MIN_H hours while the same
 # station's snow depth gains at least STUCK_GAUGE_HS_RISE_M (last vs first 24 h median) -> those increments suspect

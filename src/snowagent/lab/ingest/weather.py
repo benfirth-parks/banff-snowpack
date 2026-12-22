@@ -39,6 +39,9 @@ RECIPES: dict[str, tuple[str, str, Callable[[pd.Series], pd.Series]]] = {
     "wind_direction_deg": ("wind", "dw_deg", lambda s: s),
     "snow_depth_m": ("hs_check", "hs_m", lambda s: s),
     "swe_mm": ("swe_check", "swe_mm", lambda s: s),
+    # ADR-330: measured incoming shortwave, only where a plot recipe lists an ``iswr`` station (none on main: the
+    # experiment's new_sites_pyr.yaml names Big Bend); otherwise ERA5 fills it as before
+    "shortwave_radiation_wm2": ("iswr", "iswr_wm2", lambda s: s.clip(lower=0.0)),
 }
 StationLoader = Callable[[str], pd.DataFrame]
 

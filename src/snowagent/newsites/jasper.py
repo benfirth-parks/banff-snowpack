@@ -26,7 +26,7 @@ from pathlib import Path
 import pandas as pd
 
 RENAME = {"ATCAvg": "Temp", "RHAvg": "Rh", "AvgWS": "Wspd", "PeakWS": "Mx_Spd", "AvgWD": "Dir", "SD": "SD",
-          "Precip": "PC"}
+          "Precip": "PC", "PYR": "PYR"}
 SIGN_LOST_MIN_VALUES = 24  # readings a 3-day window needs before it can be judged
 SIGN_LOST_WHOLE_FRAC = 0.8  # normal records: ~10% whole numbers; sign-lost records: ~100%
 SNAP_MINUTES = 5

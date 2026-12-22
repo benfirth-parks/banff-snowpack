@@ -6580,3 +6580,25 @@ vs 0.217 (Banff), 0.121 vs 0.245 (Parker); said vs seen within about 4-10 points
 weak layer rate did worse than one number on the locked winters, so those stay one rate per grain with the spread.
 **Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
 changes (genome hash in the file).
+
+## ADR-330 Weather-input experiments at the plots: CaSR snowfall blend, Big Bend sunshine, station-record wind and humidity (off)
+Owner 2026-12-22 ("Do it all now", ideas 1-4 of the weather-input list). All lab-only switches, off by default; main
+model (site genome, unchanged) scored with and without each on the open winters (877 Banff, 203 Parker forecasts,
+weather-only and with pits); locked winters and 2026-27 not used; random-winter draws 2304, 9622, 3564 fixed before
+scoring.
+- Idea 1 (blend HRDPS with ERA5 for past winters): the reachable HRDPS archive (Open-Meteo historical forecast)
+  starts in March 2023, i.e. only locked and blind winters, so it can't be tested. Stand-in: `SNOWAGENT_E5_PSUM_BLEND`
+  (`lab.services.data.psum_blend`) mixes CaSR v3.2 hourly precipitation (scaled to ERA5's open-winter total) into
+  the ERA5 fill. 25% CaSR raised the daily correlation with the plot gauges slightly at all four plots but lost:
+  Banff -0.32/-0.12, Parker -1.22/-0.32 (weather-only/with pits).
+- Idea 2 (measured sunshine): no Banff plot station has a pyranometer (FTS360 `Islr` is the solar panel's current).
+  Big Bend's `PYR` is now parsed (`iswr_wm2`) and taken where a plot recipe lists `iswr`
+  (config/new_sites_pyr.yaml, config/lab_jasper_pyr.yaml only). Big Bend sees 60-80% of ERA5's Nov-Apr sunshine.
+  Parker: +0.02/-0.06 (38 forecasts change): tie.
+- Ideas 3 and 4 (reanalysis hours onto the station record): `SNOWAGENT_WX_ADJUST` (`lab.agents.wx_adjust`, table
+  from `scripts/fit_wx_qmap.py`, fitted on open station winters before 2023-09-15) maps ERA5-sourced wind and/or
+  humidity hours onto the plot station's quantiles per month. Wind: Banff -1.04/-0.64 (half strength -0.43/-0.20),
+  Parker tie; humidity: -0.10/-0.03 Banff, -0.02/+0.24 Parker (tie; held-out draws -0.5..+0.35); both -1.17/-0.65.
+  ERA5-only winters with ridge-station winds packed more surface snow (more crusts found, but layering and grain
+  agreement fell).
+None adopted; no retrain run (nothing beat noise). Report: lab/analysis/weather-inputs-2026-12-22/report.md.

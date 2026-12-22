@@ -1135,3 +1135,8 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+## 2026-12-22 Weather-input experiments (ADR-330, lab only, off)
+- Lab: Big Bend's pyranometer is parsed; optional CaSR snowfall blend in the ERA5 fill; optional quantile map of
+  ERA5 wind/humidity hours onto the plot stations. All off by default; none adopted, so verification numbers are
+  unchanged.

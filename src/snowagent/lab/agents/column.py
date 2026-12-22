@@ -276,6 +276,9 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     h = _hours_frame(case)
     h.index = pd.DatetimeIndex([ref + pd.Timedelta(hours=float(t)) for t in h.index]).round("h")
     h = h[~h.index.duplicated(keep="first")].reindex(f.index)
+    from snowagent.lab.agents import wx_adjust
+
+    f = wx_adjust.adjust(f, h, case.site.plot_id)  # ADR-330 experiment; no-op unless SNOWAGENT_WX_ADJUST is set
     gfs = h["gfs"].eq(True).to_numpy()
     era5_h = h["psum_src"].astype(str).str.startswith("era5").to_numpy()
     fac = np.where(gfs, 1.0, np.where(era5_h, era5, gauge))

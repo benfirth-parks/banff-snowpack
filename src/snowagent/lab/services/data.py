@@ -140,6 +140,29 @@ def station_setup(config: LabConfig) -> tuple[str, dict[str, float] | None]:
     return str(pf.get("station_dir") or FTS_RAW), heights
 
 
+def psum_blend(series: pd.DataFrame, site_code: str) -> pd.DataFrame:
+    """ADR-330 experiment, off unless ``SNOWAGENT_E5_PSUM_BLEND`` names a JSON file
+    ``{"weight": w, "file": parquet, "scale": {site: k}}``: the ERA5 fill's precipitation becomes
+    ``(1 - w) * ERA5 + w * k * CaSR`` (CaSR v3.2 nearest cell, hourly mm, one column per site code; ``k`` matches
+    CaSR's total to ERA5's over the open station winters), where CaSR has the hour; ERA5 alone elsewhere. The hours
+    keep the ERA5 source label, so the plot's ERA5 snowfall factor still applies. A stand-in for blending HRDPS with
+    ERA5, whose archive starts in March 2023 (locked winters only)."""
+    import os
+
+    path = os.environ.get("SNOWAGENT_E5_PSUM_BLEND")
+    if not path:
+        return series
+    spec = json.loads(Path(path).read_text())
+    w, k = float(spec["weight"]), float(spec["scale"].get(site_code, 0.0))
+    if k <= 0.0:
+        return series
+    cs = pd.read_parquet(spec["file"])[site_code].reindex(series.index)
+    out = series.copy()
+    e5 = out["precipitation_mm"]
+    out["precipitation_mm"] = e5.where(cs.isna() | e5.isna(), (1.0 - w) * e5 + w * k * cs)
+    return out
+
+
 def era5_start(config: LabConfig, efiles: list[Path]) -> pd.Timestamp | None:
     """First hour of the weather table when ERA5 fills the reanalysis seasons before the plot stations (ADR-076):
     the first reanalysis season's start, or the first ERA5 month in the cache if that is later (no rows for years
@@ -175,7 +198,8 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
     station_dir, heights = station_setup(config)
     stations = {k for s in config.sites.values() for k in s.wind_stations}
     for s in config.sites.values():
-        stations |= {k for key in ("ta", "rh", "psum", "hs_check", "swe_check") for k in plots[s.plot_id].get(key, [])}
+        stations |= {k for key in ("ta", "rh", "psum", "hs_check", "swe_check", "iswr")
+                     for k in plots[s.plot_id].get(key, [])}
     if "profiles" in what:
         if pfile.exists():
             inputs.append(pfile)
@@ -229,7 +253,7 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             if efiles:
                 def fill(idx, site=site):
                     series, elev = era5_site_series(site.latitude, site.longitude, idx, era5_dir)
-                    return series, source_label(elev)
+                    return psum_blend(series, site.code.value), source_label(elev)
             df, summary = site_weather(site, plots[site.plot_id], load, run_id, fill, start=first_season_start,
                                        station_heights=heights)
             validate_frame(df)
