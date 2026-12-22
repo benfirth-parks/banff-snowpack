@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 layer confidence on the profiles page (ADR-288)
+- The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
+  column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked
+  on held-out and, once, locked winters). Weak-layer flags add how often pits had faceted grains and a clear weak layer
+  near such a layer. Model and verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

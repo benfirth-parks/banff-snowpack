@@ -6555,3 +6555,28 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-288 — How sure the main model is of each layer, on the profiles page (owner, 2026-12-22)
+**Context.** The owner asked to show forecasters how sure the main model is of each layer, not just one answer. The
+model's own layer probability is one number for every layer (presence_confidence, about 0.55; ADR-257 found
+per-layer facet confidence does not hold up), so it cannot be shown as confidence.
+**Decision.** A lookup table of past outcomes, not a model output. From the main model's per-depth comparison with
+every past pit (pit-misses extract, genome ce78241e6f, 20 depths per test, Banff and Parker Ridge, run from the last
+pit and from weather alone), count, for the model's grain group (new snow PP/DF, rounds, facets/depth hoar, melt/ice,
+surface hoar) x run type x third of the pack x part of the winter (Oct-Dec, Jan-Feb, Mar on), the share of pits that
+showed each group there; thin cells are shrunk towards their parents with 30 pseudo-counts
+(`snowagent.web.layer_confidence`, `scripts/build_layer_confidence.py`, `web/research-data/layer_confidence.json`).
+Only open winters are counted (26); the locked test winters and 2026-27 are dropped before counting. For weak-layer
+flags (FC, DH, SH) two rates by grain only: pit had the same family within 0.15 of the pack (89-93%), and a clear
+weak layer with the scoring's structure there (FC 34%, DH 44%; 10th-90th percentile of single winters FC 15-55%,
+DH 19-84%). The profiles page shows, for the main model only, a grey bar beside each layer (darker = the model's own
+group was seen more often), the shares in the hover text and a table column, with an explanation. Layers, depths and
+scores are unchanged.
+**Checks.** Leave one winter out on open winters: Brier score of the share given to the model's own group 0.142 vs
+0.191 for one number for every layer (Banff), 0.165 vs 0.194 (Parker); all shares said vs seen within 3 points at
+Banff and within 7 at Parker (largest bins). Once on the locked winters (table counted on open winters): Brier 0.153
+vs 0.217 (Banff), 0.121 vs 0.245 (Parker); said vs seen within about 4-10 points per bin (largest miss: Banff says
+65%, seen 75%). Depth third and month did not sort the weak-layer rates on held-out winters and the per-layer clear
+weak layer rate did worse than one number on the locked winters, so those stay one rate per grain with the spread.
+**Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
+changes (genome hash in the file).
