@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 96                 # size guard: a genome holds a few dozen numbers (96 since ADR-188)
+  max_genes: 112                # size guard: a genome holds a few dozen numbers (96 since ADR-188, 112 since ADR-281)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -338,6 +338,24 @@ genome:
       proc_cg_sun_wm2: {min: 100.0, max: 400.0, default: 200.0, fixed: true, unit: W m-2, doc: "crust gate: day-mean sunlight of a strong-sun day"}
       proc_cg_sun_days: {min: 1.0, max: 10.0, default: 3.0, fixed: true, unit: d, doc: "crust gate: strong-sun days in a row that make a crust"}
       proc_facet_excess_cap: {min: 0.1, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "duration: the faceting gradient's excess over its threshold (as a share of the threshold) counts at most this much per hour (ADR-143)"}
+    # ADR-281: season-dependent genes. sea_e_<gene> (early winter, Sep-Dec) and sea_s_<gene> (spring, Mar-Aug) give
+    # <gene> its own value in that season: a number multiplies the gene's (midwinter) value, a choice other than
+    # "same" replaces it. Fixed at 1 / "same": the model is unchanged unless a run frees them.
+    proc_season:
+      sea_e_proc_sw_surface: {kind: choice, choices: ["same", "on", "off"], default: "same", fixed: true, unit: "-", doc: "near-surface faceting switch in early winter (Sep-Dec); same = as in midwinter (ADR-281)"}
+      sea_e_col_dh_hours: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "depth hoar hours in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_e_col_destructive_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "early settling of new snow in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_e_proc_crust_facet_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "crust breakdown into facets in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_e_proc_wet_facet_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "faceting on wet snow in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_e_proc_cg_rain_mm: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "crust gate rain in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_e_proc_facet_excess_cap: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "faceting excess cap in early winter (Sep-Dec), times its midwinter value (ADR-281)"}
+      sea_s_proc_sw_surface: {kind: choice, choices: ["same", "on", "off"], default: "same", fixed: true, unit: "-", doc: "near-surface faceting switch in spring (Mar-Aug); same = as in midwinter (ADR-281)"}
+      sea_s_col_dh_hours: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "depth hoar hours in spring (Mar-Aug), times its midwinter value (ADR-281)"}
+      sea_s_col_destructive_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "early settling of new snow in spring (Mar-Aug), times its midwinter value (ADR-281)"}
+      sea_s_proc_crust_facet_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "crust breakdown into facets in spring (Mar-Aug), times its midwinter value (ADR-281)"}
+      sea_s_proc_wet_facet_mult: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "faceting on wet snow in spring (Mar-Aug), times its midwinter value (ADR-281)"}
+      sea_s_proc_cg_rain_mm: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "crust gate rain in spring (Mar-Aug), times its midwinter value (ADR-281)"}
+      sea_s_proc_facet_excess_cap: {min: 0.3, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "faceting excess cap in spring (Mar-Aug), times its midwinter value (ADR-281)"}
     # ADR-152 weather switches of the process agent (process family only; published numbers, fixed, off)
     proc_weather:
       proc_sw_phase: {kind: choice, choices: ["off", "on", "cut"], default: "off", fixed: true, unit: "-", doc: "rain or snow from air temperature and humidity (Jennings and Molotch 2019): on a smooth band, cut all snow or all rain at 50 % (ADR-152)"}
@@ -449,9 +467,9 @@ genome:
     analogue: [analogue, uncertainty]
     snowpack: [engine_output, uncertainty, snowpack_physics, snowpack_weak_layers, snowpack_depth_hoar, snowpack_snowfall, snowpack_new_weak, snowpack_era5_precip, snowpack_dh_base]   # physics: ADR-070, ADR-092, ADR-096, ADR-100, ADR-106; output: ADR-103, ADR-154
     column: [col_forcing, new_snow, col_energy, col_settlement, col_water, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, col_switches]   # ADR-118: no SNOWPACK; ADR-128: col_switches
-    process: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather]   # ADR-120: the column model with switchable processes; ADR-142: col_switches; ADR-152: proc_weather
-    process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement]   # ADR-169: process switches with the settling (compaction) settings free to evolve
-    process_melt: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_energy, col_water, col_switches]   # ADR-136: process switches with melt, refreeze and water free to evolve; ADR-142: col_switches
+    process: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, proc_season]   # ADR-120: the column model with switchable processes; ADR-142: col_switches; ADR-152: proc_weather
+    process_settle: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_switches, proc_weather, col_settlement, proc_season]   # ADR-169: process switches with the settling (compaction) settings free to evolve
+    process_melt: [plot_snowfall, col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, proc_switches, proc_strengths, col_energy, col_water, col_switches, proc_season]   # ADR-136: process switches with melt, refreeze and water free to evolve; ADR-142: col_switches
     story: [plot_snowfall, story_facets, story_depth_hoar, story_surface, col_output, engine_output, uncertainty]   # ADR-120: grain forms from each layer's history
     recipe: [plot_snowfall, col_settlement, rcp_surface, rcp_crust, rcp_pack, col_output, engine_output, uncertainty]   # ADR-120: weather recipes on the latest pit, no heat physics
     scorecard: [col_metamorphism, col_surface_hoar, col_output, engine_output, uncertainty, sc_dials, sc_shelter]   # ADR-122: fixed site traits steer the column model; no per-plot gene

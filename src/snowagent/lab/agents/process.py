@@ -200,6 +200,13 @@ class ProcessExt(ColumnExt):
         self.ta_bar: float | None = None
         self.spell = Spell()
 
+    def season(self, g: dict) -> None:
+        """ADR-281: a season's switch values (sea_e_/sea_s_ proc_sw_ genes) replace the midwinter ones."""
+        for k in list(self.on):
+            v = g.get(f"proc_sw_{k}")
+            if isinstance(v, str) and v in ("on", "off"):
+                self.on[k] = v == "on"
+
     def start(self, g: dict, col: Column, pit) -> None:
         if self.pit_sh == "facets" and pit is not None:
             small_hoar_to_facets(col, pit, self.pit_sh_min)

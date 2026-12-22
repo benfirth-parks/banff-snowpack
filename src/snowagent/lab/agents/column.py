@@ -243,6 +243,7 @@ class Forcing:
     dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
     gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
     gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    month: np.ndarray | None = None  # calendar month of each hour (1-12): season-dependent genes (ADR-281)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -289,7 +290,7 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge)
+                  gauge_factor=gauge, month=f.index.month.to_numpy())
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -679,12 +680,46 @@ class ColumnExt:
     def after_step(self, g: dict, col: Column, hr: Hour) -> None:
         """After settlement and metamorphism, before surface hoar."""
 
+    def season(self, g: dict) -> None:
+        """The season's genes take over from this hour (ADR-281): refresh anything read from the genes at start."""
+
     def hoar_growth(self, g: dict, hr: Hour, dew_c: float, rate: float) -> float:
         """Surface hoar deposited this hour (m); 0: none."""
         return rate if hr.ts < dew_c and hr.vw <= g["col_sh_max_wind_ms"] else 0.0
 
 
 _NO_EXT = ColumnExt()
+
+# ADR-281: season-dependent genes. A gene ``sea_e_<gene>`` / ``sea_s_<gene>`` gives <gene> its early-winter (September
+# to December) or spring (March to August) value: a number multiplies the midwinter (January, February) value, the
+# gene's own; a choice other than "same" replaces it. At their defaults (1, "same") the model is unchanged.
+SEASON_PREFIX = {"sea_e_": 0, "sea_s_": 2}
+
+
+def season_of_month(m: int) -> int:
+    """0 early winter (Sep-Dec), 1 midwinter (Jan-Feb), 2 spring (Mar-Aug)."""
+    return 0 if m >= 9 else (1 if m <= 2 else 2)
+
+
+def season_genes(g: dict) -> tuple[dict, dict, dict] | None:
+    """The genes of each season (early, mid, spring), or None when no season gene moves any value."""
+    out = [dict(g), g, dict(g)]
+    moved = False
+    for k, v in g.items():
+        for pre, s in SEASON_PREFIX.items():
+            if not k.startswith(pre):
+                continue
+            base = k[len(pre):]
+            if base not in g:
+                continue
+            if isinstance(v, str):
+                if v != "same" and v != g[base]:
+                    out[s][base] = v
+                    moved = True
+            elif float(v) != 1.0:
+                out[s][base] = float(g[base]) * float(v)
+                moved = True
+    return (out[0], out[1], out[2]) if moved else None
 
 
 def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) -> tuple[Column, dict]:
@@ -731,9 +766,16 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    by_season = season_genes(g) if wx.month is not None else None
+    season = -1
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
+        if by_season is not None:
+            s_now = season_of_month(int(wx.month[i]))
+            if s_now != season:
+                season, g = s_now, by_season[s_now]
+                ext.season(g)
         notes["hours"] += 1
         ta, vw, rh = float(wx.ta[i]), float(wx.vw[i]), float(wx.rh[i])
         p = float(wx.psum[i]) * (plot_mult if wx.measured[i] else 1.0)
