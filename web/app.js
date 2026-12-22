@@ -57,7 +57,7 @@ const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GF
 
 const S = { sites: null, site: null, seasonMeta: null, data: null, fc: null, t: null, mode: "main",
   cache: new Map(), nowIndex: null, fcIndex: null, agentIndex: null, agentData: null, agentIdx: new Map(),
-  mainInfo: null, mainData: null, mainIdx: null };
+  mainInfo: null, mainData: null, mainIdx: null, conf: null };
 // the main model's run of the selected plot and season (ADR-137), or null: the page then shows standard SNOWPACK first
 const mainRun = () => (S.mainData && S.mainData.main && S.mainData.main.nowcast && S.mainData.main.nowcast.length ? S.mainData.main : null);
 const firstMode = () => (mainRun() ? "main" : "nowcast");
@@ -246,6 +246,52 @@ function markNewSnow(layers, hs) {
 }
 // ------------------------------------------------------------------ end new-snow check
 
+// ------------------------------------------------------------------ layer confidence (ADR-288)
+// How sure the main model is of each layer: of the past pits where it drew this kind of grain at about this depth
+// (top, middle or bottom third of the pack), in this part of the winter, run from the last pit or from weather alone,
+// the share that showed each kind of grain there (research-data/layer_confidence.json, counted on open winters only).
+// Counts of past outcomes, not a model output: the layers themselves are unchanged. Main model only.
+const CONF_GROUP = { PP: "new", DF: "new", RG: "rounds", FC: "facets", DH: "facets", MF: "melt", IF: "melt", SH: "hoar" };
+const CONF_SHORT = { new: "new snow", rounds: "rounds", facets: "facets/DH", melt: "melt/ice", hoar: "surface hoar" };
+function confPart(month) { return month >= 9 ? "early" : month <= 2 ? "mid" : "spring"; }
+function layerConf(table, L, hs, t, fromPit) {
+  if (!table || !L || L[0] == null || L[1] == null || !(hs > 0)) return null;
+  const g = CONF_GROUP[(L[2] || "").slice(0, 2)];
+  if (!g) return null;
+  const rel = Math.min(1, Math.max(0, (hs - (L[0] + L[1]) / 2) / hs));
+  const band = rel < 1 / 3 ? "top" : rel < 2 / 3 ? "mid" : "low";
+  const cell = table.grain[`${g}|${fromPit ? "pits" : "hide"}|${band}|${confPart(t.getUTCMonth() + 1)}`];
+  if (!cell) return null;
+  const dist = table.order.map((k, i) => ({ k, p: cell.p[i] })).sort((a, b) => b.p - a.p);
+  const code = (L[2] || "").slice(0, 2);
+  return { group: g, own: cell.p[table.order.indexOf(g)], dist, n: cell.n, weak: (L[7] & 2) ? table.weak[code] || null : null };
+}
+const pct = (p) => `${Math.round(p * 100)}%`;
+function confText(c, max = 3) {
+  return c.dist.filter((d, i) => i < max && d.p >= 0.05).map((d) => `${CONF_SHORT[d.k]} ${pct(d.p)}`).join(" · ");
+}
+function confRows(c) {
+  const rows = [{ value: `${pct(c.own)}`, label: `of past pits showed ${groupName(c.group)} at this depth` },
+    { label: `past pits here: ${confText(c, 4)}` }];
+  if (c.weak) {
+    const r = c.weak.clear_range;
+    rows.push({ label: `weak layer: pits showed ${c.group === "hoar" ? "surface hoar" : "faceted grains"} near a layer like this ${pct(c.weak.faceted)} of the time,` +
+      ` a clear weak layer (slab above, harder bed, sharp hardness change) ${pct(c.weak.clear)}${r ? ` (${pct(r[0])} to ${pct(r[1])} from winter to winter)` : ""}` });
+  }
+  return rows;
+}
+function groupName(g) { return { new: "new or decomposing snow", rounds: "rounds", facets: "facets or depth hoar", melt: "melt forms or ice", hoar: "surface hoar" }[g]; }
+// Whether the main model's profile at time t ran from a pit: a restart pit before t (nowcast) or before the issue
+// time (forecast, which starts from the nowcast state).
+function mainFromPit(m, t) {
+  const r = (m && m.restarts && m.restarts.pits) || [];
+  return r.some((x) => new Date(x.t + ":00Z") <= t);
+}
+function confFor(layers, hs, t, fromPit) {
+  return S.conf ? layers.map((L) => layerConf(S.conf, L, hs, t, fromPit)) : null;
+}
+// ------------------------------------------------------------------ end layer confidence
+
 // ------------------------------------------------------------------ profile chart
 function drawProfile(box, layers, opt) {
   box.replaceChildren();
@@ -274,9 +320,10 @@ function drawProfile(box, layers, opt) {
   svg.append(sv("text", { class: "axis-title", x: m.l + hw / 2, y: H - 4, "text-anchor": "middle" }, "hand hardness"));
   svg.append(sv("text", { class: "axis-title", x: 11, y: m.t, transform: `rotate(-90 11 ${m.t})`, "text-anchor": "end" }, "height above ground (cm)"));
   // bars
-  for (const L of layers) {
+  layers.forEach((L, li) => {
     const [top, bot, g, h] = L;
-    if (top == null || bot == null) continue;
+    const cf = opt.conf ? opt.conf[li] : null;
+    if (top == null || bot == null) return;
     const yt = y(top), yb = y(bot);
     const hh = Math.max(0.6, yb - yt - (yb - yt > 3 ? 1 : 0));
     const xl = xh(h == null ? 1 : h), w = Math.max(1, x0 - xl), r = Math.min(4, hh / 2, w / 2);
@@ -284,10 +331,18 @@ function drawProfile(box, layers, opt) {
     const unlikely = L[7] & 4;  // new-snow check: faded, dashed outline
     const path = sv("path", { d, fill: grainColor(g), "fill-opacity": h == null ? 0.45 : unlikely ? 0.3 : 1,
       ...(unlikely ? { stroke: grainColor(g), "stroke-width": 1.2, "stroke-dasharray": "3 2" } : {}) });
-    path.addEventListener("pointermove", (e) => showTip(e, layerTip(L, opt.kind)));
+    const tipRows = () => [...layerTip(L, opt.kind), ...(cf ? confRows(cf) : [])];
+    path.addEventListener("pointermove", (e) => showTip(e, tipRows()));
     path.addEventListener("pointerleave", hideTip);
     svg.append(path);
-  }
+    if (cf) {  // ADR-288: thin bar in the gap, darker = past pits more often showed this kind of grain here
+      const bar = sv("rect", { class: "conf-bar", x: x0 + 5, y: yt, width: 8, height: hh, fill: "var(--text-primary)",
+        "fill-opacity": (0.08 + 0.92 * cf.own).toFixed(2) });
+      bar.addEventListener("pointermove", (e) => showTip(e, tipRows()));
+      bar.addEventListener("pointerleave", hideTip);
+      svg.append(bar);
+    }
+  });
   // tests (observed)
   for (const t of opt.tests || []) {
     if (t.height_cm == null) continue;
@@ -336,13 +391,18 @@ function layerTip(L, kind) {
   }
   return rows;
 }
-function layerTable(box, layers, kind, tests) {
+function confNote(conf) {
+  const n = $("sim-conf");
+  if (!n) return;
+  n.hidden = !(conf && conf.some(Boolean));
+}
+function layerTable(box, layers, kind, tests, conf) {
   box.replaceChildren();
   const t = el("table");
   const head = kind === "observed" ? ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density"] :
-    ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density", "Temp (°C)", "Water (%)", "Flags"];
+    ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density", "Temp (°C)", "Water (%)", "Flags", ...(conf ? ["Past pits at this depth showed"] : [])];
   const tr = el("tr"); head.forEach((h, i) => tr.append(el("th", i === 2 ? { class: "l" } : {}, h))); t.append(tr);
-  for (const L of layers) {
+  layers.forEach((L, li) => {
     const r = el("tr");
     const g = el("td", { class: "l" }); const sw = el("span", { class: "swatch" }); sw.style.background = grainColor(L[2]);
     g.append(sw, document.createTextNode(L[2] || "–"));
@@ -352,9 +412,10 @@ function layerTable(box, layers, kind, tests) {
       r.append(el("td", {}, String(L[5])), el("td", {}, String(L[6])),
         el("td", {}, [(L[7] & 1) ? "crust" : "", (L[7] & 2) ? ((L[7] & 4) ? "weak-layer flag, unlikely (new snow)" : "weak-layer flag") : ""]
           .filter(Boolean).join(", ") || "–"));
+      if (conf) r.append(el("td", { class: "l" }, conf[li] ? confText(conf[li]) : "–"));
     }
     t.append(r);
-  }
+  });
   box.append(t);
   if (tests && tests.length) {
     const tt = el("table"); tt.style.marginTop = "8px";
@@ -511,9 +572,12 @@ function render() {
     const nun = layers.filter((l) => l[7] & 4).length;
     const unl = nun ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
     $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
+    const mainM = sim.kind === "main" ? sim.main : sim.main || null;
+    const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
     drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
-      aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
-    layerTable($("sim-table"), layers, "model");
+      conf, aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
+    layerTable($("sim-table"), layers, "model", null, conf);
+    confNote(conf);
     $("sim-trace").textContent = traceLine(sim);
     $("sim-exp").hidden = sim.kind !== "agent";
     $("sim-main").hidden = !(sim.kind === "main" || sim.main);
@@ -524,6 +588,7 @@ function render() {
     $("sim-meta").textContent = "";
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
     $("sim-table").replaceChildren();
+    confNote(null);
   }
   // observed
   if (near) {
@@ -864,7 +929,8 @@ function renderCompare() {
     const box = $(`${ids[i]}-profile`), p = prof[i];
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
-      drawProfile(box, L, { ...opt, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
+      const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
+      drawProfile(box, L, { ...opt, conf: cf, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
     } else {
       box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
@@ -1186,6 +1252,7 @@ async function init() {
   for (const s of S.sites.sites) $("site").append(el("option", { value: s.id }, s.name));
   try { S.agentIndex = await getJSON("data/agents.json"); } catch (e) { S.agentIndex = null; }
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
+  try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
   renderMainBrief();
   const gl = $("grain-legend");
   for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }

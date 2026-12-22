@@ -6604,3 +6604,87 @@ checks read, with a manifest of run ids and forcing hashes. Built 2026-12-21 in 
 2012-14) run on ERA5, the rest on station weather; the two oldest end in April with their ERA5 months.
 **Limits.** Headings are guesses until the first real export: `check` lists headings it did not use. The profile check is a simple layer-presence check, not
 the lab's full pit score. Nothing about the model or site changes.
+
+## ADR-288 — How sure the main model is of each layer, on the profiles page (owner, 2026-12-22)
+**Context.** The owner asked to show forecasters how sure the main model is of each layer, not just one answer. The
+model's own layer probability is one number for every layer (presence_confidence, about 0.55; ADR-257 found
+per-layer facet confidence does not hold up), so it cannot be shown as confidence.
+**Decision.** A lookup table of past outcomes, not a model output. From the main model's per-depth comparison with
+every past pit (pit-misses extract, genome ce78241e6f, 20 depths per test, Banff and Parker Ridge, run from the last
+pit and from weather alone), count, for the model's grain group (new snow PP/DF, rounds, facets/depth hoar, melt/ice,
+surface hoar) x run type x third of the pack x part of the winter (Oct-Dec, Jan-Feb, Mar on), the share of pits that
+showed each group there; thin cells are shrunk towards their parents with 30 pseudo-counts
+(`snowagent.web.layer_confidence`, `scripts/build_layer_confidence.py`, `web/research-data/layer_confidence.json`).
+Only open winters are counted (26); the locked test winters and 2026-27 are dropped before counting. For weak-layer
+flags (FC, DH, SH) two rates by grain only: pit had the same family within 0.15 of the pack (89-93%), and a clear
+weak layer with the scoring's structure there (FC 34%, DH 44%; 10th-90th percentile of single winters FC 15-55%,
+DH 19-84%). The profiles page shows, for the main model only, a grey bar beside each layer (darker = the model's own
+group was seen more often), the shares in the hover text and a table column, with an explanation. Layers, depths and
+scores are unchanged.
+**Checks.** Leave one winter out on open winters: Brier score of the share given to the model's own group 0.142 vs
+0.191 for one number for every layer (Banff), 0.165 vs 0.194 (Parker); all shares said vs seen within 3 points at
+Banff and within 7 at Parker (largest bins). Once on the locked winters (table counted on open winters): Brier 0.153
+vs 0.217 (Banff), 0.121 vs 0.245 (Parker); said vs seen within about 4-10 points per bin (largest miss: Banff says
+65%, seen 75%). Depth third and month did not sort the weak-layer rates on held-out winters and the per-layer clear
+weak layer rate did worse than one number on the locked winters, so those stay one rate per grain with the spread.
+**Limits.** Calibrated on the model's past mistakes, not this winter's pits; rebuild the table when the main model
+changes (genome hash in the file).
+
+## ADR-299 — Read SnowPilot profile photos in MIN reports (owner, 2026-12-22)
+**Context.** Some MIN reports carry the observer's full SnowPilot profile as a photo (the program's standard 994 x 840
+"graph" export); the region check (ADR-262) read only the captions. Since 2023, 85 such photos were posted within the
+region box (5 this winter, 1 near a regional map spot). Older MIN photos (before about 2023) are no longer served.
+Cropped or resized screenshots of the chart exist too (9 found) and are not handled.
+**Decision.** Read the export by its pixels, with no vision model and no paid service (`obs.snowpilot_chart`, reader
+`snowpilot-chart-1`): layer boundaries from the connector lines' left ends on the height axis (axis labels OCR'd and
+fitted, so broken axes and depth-down charts work); hardness from the left edge of the blue bar against the scale's
+tick marks; grain forms by exact bitmap match to a table of known glyphs (`config/snowpilot_glyphs.json`; an unknown
+glyph is left empty and flagged, never guessed); grain size by the size font's known digit bitmaps, else OCR with
+hyphens and points put back from the cell's own marks; moisture, density, tests, layer comments and header by OCR.
+OCR uses the free `tesseract` command (optional system package; without it nothing is read and the run says so).
+The observer's name column is never read. `obs.min_profiles` finds photos by the size the feed lists, fetches each
+once, and writes transcription-1-shaped records (photo URL and sha256, not the photo) to
+`observations/min_profiles/<season>/`; date and place come from the report where the chart has none. The output keeps
+`transcriber.method = "snowpilot-chart-1"` in the same dict, but the transcription-1 pydantic model is not changed
+(no data contract change); these records live in their own folder. `snowagent obs min-profiles` reads them;
+`obs region-check` reads them first and compares them with the map like pits, labelled "MIN profile photo,
+machine-read". Check data only: this winter's are part of the blind test and train nothing (owner 2026-12-11).
+**Checks.** Against 134 earlier hand reads of the lab's SnowPilot chart images (1,055 matched layers): layer
+boundaries F1 0.999, snow depth identical, grain class agreement 97% (median 98%; most differences are RG vs RGsr
+naming), grain form 1,036 of 1,055 layers, hardness 1,047 (MAE 0.04 class), moisture 1,051, grain size 1,029, tests
+237 of 254, every weak layer found. This winter's 5 MIN photos checked by eye: one test score misread (ECTN9 as
+ECTN5), the rest right.
+**Limits.** Only the standard export size; OCR slips remain in test scores and grain sizes (about 1 in 40). A
+machine read is unreviewed: compare, don't score.
+**Addendum (owner, 2026-12-22: "Read historical pictures in this seasons min reports").** All 681 photos in this
+winter's 277 MIN reports in the region box were looked at: 22 show a pit. Most are not the standard export (phone
+app screenshots, app print-outs, a field book page), so the near-spot ones were read by eye into the same record
+format (`transcriber.method = "vision_model"`). The region check labels each MIN pit "machine-read" or "read by
+eye" from its transcriber. Two of them were the same pits as Drive pits already in the check (and read the same).
+
+## ADR-289 — Regional map north end: columns up to Parker Ridge and Big Bend for the live spots (owner, 2026-12-22)
+**Context.** The owner asked to extend the regional map north, "Jasper should just go to Parker's": the map stops at
+Parker Ridge. The named spots already reached Parker Ridge (Parker Ridge, Hilda Peak, Saskatchewan Glacier), but the
+background columns stopped near 52.10 N, because the main draw keeps 18 km from the terrain box edge for the
+mountain horizon, and every north-end spot took its snowfall from Bow Summit, 67-73 km away. Big Bend (FTS360, 2125 m,
+3 km from the Parker Ridge plot) has a depth sensor from 2019; it reads about 1.3x shallower than the plot (the main
+model's `sensor_scale_park`, ADR-181).
+**Decision.** (1) A taller terrain box for the north end only (`build_region_terrain.py --north`, 51.75-52.45 N,
+30 m, `data/raw/region_terrain_north`) gives full horizons; `region_columns.py pick-north` draws the usual classes
+(4 heights x 8 aspects x 2 steepness x 2) between 51.95 and 52.24 N, zone `north`, 128 columns in
+`region_columns_north.json`, same snowfall rule as the rest (Bow Summit's boost x wetness + height, valley cut). The
+map build reads both columns files; nothing north of 52.25 N is run or drawn. (2) The daily regional run adds Big
+Bend as a station (check spot and daily re-match, ADR-242) with its sensor scaled 1.3x (`station_depth_scale`), and
+the 12 named spots nearer Big Bend than Bow Summit use it (`live_station` in the spot file; wetness 1 within 9 km of
+the station: CaSR's cell edge there jumps 1.0 -> 1.47 over 8 km). The past-winter map keeps Bow Summit, since Big
+Bend has no record before 2019 and its fixed boost did not beat Bow's.
+**Evidence (training winters only).** `north_end_test.py`, 24 Parker Ridge plot pits 2019-20..2022-23, typical
+depth miss: Bow Summit (today's rule) 11.0 cm, Big Bend fixed boost (1.3x sensor, leave one winter out) 12.1 cm,
+Big Bend re-matched half-way to that winter's sensor so far 9.7 cm (better in 3 of 4 winters, tie in 2022-23).
+Another thread's check (`lab/analysis/region-north-valley-2026-12-22`): a boost fitted to the raw sensor (0.8) wrecks
+the plot pits (11.9 -> 37.5 cm) and the GHCN Parker Ridge snow course (7.1 -> 28.9); fitted to 1.3x the sensor
+they stay (12.2, 6.9). This winter the live Parker Ridge spots ran 8-18 cm below the unscaled Big Bend and Coleman
+sensors (20 Dec).
+**Limits.** 24 pits in 4 winters is a small check. The 1.3 scale was set from Parker plot pits vs the sensor. The
+first daily run after this change fetches the season's forecasts again for the new Big Bend point (one-off).
+Research preview, decision support only.

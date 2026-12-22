@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-22 regional map reaches Parker Ridge (ADR-289)
+- 128 new map columns between Saskatchewan Crossing and Parker Ridge (zone "North end"), 24 past winters, from a
+  taller north terrain box so their horizons are whole; the map build reads both columns files. The daily regional
+  run adds Big Bend as a station (sensor x1.3, ADR-181) and the 12 Parker Ridge, Hilda Peak and Saskatchewan Glacier
+  spots are re-matched to it each day instead of Bow Summit. Parker plot pits 2019-23: 9.7 vs 11.0 cm typical
+  depth miss. Main model unchanged. Tests in `tests/unit/test_region_live.py` and `tests/unit/test_region_map.py`.
+
+## 2026-12-22 region check labels MIN pit pictures read by eye (ADR-299 addendum)
+- `obs region-check` labels each MIN pit picture "machine-read" (SnowPilot chart reader) or "read by eye" (other
+  pit pictures, transcribed by hand). Model and verification numbers unchanged. Test in
+  `tests/unit/test_region_check.py`.
+
+## 2026-12-22 SnowPilot profile photos in MIN reports read into layers (ADR-299)
+- New `snowagent obs min-profiles`: finds MIN reports whose photos are SnowPilot profile charts, reads each chart into
+  layers (heights, hardness, grain form and size, moisture, tests) and keeps the result in
+  `observations/min_profiles/<season>/`. `obs region-check` now reads them first and compares them with the regional
+  map like pits, labelled as machine-read MIN photos. Check data only. Needs the free `tesseract` command. Model and
+  verification numbers unchanged. Tests in `tests/unit/test_snowpilot_chart.py` and `tests/unit/test_min_profiles.py`.
+
+## 2026-12-22 layer confidence on the profiles page (ADR-288)
+- The main model's profile shows how sure it is of each layer: a grey bar beside each layer, hover text and a table
+  column with the share of past pits that showed each kind of grain at that depth (counted on 26 open winters, checked
+  on held-out and, once, locked winters). Weak-layer flags add how often pits had faceted grains and a clear weak layer
+  near such a layer. Model and verification numbers unchanged. Tests in `tests/unit/test_layer_confidence.py`.
+
 ## 2026-12-21 InfoEx local-only verification tools (ADR-280)
 - New separate command `snowagent-infoex` for checking the model against InfoEx records on the owner's own computer:
   encrypted vault (macOS disk image), refuses to run under an AI agent, outside a terminal, in the repository or a
@@ -9,6 +34,7 @@
   on public weather alone, for the checks to compare against.
 - Built and tested on invented sample files only (`tests/unit/test_infoex.py`). No model or site change, so
   verification numbers are unchanged.
+
 
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and

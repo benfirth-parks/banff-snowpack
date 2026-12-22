@@ -17,6 +17,7 @@ station_boost:            # ERA5 snowfall boost matching each station's depth se
   bosworth_lower: 1.54
   sunshine_village_ab_env: 1.51
   simpson_lower: 1.89
+  big_bend: 1.10          # ADR-289: matches 1.3 x the Big Bend sensor (plot depth) at a flat spot, 2019-20..2022-23 (1.0-1.2)
 gfs_ratio:                # ERA5 / GFS day-1 precipitation at the station's grid point, Oct-Apr 2021-23
   bow_summit: 0.96        # Bosworth and Stanley have no GFS point: the nearest of these three
   simpson_lower: 0.77
@@ -31,6 +32,7 @@ hrdps_ratio:              # ADR-221: factor on HRDPS day-1 precipitation (before
   bosworth_lower: 0.55    # 7.1 cm for RDPS as configured and 9.4 cm for RDPS refitted the same way.
   sunshine_village_ab_env: 0.81
   simpson_lower: 0.86
+  big_bend: 1.0           # ADR-289: no fit yet; the daily re-match (hrdps_anchor) sets it from the sensor
 hrdps_anchor:             # ADR-242: every run refits each station's hrdps_ratio to its own depth sensor from `from` to
   from: "11-01"           # yesterday (check spot at each grid factor, smallest mean depth difference), then uses
   grid: [0.4, 2.0, 0.1]   # weight x fit + (1 - weight) x prior: half-way back to the station boost alone. hrdps_ratio
@@ -43,12 +45,19 @@ station_elevation_m:
   bosworth_lower: 2210
   sunshine_village_ab_env: 2200
   simpson_lower: 2115
+  big_bend: 2125
 station_location:
   bow_summit: [51.70946, -116.47950]
   stanley_lower: [51.185, -116.089]
   bosworth_lower: [51.457, -116.358]
   sunshine_village_ab_env: [51.078358, -115.782455]
   simpson_lower: [50.98516, -115.98430]
+  big_bend: [52.178288, -117.073326]
+station_depth_scale:      # ADR-289: sensor reading -> the depth the spots are matched to. Big Bend's sensor reads about 1.3x
+  big_bend: 1.3           # shallower than the Parker Ridge plot 3 km away (main model sensor_scale_park, ADR-181). The
+                          # Parker Ridge, Hilda Peak and Saskatchewan Glacier spots (live_station in the spot file)
+                          # are matched to it; at 24 Parker plot pits (2019-23) the daily re-match to it gave 9.7 cm
+                          # typical depth miss vs 11.0 for Bow Summit 70 km away.
 boost_per_100m_above_station: 0.14
 valley:                   # ADR-210: 0.20 off the boost per 100 m below 1800 m, within 40 km of the station
   below_m: 1800
