@@ -57,6 +57,8 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
+- ``proc_sw_learnfacet`` (ADR-366, experimental): faceting progress x one small learned multiplier of the element's
+  temperature, density and relative height (``learned_term``; 10 weights in a file, always within 1/3..3).
 """
 
 from __future__ import annotations
@@ -67,6 +69,7 @@ import numpy as np
 
 from snowagent.lab.agents import column as cm
 from snowagent.lab.agents import hardness_fix as hf
+from snowagent.lab.agents import learned_term as lt
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
 from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient, latest_season_pit
 from snowagent.lab.schemas.benchmark import ForecastSource, VisibleBenchmarkCase
@@ -268,6 +271,8 @@ class ProcessExt(ColumnExt):
             grad = np.where(on_wet, np.maximum(grad, np.abs(g_now)), grad)
             rate = np.where(on_wet, rate * g["proc_wet_facet_mult"], rate)
         t_snow = np.minimum(col.T, 0.0)
+        if lt.is_on(g):  # ADR-366: one small learned multiplier (1/3..3) on faceting progress
+            rate = rate * lt.multiplier(lt.weights(), t_snow, rho, z / max(col.hs, 1e-6))
         tf_round = np.exp(g["col_temp_coeff"] * t_snow)
         if self.on["kinetics"]:
             tf = 1.0 / (1.0 + ((t_snow - g["proc_facet_peak_c"]) / g["proc_facet_peak_width_k"]) ** 2)
