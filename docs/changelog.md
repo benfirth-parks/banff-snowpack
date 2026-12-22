@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 heat flow by grain type (ADR-277, tested, not adopted)
+- New fixed lab genes `col_cond_fc_mult` and `col_cond_dh_mult` (default 1 = no change) let facets and depth hoar
+  conduct heat less well than other snow of their density. On open past winters the best version is within 0.2 of
+  the main model at Banff and behind at Parker Ridge; every random draw keeps the main model. Genes stay off, so
+  model behaviour and verification numbers are unchanged. Tests in `tests/unit/test_lab_grain_conductivity.py`.
+
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
   the plot's pits, placed in the main model's snowpack, named by burial date and followed day by day (table and

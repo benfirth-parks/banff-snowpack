@@ -58,4 +58,4 @@ How to read it:
 | 2026-12-20 | 258 | Cap the number of layers; thin merge retest | Open, draws, locked | Held-out loses in all 3 draws | No | layer-cap-2026-12-20 |
 | 2026-12-20 | 259 | Facets at the wrong depth: cold faceting, band reaching up | Open, draws | Every version loses | No | facet-wrong-depth-2026-12-20 |
 | 2026-12-21 | 260 | Warmer snow surface | Open | Loses | No | snow-temps-2026-12-21 |
-
+| 2026-12-22 | 277 | Heat flow by grain type: facets and depth hoar conduct less | Open, draws | Best +0.16 Banff, -0.32 Parker; all draws keep main | No | grain-conductivity-2026-12-22 |

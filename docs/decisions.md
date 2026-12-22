@@ -6555,3 +6555,19 @@ of each other are one layer. Its depth each later day and the model's own grain 
 listed, not placed. The model is unchanged; nothing is invented: every layer comes from a report, and the page quotes
 the report's own words and links it.
 **Limits.** Reports from other slopes up to 15 km away may not describe the plot; depths are the model's.
+
+## ADR-277 — Heat flow by grain type (owner card pick, 2026-12-22; tested, not adopted)
+**Context.** The 22 Dec literature review found that the column model gives every grain type the same thermal
+conductivity for its density (Sturm et al. 1997), while measured depth hoar conducts about 0.05 W m-1 K-1 against
+about 0.09 from that formula at 250 kg m-3 (Dutch et al. 2022). A base that conducts less should hold more of the
+temperature difference and leave less to drive false facets higher in the pack, the main model's largest loss.
+**Decision.** Fixed genes `col_cond_fc_mult` and `col_cond_dh_mult` (block `col_switches`, default 1 = unchanged)
+multiply the conductivity of facet and depth hoar elements in `column.element_conductivity`, used by the heat
+conduction step and the surface balance. `max_genes` 96 -> 98. Test card written before scoring
+(`lab/analysis/grain-conductivity-2026-12-22/test-card.md`).
+**Result (open winters, main model ce78241e6f, no retrain; Banff weather-only / from a pit, Parker the same).**
+DH 0.55: +0.16 / +0.10 / -0.32 / -0.08. DH 0.55 + FC 0.75: -0.12 / -0.13 / -1.19 / -0.28. DH 0.40 + FC 0.60:
+-0.68 / -0.35 / -1.64 / -0.65. FC 0.75: -0.16 / -0.22 / -1.02 / -0.22. False facet layers at Banff weather-only
+fell as expected (527 -> 512 with DH 0.55, 464 with FC 0.75) but found ones fell too (669 -> 666, 650) and grain
+agreement dropped with any FC change. All three random draws (1237, 8452, 4096) keep the main model. Pass mark not
+met; no locked look; genes stay at 1. Not adopted.
