@@ -1,0 +1,193 @@
+{
+ "seasons": 3,
+ "wins": 3,
+ "losses": 0,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6603,
+ "pooled_incumbent_composite": 0.4334,
+ "pooled_difference": 0.2269,
+ "pooled_cases": 50,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.6156,
+   "layer_structure": 0.5878,
+   "critical_layers": 0.7547,
+   "uncertainty": 0.6872,
+   "robustness": 0.635,
+   "depth_mae_m": 0.0824
+  },
+  "incumbent": {
+   "snow_depth": 0.3169,
+   "layer_structure": 0.425,
+   "critical_layers": 0.4103,
+   "uncertainty": 0.5462,
+   "robustness": 0.4792,
+   "depth_mae_m": 0.2317
+  },
+  "main": {
+   "snow_depth": 0.6163,
+   "layer_structure": 0.5809,
+   "critical_layers": 0.7505,
+   "uncertainty": 0.6852,
+   "robustness": 0.6597,
+   "depth_mae_m": 0.0822
+  }
+ },
+ "pooled_main_composite": 0.6589,
+ "pooled_vs_main": 0.0014,
+ "beats_main": true,
+ "main_in_sample": true,
+ "vs_main_wins": 1,
+ "vs_main_losses": 1,
+ "passed_vs_main": true,
+ "published": {
+  "note": "published measure (Herla et al. 2021), shown for comparison, not used for picking (ADR-237)",
+  "unavailable": "R package sarp.snowprofile.alignment is not installed"
+ },
+ "work_s": 15474.3,
+ "round_s_median": 582.1,
+ "per_winter": [
+  {
+   "season": "2020-2021",
+   "cases": 16,
+   "fold": "2020-2021",
+   "evolved": 0.7209,
+   "snowpack": 0.4642,
+   "start": null,
+   "difference": 0.2567,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.7222,
+   "vs_main": -0.0013
+  },
+  {
+   "season": "2021-2022",
+   "cases": 20,
+   "fold": "2021-2022",
+   "evolved": 0.6141,
+   "snowpack": 0.3943,
+   "start": null,
+   "difference": 0.2198,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6142,
+   "vs_main": -0.0001
+  },
+  {
+   "season": "2022-2023",
+   "cases": 14,
+   "fold": "2022-2023",
+   "evolved": 0.6962,
+   "snowpack": 0.5004,
+   "start": null,
+   "difference": 0.1958,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6846,
+   "vs_main": 0.0116
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 3,
+  "mean": 0.2241,
+  "sd": 0.0307,
+  "lowest": 0.1958,
+  "highest": 0.2567,
+  "better": 3,
+  "worse": 0,
+  "range90": [
+   0.2038,
+   0.2444
+  ]
+ },
+ "vs_main": {
+  "winters": 3,
+  "mean": 0.0034,
+  "sd": 0.0071,
+  "lowest": -0.0013,
+  "highest": 0.0116,
+  "better": 1,
+  "worse": 1,
+  "range90": [
+   -0.0009,
+   0.0077
+  ]
+ },
+ "check_id": "check-loso-train-early-main-s119-2026-12-20-reduced-3s",
+ "genome_ref": "train-early-main-s119-2026-12-20/10/1",
+ "checked_agent_id": "process_settle-6d94dc2656",
+ "kind": "promotion",
+ "folds": 3,
+ "excluded_seasons": [
+  "2023-2024",
+  "2024-2025",
+  "2025-2026"
+ ],
+ "differs_from_training_run": {
+  "rounds": {
+   "training_run": 10,
+   "check": 5
+  },
+  "population": {
+   "training_run": 12,
+   "check": 6
+  }
+ },
+ "rounds": 5,
+ "population": 6,
+ "held_out": [
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "draw": null,
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "caveats": [
+  "the learned hardness fix in use was fitted on the held-out winters (2020-2021, 2021-2022, 2022-2023); refit it without them (scripts/fit_hardness_fix.py fit --exclude-season ...) and set SNOWAGENT_HARDFIX for a clean check",
+  "the run started from given genomes (basemerge-main, start-m01-process_settle, start-m02-process_settle, start-m03-process_settle, start-m04-process_settle, start-m05-process_settle, start-m06-process_settle, start-m07-process_settle, start-m08-process_settle, start-m09-process_settle, start-m10-process_settle, start-m11-process_settle) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them"
+ ],
+ "wall_s": 15514.5,
+ "build_s": null,
+ "per_season": [
+  {
+   "season": "2020-2021",
+   "holdout_cases": 16,
+   "outcome": "win",
+   "winner_composite": 0.7209,
+   "incumbent_composite": 0.4642,
+   "difference": 0.2567,
+   "main_composite": 0.7222,
+   "vs_main": -0.0013,
+   "winner": "r04-x01-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2021-2022",
+   "holdout_cases": 20,
+   "outcome": "win",
+   "winner_composite": 0.6141,
+   "incumbent_composite": 0.3943,
+   "difference": 0.2198,
+   "main_composite": 0.6142,
+   "vs_main": -0.0001,
+   "winner": "r03-x01-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2022-2023",
+   "holdout_cases": 14,
+   "outcome": "win",
+   "winner_composite": 0.6962,
+   "incumbent_composite": 0.5004,
+   "difference": 0.1958,
+   "main_composite": 0.6846,
+   "vs_main": 0.0115,
+   "winner": "r04-x01-process_settle",
+   "winner_family": "process_settle"
+  }
+ ]
+}
