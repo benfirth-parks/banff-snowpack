@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 regional map: settings trained just for the map (test only, not adopted)
+- `scripts/region_terrain/map_train.py`, `map_train_report.py`: 21 map-only settings moved one at a time, then a
+  greedy training with each winter hidden in turn, at 183 past Parks pits. Hidden-winter layer-type match 73.7% vs
+  72.6% for the map as it is (+1.1, 90% range +0.7 to +1.6; away pits +0.2); the pass mark (+2, away +1) is missed.
+- Nothing on the site or in any config changes; verification numbers are unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
