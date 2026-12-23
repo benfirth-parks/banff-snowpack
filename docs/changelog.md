@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 weekly check of this winter's other Parks pits
+- `scripts/other_pits_check.py`: Parks pits dug away from the study plots, each against the regional map as published
+  before the pit was dug, with the learned and plain guesses beside it. Check B9 of the spring pass rules: nothing
+  trains, tunes or picks on it, and study-plot pits (the blind test) are never opened. Model and verification numbers
+  unchanged. Tests in `tests/unit/test_other_pits_check.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
