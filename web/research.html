@@ -146,23 +146,23 @@
     check, not an untouched one (see <a href="#method">How we test</a>). Only this winter's pits are a fully clean
     test, and there are two so far.</p>
   <div class="tiles">
-    <div class="tile"><div class="k">Main model's score</div><div class="v">64.5</div>
-      <div class="d">out of 100 on 3 Banff winters kept out of training, starting from the last pit (62.5 from weather
-        alone). The best SNOWPACK set-up scores 59.7, plain SNOWPACK 56.1, and copying the last pit 51.9. Measured
+    <div class="tile"><div class="k">Main model's score</div><div class="v">64.1</div>
+      <div class="d">out of 100 on 3 Banff winters kept out of training, starting from the last pit (62.8 from weather
+        alone). The best SNOWPACK set-up scores 61.1, plain SNOWPACK 58.4, and copying the last pit 51.9. Measured
         on the 9 December version. <a href="#tb-bars">Every score beside its bars</a></div></div>
     <div class="tile"><div class="k">A second observer, same plot, same day</div><div class="v">67 to 72</div>
       <div class="d">two pits dug side by side never fully agree; on our score this is a rough upper guide (67 or 72 depending on how the pit pairs are picked)</div></div>
-    <div class="tile"><div class="k">On the research papers' yardstick</div><div class="v">+1.1</div>
-      <div class="d">against the best SNOWPACK set-up, from a pit: within chance (range −1.5 to +3.8). At Parker Ridge
-        SNOWPACK is clearly ahead from a pit (7.0 points)</div></div>
+    <div class="tile"><div class="k">On the research papers' yardstick</div><div class="v">+0.4</div>
+      <div class="d">against the best SNOWPACK set-up, from a pit: within chance (range −2.4 to +3.2). At Parker Ridge
+        SNOWPACK is clearly ahead from a pit (7.8 points)</div></div>
     <div class="tile"><div class="k">Blind test</div><div class="v">2 pits so far</div>
       <div class="d">the model frozen on 3 Dec scored 63 and 58; standard SNOWPACK 61 and 68. Re-scored with this
         winter's real weather on 19 Dec: same order</div></div>
   </div>
   <p>The site's main model is <strong>Carver Daniels</strong>, a snowpack model built and evolved in this project's
     lab, with no SNOWPACK inside. On this project's own score it leads SNOWPACK, the Swiss physical model used by
-    forecasting services, at the Banff plots. On the published measure the lead is small, and from a pit it is
-    within chance. Most of the remaining error is in the layering itself, and in November and April.</p>
+    forecasting services, at the Banff plots. On the published measure the lead is
+    within chance, from a pit and from weather alone. Most of the remaining error is in the layering itself, and in November and April.</p>
   <h3>How large is the lead?</h3>
   <p>It depends on the measure, on the winters and on what the model is compared with. Each row is the model's score
     minus the comparison's. Brackets are the likely range; a range that includes zero means the difference could be
@@ -171,11 +171,11 @@
     <thead><tr><th class="l">Test</th><th class="l">Run</th><th class="n">Our score</th><th class="n">Published measure</th></tr></thead>
     <tbody>
       <tr><td class="l" rowspan="2">Main model against the best SNOWPACK. Banff, three winters kept out of training (68 forecasts)</td>
-        <td class="l">From a pit</td><td class="n">+4.8</td><td class="n">+1.1 (−1.5 to +3.8)</td></tr>
-      <tr><td class="l">Weather only</td><td class="n">+12.9 *</td><td class="n">+3.8 (+0.2 to +7.6) *</td></tr>
+        <td class="l">From a pit</td><td class="n">+3.0</td><td class="n">+0.4 (−2.4 to +3.2)</td></tr>
+      <tr><td class="l">Weather only</td><td class="n">+10.0</td><td class="n">+1.5 (−2.3 to +5.2)</td></tr>
       <tr><td class="l" rowspan="2">The same at Parker Ridge (24 forecasts)</td>
-        <td class="l">From a pit</td><td class="n">−7.7</td><td class="n">−7.0 (−12.5 to −1.9)</td></tr>
-      <tr><td class="l">Weather only</td><td class="n">+4.2</td><td class="n">+4.6 (−3.5 to +12.7)</td></tr>
+        <td class="l">From a pit</td><td class="n">−8.6</td><td class="n">−7.8 (−13.2 to −2.7)</td></tr>
+      <tr><td class="l">Weather only</td><td class="n">+1.6</td><td class="n">0.0 (−8.0 to +7.1)</td></tr>
       <tr><td class="l" rowspan="2">Model rebuilt without three past winters, against the best SNOWPACK on those winters, with plot-level
         wind. Banff (117 forecasts)</td>
         <td class="l">From a pit</td><td class="n">+5.3</td><td class="n">+0.1 (−1.8 to +1.8)</td></tr>
@@ -194,10 +194,12 @@
     it is the grain type and hardness that pits of other winters most often showed at each height and month.
     In the last two rows whole winters are resampled, which gives wider ranges; on our score they are +2.5 to +9.1 from
     a pit and −0.3 to +5.9 from weather alone.
-    * Overstated: these runs gave Goat's Eye and Simpson the wind of ridge-top stations, three to five times stronger
-    than the reanalysis wind at the plots. That costs SNOWPACK far more than our model. On the 2014 to 2023 winters,
-    plot-level wind cuts the weather-only lead from 15.8 to 10.8 on our score and from 5.1 to 2.9 on the published
-    measure; from a pit it changes by about 1 point or less. The starred figures have not been recalculated yet.</p>
+    The first four rows were recalculated on 23 December, with plot-level wind and with the best SNOWPACK set-up
+    picked again under it on past open winters. Earlier versions of this page gave SNOWPACK the wind of ridge-top
+    stations at Goat's Eye and Simpson, three to five times stronger than the reanalysis wind at the plots, and
+    showed leads of +4.8 and +12.9 on our score and +1.1 and +3.8 on the published measure. SNOWPACK crashed on one
+    of the 68 weather-only forecasts and scores zero there on our score; without it that lead is +9.1. The rows
+    for the rebuilt model use the earlier SNOWPACK set-up.</p>
   <h3>Every score beside its bars</h3>
   <p>A score means little on its own. These are the same past forecasts scored for the model, for SNOWPACK and for
     three bars that need no snow model: copying the last pit, the simple guess, and a real pit dug at the same plot up
@@ -228,7 +230,7 @@
     forecasts, too few to judge. These bars are now worked out in every new lab comparison.</p>
   <p><strong>What this supports.</strong> At Banff, on our own score, the model clearly beats both SNOWPACK and the
     simple guess. On the published measure it beats the simple guess when it starts from a pit, but it ties with the
-    best SNOWPACK there. From weather alone it is slightly ahead of SNOWPACK and is <em>not</em> shown to be better than
+    best SNOWPACK there. From weather alone its lead over SNOWPACK on the check winters is within chance, and it is <em>not</em> shown to be better than
     the simple guess. At Parker Ridge SNOWPACK does better from a pit. Against a real pit dug up to two weeks earlier,
     the model is ahead on our score when it starts from a pit; the other three comparisons are within chance.</p>
   <p><strong>Recent changes.</strong> Since 22 December, runs from a pit also take a second opinion from the
@@ -281,15 +283,16 @@
     <li><strong>A second yardstick.</strong> Research papers score models with a published profile-similarity measure
       (Herla and others, 2021) that looks only at how layers, grain types and hardness line up. The model was never
       trained on it, so it is an outside check. On held-back Banff winters the main model leads the best SNOWPACK
-      set-up by <strong>+1.1</strong> with a pit (range −1.5 to +3.8, so a tie can't be ruled out) and
-      <strong>+3.8</strong> from weather alone. Our own score, which the model was trained on, shows much larger leads
-      on the same runs (+4.8 and +12.9). The weather-only figures on both measures are overstated by the wind fault
+      set-up by <strong>+0.4</strong> with a pit (range −2.4 to +3.2) and <strong>+1.5</strong> from weather
+      alone (−2.3 to +5.2), so a tie can't be ruled out in either. Our own score, which the model was trained on, shows much larger leads
+      on the same runs (+3.0 and +10.0). These figures were recalculated after the wind fault
       described next.</li>
     <li><strong>A wind fault in the comparison (22 to 23 Dec).</strong> The lab fed Goat's Eye and Simpson wind from
       ridge-top stations. It costs the best SNOWPACK about 6 points on our score from weather alone, and our model
       about 1. With plot-level wind the weather-only lead on the 2014 to 2023 winters falls from 15.8 to 10.8
-      (published measure: 5.1 to 2.9). SNOWPACK's settings were chosen with the ridge wind in place, so a fair re-pick
-      could narrow the lead further.</li>
+      (published measure: 5.1 to 2.9). With the wind corrected and SNOWPACK's
+      set-up picked again, the weather-only lead on the check winters falls from 12.9 to 10.0 (published measure: 3.8 to
+      1.5, now within chance).</li>
     <li><strong>A simple guess as the bar (22 Dec).</strong> The usual pit for the height and month, with no weather at
       all, scores 55.2 on the published measure on winters hidden from the rebuilt models. They score 57.8 from a pit
       and 53.9 from weather alone. On our own score the models are 10 to 13 points ahead, because it counts individual
@@ -300,7 +303,7 @@
       same amount on winters both had seen. So there is no measurable sign of memorising, to within about 2 points. The
       rules themselves were written with every past winter in view, which no rebuild can undo.</li>
     <li><strong>Parker Ridge is the one clear loss.</strong> With a pit, the best SNOWPACK beats the main model on its
-      held-back winters (58.7 against 51.7 on the published measure). Almost all of it is one warm, sunny spell in
+      held-back winters (59.5 against 51.7 on the published measure). Almost all of it is one warm, sunny spell in
       mid-March 2024: our model soaks the whole pack where SNOWPACK wets only the top 20 to 30 cm. Several fixes close
       part of the gap but the practice winters can't show they help, so they wait for this spring's Parker pits.</li>
     <li><strong>A full check of the system (19 Dec).</strong> No fault was found in the scoring code or in the checks that stop a case
@@ -309,7 +312,7 @@
       practice winters to held-back winters the main model drops from 66.9 to 64.5 from a pit (65.1 to 62.5 from
       weather alone) while the best SNOWPACK stays flat. So scores on winters
       the model trained on may be 2 to 3 points too high. With three check winters this is not proven either way, and
-      the held-back figures (64.5 and 62.5) are the ones to quote.</li>
+      the held-back figures are the ones to quote (64.1 and 62.8 with the wind corrected).</li>
     <li><strong>Partial retrain with winters hidden (20 Dec).</strong> With three past winters hidden one at a
       time, 31 of the model's 86 settings were reset and retrained. On those winters it scored 63.7 from weather alone,
       against 45.5 for plain SNOWPACK, on 47 pits. Part of that gap is the ridge wind above, and the best SNOWPACK was not
@@ -499,9 +502,9 @@
       getting snowfall right: using the snow-depth sensor, correcting gauges, and per-plot snowfall settings. Tuning
       SNOWPACK's physics settings gave about 1 to 2 points, and that gain vanished once the score was made fairer.</li>
     <li><strong>A simpler model, evolved on local pits, scores better than SNOWPACK at Banff on our own
-      measure.</strong> On the published measure the lead is small or within chance (<a href="#summary">table above</a>).
-      Fewer false weak layers is the main reason, but mostly from weather alone: there 65% of its weak-layer flags are
-      real against 36% for the best SNOWPACK, a gap the ridge wind widens. From a pit the two are level (70% and 68%).
+      measure.</strong> On the published measure the lead is within chance on the check winters (<a href="#summary">table above</a>).
+      Fewer false weak layers is the main reason, but mostly from weather alone: there 58% of its weak-layer flags are
+      real against 38% for the best SNOWPACK. From a pit the two are closer (68% and 63%).
       SNOWPACK is still better at some crusts, and at Parker Ridge from a pit.</li>
     <li><strong>Starting from the last pit helps, by about 2 points.</strong> That is the average gain over the same
       forecast from weather alone, December to April. An early test in SNOWPACK, where restarting from each pit
@@ -749,13 +752,13 @@
     <li>The size of the lead depends on the measure. Our own score, which the model was trained on, gives larger leads
       than the published one.</li>
     <li>From weather alone, the model is not yet shown to beat a simple guess from other winters' pits on the published
-      measure, and the comparison with SNOWPACK on held-back winters still has to be redone with plot-level wind.</li>
+      measure, nor, since the wind was corrected, to beat the best SNOWPACK set-up on held-back winters.</li>
     <li>The locked winters have guided what we work on, so good results there are weaker evidence than a blind test.</li>
     <li>Weather alone, without a pit, is weakest in November and April, mainly in the old winters that run on
       reanalysis weather, which is 2 to 5 °C too cold at the plots.</li>
   </ul>
   <h3>The path to 70</h3>
-  <p>The main model scores <strong>64.5</strong> on the check winters (Banff, 2023-24 to 2025-26, from a pit) and 62.5 from
+  <p>The main model scores <strong>64.1</strong> on the check winters (Banff, 2023-24 to 2025-26, from a pit) and 62.8 from
     weather alone. A second observer digging the same day scores about <strong>67</strong> (about 72 if pit pairs up
     to three weeks apart are used), so 70 would mean beating a second observer by up to 3 points, or matching one.
     On our own score the model is about level with one on layers and weak layers, and the gap is in snow depth and

@@ -323,7 +323,8 @@ def load_lab_config(path: Path = DEFAULT_CONFIG) -> LabConfig:
                            latitude=plot["lat"], longitude=plot["lon"], elevation_m=plot["elevation_m"],
                            timezone=raw["display_timezone"],
                            reference_scenario=ReferenceScenario(**s["reference_scenario"]),
-                           wind_stations=list(s.get("wind") or []))
+                           wind_stations=list(s.get("wind") or []),
+                           wind_from={k: str(v) for k, v in (s.get("wind_from") or {}).items()})
     return LabConfig(display_timezone=raw["display_timezone"], season_start=str(pf.get("season_start", "09-15")),
                      sites=sites, scoring_weights=ScoringWeights(**raw["scoring"]["weights"]),
                      splits=Splits(**(raw.get("splits") or {})),
