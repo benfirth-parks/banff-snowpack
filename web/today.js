@@ -109,7 +109,7 @@
   ${stormLine(storm, site.id)}
   <p class="pc-wl">${wlLine}</p>
   ${checkLine(check, site, main, now, tNow, href)}
-  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a></p>
+  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a> · <a href="plot-sheet.html?site=${encodeURIComponent(site.id)}">Print a page</a></p>
 </article>` };
   }
 
