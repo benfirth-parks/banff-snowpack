@@ -67,6 +67,13 @@
     <div id="compare-timelines"></div>
   </section>
 
+  <section class="card" id="since-card" hidden>
+    <h2>Since the last pit <span class="h2-sub" id="since-when"></span></h2>
+    <p class="meta" id="since-meta"></p>
+    <div class="since" id="since-rows"></div>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary><div id="since-how"></div></details>
+  </section>
+
   <section class="pair">
     <article class="card" id="sim-card">
       <h2>Simulated <span class="h2-sub" id="sim-when"></span></h2>
@@ -175,6 +182,7 @@
     <a href="how-it-works.html">How it works</a>.</p>
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="since-pit.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
 </body>
