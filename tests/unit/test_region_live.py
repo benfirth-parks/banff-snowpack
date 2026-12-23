@@ -13,7 +13,7 @@ from snowagent.ops import region_live as rl
 
 def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
-    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
+    return cfg | {"archive_dir": str(tmp_path / "archive"), "gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
                   "min_dir": str(tmp_path / "min"), "transcriptions_dir": str(tmp_path / "tr"),
                   "min_profiles_dir": str(tmp_path / "mp"),
                   "hrdps_dir": str(tmp_path / "hrdps")}
@@ -92,9 +92,48 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     slab = json.loads((tmp_path / "out" / rl.DEEP_SLAB_FILE).read_text())  # ADR-255
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
     assert all("deep_slab" not in r for r in recs)  # the map's spot file is unchanged
+    assert res["issued"] is None and not (tmp_path / "archive").exists()  # ADR-470: a partial run is not an issue
     assert res["deep_slab"]["latest"] is None  # two spots: under the 20 needed for a regional reading
     hoar = json.loads((tmp_path / "out" / "reported_hoar.json").read_text())  # ADR-341: no reports here
     assert hoar["layers"] == [] and hoar["run"]["run_id"] == idx["run_id"] and "error" not in res["reported_hoar"]
+
+
+def test_full_run_is_kept_as_issued_once(tmp_path, monkeypatch):
+    """ADR-470: every full build leaves a write-once record that gives back the numbers the map showed."""
+    from snowagent.ops import region_issued as ri
+
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-10-03 06:00", tz="UTC")
+    rl.fetch_region_gfs(pd.Timestamp("2026-09-30", tz="UTC"), now, cfg, workers=2, extract=_fake_extract)
+    monkeypatch.setattr("snowagent.web.build.season_start", lambda y: pd.Timestamp("2026-10-01", tz="UTC"))
+    two = rl.spots()[:2]
+    monkeypatch.setattr(rl, "spots", lambda: two)
+    monkeypatch.setattr(rl, "check_spots", lambda cfg=None: [])
+    res = rl.build_region_live(2026, now, cfg, workers=1)
+    f = tmp_path / "archive" / "2026-2027" / "issued" / "2026-10-03T06.json.gz"
+    assert res["issued"] == str(f) and not res["warnings"]
+    live = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
+    [rec] = ri.load(tmp_path / "archive", "2026-2027")
+    assert rec["run"] == json.loads((tmp_path / "out" / "index.json").read_text()) and rec["kept"]["by"] == "daily build"
+    for s in live:
+        got, k = rec["spots"][s["id"]], s["nowcast_end"]
+        assert got["nowcast"]["layers"] == s["profiles"][k] and got["nowcast"]["pmax"] == s["pmax"].get(k)
+        assert got["nowcast"]["hs_cm_day"] == s["hs_cm_daily"][k[:10]] and got["nowcast"]["surfaces"] == s["surfaces"][k]
+        assert got["forecast"] == s["forecast"] and got["forecast"] and got["forcing_hash"] == s["forcing_hash"]
+    before = f.read_bytes()
+    again = rl.build_region_live(2026, now, cfg, workers=1)
+    assert again["issued"] is None and f.read_bytes() == before and not again["warnings"]
+    # a later run the same day is kept too, but the first one counts
+    idx = rec["run"] | {"nowcast_end": "2026-10-03T19"}
+    assert ri.keep(idx, live, tmp_path / "archive") and len(ri.load(tmp_path / "archive", "2026-2027", False)) == 2
+    assert [r["run"]["nowcast_end"] for r in ri.load(tmp_path / "archive", "2026-2027")] == ["2026-10-03T06"]
+
+    def broken(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ri, "keep", broken)  # the map still publishes and the run says so
+    w = rl.build_region_live(2026, now, cfg, workers=1)["warnings"]
+    assert [x["source"] for x in w] == ["region:issued"] and w[0]["level"] == "warning"
 
 
 def test_station_check_spots_are_flat_and_sheltered():

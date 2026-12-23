@@ -49,6 +49,14 @@
   40% from a pit, the other layers 12% and 11%. Parker Ridge 53% and 39%, against 10% and 11%.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_what_to_check.py`.
 
+## 2026-12-23 the regional map's daily numbers are kept as issued (ADR-470)
+- Each daily build keeps the whole regional run as it was issued: per spot the current layers, depth and instability and
+  the forecasts to 72 hours, with the run's settings (`archive/region_live/<season>/issued/`, write-once).
+- The 19 runs published from 7 to 22 December were recovered from the published site and added.
+- The region check compares pits and reports with what the map showed that day, depth included, instead of with today's
+  rerun where a kept day exists.
+- The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
+
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
   line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
@@ -56,6 +64,12 @@
 - The rate shown is 45% within 10 cm at the next pit, against 31% by chance, measured for the mark as drawn. The 54%
   against 29% found on 22 December compared a wider tolerance with a narrower chance.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
+
+## 2026-12-23 reported surface hoar beside the model's facets (ADR-482)
+- Weak layer page: reported surface hoar and the model's own facets, depth hoar and surface hoar are drawn side by side
+  on one depth axis for the chosen day, and the table names the model layer at each reported depth (`web/weak-beside.js`).
+- The page gives the share of the snow the model's weak layers fill, and says a match is not proof the model found the hoar.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_weak_beside.py`.
 
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
