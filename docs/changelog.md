@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
+- Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
+  wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next
+  pit in past winters (`web/trust-less.js`, `research-data/trust_less.json`, `scripts/build_trust_less.py`).
+- Eight conditions were tested against a pass mark written first; these two passed. On winters the model never saw,
+  flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
+- Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
 ## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
 - `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
   and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
