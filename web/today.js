@@ -61,7 +61,17 @@
     } catch (e) { return `last plot pit ${day}`; }
   }
 
-  async function card(site, storm) {
+  // the layers of today's profile most likely to be wrong (ADR-474); the profiles page says how often and what else to look for
+  function checkLine(table, site, main, now, tNow, href) {
+    const o = WhatToCheck.note(now, table, site.id, ((main.restarts && main.restarts.pits) || []).some((p) => fromKey(p.t) <= tNow), tNow);
+    if (!o) return "";
+    const NAME = { new: "new snow", rounds: "rounds", facets: "facets", melt: "crust", hoar: "surface hoar" }, by = {};
+    for (const x of o.layers) (by[x.group] = by[x.group] || []).push(Math.round(x.down));
+    const what = Object.entries(by).map(([g, d]) => `${NAME[g]} ${d.sort((a, b) => a - b).join(", ").replace(/, (\d+)$/, " and $1")} cm down`).join("; ");
+    return `<p class="pc-wl"><a href="${esc(href)}#check-card">Check when you dig</a>: ${what ? `${esc(what)} (${o.layers.length === 1 ? "the model's most doubtful layer" : "the model's most doubtful layers"}).` : "no layer stands out as doubtful."}</p>`;
+  }
+
+  async function card(site, storm, check) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
     const main = (await getJSON(live.main)).main;
@@ -98,6 +108,7 @@
   </div>
   ${stormLine(storm, site.id)}
   <p class="pc-wl">${wlLine}</p>
+  ${checkLine(check, site, main, now, tNow, href)}
   <p class="pc-go"><a href="${esc(href)}">Open the profile →</a></p>
 </article>` };
   }
@@ -107,7 +118,8 @@
     let sites;
     try { sites = (await getJSON("data/sites.json")).sites; } catch (e) { box.innerHTML = `<p class="note">Could not load the plots (${esc(e.message)}).</p>`; return; }
     const storm = await getJSON("data/storm_chance.json").catch(() => null);
-    const cards = await Promise.all(sites.map((s) => card(s, storm).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
+    const check = await getJSON("research-data/what_to_check.json").catch(() => null);
+    const cards = await Promise.all(sites.map((s) => card(s, storm, check).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
     box.innerHTML = cards.map((c) => c.html).join("");
     box.setAttribute("aria-busy", "false");
     const t = cards.map((c) => c.tNow).filter(Boolean).sort((a, b) => b - a)[0];

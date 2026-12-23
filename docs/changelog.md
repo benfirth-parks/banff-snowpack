@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 what to check when you dig, on the profiles and front pages (ADR-474)
+- Profiles page: a card names up to three layers of the main model's profile most likely to be another kind of snow in the
+  pit, with how often past pits had something else there, and the crusts or buried hoar the model tends to leave out. The
+  front page gives the layers in one line per plot (`web/what-to-check.js`, `research-data/what_to_check.json`,
+  `src/snowagent/web/what_to_check.py`, `scripts/build_what_to_check.py`). It follows the day's profile; no new daily step.
+- On past open winters, each counted from the others, named layers were wrong 49% of the time at Banff on weather alone and
+  40% from a pit, the other layers 12% and 11%. Parker Ridge 53% and 39%, against 10% and 11%.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_what_to_check.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
