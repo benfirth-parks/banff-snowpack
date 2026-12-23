@@ -1270,7 +1270,7 @@ No model, score, site or config change.
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
 
-## 2026-12-23 — near-ground crust breakdown setting, off (ADR-410)
+## 2026-12-23 — near-ground crust breakdown setting, off (ADR-449)
 - New fixed process genes `proc_crust_base_mult` (off by default) and `proc_crust_base_frac`: crusts in the lowest
   part of the pack can break down into facets sooner than other crusts. Tested on open winters and not adopted.
 - No genome sets it, so model behaviour and verification numbers are unchanged.

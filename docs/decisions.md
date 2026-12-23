@@ -7033,7 +7033,7 @@ rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
 
-## ADR-410 — Crusts near the ground break down sooner: built, off (owner list item, 2026-12-23)
+## ADR-449 — Crusts near the ground break down sooner: built, off (owner list item, 2026-12-23)
 
 **Context.** A per-crust trace of weather-only runs on the open winters showed two regimes. On station winters
 (2015 on) the main model finds 49% of pit crusts but 76% of its crusts are not in the pit, and the excess is in
