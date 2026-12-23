@@ -7247,3 +7247,17 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-490 — A one-page plot summary to print (owner list, 2026-12-23)
+**Context.** The owner's list asked for a one-page plot summary that prints for the field. The Profiles page prints over
+many pages, relies on hover text, and loses its meaning without colour.
+
+**Decision.** `web/plot-sheet.html` draws one page per plot (`?site=` for one) in the browser, from the files and the rule
+modules the Today, Profiles and Weak layers pages already use (`since-pit.js`, `reported-hoar.js`, `pit-breaks.js`). It
+always shows the main model's latest profile, not a chosen date. Every layer is written out beside its bar, so a black and
+white print is readable. Hit rates are printed beside the lines they belong to, with the rate elsewhere. The sheet prints
+the experimental label, the run, genome, code and forcing ids and the pit used, and a boxed warning when the numbers are
+over 36 h old or the site has data warnings. No layer, number, rate or claim is new.
+
+**Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
+date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
