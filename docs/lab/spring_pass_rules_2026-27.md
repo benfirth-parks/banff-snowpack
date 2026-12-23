@@ -251,6 +251,10 @@ The order matters because each step may only use pits that no later-judged model
 
 (dated lines only)
 
+- 2026-12-23: B9 (other Parks pits) is now a weekly check. Rules in
+  `lab/analysis/other-parks-pits-2026-27/test-card.md`: pits not dug at a study plot, against the regional map as
+  published before the pit was dug, first result kept, no conclusion under 10 pits. It still decides nothing. Reason:
+  the list item was built. The three pits so far had already been seen in the daily region check.
 - 2026-12-23 17:05 UTC. B8 and B9: the regional map's official record is the first run of each UTC day kept in
   `archive/region_live/2026-2027/issued/` (ADR-470, PR 283), complete from 7 December 2026. Earlier days and any later
   rerun are shown beside it, never instead. Reason: that archive did not exist when this file was written; no score
