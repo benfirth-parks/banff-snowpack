@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 separate settings for pit runs and weather-only runs: measured, not adopted
+- `docs/lab/experiments.md`: one row. The 111 versions of the 21 Dec rebuild were scored from a pit; the two jobs
+  rank versions alike and a separate pick gains on our score only (+1.3 from a pit) while losing on the published
+  measure weather-only (-2.1). No training run, no model change, verification numbers unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
