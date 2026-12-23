@@ -52,7 +52,9 @@ const MAIN_FC = [["mfc1", "forecast, lead up to 24 h"], ["mfc2", "forecast, lead
 const isMainFc = (m) => typeof m === "string" && /^mfc[123]$/.test(m);
 // ADR-116: a forecast run on HRDPS (then GFS for day 3) carries `weather.source`; older ones are GFS alone.
 const nPits = (n) => `${n} ${n === 1 ? "pit" : "pits"}`;
-const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GFS" ? "HRDPS (day 3 GFS)" :
+// ADR-405: when `weather.day3_snowfall` is there, day 3's snowfall is the average of that many weather models.
+const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GFS" ?
+  (rec.weather.day3_snowfall ? `HRDPS (day 3 GFS, snowfall from ${rec.weather.day3_snowfall.models.length} models averaged)` : "HRDPS (day 3 GFS)") :
   rec && rec.weather && rec.weather.source === "HRDPS" ? "HRDPS" : "GFS");
 
 const S = { sites: null, site: null, seasonMeta: null, data: null, fc: null, t: null, mode: "main",
