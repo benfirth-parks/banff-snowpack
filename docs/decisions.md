@@ -7032,3 +7032,34 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-431 — Running grain shape and size beside the column model: a shadow test (owner list item, 2026-12-23)
+
+The column model switches a layer's grain form when a one-way progress counter fills; it carries no grain shape or
+size. SNOWPACK and Crocus carry sphericity, dendricity and grain size and read the grain form from them. The owner's
+list of 22 December asks whether carrying such a state gives a better profile.
+
+`lab/agents/grain_state.py` holds the state and the published dry-snow laws (Brun et al. 1992, eqs 3-4, as in Vionnet
+et al. 2012, Table 1; depth hoar growth after Marbouty 1980), with a rounding/faceting threshold `g1` (published
+5 K/m) and multipliers on the faceting and rounding rates. It is not wired into any agent: the process agent only
+keeps the hour's gradient (`last_grad`, `last_dry`) so a script can carry the state passively.
+
+Test card written first (`lab/analysis/grain-state-2026-12-23/test-card.md`). Step 1, a shadow: the main model
+(7ab692eacb) ran weather-only on every open-winter case (870 Banff, 201 Parker Ridge) with the state carried for 36
+settings at once (g1 5/8/12 K/m, faceting x0.5/1/2, rounding x0.03/0.1/0.3/1); the grain form was then read from the
+state (facets at or below a sphericity from 0.1 to 0.7, with or without a memory of the lowest sphericity) and
+compared with the pit at the same relative depth, the setting chosen leaving each winter out.
+
+- Banff: the model's own grain forms match the pits over 62.0% of the depth. No setting does better in-sample than
+  +0.05 points; the leave-one-winter-out choice is -0.38 (90% range over winters -0.96 to +0.12).
+- Parker Ridge: +0.97 (-0.28 to +2.63). The published two-way setting gains 2.3 points there (April and deep packs),
+  and loses 2.4 at Banff (Simpson -7).
+- Grain size (for interest): modelled size ranks pit sizes at Spearman 0.46 (Banff), below the layer's age (0.58) and
+  the existing faceting counter (0.59); it tells pit depth hoar from pit facets near the ground no better than the
+  existing counter (AUC 0.70 against 0.71).
+
+The pass mark (+1.5 points at Banff) is not met, so step 2 (a real switch, scored on the composite and the published
+measure) was not built. The trained faceting rule (12 K/m, about 166 h near 0 degC) is already close to Brun's rate;
+what the state adds, two-way rounding, is what ADR-128/188 removed and what the pits again do not support at Banff.
+No model behaviour changed; locked winters and 2026-27 not used.
+

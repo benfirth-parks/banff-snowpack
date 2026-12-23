@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 running grain shape and size: shadow test, not adopted (ADR-431)
+- `lab/agents/grain_state.py` (new): sphericity, dendricity and grain size with the published laws (Brun et al.
+  1992; Marbouty 1980). Not wired into any agent. `ProcessExt` keeps the hour's gradient for scripts that carry it.
+- Shadow test on open winters, weather-only: reading the grain form from the state does not beat the model's own
+  (Banff -0.38 points of grain match held out, Parker Ridge +0.97 with a range across zero). Step 2 not built.
+- No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),

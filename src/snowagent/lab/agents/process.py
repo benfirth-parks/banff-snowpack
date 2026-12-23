@@ -267,6 +267,7 @@ class ProcessExt(ColumnExt):
             on_wet &= dry
             grad = np.where(on_wet, np.maximum(grad, np.abs(g_now)), grad)
             rate = np.where(on_wet, rate * g["proc_wet_facet_mult"], rate)
+        self.last_grad, self.last_dry = grad, dry  # the gradient that drives faceting this hour (ADR-431 reads it)
         t_snow = np.minimum(col.T, 0.0)
         tf_round = np.exp(g["col_temp_coeff"] * t_snow)
         if self.on["kinetics"]:
