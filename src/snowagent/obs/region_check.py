@@ -5,8 +5,8 @@
 Inputs:
 - the region live output (``web/research-data/region/live``: ``index.json``, ``spots.json.gz``; ADR-201), which holds
   a profile every 7 days and one at the last nowcast hour for each named spot and each station check spot;
-- the daily snapshots this module keeps of that last nowcast profile (``archive/region_live/<season>/``), so a pit or
-  report can be set beside what the map showed on that day. The weekly profiles are rerun every day with the day's
+- the map's numbers kept as issued by each daily run (``archive/region_live/<season>/issued/``, ADR-470; before that
+  the snapshots this module kept), so a pit or report can be set beside what the map showed on that day. The weekly profiles are rerun every day with the day's
   station-matched snowfall (ADR-242), so they know the station depth sensors after the date; a snapshot does not;
 - this winter's pit transcriptions (``observations/transcriptions/<season>/``, from the owner's Drive pit folder);
 - MIN reports near any regional spot (``archive/min_region``, the same feed and raw archive rules as ADR-164);
@@ -42,6 +42,7 @@ MAX_KM = 10.0  # a pit or report further than this from every spot is listed, no
 MAX_HOURS_OFF = 84.0  # half the 7-day gap between weekly profiles
 KM_PER_100M = 0.5  # matching cost: 100 m of elevation counts as 0.5 km of distance
 KM_PER_45DEG = 0.5  # 45 degrees of aspect counts as 0.5 km; a slope against a flat spot as 0.5 km
+ISSUED_FIRST_H = 24.0  # a profile kept as issued this close in time goes before any rerun profile (ADR-470)
 CLOSE_KM, CLOSE_DZ_M = 5.0, 200.0
 WEAK_TOL_CM, WEAK_TOL_FRAC = 10.0, 0.15  # a weak layer is matched within the larger of these (of the pit depth)
 STEP_CM = 1.0
@@ -143,11 +144,15 @@ def _key_time(k: str) -> pd.Timestamp:
 
 def snapshot(live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_DIR) -> Path | None:
     """Keep today's last-nowcast profile of every spot (``<season>/<nowcast_end>.json.gz``); an existing file for
-    the same nowcast hour is left as it is (raw data are immutable)."""
+    the same nowcast hour is left as it is (raw data are immutable). Nothing is written when the daily run already
+    kept the whole run as issued (ADR-470)."""
     index, spots = load_live(live_dir)
     end = index.get("nowcast_end")
     if not end:
         return None
+    issued = Path(snap_dir) / str(index.get("season", "unknown")) / "issued" / f"{end}.json.gz"
+    if issued.exists():
+        return issued
     rec = {"format": "region-live-snapshot-1", "run_id": index.get("run_id"), "built_utc": index.get("built_utc"),
            "config_sha256": index.get("config_sha256"), "forcing_hash": index.get("forcing_hash"),
            "model": index.get("model"), "nowcast_end": end, "spots": {}}
@@ -166,23 +171,30 @@ def snapshot(live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_DIR) -> Path | Non
     return dest
 
 
-def load_snapshots(snap_dir: Path, season: str) -> dict[str, dict[str, list]]:
-    """spot id -> {profile key: layers} from every daily snapshot of the season."""
-    out: dict[str, dict[str, list]] = {}
-    d = Path(snap_dir) / season
-    if not d.is_dir():
-        return out
-    for f in sorted(d.glob("*.json.gz")):
+def load_issued(snap_dir: Path, season: str, issued: list[dict] | None = None
+                ) -> tuple[dict[str, dict[str, list]], dict[str, dict[str, float]]]:
+    """What the map showed on each day of the season, from the first run kept that day (``issued``: the records
+    of ``ops.region_issued.load``, ADR-470; the older snapshots in ``snap_dir`` fill a day without one): ``spot id -> {profile key: layers}`` and ``spot id -> {day: snow depth cm}``."""
+    days: dict[str, dict[str, dict]] = {}
+    for rec in issued or []:
+        days[rec["run"]["nowcast_end"][:10]] = {sid: v["nowcast"] for sid, v in rec["spots"].items()}
+    for f in sorted((Path(snap_dir) / season).glob("*.json.gz")):
         rec = json.loads(gzip.decompress(f.read_bytes()))
-        for sid, v in rec.get("spots", {}).items():
-            out.setdefault(sid, {})[v["t"]] = v["layers"]
-    return out
+        days.setdefault(rec["nowcast_end"][:10], rec.get("spots", {}))
+    layers: dict[str, dict[str, list]] = {}
+    depths: dict[str, dict[str, float]] = {}
+    for day, recs in sorted(days.items()):
+        for sid, v in recs.items():
+            layers.setdefault(sid, {})[v["t"]] = v["layers"]
+            if v.get("hs_cm_day") is not None:
+                depths.setdefault(sid, {})[day] = float(v["hs_cm_day"])
+    return layers, depths
 
 
 def nearest_profile(spot: dict, t: pd.Timestamp, snaps: dict[str, dict[str, list]]) -> dict | None:
-    """The spot's profile nearest ``t``: a daily snapshot (what the map showed that day) before a weekly profile of
-    today's rerun at the same distance in time. ``{"t", "hours_off", "source", "layers"}``; None past
-    ``MAX_HOURS_OFF``."""
+    """The spot's profile nearest ``t``. One the map showed at the time ("snapshot") within ``ISSUED_FIRST_H`` goes
+    before today's rerun, which knows the station sensors after the date; further off, the nearest of both.
+    ``{"t", "hours_off", "source", "layers"}``; None past ``MAX_HOURS_OFF``."""
     cands = []
     for k, lay in (snaps.get(spot["id"]) or {}).items():
         cands.append((abs((_key_time(k) - t).total_seconds()) / 3600, 0, k, "snapshot", lay))
@@ -191,7 +203,7 @@ def nearest_profile(spot: dict, t: pd.Timestamp, snaps: dict[str, dict[str, list
         cands.append((abs((_key_time(k) - t).total_seconds()) / 3600, 1, k, src, lay))
     if not cands:
         return None
-    h, _, k, src, lay = min(cands, key=lambda c: (c[0], c[1]))
+    h, _, k, src, lay = min(cands, key=lambda c: (not (c[1] == 0 and c[0] <= ISSUED_FIRST_H), c[0], c[1]))
     if h > MAX_HOURS_OFF:
         return None
     off = (_key_time(k) - t).total_seconds() / 3600
@@ -258,10 +270,16 @@ def _words(spans: list[tuple[float, float]], hs: float, what: str) -> str:
         f" (+{len(spans) - 3} more)" if len(spans) > 3 else "")
 
 
-def day_depth(spot: dict, t: pd.Timestamp) -> float | None:
-    """The map's mean snow depth (cm) at the spot on the UTC day of ``t``: daily, so it needs no profile that day."""
-    v = (spot.get("hs_cm_daily") or {}).get(t.strftime("%Y-%m-%d"))
-    return None if v is None else float(v)
+def day_depth(spot: dict, t: pd.Timestamp, issued: dict[str, dict[str, float]] | None = None
+              ) -> tuple[float | None, str | None]:
+    """The map's snow depth (cm) at the spot on the UTC day of ``t`` and its source: as shown that day when it was
+    kept ("snapshot"), else today's rerun of that day ("rerun")."""
+    day = t.strftime("%Y-%m-%d")
+    v = ((issued or {}).get(spot["id"]) or {}).get(day)
+    if v is not None:
+        return v, "snapshot"
+    v = (spot.get("hs_cm_daily") or {}).get(day)
+    return (None, None) if v is None else (float(v), "rerun")
 
 
 def compare_pit(tr: dict, layers: list, map_hs_day: float | None = None) -> dict:
@@ -380,19 +398,20 @@ def with_captions(reading: ReportReading, raw_path: Path) -> ReportReading:
 
 # ------------------------------------------------------------------------------------------------ season
 def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_DIR, min_dir: Path = MIN_DIR,
-                 transcriptions: Path = TRANSCRIPTIONS, min_profiles: Path = MIN_PROFILES) -> dict:
-    """Every pit transcription and MIN report of ``season`` (``2026-2027``) set beside its matched map spot."""
+                 transcriptions: Path = TRANSCRIPTIONS, min_profiles: Path = MIN_PROFILES,
+                 issued: list[dict] | None = None) -> dict:
+    """Every pit transcription and MIN report of ``season`` (``2026-2027``) set beside its matched map spot, as the
+    map was shown that day where it was kept (``issued``, see ``load_issued``)."""
     from snowagent.ingest.min import load_reports
     from snowagent.web.build import unique_reports
 
     index, spots = load_live(live_dir)
-    snaps = load_snapshots(snap_dir, season)
+    snaps, depths = load_issued(snap_dir, season, issued)
     y0 = int(season[:4])
     lo, hi = pd.Timestamp(f"{y0}-09-01", tz="UTC"), pd.Timestamp(f"{y0 + 1}-08-31", tz="UTC")
     out: dict = {"format": FORMAT, "season": season, "map_run": {k: index.get(k) for k in (
         "run_id", "built_utc", "config_sha256", "forcing_hash", "model", "nowcast_end")},
-                 "snapshots": sum(1 for _ in (Path(snap_dir) / season).glob("*.json.gz")) if (
-                     Path(snap_dir) / season).is_dir() else 0,
+                 "snapshots": len({k[:10] for v in snaps.values() for k in v}),
                  "rules": {"max_km": MAX_KM, "max_hours_off": MAX_HOURS_OFF, "km_per_100m": KM_PER_100M,
                            "km_per_45deg": KM_PER_45DEG, "weak_tol_cm": WEAK_TOL_CM, "weak_tol_frac": WEAK_TOL_FRAC},
                  "pits": [], "min": []}
@@ -424,8 +443,9 @@ def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_D
         if prof is None:
             out["pits"].append(row | {"not_compared": "no map profile within 3.5 days"})
             continue
-        row["profile"] = {k: prof[k] for k in ("t", "hours_off", "source")}
-        out["pits"].append(row | {"compare": compare_pit(tr, prof["layers"], day_depth(m["spot"], t))})
+        hs_day, hs_source = day_depth(m["spot"], t, depths)
+        row["profile"] = {k: prof[k] for k in ("t", "hours_off", "source")} | {"depth_source": hs_source}
+        out["pits"].append(row | {"compare": compare_pit(tr, prof["layers"], hs_day)})
     try:
         reports = unique_reports(load_reports(Path(min_dir), region_points(spots)))
     except FileNotFoundError:
@@ -451,8 +471,9 @@ def check_season(season: str, live_dir: Path = LIVE_DIR, snap_dir: Path = SNAP_D
         if prof is None:
             out["min"].append(row | {"not_compared": "no map profile within 3.5 days"})
             continue
-        row["profile"] = {k: prof[k] for k in ("t", "hours_off", "source")}
-        out["min"].append(row | {"compare": check_min(rd, prof["layers"], day_depth(m["spot"], t))})
+        hs_day, hs_source = day_depth(m["spot"], t, depths)
+        row["profile"] = {k: prof[k] for k in ("t", "hours_off", "source")} | {"depth_source": hs_source}
+        out["min"].append(row | {"compare": check_min(rd, prof["layers"], hs_day)})
     out["summary"] = summarize(out)
     return out
 

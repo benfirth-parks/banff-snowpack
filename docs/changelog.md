@@ -1,6 +1,5 @@
 # Changelog
 
-<<<<<<< HEAD
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
   text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
@@ -10,14 +9,24 @@
 - Lab: `col_mixed_draw` (second type in a forecast's `grain_form`), `col_pit_mix_fac` and `col_pit_mix_dhp` (a start pit's
   second type as a head start), all off. `max_genes` 104 -> 107. Tests in `test_lab_mixed_start.py`,
   `test_web_mixed_layers.py`.
-=======
+
+## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
+- `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
+  scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the
+  water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11, each
+  of three winters held out) and fails for hours 24-48 against HRDPS.
+- `ops/model_blend.py`, `config/forecast_blend.json`: `update fetch` stores the nine models' hourly precipitation at
+  Bow Summit, Goat's Eye and Simpson once a day; `ops.main_model.main_forecasts` uses their scaled average for hours
+  48-72. Without the day's file the forecast keeps GFS water. The page names the source on each forecast.
+- The snowpack model, its nowcast and the standard SNOWPACK forecasts are unchanged, so pit verification numbers
+  are unchanged. Forecast verification: the numbers above; the daily forecast check keeps scoring day 3.
+
 ## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
 - Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
   (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
   already there at the last pit, none for snow newer than it.
 - Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
->>>>>>> origin/main
 
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
@@ -51,6 +60,14 @@
 - On past open winters, each counted from the others, named layers were wrong 49% of the time at Banff on weather alone and
   40% from a pit, the other layers 12% and 11%. Parker Ridge 53% and 39%, against 10% and 11%.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_what_to_check.py`.
+
+## 2026-12-23 the regional map's daily numbers are kept as issued (ADR-470)
+- Each daily build keeps the whole regional run as it was issued: per spot the current layers, depth and instability and
+  the forecasts to 72 hours, with the run's settings (`archive/region_live/<season>/issued/`, write-once).
+- The 19 runs published from 7 to 22 December were recovered from the published site and added.
+- The region check compares pits and reports with what the map showed that day, depth included, instead of with today's
+  rerun where a kept day exists.
+- The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
 
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
@@ -255,7 +272,6 @@
   on public weather alone, for the checks to compare against.
 - Built and tested on invented sample files only (`tests/unit/test_infoex.py`). No model or site change, so
   verification numbers are unchanged.
-
 
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and

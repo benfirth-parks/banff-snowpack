@@ -255,7 +255,6 @@ Same test for the other plots (artifacts/baseline/precip_loso_*.json):
   4/5 seasons better -> adopted (psum_factor 1.15).
 - Goat's Eye (its own Sunshine gauge): factor 1.0 chosen in 5/5 folds -> no correction. Factors < 1 not tested.
 
-
 ## ADR-025 ERA5-only forcing for seasons without station records (1996-2021)
 Before 2021-05 there are no hourly station records at the plots (FTS360 starts then), so seasons 1996-97 to
 2020-21 are forced by ERA5 alone. Two constants per plot are taken from the 2021-26 seasons, where station and
@@ -497,7 +496,6 @@ acceptance (14 unattended days) is not yet claimed. Choices, simplest first:
   FTS360 credential (proxy), the Netlify connector and repository access, and it does the PDF transcription that
   needs a vision model; deterministic steps are `snowagent update fetch|build`. A cron/CI runner can run the same
   commands except transcription and deploy credentials.
-
 
 ## ADR-038 Observation steering: pits update the simulated depth in season (user request 2026-10-01)
 The user asked that observed pits both improve the model generally and inform the running season, with explicit
@@ -1096,7 +1094,6 @@ best ... accurately predict snowpack structure" and "redirect all work moving fo
   season lifecycle, pit availability times). Terrain-domain work (rolling domain checkpoints, domain uncertainty,
   daily terrain forecasts, terrain realism) is parked unless it feeds the agent.
 - CLAUDE.md's product goal and the site's opening section say so.
-
 
 ## ADR-059 Lab benchmark cases: one anonymous case per pit, split modes, assumed availability (2026-10-05)
 Milestone 2 of the lab (ADR-055) builds the cases an agent is evaluated on (`snowagent.lab.benchmark`,
@@ -1751,7 +1748,6 @@ month on a cloud machine and far longer at home. What the lab keeps is under 1 M
   (snowfall multipliers) are site-specific by design. Looking at the locked score of many runs and keeping the best
   slowly turns the locked winters into training data; the promotion check remains the decision gate.
 
-
 ## ADR-084 Experimental evolved agents on the public site, sent from the lab app (owner, 2026-10-06)
 - **Context.** Owner (2026-10-06): "take the best evolved agent and use them on the banff-snowpack.netlify.app site
   ... Or an option to choose the top 3 agents", then chose "Now, as experimental" on the decision card offered, then
@@ -2003,7 +1999,6 @@ principles:
   `lab/services/` and the CLI, outside the prediction code hash, so no cached prediction is invalidated. Results go
   to `outputs/group_checks/<id>/`; nothing reaches the site. A group view on the site would follow only if the check
   shows it helps, after the blind live test, and on Ben's decision.
-
 
 ## ADR-096 Depth hoar genes, and wider limits for roughness and crust faceting (owner, 2026-10-19)
 The third training run (19 rounds, stopped on its own) found 6% of the depth hoar layers in the locked winters'
@@ -2291,7 +2286,6 @@ scoring (ADR-090) treats it like any frozen agent: on pits dug after the freeze,
 format (`BlindEntry`, `SiteAgentSource`) is unchanged; the app lists such an entry as "standard model". No prediction
 module changes, so the lab's code hash is unchanged.
 
-
 ## ADR-106 Reanalysis precipitation takes its plot's own factor, not the gauge's (2026-10-25)
 
 Context: after the new-snow check (ADR-103) the next change was looked for where `snowpack-new-snow-check` still loses
@@ -2359,7 +2353,6 @@ new page such as `pit/` is published without changing the command. The connector
 person's own deploy; the next push to `site` replaces it. A `netlify.toml` at the root of the other branches
 cancels any Netlify build of them (`ignore = "exit 0"`), so linking the wrong branch by mistake, or a pull request,
 cannot publish the repository's own files in place of the site.
-
 
 ## ADR-108 New sites outside Banff: Parker Ridge (Jasper) and Fidelity (Rogers Pass) (owner, 2026-11-02)
 
@@ -2467,7 +2460,6 @@ Consequences: the word list has to be widened when observers say things it does 
 lines and `tests/unit/test_pit_voice.py` are where that shows. Dictation accuracy in wind is the phone's; the
 sheets give a typed route for every field. The satellite hand-off needs a field check on the owner's iPhone.
 
-
 ## ADR-110 CAAML v6 snow profiles are read exactly, including the Snowpack Translator's (owner, 2026-11-14)
 
 Context: the owner moved the Snowpack Translator out of this repository into its own (benfirth-parks/snowpack-translator,
@@ -2481,7 +2473,6 @@ the same record as the v5 parser, with provenance `structured:caaml_v6` and conf
 from the schema: test results directly under the test instead of under `failedOn`, and a `locRef` without an
 `ObsPoint`. Other CAAML versions stay kept and not read. No v6 file is in `profiles/` today, so the observed set and
 the verification numbers do not change until one arrives.
-
 
 ## ADR-111 Profile times from 2026-11-01 are Alberta Time, UTC-6 (owner, 2026-11-15)
 
@@ -4117,7 +4108,6 @@ publishes `heartbeat.json` as soon as the queue goes from busy to empty or back,
 instead of only once a day. The cloud task reads that, messages the owner and refills the queue. The page only
 reads; Stop and Resume stay on Jobs.
 
-
 ## ADR-151 The Mac queue runs on battery too (owner, 2026-11-23)
 
 Context: after the promotion check ended, two queued winter tests waited on the Mac with "waiting for mains power"
@@ -4171,7 +4161,6 @@ range; training = Banff winters before 2023-24, 877 cases; locked 2023-26, 68; P
 
 Consequences: no prediction, score or site change; the main model is unchanged. A lean-to-snow phase option is
 available for a training run or a site switch on the owner's call. Decision support only, not an avalanche forecast.
-
 
 ## ADR-153 Published new-snow density as a process-switch option (owner, 2026-11-24)
 
@@ -4506,7 +4495,6 @@ and a procedure could come to look good on them by luck or by repeated selection
   before), the winter-by-winter test (ADR-125, which already holds out every winter in turn). The draw is pure
   random with no memory of earlier checks' winters: simplest, and over several checks every winter gets its turn.
   Past results are not re-run; their held-out winters stay 2020-21 to 2022-23.
-
 
 ## ADR-167 Hard refrozen melt layers stay crusts: a `proc_sw_meltkeep` option (owner, 2026-11-27)
 Ben, 2026-11-27, on the site's Carver Daniels showing knife- and pencil-hard facets in the shallow Goat's Eye pack
@@ -5297,7 +5285,6 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
 
-
 ## ADR-214 Facet runs drawn as several layers (lab genes, off by default; 2026-12-08)
 **Context.** Pits draw more back-to-back facet layers than the model (2.5 vs 2.1 touching facet pairs per pit), so
 long model facet layers miss pit layers. **Genes** (reported profile only): `col_facet_max_m` (a facet or depth hoar
@@ -5778,8 +5765,6 @@ viewer with its controls first and the model and forecast day as two choices, th
 (3) the research page rebuilt around a one-screen "where things stand". No file under `data/` changes (the weather
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
-
-
 
 ## ADR-261 Second outside audit: honest wording, held-out deep slab ranges, a frozen-model guard, one spring result (2026-12-21)
 
@@ -7188,6 +7173,30 @@ of the model before ADR-450 switched three small rules off. Tak Falls has no pas
 rates swing from 0% to over half from winter to winter. Another kind of snow is not a weaker layer.
 Files: `lab/analysis/what-to-check-2026-12-23/` in the project folder.
 
+## ADR-470 — The regional map's daily numbers are kept as issued (2026-12-23)
+**Context.** The owner asked (23 December list, item 10) that the map's daily numbers be saved as they are issued, so spring
+scoring is fair. Each daily run redoes the whole season with that day's station-matched snowfall (ADR-242), and the live files
+are git-ignored and overwritten. Kept so far: the current layers and depth of each spot (ADR-262, from 21 December, written by
+the region check, which is allowed to fail) and the deep slab reading (ADR-263). Lost each day: the forecasts, the
+instability and persistent-slab numbers, the day's snowfall factors, the station check and the day surfaces.
+**Decision.**
+- `update build` writes one record per full regional run, `archive/region_live/<season>/issued/<nowcast hour>.json.gz`
+  (`ops/region_issued.py`), never rewritten: the run header with its settings, and per spot the nowcast and every forecast
+  step. Layers are stored by column without rounding. A record that cannot be written is a warning; the map still publishes.
+  About 90 KB a day in December.
+- 19 runs published from 7 to 22 December were recovered from the replaced commits of the `site` branch, which GitHub
+  still served (`scripts/recover_region_issued.py`). They are the files the site showed, not reruns; each names its
+  commit. The two older snapshots (21 and 22 December) hold the same layers and depths and stay as they are. The map's
+  live run was first published on 7 December, so there is nothing earlier.
+- **Which record counts:** the first run of each UTC day. Later runs of a day are kept but not scored.
+- The region check (ADR-262) now takes both depth and layers from what the map showed. It used the depth of today's
+  rerun, and a weekly rerun profile could win over the one shown that day. A profile shown within 24 hours goes first;
+  a rerun is used only where nothing was kept, and is labelled.
+**Limits.** Records from 7 to 14 December carry no run id or hashes (added by ADR-232). Day surfaces start with the first
+build after ADR-341. The sheet of reported surface hoar is not kept: it follows from the day surfaces and the archived
+reports. The recovered deep slab file of 20 December is not added to the ADR-263 set, which starts on 21 December. Check only:
+no model, setting or page changes, and nothing trains on these records.
+
 ## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
 **Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
 repeat for about a month. The owner asked for them on the profiles, as an observation.
@@ -7357,3 +7366,36 @@ Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.
 
 **Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
 with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
+
+## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
+
+The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms
+(ADR-311); a storm boost (ADR-226), per-plot factors and lagged runs (ADR-311) did not pass. This tests blends of
+different models. Test card first (`lab/analysis/forecast-blend-2026-12-22/test-card.md`); truth is the despiked depth
+sensor at Bow Summit, Goat's Eye and Simpson; no pits; each winter scored with fits from the other winters.
+
+- GEFS 31-member average against one GFS run, 2021-26: miss 0.9 / 2.2 / 3.1 % lower on days 1 / 2 / 3, false
+  5 cm calls 29 -> 37. Fails the 3 % mark.
+- Nine models from the Open-Meteo Previous Runs archive (GFS, ECMWF, GDPS, RDPS, HRDPS, ICON, ARPEGE, UKMO, JMA), Jan
+  2024 to Apr 2026. "1 day back" is hours 24-48 of a forecast (the site's HRDPS day), "2 days back" hours 48-72 (the
+  site's GFS day); hours 0-24 are not in the archive. Plain average: 3.3 % lower miss than HRDPS at 24-48 h, 6.8 %
+  lower than GFS at 48-72 h, 3 of 3 winters each, fewer false calls. Median the same; top-3, fitted weights and the
+  four North American models alone are no better.
+- Stage 2 (`scripts/forecast_blend/stage2.py`): 1,308 issues through the main model with the water of hours 24-72
+  swapped; the average scaled per plot to the GFS total of the other winters. Hours 48-72: miss 3.08 -> 2.82 cm
+  (-8.3 %, 3 of 3 winters, all plots), false calls 25 -> 11, share of snow-day snow 0.29 -> 0.36: passes. Hours
+  24-48 in place of HRDPS: miss -10 % and false calls 35 -> 11, but snow-day share 0.52 -> 0.40: fails the card.
+
+Decision (owner, 2026-12-23, "Build it for day 3"): the main model's forecast at Bow Summit, Goat's Eye and Simpson
+takes the precipitation of hours 48-72 from the plain average of the nine models, scaled per plot to the GFS total of
+the three test winters (0.963, 1.072, 1.313; `config/forecast_blend.json`). HRDPS stays for 0-48 h; weather other
+than precipitation is unchanged; standard SNOWPACK forecasts are unchanged. `ops.model_blend.fetch_blend` stores the
+models' hourly precipitation once a day from the Open-Meteo forecast API (README section 6 source) under
+`archive/forecasts/model_blend`; with no file of the day, or fewer than five models covering the hours, the forecast
+keeps GFS water and says so. Each forecast records the models, the scale and the file hash under
+`weather.day3_snowfall`. Differences from the test to watch in the daily forecast check: the live fetch takes each
+model's newest run on the morning of the issue day, so the lead is 48-72 h, a little longer than the archive's
+48-54 h. Limits:
+under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
+missed (1 of 37).
+
