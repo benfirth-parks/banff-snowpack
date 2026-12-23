@@ -51,7 +51,7 @@
     [d(11, 30), "30 Nov", "Small buried surface hoar read as facets", "cv", 62.9, 55.3],
     [d(12, 2), "2 Dec", "Weather-only training, plus the learned hardness fix", "cv", 62.9, 55.3, true],
     [d(12, 4), "4 Dec", "Snow from the last pit settles more slowly", "cv", 63.2, 55.3, true],
-    [d(12, 9), "9 Dec", "Retrain learning the fragments rule and the 20 cm facet split (after the 5-6 Dec rules)", "cv", 64.5, 55.3, true],
+    [d(12, 9), "9 Dec", "Retrain learning the fragments rule and the 20 cm facet split (after the 5-6 Dec rules)", "cv", 64.5, 56.1],
   ];
   const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   document.querySelector("#tb-milestones tbody").innerHTML = M.map((r) =>
@@ -92,8 +92,8 @@
     [[xr[0], cuts[0]], [cuts[1], cuts[2]]].forEach(([a, b]) => { g += `<rect x="${x(a)}" y="${m.t}" width="${x(b) - x(a)}" height="${H - m.t - m.b}" fill="var(--grid)" opacity="0.45"/>`; });
     [50, 55, 60, 65, 70, 75].forEach((v) => { g += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
     const rx = x(d(11, 19)), rr = W - m.r;
-    g += `<rect x="${rx}" y="${y(75)}" width="${rr - rx}" height="${y(70) - y(75)}" fill="color-mix(in srgb, var(--series-2) 14%, transparent)"/>`;
-    g += `<text class="lab" x="${rr - 6}" y="${y(72.5) + 4}" text-anchor="end">Realistic ceiling 70-75</text>`;
+    g += `<rect x="${rx}" y="${y(72)}" width="${rr - rx}" height="${y(67) - y(72)}" fill="color-mix(in srgb, var(--series-2) 14%, transparent)"/>`;
+    g += `<text class="lab" x="${rr - 6}" y="${y(74) + 4}" text-anchor="end">Second pit, same day: 67-72</text>`;
     g += `<line x1="${rx}" x2="${rr}" y1="${y(61)}" y2="${y(61)}" stroke="var(--text-secondary)" stroke-dasharray="5 4"/>`;
     if (W >= 520) g += `<text class="ink" x="${rr - 6}" y="${y(61) + 16}" text-anchor="end">Pit vs pit, 3 days apart: 61</text>`;
     if (W >= 640) [[cuts[0], "Stricter rule"], [cuts[1], "Fairer rule"], [cuts[2], "New weights"]].forEach(([v, t]) => { g += `<text class="ink" x="${x(v) + 4}" y="${m.t - 6}">${t}</text>`; });
@@ -132,7 +132,7 @@
       g += `<text x="${x0 + w / 2}" y="${H - 22}" text-anchor="middle">${lab}</text><text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${W < 560 ? "n=" + p[1] : p[1] + " pairs"}</text>`;
     });
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(64.7)}" y2="${y(64.7)}" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    g += `<text class="lab" x="${W - m.r}" y="${y(70.5)}" text-anchor="end">- - Main model 64.7</text>`;
+    g += `<text class="lab" x="${W - m.r}" y="${y(70.5)}" text-anchor="end">- - Main model 64.7 (winters it trained on)</text>`;
     return g;
   }, 0.34, 300);
 
