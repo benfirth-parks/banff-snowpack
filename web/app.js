@@ -678,6 +678,7 @@ function render() {
     }
     box.append(p); $("obs-table").replaceChildren();
   }
+  renderTrust(sim);
   renderCheck(sim);
   renderSince(sim);
   renderBreaks(sim);
@@ -733,6 +734,35 @@ function traceLine(sim) {
       ` · initial state from run ${S.data.run_id || "–"}${chk}`;
   }
   return `${ver} · run ${S.data.run_id || "–"} · config ${h(eng.config_hash)} · forcing ${h(S.data.forcing_hash)}${chk}`;
+}
+// ------------------------------------------------------------------ when to trust the profile less (ADR-458)
+// A note above the profile when the main model's own profile shows deep snow, or warm or wet snow: the two conditions
+// under which its past profiles matched the next pit clearly worse (trust-less.js, research-data/trust_less.json).
+// Main model and its forecasts only; nothing is shown otherwise, and no layer is changed.
+function renderTrust(sim) {
+  const card = $("trust-card"), m = sim.p && (sim.kind === "main" || sim.main) ? sim.main : null;
+  const ref = sim.kind === "forecast" ? sim.issue : S.t;
+  const fromPit = !!m && mainFromPit(m, ref);
+  const o = m ? TrustLess.note(sim.p, S.trust, S.site, fromPit) : null;
+  card.hidden = !o;
+  if (!o) return;
+  const R = S.trust.rules, name = S.sites.sites.find((s) => s.id === S.site).name, a = o.past, why = [];
+  if (o.deep) why.push(`deep snow: ${Math.round(o.depth * 100)} cm in the model (${Math.round(R.deep_m * 100)} cm or more)`);
+  if (o.warm) why.push(o.wet ? "wet snow in the model's pack" : `warm snow: ${o.temp.toFixed(1)} °C on average in the model (warmer than ${R.warm_c} °C)`);
+  $("trust-why").textContent = why.join(" and ");
+  $("trust-say").textContent = `In past winters, the main model's profiles in ${o.deep && o.warm ? "deep, warm or wet" : o.deep ? "deep" : "warm or wet"} snow like this scored ${Math.round(a.score)} out of 100 against the next pit, against ${Math.round(a.score_rest)} the rest of the time. ` +
+    `${inTen(a.poor)} were a poor match (under ${R.low_score}), against ${inTen(a.poor_rest)}.`;
+  $("trust-meta").textContent = `${o.mode === "pit" ? "Counted on runs started from a pit, like this one." : "Counted on runs from weather alone, like this one."} ` +
+    (o.learned ? `At ${name} this rests on ${a.n} tests in winters the model learned from, so read it as a direction, not a size. Deep snow did not lower scores here, so it is not flagged.` :
+      a.lead_over_snowpack > 0 ? "Standard SNOWPACK also did worse in these conditions and the main model stayed ahead of it, so this is a reason to lean more on what you see in the field, not to switch models." : "") +
+    (o.tested ? "" : ` These numbers come from Bow Summit, Goat's Eye and Simpson: this has not been tested at ${name}.`) +
+    " Simulated, not observed.";
+  const how = $("trust-how"), B = S.trust.banff[o.mode], h = B.any.held_out, para = (t) => how.append(el("p", {}, t));
+  how.replaceChildren();
+  para(`Eight simple conditions were written down before any score was looked at, each with a pass mark: deep snow, April, November, warm or wet snow, thin snow, many weak layers, many layers, and much new snow since the pit. Only deep snow and warm or wet snow passed. April looked as bad, but nearly every April profile is already warm or deep, and there were too few April tests to count it on its own.`);
+  para(`The Banff numbers use ${B.tests} tests from ${B.winters} winters, each scored by a copy of the model rebuilt without that winter, which is the fairer test. ${h.n} of them (${Math.round(100 * h.share)}%) were flagged, and they scored ${Math.abs(h.gap)} points lower (likely range ${Math.abs(h.gap_hi)} to ${Math.abs(h.gap_lo)}). The note is shown at Simpson most of the winter, because its snow is usually this deep.`);
+  para(`Part of the gap is the snow itself: a real pit dug a week or two earlier at the same plot also matched a little worse in these conditions (about 3 points), but the model lost about 8. A flagged profile can still be right, and one with no note can be wrong: ${inTen(h.poor_rest)} of those were poor matches too.`);
+  para("Research and decision support only, not an avalanche forecast.");
 }
 // ------------------------------------------------------------------ what to check when you dig (ADR-474)
 // The layers of the main model's profile most likely to be wrong and what it tends to leave out (what-to-check.js), with
@@ -1558,6 +1588,7 @@ async function init() {
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
   try { S.check = await getJSON("research-data/what_to_check.json"); } catch (e) { S.check = null; }  // ADR-474
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
+  try { S.trust = await getJSON("research-data/trust_less.json"); } catch (e) { S.trust = null; }  // ADR-458
   try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   renderMainBrief();
   const gl = $("grain-legend");

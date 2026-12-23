@@ -63,7 +63,7 @@ def _layers(p):
 def test_process_melt_is_process_plus_the_melt_genes():
     melt, proc = default_genome(AgentFamily.process_melt), default_genome(AgentFamily.process)
     assert set(melt.genes) - set(proc.genes) == set(MELT_GENES)  # see below for ADR-152
-    weather = {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k", "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh", "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_crust_facet_mult", "proc_crust_facet_where", "proc_pit_second", "proc_pit_second_frac", "proc_pit_second_prob", "proc_pit_second_keep"}  # ADR-152/153/156/171/177/195/228/244: process only
+    weather = {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k", "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh", "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_hardfix_step", "proc_crust_facet_mult", "proc_crust_facet_where", "proc_pit_second", "proc_pit_second_frac", "proc_pit_second_prob", "proc_pit_second_keep"}  # ADR-152/153/156/171/177/195/228/244: process only
     assert set(proc.genes) - weather < set(melt.genes) and len(melt.genes) <= 96  # cap raised by ADR-154, ADR-188
     assert AgentFamily.process_melt not in STANDARD_FAMILIES
     assert isinstance(make_agent(melt), ProcessAgent)
@@ -79,7 +79,7 @@ def test_a_widened_genome_predicts_exactly_as_before(built):
     assert wide.label == carver.label and all(wide.genes[k] == v for k, v in carver.genes.items() if k in wide.genes)
     assert set(carver.genes) - set(wide.genes) == {"proc_sw_phase", "proc_sw_catch", "proc_phase_shift_k",
                                                    "proc_sw_newsnow", "proc_sw_meltkeep", "proc_sw_pitsh",
-                                                   "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_crust_facet_mult",
+                                                   "proc_pitsh_min_mm", "proc_sw_hardfix", "proc_hardfix_guard", "proc_hardfix_step", "proc_crust_facet_mult",
                                                    "proc_crust_facet_where", "proc_pit_second", "proc_pit_second_frac",
                                                    "proc_pit_second_prob", "proc_pit_second_keep"}  # ADR-152/153/156/171/177/195/228/278, off
     a, b = make_agent(carver), make_agent(wide)
