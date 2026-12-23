@@ -7155,6 +7155,7 @@ the Parker switch and ADR-263 the deep slab reading, but three later checks had 
 **Not changed.** No code, model, score or site data. The marks of ADR-239, 261, 263 and 271 stand as written. Two
 2026-27 plot pits (9 and 11 December) had been scored before this was written, as ADR-271 already records; no
 2026-27 pit or score file was read to write it.
+
 ## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
 **Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
 repeat for about a month. The owner asked for them on the profiles, as an observation.
