@@ -330,8 +330,10 @@ def dew_point_ice_c(ta_c: float, rh: float) -> float:
     return 272.62 * x / (22.46 - x)
 
 
-def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
-    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below."""
+def _start_from_pit(col: Column, pit, t_air: float, tg: float, g: dict | None = None) -> None:
+    """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below. ``g``
+    carries the mixed-layer start settings (ADR-452); without it a layer starts from its first grain type alone."""
+    mix = (float(g.get("col_pit_mix_fac", 0.0)), float(g.get("col_pit_mix_dhp", 0.0))) if g else (0.0, 0.0)
     hs = pit_snow_depth(pit) or 0.0
     lays = sorted((ly for ly in pit.layers if ly.bottom_depth_m > ly.top_depth_m), key=lambda x: -x.bottom_depth_m)
     temps = sorted((p.depth_m, p.temperature_c) for p in pit.temperatures if p.depth_m <= hs + 1e-6)
@@ -345,23 +347,40 @@ def _start_from_pit(col: Column, pit, t_air: float, tg: float) -> None:
             bot_h, top_h = max(0.0, hs - ly.bottom_depth_m), max(0.0, hs - ly.top_depth_m)
             if bot_h > z + 1e-3 and prev is None:  # snow below the lowest recorded layer
                 src = ly
-                _fill(col, z, bot_h, src, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, src, hs, temps, t_air, tg, mix)
                 z = bot_h
             elif bot_h > z + 1e-3:
-                _fill(col, z, bot_h, prev, hs, temps, t_air, tg)
+                _fill(col, z, bot_h, prev, hs, temps, t_air, tg, mix)
                 z = bot_h
             src = ly
         if src is None or top_h <= z + 1e-4:
             prev = src if ly is not None else prev
             continue
-        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg)
+        _fill(col, max(z, 0.0), top_h, src, hs, temps, t_air, tg, mix)
         z = top_h
         prev = src
 
 
-def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float) -> None:
+def mixed_start(ly, c: str, mix: tuple[float, float]) -> tuple[float, float]:
+    """ADR-452: (faceting progress, depth-hoar progress) a start-pit layer of class ``c`` begins with. A layer of
+    rounded grains the observer wrote with facets as the second type (or as RGxf) starts part-way to facets
+    (``mix[0]``); a facet layer with depth hoar as the second type starts part-way to depth hoar (``mix[1]``). At
+    (0, 0), the default, the second type is ignored as before."""
+    first, second = ly.grain_primary or "", getattr(ly, "grain_secondary", None) or ""
+    fac = 1.0 if c in ("FC", "DH") else 0.0
+    dhp = 1.0 if c == "DH" else 0.0
+    if c == "RG" and mix[0] > 0.0 and (second[:2] == "FC" or "RGxf" in (first[:4], second[:4])):
+        fac = min(mix[0], 0.99)
+    if c == "FC" and mix[1] > 0.0 and second[:2] == "DH":
+        dhp = min(mix[1], 0.99)
+    return fac, dhp
+
+
+def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float,
+          mix: tuple[float, float] = (0.0, 0.0)) -> None:
     code = ly.grain_primary or "UNKNOWN"
     c = _class_of(code)
+    fac0, dhp0 = mixed_start(ly, c, mix)
     hard = ly.hardness_index if ly.hardness_index is not None else math.nan
     rho = ly.density_kg_m3 or density_from_hardness(hard if np.isfinite(hard) else None,
                                                      default=300.0 if c not in ("PP", "DF") else 150.0)
@@ -378,8 +397,7 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
             T = tg + (min(t_air, 0.0) - tg) * (a + b) / 2 / max(hs, 1e-3)
         col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
-                   fac=1.0 if c in ("FC", "DH") else 0.0, dhp=1.0 if c == "DH" else 0.0,
-                   rnd=1.0 if c == "RG" else 0.0, new=False)
+                   fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False)
 
 
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
@@ -724,7 +742,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     col = Column.empty(ext.n_hist)
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
-        _start_from_pit(col, pit, t_air, tg)
+        _start_from_pit(col, pit, t_air, tg, g)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0
@@ -920,7 +938,57 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         out.append(lyr)
     if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
         mark_young_facets(col, out)
+    if g.get("col_mixed_draw", "off") == "on":  # ADR-452: a second grain type where the layer is part-way
+        mark_mixed(col, out)
     return out
+
+
+# ADR-452: progress at which a layer is drawn with a second grain type (picked leave-one-winter-out on open winters)
+MIX_RG_FAC = 0.5  # rounds or fragments at least this far toward facets: second type facets
+MIX_FC_FAC = 2.0  # facets with less faceting progress than this (only just turned): second type rounds
+MIX_FC_DHP = 0.5  # facets at least this far toward depth hoar: second type depth hoar
+MIX_FC_RND = 0.6  # facets that have rounded at least this far: second type rounds
+MIX_DH_DHP = 1.5  # depth hoar with less progress than this (only just turned): second type facets
+
+
+def element_second(col: Column) -> list[str | None]:
+    """ADR-452: the second grain type of each element from its progress counters, None where it is plainly one
+    type. Never changes the element's own (first) type."""
+    out: list[str | None] = []
+    for i in range(len(col)):
+        c, fac, dhp, rnd = col.cls[i], col.fac[i], col.dhp[i], col.rnd[i]
+        sec = None
+        if c in ("RG", "DF") and fac >= MIX_RG_FAC:
+            sec = "FC"
+        elif c == "FC" and dhp >= MIX_FC_DHP:
+            sec = "DH"
+        elif c == "FC" and (fac < MIX_FC_FAC or rnd >= MIX_FC_RND):
+            sec = "RG"
+        elif c == "DH" and dhp < MIX_DH_DHP:
+            sec = "FC"
+        out.append(sec)
+    return out
+
+
+def mark_mixed(col: Column, layers: list[Lyr]) -> None:
+    """ADR-452: a reported layer at least half of whose thickness is elements of its own grain class carrying the
+    same second type gets ``extra["second"]``; the prediction lists it after the first type. Layer boundaries, first
+    types, hardness and presence are untouched, so neither score (both read the first type only) can change."""
+    sec = element_second(col)
+    top = col.hs - np.cumsum(col.dz)  # depth below the surface of each element's top
+    for ly in layers:
+        if ly.thickness <= 0:
+            continue
+        share: dict[str, float] = {}
+        for i, s in enumerate(sec):
+            if s is None or col.cls[i][:2] != (ly.grain or "")[:2]:
+                continue
+            t = max(0.0, min(ly.bottom, top[i] + col.dz[i]) - max(ly.top, top[i]))
+            share[s] = share.get(s, 0.0) + t
+        if share:
+            best = max(share, key=lambda k: share[k])
+            if share[best] >= 0.5 * ly.thickness:
+                ly.extra = {**ly.extra, "second": best}
 
 
 def mark_young_facets(col: Column, layers: list[Lyr]) -> None:
