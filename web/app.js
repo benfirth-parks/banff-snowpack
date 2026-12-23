@@ -1476,6 +1476,7 @@ async function selectSite(site, season, target) {
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
   history.replaceState(null, "", `?${q}`);
+  $("sheet-link").href = `plot-sheet.html?site=${encodeURIComponent(S.site)}`;  // ADR-490
 }
 
 async function init() {

@@ -1,5 +1,6 @@
 # Changelog
 
+<<<<<<< HEAD
 ## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
 - Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
   wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next
@@ -8,6 +9,14 @@
   flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
 - Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
+=======
+## 2026-12-23 a one-page plot summary to print (ADR-490)
+- New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
+  weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
+  breaks and room for field notes. Linked from the Today cards and the Profiles page.
+- Display only, from files the site already publishes: no new daily step, and the model and its verification numbers are
+  unchanged. Tests in `tests/unit/test_web_plot_sheet.py`.
+>>>>>>> 62f024c53f290db55b5a14c7bd667117a63e6234
 
 ## 2026-12-23 two tougher bars beside every score (ADR-456)
 - Competitions, promotion checks and winter tests also compare each agent with the usual pit of other winters and with a
