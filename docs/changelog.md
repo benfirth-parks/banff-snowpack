@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 analogue winters test (no code change)
+- Measurement only: past winters ranked by similarity of season-so-far weather, their pits borrowed as a forecast or as
+  a nudge to the main model. About 1 point better than randomly chosen winters at Banff on the published measure, still
+  behind the main model, and the nudge is a small loss. Not adopted; model and verification numbers unchanged. Row in
+  `docs/lab/experiments.md`.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
