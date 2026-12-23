@@ -7032,3 +7032,20 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-410 — Crusts near the ground break down sooner: built, off (owner list item, 2026-12-23)
+
+**Context.** A per-crust trace of weather-only runs on the open winters showed two regimes. On station winters
+(2015 on) the main model finds 49% of pit crusts but 76% of its crusts are not in the pit, and the excess is in
+the lowest 15% of the pack (223 model crusts, 35 in the pits). On older reanalysis winters it finds 17% and invents
+at pit level.
+
+**Decision.** Fixed process genes `proc_crust_base_mult` (0 = off, the default) and `proc_crust_base_frac` (0.15):
+a crust in the lowest share of the pack breaks down into facets at this faceting progress instead of
+`proc_crust_facet_mult` (ADR-195), and at any temperature below 0 degC. Not set on the site's main model.
+
+**Result.** Setting 2 on Banff station winters, weather only: invented crusts 360 to 264, found 113 to 112, score
++0.18. Parker Ridge weather only -0.17 (older winters lose real crusts). The pre-set marks (invented share down 10
+points, no test more than 0.1 lower) were not met and random-winter picking kept the main model in 2 of 3 draws.
+Not adopted. Report: project folder `lab/analysis/crusts-missed-invented-2026-12-23/report.md`.
+

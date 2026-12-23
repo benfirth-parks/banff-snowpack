@@ -54,6 +54,9 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
   progress counts from the hour it became a crust; once it reaches ``proc_crust_facet_mult`` (in units of the
   progress that turns snow to facets) the crust, dry and below 0 degC, becomes facets. 0 (the default) never.
   ``proc_crust_facet_where`` ``lower``: only in the lower half of the snowpack.
+  ``proc_crust_base_mult`` (0 = off): a crust in the lowest ``proc_crust_base_frac`` of the snowpack breaks down
+  at this lower progress instead (station-winter weather-only runs keep about six times as many crusts near the
+  ground as the pits show; the pits have facets or depth hoar there).
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
@@ -331,6 +334,10 @@ class ProcessExt(ColumnExt):
         go = now & was & (col.fac >= mult) & (col.water <= 1e-6) & (col.T < -0.1)
         if str(g.get("proc_crust_facet_where", "all")) == "lower":
             go &= z <= 0.5 * col.hs
+        base_mult = float(g.get("proc_crust_base_mult", 0.0))
+        if base_mult > 0.0:  # crusts near the ground break down sooner; the base dries just below 0 degC (ADR-167)
+            base = z <= float(g.get("proc_crust_base_frac", 0.15)) * col.hs
+            go |= base & now & was & (col.fac >= base_mult) & (col.water <= 1e-6) & (col.T < 0.0)
         for i in np.flatnonzero(go):
             cm._set(col, i, "FC")
             col.fac[i], col.rnd[i] = 1.0, 0.0
