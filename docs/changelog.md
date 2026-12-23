@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
+- Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
+  wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next
+  pit in past winters (`web/trust-less.js`, `research-data/trust_less.json`, `scripts/build_trust_less.py`).
+- Eight conditions were tested against a pass mark written first; these two passed. On winters the model never saw,
+  flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
+- Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
+
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
   line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
