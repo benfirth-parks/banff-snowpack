@@ -663,7 +663,8 @@ def test_winter_test_page_estimates_then_starts_and_shows_each_winter(tmp_path, 
     assert "Results" in [h.value for h in at.subheader]
     text = _text(at)
     assert "Each of 2 winters was forecast by agents trained only on the other winters" in text
-    assert "What training added" in text and len(at.dataframe) == 1
+    assert "What training added" in text
+    assert "Beside two tougher bars than SNOWPACK" in text and len(at.dataframe) == 2  # the bars and the winters
     # a winter test is not a promotion check: the Promotion check page does not list it
     assert "No promotion check yet" in _text(_run(CHECK_PAGE)) or "No training run yet" in _text(_run(CHECK_PAGE))
 

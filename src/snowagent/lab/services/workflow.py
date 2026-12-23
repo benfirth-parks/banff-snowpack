@@ -111,6 +111,11 @@ def start_competition(paths: LabPaths, config: Path, root: Path, run_id: str | N
                      refs={"run_id": run_id})
 
 
+def start_bars(paths: LabPaths, config: Path, root: Path, run_id: str) -> dict:
+    cmd = lab_command("bars", "--run-id", run_id, *_common(paths, config))
+    return start_job(paths, "bars", f"tougher bars {run_id}", [step("bars", cmd)], cwd=root, refs={"run_id": run_id})
+
+
 def start_rescore(paths: LabPaths, config: Path, root: Path, run_id: str) -> dict:
     cmd = lab_command("rescore", "--run-id", run_id, *_common(paths, config))
     return start_job(paths, "rescore", f"re-score {run_id}", [step("rescore", cmd)], cwd=root,
