@@ -673,6 +673,7 @@ function render() {
   renderSince(sim);
   renderBreaks(sim);
   renderHoar(sim);
+  renderDates(sim);
   renderScores(sim, near);
   renderPublic();
   renderInputs(sim);
@@ -891,6 +892,66 @@ function renderHoar(sim) {
     const ul = el("ul", { class: "pub-list" });
     for (const x of loose) { const li = el("li"); li.append(hoarSeen(x)); ul.append(li); }
     other.append(ul);
+  }
+}
+// ------------------------------------------------------------------ when each layer was buried, and why (ADR-466)
+// The main model's own account (layer-dates.js): a burial date only as exact as past pits allow, and the weather behind
+// each layer's grains. Main model and its forecasts only; no layer changes.
+const DATED_PLOTS = ["bow_summit", "goats_eye", "simpson"];  // where observers' dates were checked
+const degC = (x) => { const r = Math.round(x); return `${r < 0 ? "−" : r > 0 ? "+" : ""}${Math.abs(r)} °C`; };
+const dayOf = (d) => fmtLocal(d, false).split(",")[0];
+const layerWord = (L) => { const k = grainKey(L[2]); return (k && (HOAR_SNOW[k] || GRAIN[k][1].toLowerCase())) || "unrecorded snow"; };
+const layerSpan = (L) => { const d = Math.round(L[0]) === Math.round(L[1]) ? 1 : 0; return `${L[0].toFixed(d)}–${L[1].toFixed(d)} cm`; };
+function whyText(c, pit, how) {
+  if (!c) return "";
+  if (c.inPit) return `${how === "since" || how === "top" ? "Mostly older snow, already" : "Already"} like this when the model restarted from the pit of ${dayOf(pit)}.`;
+  const a = c.air;
+  if (c.kind === "new") return `New snow, not changed much yet${a && a.snowT != null ? `. It fell at about ${degC(a.snowT)}` : ""}.`;
+  if (c.kind === "rounds") return "Rounded: the temperature change in the snow stayed too small to make facets.";
+  if (c.kind === "surface") return "Grew on the snow surface in calm weather.";
+  if (c.kind === "crust" || c.kind === "melt") {
+    return `Got wet${c.kind === "crust" ? ", then froze" : ""}.` + (!a ? "" : a.max > 0 ?
+      ` The air reached ${degC(a.max)}${a.rain >= 1 ? `, with ${Math.round(a.rain)} mm of rain` : ""}.` :
+      ` The air stayed at or below freezing (${degC(a.max)} at the warmest), so not from warm air or rain.`);
+  }
+  const air = a ? ` while the air averaged ${degC(a.mean)}` : "";
+  return c.gradient >= 10 ? `Steep temperature change in the snow, about ${Math.round(c.gradient)} °C per metre,${air || " after it fell"}.` : `Changed slowly${air}.`;
+}
+function whenText(b) {
+  return b.how === "top" ? "at the surface now" : b.how === "since" ? `buried since the pit of ${dayOf(b.pit)}` :
+    b.how === "about" ? `buried about ${dayOf(b.t)}` : b.how === "between" ? `buried between ${dayOf(b.from)} and ${dayOf(b.to)}` : "no date";
+}
+function runWeather(sim) {  // hourly weather of the run: measured, then (a forecast) that issue's own
+  const h = S.data.hourly, wx = sim.kind === "forecast" && sim.rec.wx;
+  if (!h || !wx) return h;
+  const n = Math.round((sim.issue - fromKey(h.t0)) / 3600e3) + 1;
+  const join = (k) => [...Array.from({ length: Math.max(0, n) }, (_, i) => (h[k][i] == null ? null : h[k][i])), ...wx[k]];
+  return { t0: h.t0, ta: join("ta"), psum: join("psum") };
+}
+function renderDates(sim) {
+  const card = $("dates-card"), m = sim.p && sim.main && sim.p.L.length ? sim.main : null;
+  card.hidden = !m;
+  if (!m) return;
+  const ref = sim.kind === "forecast" ? sim.issue : S.t, at = (p) => fromKey(p.t);
+  const run = m.nowcast.filter((p) => at(p) <= ref);
+  if (sim.kind === "forecast") run.push(...sim.rec.P.filter((p) => at(p) > ref && at(p) <= S.t));
+  const h = LayerDates.history(run, ((m.restarts && m.restarts.pits) || []).filter((p) => new Date(p.t + ":00Z") <= ref));
+  const rows = LayerDates.layers(h, runWeather(sim)), P = LayerDates.PAST, has = (how) => rows.some((r) => r.buried.how === how);
+  const pit = h.cuts.length ? h.cuts[h.cuts.length - 1].t : null, days = (has("about") ? P.nopit : pit ? P.carried : P.alone).days;
+  $("dates-when").textContent = fmtLocal(S.t);
+  $("dates-meta").textContent = "The main model's own account, not observed. " +
+    (has("about") ? `Where past pits had layers their observers dated, 8 in 10 of the model's dates were within ${days} days.` :
+      has("between") ? `The date ranges are wide because the model's dates are rough: they reach ${days} days either side, which held for 8 in 10 layers that observers dated in past pits.` : "") +
+    (has("since") ? " Snow newer than the last pit gets no date: there the model's dates did no better than a simple guess." : "") +
+    (DATED_PLOTS.includes(S.site) ? "" : ` The dates have not been checked at ${S.sites.sites.find((s) => s.id === S.site).name}.`);
+  const list = $("dates-list");
+  list.replaceChildren();
+  for (const r of rows) {
+    const li = el("li"), sw = el("span", { class: "swatch" });
+    sw.style.background = grainColor(r.l[2]);
+    li.append(sw, el("strong", {}, `${layerSpan(r.l)}, ${layerWord(r.l)}`), document.createTextNode(` · ${whenText(r.buried)}`),
+      el("div", { class: "pub-detail" }, whyText(r.cause, pit, r.buried.how)));
+    list.append(li);
   }
 }
 function renderScores(sim, near) {
