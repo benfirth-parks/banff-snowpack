@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
+- Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
+  Parker Ridge, on weather alone and from a pit). 24 still help.
+- Off on the site's model from now: wind packing of surface snow (`proc_sw_wind`), the surface hoar growth rule
+  (`proc_sw_hoar`, growth falls back to the column model's own rule) and fast faceting of dry snow on wet snow
+  (`proc_sw_wet`). The code of all three stays; the previous model is in `config/site_main_model_previous.json`.
+- Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
+  (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
+  unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
   three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
