@@ -51,6 +51,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "what-to-check.js", "research-data/what_to_check.json",  # the most doubtful layers (ADR-474)
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
                 "mixed-layers.js",  # a layer's second grain type on the profiles (ADR-504)
+                "new-weak.js",  # weak layers that have just appeared, marked less certain (ADR-566)
                 "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
                 "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
                 "plot-sheet.html", "plot-sheet.js", "plot-sheet.css",  # the one-page plot summary to print (ADR-490)
