@@ -232,3 +232,13 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 /* nothing widens a phone screen: long menu choices wrap inside their box */
 .controls label { max-width: 100%; }
 .controls select { max-width: 100%; }
+
+/* since the last pit (ADR-420) */
+.since { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px 24px; }
+#since-card { scroll-margin-top: 150px; }
+.since-row { border-top: 1px solid var(--grid); padding-top: 8px; min-width: 0; }
+.since-row h3 { margin: 0 0 4px; font-size: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.since-row .note { margin: 4px 0 0; }
+.since-say { margin: 0 0 3px; font-size: 14px; }
+.since-tag { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; }
+.since-tag.weak { background: var(--warn-bg); color: var(--warn-ink); }
