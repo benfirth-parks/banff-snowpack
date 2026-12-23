@@ -254,6 +254,9 @@ def test_unchanged_forecast_issues_are_reused_and_a_new_model_recomputes(monkeyp
                              index=idx), 2000.0, {"source": "HRDPS+GFS", "hrdps_hours": 48, "gfs_hours": 24})
 
     monkeypatch.setattr(build, "_forecast_weather", weather)
+    from snowagent.ops import model_blend
+
+    monkeypatch.setattr(model_blend, "ARCHIVE", Path("no-such-archive"))  # no model-average file: GFS water (ADR-405)
     cfg = {"forecast_source": "hrdps", "plots": {"goats_eye": {"gfs_point": "x", "lat": 51.09, "lon": -115.75,
                                                                  "elevation_m": 2280}}}
     from snowagent.baseline.run import plot_unit
@@ -305,3 +308,39 @@ def test_the_live_season_writes_the_main_forecasts_and_the_index_lists_them(tmp_
     goat = next(s for s in idx["sites"] if s["id"] == "goats_eye")
     assert [s["season"] for s in goat["seasons"]] == ["2026-2027"]
     assert goat["seasons"][0]["main_forecasts"] == "data/goats_eye/2026-2027_main_forecasts.json"
+
+
+def test_day_three_takes_the_model_average_when_its_file_is_there(tmp_path, monkeypatch):
+    """ADR-405: hours 48-72 of the forecast water come from the scaled model average; the rest is untouched."""
+    from snowagent.baseline.run import plot_unit
+    from snowagent.ops import model_blend
+    from snowagent.web import build
+
+    times = pd.date_range("2027-01-01", periods=30, freq="h", tz="UTC")
+    issue = pd.Timestamp("2027-01-02T00:00Z")
+
+    def weather(issue, point, source, **kw):
+        idx = pd.date_range(issue + pd.Timedelta(hours=1), periods=mm.FC_HOURS, freq="h")
+        return (pd.DataFrame({"ta": 263.0, "rh": 0.9, "vw": 2.0, "dw": 0.0, "iswr": 0.0, "ilwr": 240.0, "psum": 0.2},
+                             index=idx), 2280.0, {"source": "HRDPS+GFS", "hrdps_hours": 48, "gfs_hours": 24})
+
+    monkeypatch.setattr(build, "_forecast_weather", weather)
+    cfg_blend = model_blend.load_config()
+    hours = pd.date_range(issue + pd.Timedelta(hours=1), periods=72, freq="h")
+    rows = [{"fetched_utc": "2027-01-02T13:00:00+00:00", "valid_utc": t.isoformat(), "point": "goats_eye", "model": m,
+             "precip_mm": 1.0} for m in cfg_blend["models"][:6] for t in hours]
+    tmp_path.mkdir(exist_ok=True)
+    pd.DataFrame(rows).to_csv(model_blend.day_path(issue, tmp_path), index=False)
+    monkeypatch.setattr(model_blend, "ARCHIVE", tmp_path)
+    cfg = {"forecast_source": "hrdps", "plots": {"goats_eye": {"gfs_point": "x", "lat": 51.09, "lon": -115.75,
+                                                                 "elevation_m": 2280}}}
+    unit = plot_unit("goats_eye", 51.09, -115.75, 2280)
+    g, new_ext, _v = mm.model_parts(_model().checked_genome())
+    model = {"genome_hash": "abc", "code_version": "c1", "id": "x", "name": "Carver Daniels"}
+    out = mm.main_forecasts("goats_eye", cfg, unit, pd.DataFrame(index=times), _wx(hours=30), times[0], [], g, new_ext,
+                            "GOAT", model)
+    rec = out["issues"][0]
+    scale = cfg_blend["plots"]["goats_eye"]
+    assert rec["issue"] == "2027-01-02T00" and rec["weather"]["day3_snowfall"]["scale"] == scale
+    assert len(rec["weather"]["day3_snowfall"]["models"]) == 6 and rec["weather"]["source"] == "HRDPS+GFS"
+    assert rec["wx"]["psum"][:48] == [0.2] * 48 and rec["wx"]["psum"][48:] == [round(scale, 2)] * 24

@@ -100,6 +100,13 @@ The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/
 10-30 s a run; commit them with the other archives), and `update build` turns the newest into
 `web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-352).
 
+The fetch also stores, once a day after 06 UTC from November to April, nine weather models' hourly precipitation
+at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small
+file a day, never rewritten; commit it with the other archives). `update build` uses their scaled average as the
+snowfall of hours 48-72 of the main model's forecast (ADR-405, `config/forecast_blend.json`). Open-Meteo's free limit
+is per address and per day: when the fetch is refused the step leaves a note, the forecast keeps GFS snowfall for day
+3, and the next fetch tries again.
+
 Parker Ridge (ADR-139) has a `new_sites` part of the fetch: Big Bend and Tangle Ridge from FTS360 (archived in
 `archive/fts360/<key>`, converted to `data/interim/new_sites/stations`), GFS and HRDPS at `parker_ridge_plot` into
 `archive/forecasts/new_sites/` (commit these with the other archives), and ERA5 months of the north-west box
