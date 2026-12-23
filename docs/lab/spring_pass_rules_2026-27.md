@@ -250,3 +250,8 @@ The order matters because each step may only use pits that no later-judged model
 ## Changes after writing
 
 (dated lines only)
+
+- 2026-12-23 17:05 UTC. B8 and B9: the regional map's official record is the first run of each UTC day kept in
+  `archive/region_live/2026-2027/issued/` (ADR-470, PR 283), complete from 7 December 2026. Earlier days and any later
+  rerun are shown beside it, never instead. Reason: that archive did not exist when this file was written; no score
+  was looked at to make this change.
