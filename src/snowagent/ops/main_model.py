@@ -192,14 +192,26 @@ def start_pits(records: list[dict], site_code: str, ref: pd.Timestamp) -> list[t
 # --------------------------------------------------------------------------------------------- output
 
 
+SECOND_BITS = {"RG": 8, "FC": 16, "DH": 32, "DF": 64}  # ADR-504: the layer's second grain type in the row's flags
+
+
+def second_flag(grain: str, second: str | None) -> int:
+    """The flag bit of a layer's second grain type; 0 without one, or when the first code already says it (FCxr is
+    facets with rounds, RGxf rounds with facets)."""
+    if not second or (grain[:4], second) in (("FCxr", "RG"), ("RGxf", "FC")):
+        return 0
+    return SECOND_BITS.get(second, 0)
+
+
 def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple | None = None) -> list[list]:
     """The column as the site's display layers (top first): [top_cm, bottom_cm, grain, hardness, density, temp_c,
     lwc_pct, flags] (heights above ground; flags bit 1 crust, bit 2 persistent grain form, bit 4 drawn as rounding
-    facets on the weather-only run's second opinion and not a weak layer, ADR-278), the layers the lab scores
+    facets on the weather-only run's second opinion and not a weak layer, ADR-278; bits 8, 16, 32 and 64 a second
+    grain type, rounded grains, facets, depth hoar or fragments, ADR-504), the layers the lab scores
     (``layers_from_column``) with temperature and liquid water averaged over their elements. ``weather_only``: the
     same hour's weather-only column as (element thicknesses, classes), for a run from a pit with the rule on."""
     from snowagent.lab.agents import process as pr
-    from snowagent.lab.agents.column import layers_from_column
+    from snowagent.lab.agents.column import layers_from_column, mark_mixed
 
     if not len(col):
         return []
@@ -217,6 +229,7 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
         pr.second_opinion_layers(layers, hs, weather_only[0], weather_only[1], str(g["proc_pit_second"]),
                                  float(g.get("proc_pit_second_frac", 0.5)), float(g.get("proc_pit_second_prob", 0.0)),
                                  keep=str(g.get("proc_pit_second_keep", "off")) == "on")
+    mark_mixed(col, layers)  # ADR-504: display only, after every rule that may change a layer
     for ly in layers:
         top_h, bot_h = hs - ly.top, hs - ly.bottom
         ov = np.clip(np.minimum(tops, top_h) - np.maximum(bots, bot_h), 0.0, None)
@@ -226,7 +239,8 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
         grain = ly.grain or ""
         not_weak = bool(ly.extra.get("not_weak"))
         flags = ((1 if grain.startswith(("MFcr", "IF")) else 0) | (4 if not_weak else 0)
-                 | (2 if grain[:2] in ("FC", "DH", "SH") and not not_weak else 0))
+                 | (2 if grain[:2] in ("FC", "DH", "SH") and not not_weak else 0)
+                 | (0 if not_weak else second_flag(grain, ly.extra.get("second"))))
         rows.append([max(round(top_h * 100, 1), 0.0), max(round(bot_h * 100, 1), 0.0), grain,
                      None if ly.hardness_index is None else round(float(ly.hardness_index), 2),
                      None if ly.density is None else round(float(ly.density)),

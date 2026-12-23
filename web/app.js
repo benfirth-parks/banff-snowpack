@@ -356,6 +356,12 @@ function drawProfile(box, layers, opt) {
     path.addEventListener("pointermove", (e) => showTip(e, tipRows()));
     path.addEventListener("pointerleave", hideTip);
     svg.append(path);
+    const g2 = MixedLayers.second(L);
+    if (g2 && hh >= 2 && w >= 12) {  // ADR-504: a strip in the second type's colour
+      const sw = Math.min(10, w / 3);
+      svg.append(sv("rect", { class: "mix-strip", x: x0 - sw, y: yt, width: sw, height: hh, fill: grainColor(g2),
+        "fill-opacity": h == null ? 0.45 : unlikely ? 0.3 : 1, "pointer-events": "none" }));
+    }
     if (hr && hh >= 4) {  // ADR-360: the likely hardness range; layers too thin for a legible line have it in the hover text
       const ym = yt + hh / 2, c = Math.min(4, hh / 2 - 1);
       const line = `M${xh(hr.hi)},${ym} H${xh(hr.lo)} M${xh(hr.hi)},${ym - c} v${2 * c} M${xh(hr.lo)},${ym - c} v${2 * c}`;
@@ -429,7 +435,8 @@ const pitDay = (pit) => { const d = fmtLocal(new Date(pit.t + ":00Z"), false); r
 const hoarDay = (r) => `${r.about ? "about " : ""}${Number(r.day.slice(8, 10))} ${MONTHS[Number(r.day.slice(5, 7)) - 1]}`;
 function layerTip(L, kind, hr) {
   const [top, bot, g, h, rho, T, w, f] = L;
-  const rows = [{ value: grainName(g) }, { value: `${top}–${bot} cm`, label: `(${(top - bot).toFixed(1)} cm)` },
+  const g2 = MixedLayers.second(L);
+  const rows = [{ value: grainName(g) }, ...(g2 ? [{ value: grainName(g2), label: "second, some of the grains" }] : []), { value: `${top}–${bot} cm`, label: `(${(top - bot).toFixed(1)} cm)` },
     { value: hardLabel(h), label: h == null ? "hardness not recorded" : `hand hardness (${h.toFixed(1)})` }];
   if (hr) rows.push({ value: hardText(hr), label: `likely hardness range (past pits inside it: ${pct(hr.inside)})` });
   if (rho != null) rows.push({ value: `${rho} kg/m³`, label: "density" });
@@ -461,7 +468,7 @@ function layerTable(box, layers, kind, tests, conf, hard) {
   layers.forEach((L, li) => {
     const r = el("tr");
     const g = el("td", { class: "l" }); const sw = el("span", { class: "swatch" }); sw.style.background = grainColor(L[2]);
-    g.append(sw, document.createTextNode(L[2] || "–"));
+    g.append(sw, document.createTextNode(MixedLayers.code(L) || "–"));
     r.append(el("td", {}, String(L[0])), el("td", {}, String(L[1])), g, el("td", {}, hardLabel(L[3])),
       ...(hard ? [el("td", {}, hard[li] ? hardText(hard[li]) : "–")] : []), el("td", {}, L[4] == null ? "–" : String(L[4])));
     if (kind !== "observed") {
@@ -657,8 +664,8 @@ function render() {
     $("obs-meta").textContent = `${pit.source === "exact" ? "exact file" : "transcribed from the field record"} · HS ${pit.hs ?? "–"} cm · ${pit.L.length} layers · ${nt} test${nt === 1 ? "" : "s"}` +
       (near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : "") +
       (keyOf(scoredTime(pit)) === keyOf(S.t) && S.t < pt ? " · the simulated profile is the last one before the pit (the one it is scored against)" : "");
-    drawProfile($("obs-profile"), pit.L, { hsMax, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
-    layerTable($("obs-table"), pit.L, "observed", pit.tests);
+    drawProfile($("obs-profile"), MixedLayers.pitRows(pit), { hsMax, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
+    layerTable($("obs-table"), MixedLayers.pitRows(pit), "observed", pit.tests);
   } else {
     $("obs-when").textContent = ""; $("obs-meta").textContent = "";
     const box = $("obs-profile"); box.replaceChildren();
@@ -1264,7 +1271,7 @@ function renderCompare() {
   if (near) {
     const pit = near.pit;
     $("cmp-obs-sub").textContent = `${fmtLocal(new Date(pit.t + ":00Z"))}${near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : ""}`;
-    drawProfile($("cmp-obs-profile"), pit.L, { ...opt, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
+    drawProfile($("cmp-obs-profile"), MixedLayers.pitRows(pit), { ...opt, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
     $("cmp-obs-meta").textContent = `HS ${pit.hs ?? "–"} cm · ${pit.L.length} layers · ${pit.tests.length} test${pit.tests.length === 1 ? "" : "s"}`;
   } else {
     $("cmp-obs-sub").textContent = "";
