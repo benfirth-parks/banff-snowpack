@@ -7122,3 +7122,29 @@ improve and 7 get worse, and of the nearest tracked layers 3 improve and 6 get w
 reported layers on the same page use one rule, not because it dates layers better.
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
+
+## ADR-541 — Older rounded grains facet less readily: tested, not adopted (2026-12-23)
+**Context.** The change score (change-score-2026-12-22) showed that from a pit the main model draws facets on 69% (Banff)
+and 81% (Parker Ridge) of the 5 cm steps that are rounded grains in the start pit, about as often where the next pit
+still has rounds as where it has facets.
+**Decision.** New fixed genes, off by default: `col_old_round_mult` multiplies the faceting progress of dry RG elements
+that count as older rounds; `col_old_round_scope` `pit` (elements from the start pit, optionally only those at least
+`col_old_round_hard` hard) or `age` (at least `col_old_round_days` old). `max_genes` 104 -> 108. Not adopted.
+
+**Check.** Test card written first (`lab/analysis/old-rounds-facets-2026-12-23`). Main model 7ab692eacb, no retrain,
+open winters, 877 Banff and 203 Parker tests per mode; draws 6857 4812 7504. Locked winters and 2026-27 not used.
+
+| Version | Banff pit | Parker pit | Banff weather-only | Parker weather-only | Agreement on pit rounds, Banff / Parker |
+|---|---|---|---|---|---|
+| pit x0.5 | -0.24 | -0.09 | = | = | -0.3 / 0.0 |
+| pit x0.25 | -0.26 | -0.08 | = | = | +0.1 / 0.0 |
+| pit x0 | -0.26 | -0.13 | = | = | +0.1 / 0.0 |
+| pit, hard >= 3.5, x0.25 | -0.04 | 0.00 | = | = | +0.3 / 0.0 |
+| age >= 30 d, x0.5 | +0.04 | 0.00 | +0.05 | -0.46 | -2.4 / 0.0 |
+| age >= 30 d, x0.25 | +0.04 | -0.02 | +0.07 | -0.53 | -1.8 / -0.8 |
+
+Pass mark (agreement +5 points, usual score +0.3 Banff or +0.5 Parker from a pit, no area behind by 0.1) not met.
+Diagnosis: the facets on pit rounds come mostly from the pit second-opinion rule (ADR-244/278): with it off the model
+facets 22% (Banff) and 19% (Parker) of start-pit rounds. Off, agreement on those steps is -6.4 at Banff and +26.8
+(+2.7..+42.5 by winter) at Parker, with the usual score -0.7 and -0.0 on the next-pit pairs. Not tested as a candidate.
+

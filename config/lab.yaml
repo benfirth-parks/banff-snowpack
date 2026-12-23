@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
+  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-541)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -276,6 +276,10 @@ genome:
       col_facet_max_m: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: m, doc: "reported profile: a facet or depth hoar layer stops growing at this thickness, so long facet runs show as several layers; 0 = off (ADR-214)"}
       col_cond_fc_mult: {min: 0.3, max: 1.5, default: 1.0, fixed: true, unit: "1", doc: "multiplies the thermal conductivity of faceted grains (FC); below 1 they pass heat less well than other snow of their density (ADR-277)"}
       col_cond_dh_mult: {min: 0.3, max: 1.5, default: 1.0, fixed: true, unit: "1", doc: "multiplies the thermal conductivity of depth hoar (DH): measured depth hoar conducts about half what its density suggests (Dutch et al. 2022; ADR-277)"}
+      col_old_round_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "older rounded grains facet less readily: multiplies the faceting progress of old rounds; 1 = off (ADR-541)"}
+      col_old_round_scope: {kind: choice, choices: ["pit", "age"], default: "pit", fixed: true, unit: "-", doc: "which rounds count as old: those that came from the start pit, or any at least col_old_round_days old (ADR-541)"}
+      col_old_round_days: {min: 1.0, max: 120.0, default: 30.0, fixed: true, unit: d, doc: "age scope: rounds at least this old facet less readily (ADR-541)"}
+      col_old_round_hard: {min: 0.0, max: 5.0, default: 0.0, fixed: true, unit: "1", doc: "pit scope: only pit rounds at least this hard (hand-hardness index, 3 = 1F) facet less readily; 0 = all (ADR-541)"}
       col_slow_facet_frac: {min: 0.2, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "slow faceting: under a gradient between this share of col_facet_gradient_k_m and the full threshold, dry snow still facets, col_slow_facet_mult times slower than at the threshold excess cap; 1 = off (ADR-188)"}
       col_slow_facet_mult: {min: 2.0, max: 40.0, default: 10.0, fixed: true, unit: "1", doc: "how many times slower slow faceting is than col_facet_hours (ADR-188)"}
       col_slow_facet_where: {kind: choice, choices: ["all", "rounded", "lower", "lower_or_new"], default: "all", fixed: true, unit: "-", doc: "where slow faceting acts: all dry snow, only rounded grains, only the lower half of the snowpack, or the lower half plus new snow and its fragments anywhere (ADR-188, ADR-216)"}

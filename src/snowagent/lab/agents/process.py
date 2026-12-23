@@ -285,6 +285,19 @@ class ProcessExt(ColumnExt):
         excess = (grad - g0) / g0
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
             excess = np.minimum(excess, g["proc_facet_excess_cap"])
+        orm = float(g.get("col_old_round_mult", 1.0))
+        if orm < 1.0:
+            # ADR-541: older rounded grains facet less readily. "pit" = rounds that came from the start pit (optionally
+            # only those at least col_old_round_hard hard there); "age" = any rounds at least col_old_round_days old.
+            old_rg = np.array([c == "RG" for c in col.cls], dtype=bool)
+            if str(g.get("col_old_round_scope", "pit")) == "age":
+                old_rg &= col.age >= 24.0 * float(g.get("col_old_round_days", 30.0))
+            else:
+                old_rg &= ~col.new.astype(bool)
+                hmin = float(g.get("col_old_round_hard", 0.0))
+                if hmin > 0.0:
+                    old_rg &= np.nan_to_num(col.hard0, nan=0.0) >= hmin
+            rate = np.where(old_rg, rate * orm, rate)
         col.fac = np.where(strong, col.fac + excess * tf * room * rate / g["col_facet_hours"], col.fac)
         slow_f = float(g.get("col_slow_facet_frac", 1.0))
         if slow_f < 1.0:  # ADR-188: slow faceting under a moderate gradient, between slow_f x g0 and g0

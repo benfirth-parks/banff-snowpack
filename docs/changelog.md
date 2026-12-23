@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 older rounded grains facet less readily: tested, not adopted (ADR-541)
+- New settings `col_old_round_mult`, `col_old_round_scope`, `col_old_round_days`, `col_old_round_hard`, fixed and off by
+  default. The main model and its verification numbers are unchanged.
+- Six versions on open winters: from a pit the pit-scope versions lose at Banff (-0.24 to -0.26), the age versions tie;
+  weather-only the age versions lose at Parker Ridge (-0.46, -0.53). No gain on the change-between-pits yardstick.
+- Tests in `tests/unit/test_lab_old_rounds.py`.
+
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
   three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
