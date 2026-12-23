@@ -210,12 +210,33 @@ def _stuck(hs: pd.Series) -> pd.Series:
     return (size >= STANDIN_STUCK_DAYS) & (hs > 0) & ~first
 
 
-def add_standin_snow_depth(df: pd.DataFrame, files: list[Path]) -> pd.DataFrame:
+def filled_standin_depth(files: list[Path], neighbours: list[Path]) -> dict[str, pd.Series]:
+    """ADR-496: the days the first of ``files`` has no usable reading, estimated from neighbouring stations: ``fill``
+    in the winters of its record (its first to its last winter with snow reported), ``ext`` in the others."""
+    from snowagent.baseline.evaluate import ghcnd_snwd
+    from snowagent.lab.ingest.standin_fill import fill_from_neighbours, winter_of
+
+    def good(f: Path) -> pd.Series:
+        hs = ghcnd_snwd(f)
+        hs = hs[~hs.index.duplicated()]
+        return hs[~_stuck(hs)]
+
+    target = good(files[0])
+    filled = fill_from_neighbours(target, {f.name.split(".")[0]: good(f) for f in neighbours})
+    record = winter_of(target.index[target > 0])
+    if filled.empty or not len(record):
+        return {}
+    inside = (winter_of(filled.index) >= record.min()) & (winter_of(filled.index) <= record.max())
+    return {"fill": filled[inside], "ext": filled[~inside]}
+
+
+def add_standin_snow_depth(df: pd.DataFrame, files: list[Path], neighbours: list[Path] | None = None) -> pd.DataFrame:
     """ADR-207: GHCN-Daily snow depth as a stand-in sensor. Each daily reading without a quality flag goes on 15 UTC
     (08 MST, the stations' morning reading) of its observation day, in hours whose snow depth no station supplied
     with QC ok or suspect, the first file first; sourced ``ghcnd_<id>``, QC ok, or suspect for the repeats of a
     value held STANDIN_STUCK_DAYS days or more (one Sunshine CS reading stayed at 1.07 m for 60 days in 2004). Other
-    hours are untouched."""
+    hours are untouched. With ``neighbours`` (ADR-496) the days the first file misses take ``filled_standin_depth``,
+    QC filled, sourced ``ghcndfill_<id>`` or ``ghcndext_<id>``, on 16 UTC so a suspect reading stays where it is."""
     from snowagent.baseline.evaluate import ghcnd_snwd
 
     if df.empty:
@@ -232,6 +253,12 @@ def add_standin_snow_depth(df: pd.DataFrame, files: list[Path]) -> pd.DataFrame:
         df.loc[take, "snow_depth_m"] = v[take]
         df.loc[take, "snow_depth_m_source"] = STANDIN_SOURCE.format(id=f.name.split(".")[0])
         df.loc[take, "snow_depth_m_qc"] = np.where(stuck[take], QualityFlag.suspect.value, QualityFlag.ok.value)
+    for kind, hs in (filled_standin_depth(files, neighbours) if files and neighbours else {}).items():
+        v = hs.set_axis(hs.index + pd.Timedelta(hours=16)).reindex(t).to_numpy()
+        take = ~df["snow_depth_m_qc"].isin([QualityFlag.ok.value, QualityFlag.suspect.value]).to_numpy() & ~np.isnan(v)
+        df.loc[take, "snow_depth_m"] = v[take]
+        df.loc[take, "snow_depth_m_source"] = f"ghcnd{kind}_{files[0].name.split('.')[0]}"
+        df.loc[take, "snow_depth_m_qc"] = QualityFlag.filled.value
     sev = {fl.value: i for i, fl in enumerate(SEVERITY)}
     inv = {i: fl for fl, i in sev.items()}
     qcols = [f"{v}_qc" for v in WEATHER_VARIABLES]

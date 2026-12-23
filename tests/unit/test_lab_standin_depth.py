@@ -31,14 +31,14 @@ def test_daily_standin_readings_drive_only_the_standin_path_and_are_spread_over_
     start, end = index[0], index[-1]
     case = _case(readings, "ghcnd_CA003056267")
     assert measured_snow_depth(case, index, ref, start, end) == (None, None)  # never a sensor
-    hs, switch = measured_snow_depth(case, index, ref, start, end, standin=True)
+    hs, switch = measured_snow_depth(case, index, ref, start, end, standin="on")
     assert switch == pd.Timestamp("2004-01-10T00:00", tz=UTC)
     last = ref + pd.Timedelta(hours=-28.0)  # the last reading, 15 UTC the day before
     seg = hs[(index >= index[6]) & (index <= last)]
     assert seg.notna().all() and seg.diff().dropna().max() < 0.002  # spread linearly, no daily steps
     assert hs[index < index[6]].isna().all() and hs[index > last].isna().all()  # precipitation outside the readings
     # a sensor's own readings are never taken as a stand-in
-    assert measured_snow_depth(_case(readings, None), index, ref, start, end, standin=True) == (None, None)
+    assert measured_snow_depth(_case(readings, None), index, ref, start, end, standin="on") == (None, None)
 
 
 def test_standin_fills_only_hours_without_a_good_sensor_reading(tmp_path):
@@ -79,3 +79,45 @@ def test_a_reading_held_for_weeks_is_flagged_suspect_after_its_first_day(tmp_pat
     out = add_standin_snow_depth(df, [f])
     qc = out.loc[out["snow_depth_m"].notna(), "snow_depth_m_qc"].tolist()
     assert qc[0] == "ok" and qc[1:] == ["suspect"] * 19
+
+
+def _winter(level: float, days: pd.DatetimeIndex) -> pd.Series:
+    return pd.Series(level * np.linspace(0.3, 1.5, len(days)), index=days)
+
+
+def _records():
+    target, near, far = [], [], []
+    for y, k in zip(range(1999, 2004), (1.0, 1.1, 0.9, 1.05, 1.0), strict=False):
+        days = pd.date_range(f"{y}-11-01", f"{y + 1}-04-01", freq="D", tz=UTC)
+        target.append(_winter(1.0, days)), near.append(_winter(0.5 * k, days)), far.append(_winter(2.0, days))
+    return pd.concat(target), {"near": pd.concat(near), "far": pd.concat(far)}
+
+
+def test_gaps_are_filled_from_scaled_neighbours_and_only_from_readings_up_to_the_day():
+    from snowagent.lab.ingest.standin_fill import fill_from_neighbours
+    truth, donors = _records()
+    gap = (truth.index >= pd.Timestamp("2002-01-01", tz=UTC)) & (truth.index < pd.Timestamp("2002-02-15", tz=UTC))
+    filled = fill_from_neighbours(truth[~gap], donors)
+    assert filled.index.equals(truth.index[gap].normalize())  # only days without a reading
+    assert (filled - truth[gap]).abs().max() < 0.06
+    # readings after a filled day, within its winter, move it only through the record-long ratios
+    late = donors | {"near": donors["near"].where(donors["near"].index != pd.Timestamp("2002-03-10", tz=UTC), 5.0)}
+    day = pd.Timestamp("2002-01-20", tz=UTC)
+    assert fill_from_neighbours(truth[~gap], late)[day] == pytest.approx(filled[day], rel=0.03)
+    assert fill_from_neighbours(truth[~gap], {"near": donors["near"].iloc[:60]}).empty  # too little shared record
+
+
+def test_filled_days_are_named_and_read_only_by_the_choices_that_ask_for_them():
+    ref = pd.Timestamp("2004-01-10T19:00", tz=UTC)
+    index = pd.date_range(ref - pd.Timedelta(hours=490), ref + pd.Timedelta(hours=72), freq="h")
+    def case(source, qc):
+        c = _case({d * 24.0 - 3.0: 0.02 * (d + 21) for d in range(-20, 0)}, source)
+        for h in c.weather_observed[:-1]:
+            h.qc = {"snow_depth_m": qc}
+        return c
+    def read(c, mode):
+        return measured_snow_depth(c, index, ref, index[0], index[-1], standin=mode)[0] is not None
+    fill, ext = case("ghcndfill_CA003056267", "filled"), case("ghcndext_CA003056267", "filled")
+    assert [read(fill, m) for m in (None, "on", "filled", "extended")] == [False, False, True, True]
+    assert [read(ext, m) for m in (None, "on", "filled", "extended")] == [False, False, False, True]
+    assert not read(case("ghcnd_CA003056267", "suspect"), "extended")

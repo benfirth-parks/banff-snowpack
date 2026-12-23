@@ -200,13 +200,16 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             warnings.append(f"ERA5 backfill configured but no ERA5 cache at {era5_dir}; station values only")
         if efiles and wfiles:
             inputs += efiles  # monthly files and the surface-height file (era5_box_z.npz)
-        ghcnd = {}
+        ghcnd, neighbours = {}, {}
         if config.weather.hs_standin_ghcnd:
             gdir = source_root / config.weather.ghcnd_dir
             for s in config.sites.values():
                 ids = [i for i in plots[s.plot_id].get("hs_check_ghcnd", []) if (gdir / f"{i}.csv.gz").exists()]
                 ghcnd[s.plot_id] = [gdir / f"{i}.csv.gz" for i in ids]
                 inputs += ghcnd[s.plot_id]
+                if config.weather.hs_standin_fill:
+                    neighbours[s.plot_id] = [gdir / f"{i}.csv.gz" for i in plots[s.plot_id].get("hs_fill_ghcnd", [])]
+                    inputs += [f for f in neighbours[s.plot_id] if f not in inputs]
     before = input_files(inputs, source_root)
     profile_ids: list[str] = []
     outputs: list[str] = []
@@ -247,7 +250,7 @@ def import_data(source_root: Path, paths: LabPaths, config: LabConfig, what: tup
             df, summary = site_weather(site, plots[site.plot_id], load, run_id, fill, start=first_season_start,
                                        station_heights=heights)
             if ghcnd.get(site.plot_id):
-                df = add_standin_snow_depth(df, ghcnd[site.plot_id])
+                df = add_standin_snow_depth(df, ghcnd[site.plot_id], neighbours.get(site.plot_id))
             validate_frame(df)
             frames.append(df)
             report["sites"][code.value] |= {"weather_hours": summary["hours"],

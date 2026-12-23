@@ -243,7 +243,7 @@ class Forcing:
     dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
     gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
     gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
-    hs_standin: np.ndarray | None = None  # daily stand-in snow depth (m) as ``hs``, only without a sensor (ADR-207)
+    hs_standin: dict[str, np.ndarray] | None = None  # stand-in daily depth (m) as ``hs`` by choice, no sensor (ADR-207)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -265,6 +265,7 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     if hit is not None and hit[0] is case:
         return hit[1]
     from snowagent.lab.agents.snowpack import (
+        STANDIN_SOURCES,
         _hours_frame,
         engine_forcing,
         measured_snow_depth,
@@ -287,15 +288,17 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
         hs_s, switch = measured_snow_depth(case, f.index, ref, max(start.floor("h"), f.index[0]), f.index[-1])
         if hs_s is not None:
             hs = hs_s.to_numpy(dtype=float)
-    hs_sub = None
+    hs_sub = {}
     if hs is None and start < f.index[-1]:
-        hs_s, _ = measured_snow_depth(case, f.index, ref, max(start.floor("h"), f.index[0]), f.index[-1], standin=True)
-        if hs_s is not None:
-            hs_sub = hs_s.to_numpy(dtype=float)
+        for mode in STANDIN_SOURCES:
+            hs_s, _ = measured_snow_depth(case, f.index, ref, max(start.floor("h"), f.index[0]), f.index[-1],
+                                          standin=mode)
+            if hs_s is not None:
+                hs_sub[mode] = hs_s.to_numpy(dtype=float)
     out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge, hs_standin=hs_sub)
+                  gauge_factor=gauge, hs_standin=hs_sub or None)
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -740,9 +743,10 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         hs_scale = 1.0  # ADR-184: a start pit already sets the plot's depth; the sensor's rises count as they are
     if wx.hs is not None and not plot_sensor_used(g, plot):
         wx = replace(wx, hs=None)
-    standin = wx.hs is None and wx.hs_standin is not None and str(g.get("col_standin_depth", "off")) == "on"
+    sub = (wx.hs_standin or {}).get(str(g.get("col_standin_depth", "off")))
+    standin = wx.hs is None and sub is not None
     if standin:
-        wx = replace(wx, hs=wx.hs_standin)  # ADR-207: an old winter's nearby daily snow depth stands in for a sensor
+        wx = replace(wx, hs=sub)  # ADR-207: an old winter's nearby daily snow depth stands in for a sensor
     hs_off = 0.0
     off_pending = standin and pit is not None  # ADR-207: offset the pit's depth at the first stand-in reading
     if wx.hs is not None and pit is not None and i0 < len(t) and np.isfinite(wx.hs[i0]):

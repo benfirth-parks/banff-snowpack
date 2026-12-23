@@ -11,3 +11,7 @@ Most useful for the study plots (years with data, from ghcnd-inventory):
 - Skoki CA003055976 1998-2005; Cuthead Lake CA003051R51 1998-2007; Temple CA003056LPA 2000-2007
 - Yoho NP O'Hara Lake CA00117R00H, 2045 m: 1987-2021; Wildcat Cr. Mistaya Lodge CA001178931: 1990-2003
 - Valley references: Banff CA003050520 1887-2025, Banff CS 1995-2024, Lake Louise 1915-2007, Yoho Park 1992-2026
+
+Added 2026-12-23 (same source; NCEI now writes these ids as CAN0...), neighbours for filling old depth gaps:
+- Glacier NP Mt Fidelity CAN0117CA90, 1890 m, and Rogers Pass CAN01173191, 1330 m: daily SNWD in every winter 1997-2014
+- Parker Ridge CAN03054998, 2023 m: SNWD in parts of 1997-98 to 2003-04
