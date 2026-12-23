@@ -8,6 +8,22 @@
   flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
 - Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
+## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
+- `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
+  and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
+  dropped (about 7 weeks kept).
+- Backfilled from the daily update's extracts: RDPS 18 Oct - 23 Dec 2026, HRDPS 22 Oct - 23 Dec, no missing days
+  (8 MB). Runs before 20 December mostly hold the first 24 h only.
+- The model and its verification numbers are unchanged. GFS is not copied: the public AWS archive keeps every run.
+
+## 2026-12-23 main model: the hardness step under facets is kept (ADR-506)
+- The learned hardness fix flattened the step between a facet or depth hoar layer and the layer under it. Where the model
+  drew at least one step, both layers now move half-way to bring it back (`proc_hardfix_step: split`). Hardness only.
+- Verification on hidden open winters with rebuilt models (206 Banff tests): the score that asks for a weak layer drawn weaker
+  than its slab +9.6 from a pit and +4.0 weather-only (90% ranges above zero). Our score -0.02 and -0.02, published measure
+  +0.05 and -0.08: no measurable change. False weak layers on the strict count 0.11 to 0.23 and 0.12 to 0.28 per test.
+- Main model id 1cbb9e3acc (was 7152a43151). No retrain, no locked-winter look.
+
 ## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
 - `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
   scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the

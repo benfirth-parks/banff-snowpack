@@ -116,7 +116,7 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
                                                                              "proc_crust_facet_where", "col_base_merge_frac",
                                                                              "col_df_facet_frac", "col_young_facet_prob", "col_facet_max_m", "proc_pit_second",
                                                                              "proc_pit_second_frac", "proc_pit_second_prob",
-                                                                             "proc_pit_second_keep")}
+                                                                             "proc_pit_second_keep", "proc_hardfix_step")}
                                                      | {"proc_sw_wind": "on", "proc_sw_hoar": "on", "proc_sw_wet": "on"}})  # off since ADR-450
     assert off.genome_hash.startswith("8cd5c6f3b1")  # the pits-hidden Carver of ADR-174, unchanged
     assert genes_of(off)["proc_sw_hardfix"] == "off" and not hf.is_on(genes_of(off))
@@ -133,7 +133,7 @@ def test_the_site_layers_take_the_fix_when_the_main_model_has_it_on(tmp_path, mo
     wx = _wx(hours=72)
     pit = _pit(-48.0)
     *_, (col, _n, i) = cm.run_hours(wx, pit, g, new_ext(), "GOAT", 0.0)
-    with_fix = mm.site_rows(col, g, pit, (wx, 0.0, "GOAT", 60.0))
+    with_fix = mm.site_rows(col, g | {"proc_hardfix_step": "off"}, pit, (wx, 0.0, "GOAT", 60.0))
     plain = mm.site_rows(col, g | {"proc_sw_hardfix": "off"}, pit, (wx, 0.0, "GOAT", 60.0))
     assert [r[:3] for r in with_fix] == [r[:3] for r in plain]
     assert all(r[3] == 2.0 for r in with_fix) and any(r[3] != 2.0 for r in plain)
@@ -158,3 +158,31 @@ def test_the_guard_keeps_crust_and_weak_layer_contrast():
     assert guarded("DH", 1.5, 2.58, "contrast") == 2.0 and guarded("FCxr", 2.7, 3.2, "contrast") == 2.7
     assert guarded("DH", 1.5, 1.2, "contrast") == 1.2  # softer is kept
     assert guarded("RG", 3.0, 3.6, "contrast") == 3.6  # other grains as fitted
+
+
+def test_the_step_under_facets_is_kept_and_nothing_else_moves():
+    """ADR-506: the fix flattened a facet layer on a hard crust; half the shortfall goes to each layer."""
+    from types import SimpleNamespace as N
+
+    def col():
+        return [N(grain="RG", hardness_index=2.0), N(grain="FC", hardness_index=3.2), N(grain="MFcr", hardness_index=3.4),
+                N(grain="DH", hardness_index=3.0)]
+
+    def hard(before, mode):
+        return [round(ly.hardness_index, 6) for ly in hf.keep_steps(col(), before, mode)]
+
+    drawn = [2.0, 3.0, 4.5, 3.0]
+    assert hard(drawn, "off") == [2.0, 3.2, 3.4, 3.0]
+    assert hard(drawn, "split") == [2.0, 2.8, 3.8, 3.0]
+    assert hard([2.0, 3.0, 3.5, 3.0], "split") == [2.0, 3.2, 3.4, 3.0]  # no full step before the fix: left alone
+    assert hard([2.0, None, 4.5, 3.0], "split") == [2.0, 3.2, 3.4, 3.0]  # hardness not known: left alone
+
+
+def test_the_fix_keeps_the_step_when_switched_on(tmp_path, monkeypatch):
+    from types import SimpleNamespace as N
+
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", str(_fit_file(tmp_path, 2.0)))  # the weather-only fit draws every layer 1F
+    layers = [N(grain="FC", hardness_index=2.0), N(grain="MFcr", hardness_index=5.0)]
+    monkeypatch.setattr(hf, "layer_rows", lambda ls, *a: [dict.fromkeys(hf.FEATURES, 0.0) for _ in ls])
+    hf.apply(layers, 1.0, _wx(hours=72), 0.0, None, "GOAT", 60.0, step="split")
+    assert [ly.hardness_index for ly in layers] == [2.5, 3.5]
