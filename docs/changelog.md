@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
+- Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
+  burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.
+- Fix: reported layers kept the wrong place after the model restarted from a pit (8.0 cm off on average at 24 past
+  layers, now 4.6 cm). A lone public depth without a snow depth no longer gets a date of its own, and pit layers
+  keep the date their observer wrote. The weak layer page uses the same file.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_reported_hoar.py` and
+  `tests/unit/test_web_reported_hoar.py`.
+
 ## 2026-12-23 regional map, past winters: open slopes facet like forest spots (ADR-402)
 - New map setting `combined_v5` (default): `combined_v4` with its 418 open-slope spots rerun without the 2.5x faceting
   slow-down (10,032 runs on the Mac, `region_columns.py run --variant combined_v5 --open-only`). The other 244 spots

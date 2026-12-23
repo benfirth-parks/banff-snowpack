@@ -7063,3 +7063,36 @@ as assumed still there. Softening, rounding, depth hoar growth and grain amounts
 Banff rates and says it is untested.
 **Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
 model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.
+
+## ADR-437 — Reported surface hoar on the profiles page, and placed right across a pit restart (owner list, 2026-12-23)
+**Context.** ADR-276 lists reported surface hoar on the weak layer tracker page and ADR-341 on the regional map. The
+profiles page did not show it. Checking the plots first found two faults in ADR-276's placement. (1) A layer was
+followed by the water below it, straight through a restart from a pit. The restart replaces the column, so the
+number then meant other snow: at Bow Summit the 7 December layer went from 17 to 4 cm down on the day of the
+9 December pit while snow was falling. (2) A public report's depth with no snow depth was dated by the model's surface
+at that depth: "down 40" at Bow Summit on 8 December became "about Nov 6", at the model's base.
+**Decision.**
+- Across a restart a layer keeps its share of the snow depth, the way a pit's depths are already scaled.
+- A public depth with no snow depth joins the dated layer within 8 cm or 20% (the map's rule), else it is listed
+  without a line or a date.
+- A pit layer its observer dated ("Jan 24 SH") keeps that date (`lab.services.named_layers.parse_tag`); it was
+  dated by depth.
+- The tracker file gives each layer's mass height per restart (`mass`), so `web/reported-hoar.js` finds it in any
+  main model profile, forecasts included. The profiles page draws it as a dashed line and lists the reports in a card.
+- No layer, model or score changes. Public reports and the project's pits only.
+
+**Check.** Layers dated by observers in two pits in a row (any kind, open winters, main model, extracts of ADR-420): where
+the layer lay in the second pit against each way of carrying it over, depth below the surface.
+
+| Rule | Mean miss, 24 layers | Median |
+|---|---|---|
+| Same water from the ground (before) | 8.0 cm | 5.1 cm |
+| Same depth below the surface | 8.3 cm | 6.4 cm |
+| Same height above the ground | 5.8 cm | 5.1 cm |
+| Same share of the snow depth (chosen) | 4.6 cm | 2.0 cm |
+
+Share against depth, 26 layers with the 2 that have no later run, whole winters resampled: 3.5 cm better (90% range 2.0
+to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summit slope on 12 December had surface hoar 55 cm
+down, and the model's 7 December layer is now 49 cm down that day (33 before).
+**Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
+may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.
