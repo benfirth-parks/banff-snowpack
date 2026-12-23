@@ -11,14 +11,14 @@ layers (by "mass height", the water equivalent below it, which does not change a
   snow depth, so a pit with more or less snow than the model still lands on the same layer);
 - a public report that gives a depth but not its own snow depth cannot be scaled: it joins the dated layer
   (seen on the surface, or dated in a pit) whose depth that day is closest (within ``SNAP_CM`` or ``SNAP_FRAC``), and is listed, not dated, when
-  none is that close (ADR-431, the regional map's rule, ADR-341);
+  none is that close (ADR-437, the regional map's rule, ADR-341);
 - its burial date is the last day the model's surface stood at that mass height, which is how bulletins name layers;
-  a pit layer its observer dated ("Jan 24 SH") keeps the observer's date (ADR-431);
+  a pit layer its observer dated ("Jan 24 SH") keeps the observer's date (ADR-437);
 - sightings with burial dates within ``GROUP_DAYS`` of each other are one layer;
 - each day after, the layer's depth is the model's snow above that mass height, and the model's own grain there is
   shown beside it;
 - when the model restarts from a pit its whole column is replaced, so mass heights before and after are not the same
-  snow: a layer keeps its share of the snow depth across the restart (``Restart``, ADR-431).
+  snow: a layer keeps its share of the snow depth across the restart (``Restart``, ADR-437).
 
 A report of buried hoar that cannot be placed is listed on its own. Decision support only.
 """

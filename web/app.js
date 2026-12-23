@@ -367,7 +367,7 @@ function drawProfile(box, layers, opt) {
       svg.append(bar);
     }
   });
-  // surface hoar people reported (ADR-431): dashed lines on the main model's profile, never a layer of the model
+  // surface hoar people reported (ADR-437): dashed lines on the main model's profile, never a layer of the model
   let labelY = -99;
   for (const r of (opt.hoar || []).filter((q) => q.state === "buried")) {  // surface first
     const yl = y(r.height);
@@ -768,7 +768,7 @@ function renderSince(sim) {
   para("Two pits dug the same week also differ, because snow varies from spot to spot, so no model could match every time. Snow turning back into rounds, depth hoar growing and amounts of each grain type are not listed: the model has no useful skill at them.");
   para("Research and decision support only, not an avalanche forecast.");
 }
-// ------------------------------------------------------------------ reported surface hoar (ADR-431)
+// ------------------------------------------------------------------ reported surface hoar (ADR-437)
 // Surface hoar people reported near the plot, from the weak layer tracker's file, found in the main model's profile
 // (reported-hoar.js). Main model and its forecasts only; the model's layers are unchanged.
 const hoarFor = (sim) => (S.hoar && sim.p && sim.main ? ReportedHoar.at(S.hoar, sim.p, sim.kind === "forecast" ? sim.issue : S.t) : null);
@@ -1409,7 +1409,7 @@ async function init() {
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
-  try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-431
+  try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   renderMainBrief();
   const gl = $("grain-legend");
   for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }

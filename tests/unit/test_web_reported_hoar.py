@@ -1,4 +1,4 @@
-"""Reported surface hoar on the profiles page (ADR-431): web/reported-hoar.js run in node on hand-made profiles."""
+"""Reported surface hoar on the profiles page (ADR-437): web/reported-hoar.js run in node on hand-made profiles."""
 
 from __future__ import annotations
 

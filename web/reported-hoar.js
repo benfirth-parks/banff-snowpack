@@ -1,5 +1,5 @@
 "use strict";
-/* Surface hoar people reported near a plot, found in one of the main model's profiles (ADR-431). Used by the profiles
+/* Surface hoar people reported near a plot, found in one of the main model's profiles (ADR-437). Used by the profiles
    page (app.js). The layers come from the weak layer tracker's file (key "reported", snowagent.web.reported_hoar):
    public reports and the plot's own pits, never the model. Each layer carries its "mass height", the water (mm) below
    it, from each time on ([time, mm], a new entry when the model restarted from a pit), so it can be found in any

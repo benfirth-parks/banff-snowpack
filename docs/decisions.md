@@ -7064,7 +7064,7 @@ Banff rates and says it is untested.
 **Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
 model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.
 
-## ADR-431 — Reported surface hoar on the profiles page, and placed right across a pit restart (owner list, 2026-12-23)
+## ADR-437 — Reported surface hoar on the profiles page, and placed right across a pit restart (owner list, 2026-12-23)
 **Context.** ADR-276 lists reported surface hoar on the weak layer tracker page and ADR-341 on the regional map. The
 profiles page did not show it. Checking the plots first found two faults in ADR-276's placement. (1) A layer was
 followed by the water below it, straight through a restart from a pit. The restart replaces the column, so the

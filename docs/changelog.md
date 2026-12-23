@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-23 reported surface hoar on the profiles page (ADR-431)
+## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
 - Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
   burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.
 - Fix: reported layers kept the wrong place after the model restarted from a pit (8.0 cm off on average at 24 past
