@@ -6915,6 +6915,38 @@ winters 2023-26: Banff 86%, Parker Ridge 83%, so the page says so. Nothing was c
 the lower rate is shown instead. The counts are from ce78241e6f; the ADR-278 genome changes some grain labels under a
 pit but not hardness. Rebuild when the main model changes.
 
+## ADR-365: groups of similar snowpacks on the regional map (2026-12-22)
+
+Context: the "This winter" view of the regional map shows about 150 named slopes, each with its own profile. The
+owner asked for spots with similar snowpacks to be grouped so the map reads faster. Horton, Herla and Haegeli (2025,
+doi:10.5194/gmd-18-193-2025) cluster simulated profiles by profile similarity to form forecast regions.
+
+Decision: `snowagent.web.region_groups` groups the named slopes by their modelled profiles at each daily build and
+writes `live/groups.json` (now and each forecast step). A light version of the published method: profiles are cut
+into 20 slices of their own height holding grain-class shares; slices are compared with a grain similarity table
+simplified from Herla et al. (2021, doi:10.5194/gmd-14-239-2021); structure and snow depth (`min/max`) are mixed
+0.7 : 0.3; average-linkage clustering, 3 to 6 groups by best silhouette; forecast steps keep today's group count.
+No dynamic time warping (all spots are runs of one model, and the build must stay cheap: under a second). Groups
+are numbered thinnest first and carry a plain-word summary, a depth range and a typical (most central) spot. The
+page offers them as one more "Colour by" entry plus a short table; nothing else on the map changes and the default
+view is unchanged. Settings were fixed before the check below and not tuned on it.
+
+Check (test card written first, `lab/analysis/region-groups-2026-12-22/test-card.md`): past-winters map
+(combined_v4, weekly profiles, main model ce78241e6f, weather-only) grouped every week of 2014-15 to 2022-23; 193
+located field pits matched to their nearest spot; 91 pairs of pits in the same week at different spots at least
+2 km apart. Pit-to-pit likeness (same measure) of same-group pairs 0.755 against 0.722 for different-group pairs:
+gap +0.033 (95% range over winters -0.029..+0.113, shuffle p = 0.70). Baselines on the same pairs: same zone and
+height band -0.093; same model depth class +0.040 (p = 0.34). The pass mark (gap above 0 at p < 0.05 and at least
+the zone-and-band baseline) is NOT met: the pits cannot show that the groups carry field meaning. Most pits sit at
+three plots, so the test has little power. Exploratory, not pre-registered: pair by pair, model likeness and pit
+likeness correlate weakly (Spearman 0.35, range over winters -0.08..+0.62).
+
+Consequences: the groups are labelled on the page as a summary of the model's own output, not checked against
+field pits. They add no layer, property or probability (principle 1) and no model, score or verification number
+changes. Data contract: one new optional file `live/groups.json`; `index.json` and `spots.json.gz` are unchanged,
+and the page works without the file. Decision support only, not an avalanche forecast. Recheck when this winter's
+pits away from the plots allow a stronger test.
+
 ## ADR-371 — Goat's Eye humidity while Lookout is stuck: Simpson Lower, then Stanley Lower (owner queue item, 2026-12-22)
 Context: Lookout is Goat's Eye's only humidity source and has been stuck at 100% since 2026-03-23. Since ADR-272 the
 site uses the GFS day-1 fill instead. That fill is far too wet: at the sensors that stand at plot height, GFS moved
@@ -7355,6 +7387,135 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
+
+## ADR-514 — The regional map's raw weather is kept as issued (owner list, 2026-12-23)
+
+The map's RDPS and HRDPS extracts sat only in `data/interim`, and the Datamart drops runs after about 7 weeks (on
+23 December the oldest still served was early November). A later test of the winter could not use the weather the map
+had, and a fresh container silently filled the older days from GFS.
+
+- `update fetch` keeps each run once it reaches the hours asked of it (72 h for the newest three RDPS runs, 24 h
+  otherwise) in `archive/forecasts/region/<rdps|hrdps>/`, gzipped with its file provenance, never rewritten.
+- A kept run is copied back when the extract is missing. This changes the daily map only where it would otherwise
+  have lost the higher-resolution days.
+- Values are stored to 6 significant figures (relative difference at most 5e-6), which halves the size: about
+  0.2 MB a day, roughly 50 MB for a whole winter.
+- GFS is not kept (every run stays on the public AWS archive). Station readings are already in `archive/fts360`.
+  The numbers the map showed are kept separately (ADR-470).
+- A run is not rewritten when spots are added later. Runs before 2 November lack only the Big Bend station check
+  spot, added on 22 December.
+
+## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
+
+The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms
+(ADR-311); a storm boost (ADR-226), per-plot factors and lagged runs (ADR-311) did not pass. This tests blends of
+different models. Test card first (`lab/analysis/forecast-blend-2026-12-22/test-card.md`); truth is the despiked depth
+sensor at Bow Summit, Goat's Eye and Simpson; no pits; each winter scored with fits from the other winters.
+
+- GEFS 31-member average against one GFS run, 2021-26: miss 0.9 / 2.2 / 3.1 % lower on days 1 / 2 / 3, false
+  5 cm calls 29 -> 37. Fails the 3 % mark.
+- Nine models from the Open-Meteo Previous Runs archive (GFS, ECMWF, GDPS, RDPS, HRDPS, ICON, ARPEGE, UKMO, JMA), Jan
+  2024 to Apr 2026. "1 day back" is hours 24-48 of a forecast (the site's HRDPS day), "2 days back" hours 48-72 (the
+  site's GFS day); hours 0-24 are not in the archive. Plain average: 3.3 % lower miss than HRDPS at 24-48 h, 6.8 %
+  lower than GFS at 48-72 h, 3 of 3 winters each, fewer false calls. Median the same; top-3, fitted weights and the
+  four North American models alone are no better.
+- Stage 2 (`scripts/forecast_blend/stage2.py`): 1,308 issues through the main model with the water of hours 24-72
+  swapped; the average scaled per plot to the GFS total of the other winters. Hours 48-72: miss 3.08 -> 2.82 cm
+  (-8.3 %, 3 of 3 winters, all plots), false calls 25 -> 11, share of snow-day snow 0.29 -> 0.36: passes. Hours
+  24-48 in place of HRDPS: miss -10 % and false calls 35 -> 11, but snow-day share 0.52 -> 0.40: fails the card.
+
+Decision (owner, 2026-12-23, "Build it for day 3"): the main model's forecast at Bow Summit, Goat's Eye and Simpson
+takes the precipitation of hours 48-72 from the plain average of the nine models, scaled per plot to the GFS total of
+the three test winters (0.963, 1.072, 1.313; `config/forecast_blend.json`). HRDPS stays for 0-48 h; weather other
+than precipitation is unchanged; standard SNOWPACK forecasts are unchanged. `ops.model_blend.fetch_blend` stores the
+models' hourly precipitation once a day from the Open-Meteo forecast API (README section 6 source) under
+`archive/forecasts/model_blend`; with no file of the day, or fewer than five models covering the hours, the forecast
+keeps GFS water and says so. Each forecast records the models, the scale and the file hash under
+`weather.day3_snowfall`. Differences from the test to watch in the daily forecast check: the live fetch takes each
+model's newest run on the morning of the issue day, so the lead is 48-72 h, a little longer than the archive's
+48-54 h. Limits:
+under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
+missed (1 of 37).
+
+## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
+**Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
+and the layer under it. Four ways to bring it back were tried on 20 December (ADR-250) and tied or lost by up to 0.1 on our
+score, which judges a weak layer's structure in the pit only. A new measure, the strict slab score, asks the forecast itself
+to draw the weak layer weaker than a firm slab (20 cm or more on top, 4F or firmer). On it the main model found the layers
+but drew only a third of them as weak from a pit.
+
+**Rule.** `proc_hardfix_step: split`. Where the model drew a facet or depth hoar layer at least one hand-hardness step softer
+than the non-faceted layer under it and the fix left less, both layers move half the shortfall. No layer is added, removed or
+relabelled. Lab and site share the code (`hardness_fix.keep_steps`).
+
+**Test.** Pass marks written before each run. Open winters only; the locked winters 2023-26 and the 2026-27 pits were not
+used. Eight versions on all open cases (split was the best balanced), then split alone, once, on hidden sets B and C (six
+winters) with rebuilt models and hardness fixes that never saw them.
+
+| Split minus unchanged (90% range) | Strict slab score | Our score | Published measure |
+|---|---|---|---|
+| Hidden, Banff from a pit (206) | +9.6 (7.7 to 11.5) | -0.02 (-0.07 to 0.02) | +0.05 (-0.06 to 0.17) |
+| Hidden, Banff weather-only (206) | +4.0 (2.3 to 5.7) | -0.02 (-0.04 to 0.01) | -0.08 (-0.19 to 0.04) |
+| Open, Banff from a pit (875) | +8.0 (5.6 to 10.8) | -0.02 (-0.03 to -0.01) | |
+| Open, Banff weather-only (875) | +4.4 (2.8 to 6.3) | -0.02 (-0.02 to -0.01) | |
+| Open, Parker Ridge from a pit (201) | +9.4 (4.6 to 14.6) | -0.02 (-0.04 to 0.00) | |
+| Open, Parker Ridge weather-only (201) | +2.2 (-1.4 to 6.5) | -0.02 (-0.03 to 0.00) | |
+
+**Decision.** The owner chose to switch split on (card, 23 December): `config/site_main_model.json`; the model before is in
+`config/site_main_model_previous.json`.
+
+**Limits.** The gain is only on the new measure, made on the same day; our score and the published measure do not move. False
+weak layers on the strict count about double (0.11 to 0.23 per hidden test from a pit, 0.12 to 0.28 weather-only). Which
+layers the model finds does not change. Parker Ridge has too few hidden tests to judge. The frozen blind-test model is
+unchanged. Files: `lab/analysis/slab-weak-layers-2026-12-23/` and `slab-strict-hardness-2026-12-23/` in the project folder.
+## ADR-458 — Say when to trust the main model's profile less (owner list, 2026-12-23)
+
+**Context.** Earlier work found single causes of low scores (Simpson low because its snow is deep, April and November
+over-represented in the worst tests) and that no per-layer confidence sorts the clear weak layers (ADR-257, ADR-288).
+None tested whole-profile conditions a forecaster can see beforehand, against a pass mark, on rebuilds that never saw
+the scored winter.
+
+**Test.** Stored scores only, test card first (`lab/analysis/trust-less-2026-12-23/test-card.md`). Eight conditions
+with thresholds fixed from the spread of the inputs: deep snow (model depth 1.5 m or more), April, November, warm or
+wet snow (model's mass-weighted mean snow temperature above -3 C, or any wet snow), thin snow (under 0.6 m), 8 or more
+weak layers, 14 or more layers, 60 mm or more of new snow since the start pit. Held-out: the rotation rebuilds on
+folds A to D (14 winters, 504 Banff and 100 Parker tests). In-sample: the site's model on all 26 open winters (875 and
+201). Gap = flagged minus unflagged mean score; 90% ranges resample whole winters. No locked winter, no 2026-27 pit.
+
+| Banff, held-out gap in points (90% range) | Weather-only | From a pit | Verdict |
+|---|---|---|---|
+| Deep snow | -6.3 (-9.1 to -3.2) | -5.1 (-8.2 to -1.6) | pass |
+| Warm or wet snow | -7.6 (-13.0 to -1.9) | -5.3 (-8.8 to -2.2) | pass |
+| April | -4.7 (-11.4 to +2.4) | -5.9 (-9.9 to -1.1) | fail: 28 tests on 14 pits, below the 30 and 15 asked |
+| November | -2.4 (-7.8 to +3.2) | -8.1 (-12.8 to -2.6) | fail: 29 tests |
+| Many layers | -4.1 (-7.0 to -1.4) | -2.9 (-6.7 to +0.8) | fail: -1.6 once deep and warm are allowed for |
+| Thin snow | +8.9 | -1.9 | fail |
+| Many weak layers | +0.2 | -0.5 | fail |
+| Much new snow since the pit | n/a | -1.6 (-4.8 to +1.3) | fail |
+
+The note as a whole (deep, or warm or wet): held-out Banff 55.1 against 62.8 weather-only (-7.7, range -11.6 to -3.7;
+29% of tests flagged; 43% of flagged tests under 50 against 21%) and 59.7 against 65.7 from a pit (-6.0, -8.8 to -2.9;
+27% flagged). Published measure -9.7 and -8.7. In-sample -6.9 and -7.3. The gap holds without Simpson and in sensor
+winters alone. Best standard SNOWPACK drops more in the same tests, so the main model's lead over it is no smaller
+when flagged (+15.3 against +8.2 weather-only). An earlier real pit scored as the forecast drops about 3 points in
+flagged tests where the model drops about 8, so most of the gap is the model's.
+
+**Decision.**
+- `web/trust-less.js` reads depth, mass-weighted mean temperature and wet layers from the main model's site profile.
+  The profiles page shows a note when a condition holds, with the past scores for that run type (from a pit or weather
+  alone) from `research-data/trust_less.json`. Nothing is shown otherwise. No layer, model or score changes.
+- Warm or wet snow is flagged only at 0.6 m or more (added after the first site check: early thin snow is warm near
+  the ground, only 2 of the 80 warm tests were thinner, and thin snow scored no worse). The file's numbers use the
+  same rule.
+- Parker Ridge: warm or wet snow only, with in-sample numbers and a line saying so. Deep snow did not lower Parker's
+  held-out scores (+3.6 and +3.0 on 22 and 26 tests), so the whole note passed the card's Parker line (same sign) only
+  just, and deep snow is left out there. Other plots (Tak Falls) use the Banff numbers and say they are untested.
+- Rebuild the file with `scripts/build_trust_less.py` after the rotation's folds E to G arrive or the model is retrained.
+
+**Limits.** Thresholds are the card's first guesses, not tuned: most of the depth effect sits above 1.75 m. The site
+reads temperature and wet snow from display layers (one decimal), the lab from model elements; moving the lines by
+0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
+the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
 
 ## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
 **Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
