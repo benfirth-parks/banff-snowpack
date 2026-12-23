@@ -220,6 +220,13 @@ scores (the forecast check's summary line, the regional map check, the blind tes
 and the settings that changed since the last entry. Re-running a day replaces that day's entry; earlier days are
 never rewritten. Only the daily run writes this file.
 
+The scores before and after a main model change (ADR-530) need no daily step: they are in
+`web/research-data/model_changes.json`, and the page shows them under the day whose entry records the new main model.
+The pull request that changes `config/site_main_model.json` adds the entry at the top of that file, with the new main
+model's id and the scores from the change's own report (our score and the published measure, past and check winters,
+from a pit and weather-only). Leave out what was not measured; never estimate it. `python scripts/research_updates.py
+check` and the unit tests fail while the current main model has no entry.
+
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.
 1. Store new pit files with `snowagent obs pits-save` (they print observer names and never go to git, ADR-165).

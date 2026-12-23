@@ -27,6 +27,13 @@
   second type as a head start), all off. `max_genes` 105 -> 108. Tests in `test_lab_mixed_start.py`,
   `test_web_mixed_layers.py`.
 
+## 2026-12-23 research page: scores before and after each main model change (ADR-530)
+- New table below "Latest updates": all 20 changes to the site's main model since 22 November, with our score and the
+  published measure before and after, on past and check winters, from a pit and weather-only. A day that records a new main
+  model shows the same table. Data in `web/research-data/model_changes.json`.
+- Only numbers already measured; gaps say "not measured". A pull request that changes the main model must add its entry
+  (unit test and `scripts/research_updates.py check`). No model, score or daily step changed.
+
 ## 2026-12-23 daily check of the snow load against the Sunshine snow pillow (ADR-498)
 - `update build` step `pillow_check`: the main model's water and density at Goat's Eye beside the Sunshine Village pillow,
   the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report

@@ -7551,6 +7551,27 @@ reads temperature and wet snow from display layers (one decimal), the lab from m
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
 
+## ADR-530 — Scores before and after each main model change, on the research page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a log of model and site changes with scores before and after. "Latest updates"
+(ADR-340) lists the changes each day, but the scores were only in the changelog, the ADRs and the lab reports.
+
+**Decision.** `web/research-data/model_changes.json` holds one entry per change of the site's main model since it became the
+main model (ADR-137): 20 changes, newest first, each with the scores of the version before and after on the same
+forecasts. Our score and the published measure, past and check winters, from a pit and weather-only are kept apart. The
+page shows them in a table below "Latest updates" and, for a day whose entry records a new main model, under that day.
+`snowagent.web.research_updates` checks the file: the change must match the two scores, no internal identifiers in the
+text, and the newest entry must be the current main model, so a pull request that changes the model has to bring its scores.
+
+**Where the numbers come from.** Each change's own report or its stored per-forecast scores in `lab/analysis/` (`source` in
+the file). Nothing was rerun. What was not measured is shown as "not measured"; ADR-167's report gives only the difference.
+ADR-506 was adopted for the strict slab
+score, which is not a column here: its text gives that gain and its cost. For ADR-200 the earlier scores are the later ones minus the change measured in its site rescore. For ADR-183 the check
+winters use the records cleaned under ADR-182.
+
+**Limits.** The past winters were used to develop the model. The rows do not chain exactly, because weather and pit records
+were corrected in between and a few changes were scored before the final hardness refit. Changes to the site itself have no
+score and stay in "Latest updates" only.
+
 ## ADR-522 — The day in plain sentences on the Today page (owner list, 2026-12-23)
 **Context.** The owner's list asked for a plain-language daily summary per plot ("buried facets 60 cm down, slowly
 rounding"). The site had the pieces on several pages, in short labels.

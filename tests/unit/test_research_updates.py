@@ -86,3 +86,41 @@ def test_the_committed_entries_cite_what_they_reference():
         text = " ".join(i.text for i in d.items)
         for author in {r.split(",")[0] for r in d.references}:
             assert author in text, f"{d.date}: {author} is referenced but not cited"
+
+
+PAIR = {"plot": "Banff", "run": "pit", "winters": "past", "measure": "ours", "n": 877, "before": 66.33, "after": 66.90, "change": 0.57}
+
+
+def test_the_current_main_model_has_its_before_and_after_scores():
+    """A change of config/site_main_model.json brings its scores (docs/operations.md step 4c, ADR-530)."""
+    newest = ru.load_changes(ROOT / ru.CHANGES).changes[0]
+    now = ru.main_model_note(newest.date, None, ROOT / ru.MAIN, ROOT / ru.PREVIOUS, ROOT / ru.LABELS).genome_id
+    assert newest.genome_id == now, f"add the scores of main model {now} to {ru.CHANGES}"
+
+
+def test_the_days_that_changed_the_main_model_find_their_scores():
+    ids = {c.genome_id for c in ru.load_changes(ROOT / ru.CHANGES).changes}
+    for d in ru.load(ROOT / ru.UPDATES).days:
+        assert not d.main_model.changed or d.main_model.genome_id in ids, d.date
+
+
+@pytest.mark.parametrize("bad", [{"change": 0.7}, {"before": None}, {"measure": "other"}, {"after": 101.0, "change": 34.67}])
+def test_scores_that_do_not_agree_are_refused(bad):
+    ru.ScorePair.model_validate(PAIR)
+    ru.ScorePair.model_validate({**PAIR, "before": None, "after": None})
+    with pytest.raises(ValidationError):
+        ru.ScorePair.model_validate({**PAIR, **bad})
+
+
+def test_a_run_is_scored_once_and_not_also_unchanged():
+    change = {"date": "2026-12-22", "title": "A change to the model", "text": "What the change does.",
+              "genome_id": "0123456789", "scores": [PAIR], "source": "report"}
+    ru.ModelChange.model_validate(change)
+    for bad in ({"scores": [PAIR, PAIR]}, {"unchanged": [{"plot": "Banff", "run": "pit"}]}, {"text": "See ADR-278 for it."}):
+        with pytest.raises(ValidationError):
+            ru.ModelChange.model_validate({**change, **bad})
+
+
+def test_the_page_shows_the_scores():
+    html, js = (ROOT / "web" / "research.html").read_text(), (ROOT / "web" / "research.js").read_text()
+    assert 'id="chg-list"' in html and "research-data/model_changes.json" in js
