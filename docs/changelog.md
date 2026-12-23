@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 a daily check for stuck, jumping, silent or drifting sensors (ADR-514)
+- `update build` checks the 26 sensors the site's plots read, October to May, and lists faults in the site's data notes
+  and in the daily report (`sensor_health.summary_line`). It changes no data, forcing, model or score.
+- Replayed over the mornings of eleven winters (2016 to December 2026): catches Lookout's stuck humidity in 4 days, Bow
+  Summit's 2.21 m depth readings (20 of 25 spells) and both runaway gauges. New finding: Bow Summit's humidity has read too wet
+  since autumn 2021. Tests in `tests/unit/test_sensor_health.py`.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test

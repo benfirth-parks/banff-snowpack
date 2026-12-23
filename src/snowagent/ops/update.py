@@ -198,6 +198,7 @@ STEP_EFFECT = {
     "public": "public-report files not rewritten",
     "index": "sites.json not rewritten; the site lists the previous builds",
     "station_status": "station and GFS staleness not checked",
+    "sensor_health": "the plots' sensors were not checked for stuck, jumping or silent readings",
     "gfs_check": "GFS archive gaps not checked",
     "min_status": "MIN report status not updated",
     "inbox_status": "inbox status not updated",
@@ -1006,6 +1007,11 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
               default=None)
     res["weak_layers"] = {"files": sum(len(v) for v in wl["files"].values()), "live": wl["live"]} if wl else None
     weather, warnings = step("station_status", _station_status, now, default=({}, []))
+    from snowagent.ops.sensor_health import check_sensors  # stuck, jumping, silent or off sensors (ADR-514)
+
+    res["sensor_health"] = step("sensor_health", check_sensors, now,
+                                default={"checked": 0, "warnings": [], "summary_line": None})
+    warnings += res["sensor_health"]["warnings"]
     warnings += [w for s in res["seasons"] + res["finished_seasons"] for w in s.get("warnings", [])]  # forcing cuts
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
