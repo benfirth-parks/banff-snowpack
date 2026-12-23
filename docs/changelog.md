@@ -3,7 +3,7 @@
 ## 2026-12-23 regional map, past winters: open slopes facet like forest spots (ADR-402)
 - New map setting `combined_v5` (default): `combined_v4` with its 418 open-slope spots rerun without the 2.5x faceting
   slow-down (10,032 runs on the Mac, `region_columns.py run --variant combined_v5 --open-only`). The other 244 spots
-  and every older setting are byte-identical. At the changed spots the 1 March facet thickness rises from 24 to 69 cm
+  and every older setting are byte-identical. At the changed spots the share of the 1 March pack that is facets rises from 24% to 69%
   on average and crusts fall from 2.1 to 0.5 a profile.
 - The instability and persistent-slab colours for the new setting use constants fitted on older settings and are not
   rechecked. Map data grows from 55 to 77 MB. Main model and plots unchanged.
