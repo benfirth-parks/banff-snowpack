@@ -697,7 +697,11 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "nowcast_end": max((r["nowcast_end"] for r in ok), default=None),
              "forecast_issue": max((r["forecast_issue"] for r in ok), default=None)}
     (out / "index.json").write_text(json.dumps(index, indent=1))
-    from snowagent.web import deep_slab
+    from snowagent.web import deep_slab, region_groups
+
+    groups = region_groups.live_groups(ok)  # ADR-365: spots whose profiles look alike, for the map's group view
+    groups["run_id"] = index["run_id"]
+    (out / region_groups.LIVE_FILE).write_text(json.dumps(groups, separators=(",", ":")))
 
     run = {k: index[k] for k in ("run_id", "built_utc", "config_sha256", "forcing_hash", "engine", "model", "season",
                                  "nowcast_end", "forecast_issue")}

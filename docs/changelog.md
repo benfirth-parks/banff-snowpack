@@ -207,6 +207,15 @@
   winter's lab cases stop using the stuck 100%. New recipe key `rh_from`; past winters are unchanged, so no past
   verification number moves. Tests in `tests/unit/test_goat_humidity.py`.
 
+## 2026-12-22 groups of similar snowpacks on the regional map (ADR-365, field check not passed)
+- `snowagent.web.region_groups`: the daily live map build writes `live/groups.json`, 3 to 6 groups of named slopes
+  whose modelled profiles look alike (layer types by height 70%, snow depth 30%; idea from Horton et al. 2025), for
+  now and each forecast step. `web/region.js` offers them under "Colour by" in the "This winter" view with a short
+  table (summary, depth range, typical spot); the default view is unchanged and the page works without the file.
+- Check on 193 past field pits (91 same-week pairs, 2014-15 to 2022-23): pits near same-group spots are not
+  measurably more alike than others (gap +0.033, p = 0.70), so the view is labelled a summary of the model only.
+  Tests in `tests/unit/test_region_groups.py`. No model, score or verification change.
+
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site
   code `TAK`): about 130 never-seen pits, Bosworth weather, ERA5 precipitation, nothing fitted to the site. Scored
