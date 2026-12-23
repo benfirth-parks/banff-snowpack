@@ -1,0 +1,9 @@
+herla pairs 0 to align 0
+Traceback (most recent call last):
+  File "/Users/benfirth/heldout-d4416/score/analyze.py", line 62, in <module>
+    df['herla'] = [done.get(f'{a}|{b}|{c}') for a, b, c in zip(df.run_id, df.case_id, df.agent_id)]
+                                                               ^^^^^^^^^
+  File "/Users/benfirth/banff-snowpack/.venv/lib/python3.11/site-packages/pandas/core/generic.py", line 6321, in __getattr__
+    return object.__getattribute__(self, name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DataFrame' object has no attribute 'run_id'
