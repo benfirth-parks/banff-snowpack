@@ -1277,3 +1277,9 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+## 2026-12-23 — Nudging doubtful layers toward the usual picture: no gain (experiment log only)
+- Offline test on open winters, weather-only: doubtful layers of the main model's profile take the grain pits usually
+  show at that height and month. Small gain on the published measure within chance at Banff, about 1 point lost on
+  our score. Not adopted; row added to `docs/lab/experiments.md`.
+- Docs only: no model, score, site or config change.
