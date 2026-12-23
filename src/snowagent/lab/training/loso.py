@@ -61,7 +61,7 @@ from snowagent.lab.settings import LabConfig, holdout_group
 from snowagent.lab.storage.paths import LabPaths
 from snowagent.lab.storage.provenance import git_commit, new_run_id, software_version
 from snowagent.lab.storage.registry import RunRegistry
-from snowagent.lab.training import published
+from snowagent.lab.training import bars, published
 from snowagent.lab.training.cache import ENGINE_FAMILIES, TrainingCache
 from snowagent.lab.training.estimate import (
     child_families,
@@ -826,6 +826,9 @@ def check_loso(paths: LabPaths, cfg: LabConfig, genome_ref: str | None, opts: Tr
                                               "incumbent_composite", "difference", "main_composite", "vs_main")
                                     if k in f or k not in ("main_composite", "vs_main")}
                        | {"winner": f["winner"]["label"], "winner_family": f["winner"]["family"]} for f in done]}
+    if len(holdout):  # ADR-456: the usual pit and an earlier real pit beside the scores; never part of the rule
+        result["bars"] = bars.for_holdout(paths, holdout, cfg.scoring_weights, cdir / "bars.parquet",
+                                          exclude_seasons=sorted(out_s))
     tmp = cdir / "result.tmp"
     tmp.write_text(json.dumps(result, indent=1, default=str))
     os.replace(tmp, cdir / "result.json")
