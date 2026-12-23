@@ -30,7 +30,7 @@ from snowagent.lab.training.loso import (
 )
 from snowagent.lab.ui.app import config_path, default_workers, lab_context, page_header, repo_root
 from snowagent.lab.ui.jobs import job_block
-from snowagent.lab.ui.training import no_runs, pick_run
+from snowagent.lab.ui.training import bars_block, no_runs, pick_run
 
 page_header(st, "Promotion check",
             "The fair test of an evolved agent: the training is repeated once for every winter with that winter "
@@ -198,6 +198,7 @@ else:
             f"{res['losses']}, ties {res['ties']}."
             + (" A PASS makes the agent a candidate only: promotion to site output is the owner's decision."
                if res["passed"] else " The evolved agent stays a research entry; SNOWPACK remains the site model."))
+        bars_block(st, res)
         if res.get("differs_from_training_run"):
             st.caption("Reduced configuration (" + ", ".join(
                 f"{k} {v['check']} instead of {v['training_run']}" for k, v in res["differs_from_training_run"].items())

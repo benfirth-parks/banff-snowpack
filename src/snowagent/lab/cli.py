@@ -402,6 +402,33 @@ def _print_board(rows: list[dict], title: str) -> None:
                    f"{r['skipped']:>6}{r['failures']:>6}{f(r['runtime_s_mean']):>8}")
 
 
+def _print_bars(b: dict | None) -> None:
+    """ADR-456: a check's scores against the usual pit and an earlier real pit, or why they are missing."""
+    from snowagent.lab.training.bars import ROLE_NAMES, lines
+
+    if not b:
+        return
+    typer.echo("\nBeside the tougher bars (shown, not used for picking):")
+    if b.get("unavailable"):
+        typer.echo(f"  not made: {b['unavailable']}")
+    for line in lines(b.get("roles"), ROLE_NAMES):
+        typer.echo(f"  {line}")
+    if b.get("published_unavailable"):
+        typer.echo(f"  published measure: not run ({b['published_unavailable']})")
+
+
+def _print_run_bars(paths, run_id: str, df) -> None:  # noqa: ANN001 - LabPaths, a run's score rows
+    from snowagent.lab.training.bars import beside_competition, lines, load_competition
+
+    bars, sims = load_competition(paths, run_id)
+    if bars is None:
+        typer.echo(f"\nTougher bars: not made yet (snowagent lab bars --run-id {run_id})")
+        return
+    typer.echo("\nBeside the tougher bars (mean score per forecast, 0-100):")
+    for line in lines(beside_competition(df, bars, sims), dict(zip(df["agent_id"], df["label"], strict=True))):
+        typer.echo(f"  {line}")
+
+
 @lab_app.command("compete")
 def lab_compete(
     agents: Annotated[list[str] | None, typer.Option(
@@ -479,6 +506,13 @@ def lab_compete(
                      ("by_site", "plot"), ("by_case_type", "case type")):
         for v, rows in res.leaderboard.get(k, {}).items():
             _print_board(rows, f"{title}: {v}")
+    try:
+        from snowagent.lab.training.bars import for_competition
+
+        for_competition(paths, res.run_id, cfg.scoring_weights)
+        _print_run_bars(paths, res.run_id, res.scores)
+    except Exception as exc:  # noqa: BLE001 - ADR-456: shown beside a finished run, never fails it
+        typer.echo(f"warning: tougher bars not made ({exc.__class__.__name__}: {exc})")
     if res.heldout_gap:
         typer.echo(f"\nTrain vs held-out season {heldout_season}:")
         typer.echo(json.dumps(res.heldout_gap, indent=1))
@@ -510,6 +544,7 @@ def lab_leaderboard(
         _print_board(rows, f"forecast source: {v}")
     for v, rows in lb["leaderboard"].get("by_weather_source", {}).items():  # runs scored since ADR-076
         _print_board(rows, f"weather source: {v}")
+    _print_run_bars(paths, rid, df)
     if heldout_season:
         try:
             gap = heldout_gap(df, heldout_season, load_lab_config(config).scoring_weights)
@@ -517,6 +552,33 @@ def lab_leaderboard(
             typer.echo(json.dumps({"status": "error", "message": str(exc)}))
             raise typer.Exit(code=2) from exc
         typer.echo(json.dumps(gap, indent=1))
+
+
+@lab_app.command("bars")
+def lab_bars(
+    run_id: Annotated[str | None, typer.Option(help="competition run (default: the latest)")] = None,
+    published: Annotated[bool, typer.Option("--published/--no-published", help="also the published measure, for the "
+                                            "bars and every agent (needs R; minutes on a full run)")] = True,
+    data_root: DataRoot = Path("data/lab"), config: ConfigPath = Path("config/lab.yaml"),
+) -> None:
+    """Score the two tougher bars (ADR-456) on a finished competition's cases and show every agent beside them: the
+    usual pit of other winters, and a real pit from the same plot up to two weeks earlier. No agent runs."""
+    from snowagent.lab.competition.runner import list_runs, load_run
+    from snowagent.lab.settings import load_lab_config
+    from snowagent.lab.storage.paths import LabPaths
+    from snowagent.lab.training.bars import for_competition
+
+    paths = LabPaths(data_root)
+    runs = list_runs(paths)
+    rid = run_id or (runs[0] if runs else None)
+    if rid not in runs:
+        typer.echo(json.dumps({"status": "error", "message": f"no finished competition run {rid or ''}".strip()}))
+        raise typer.Exit(code=2)
+    _, why = for_competition(paths, rid, load_lab_config(config).scoring_weights, published)
+    typer.echo(f"run {rid}  [{LAB_DISCLAIMER}]")
+    _print_run_bars(paths, rid, load_run(paths, rid)[0])
+    if published and why:
+        typer.echo(f"  published measure: not run ({why})")
 
 
 @lab_app.command("rescore")
@@ -899,6 +961,7 @@ def lab_check_loso(
     typer.echo(f"rule: {r['rule']}")
     if line := published_line(r):
         typer.echo(line)
+    _print_bars(r.get("bars"))
     if r.get("differs_from_training_run"):
         typer.echo("note: reduced configuration ("
                    + ", ".join(f"{k} {v['check']} instead of {v['training_run']}"
@@ -972,6 +1035,7 @@ def lab_winter_test(
     for line in [*plain_summary(r), published_line(r), took(r)]:
         if line:
             typer.echo(line)
+    _print_bars(r.get("bars"))
 
 
 def published_line(r: dict) -> str | None:
