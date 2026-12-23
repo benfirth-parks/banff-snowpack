@@ -264,7 +264,7 @@ def score_bars(
         target = pool.get(m.target_profile_id)
         if target is None:
             continue
-        case = load_visible_case(d)
+        case = load_visible_case(d, weather_since_h=-24.0)  # only the sensor's last day is read
         wx = weather_frame(case)
         sensor = last_value(wx["hs_m"], 0.0, 24.0) if len(wx) else None
         others = [p for p in learn if p.season != m.season]

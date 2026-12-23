@@ -100,6 +100,13 @@ The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/
 10-30 s a run; commit them with the other archives), and `update build` turns the newest into
 `web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-352).
 
+The fetch also stores, once a day after 06 UTC from November to April, nine weather models' hourly precipitation
+at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small
+file a day, never rewritten; commit it with the other archives). `update build` uses their scaled average as the
+snowfall of hours 48-72 of the main model's forecast (ADR-405, `config/forecast_blend.json`). Open-Meteo's free limit
+is per address and per day: when the fetch is refused the step leaves a note, the forecast keeps GFS snowfall for day
+3, and the next fetch tries again.
+
 Parker Ridge (ADR-139) has a `new_sites` part of the fetch: Big Bend and Tangle Ridge from FTS360 (archived in
 `archive/fts360/<key>`, converted to `data/interim/new_sites/stations`), GFS and HRDPS at `parker_ridge_plot` into
 `archive/forecasts/new_sites/` (commit these with the other archives), and ERA5 months of the north-west box
@@ -154,6 +161,10 @@ Since ADR-205 the spots take RDPS 10 km (`data/interim/forecasts/region/rdps`, s
 the hour, GFS before that. The Datamart keeps ~7 weeks of RDPS: a container that misses more than that loses those
 days to GFS (a fresh container re-extracts what is still there in ~25 min).
 
+Every complete RDPS and HRDPS run is also copied once to `archive/forecasts/region/` (committed with `archive/` in
+step 5, about 0.2 MB a day) and copied back into a fresh container, so dropped Datamart runs are no longer lost
+(ADR-514).
+
 Season boundaries (ADR-054): the season in progress starts on 15 September (`season_start` in
 `config/plot_forcing.yaml`). From 1 July to 14 September the build rebuilds the season that just ended (its
 forcing stops at 30 June; its forecasts are the stored ones); the first build on or after 15 September starts the
@@ -173,6 +184,12 @@ decision). Nothing else rebuilds past seasons.
 kept as first seen in `archive/main_forecast_check/<season>/issued/` (committed in step 5) and scored once its hours
 have passed; the plain-words report is `archive/main_forecast_check/<season>/report.md` and the build result's
 `main_forecast_check.summary_line` goes in the step-6 report. It takes a few seconds; nothing is tuned on it.
+
+Right after it, `update build` checks the main model's snow load at Goat's Eye against the Sunshine snow pillow
+(ADR-498): total water, density, the load each day added and the forecasts' precipitation. The files under
+`archive/pillow_check/<season>/` are rewritten at each build (committed in step 5); `pillow_check.summary_line` goes in
+the step-6 report. "HEAVIER" or "LIGHTER than the usual gap" is worth a look (a stuck or drifting pillow, a wrong depth
+sensor, or the model), not a fault of the run. If it says the pillow is not reading, report that and carry on.
 
 `update build` also scores the blind test (ADR-090): agents frozen for the live winter are scored on each pit dug
 after their freeze. Most days it finds nothing new and takes a second. When a new pit arrives it imports the
@@ -202,6 +219,13 @@ scores (the forecast check's summary line, the regional map check, the blind tes
 `python scripts/research_updates.py add --date <today, local> --items <file>`: it adds the main model's name, ids
 and the settings that changed since the last entry. Re-running a day replaces that day's entry; earlier days are
 never rewritten. Only the daily run writes this file.
+
+The scores before and after a main model change (ADR-530) need no daily step: they are in
+`web/research-data/model_changes.json`, and the page shows them under the day whose entry records the new main model.
+The pull request that changes `config/site_main_model.json` adds the entry at the top of that file, with the new main
+model's id and the scores from the change's own report (our score and the published measure, past and check winters,
+from a pit and weather-only). Leave out what was not measured; never estimate it. `python scripts/research_updates.py
+check` and the unit tests fail while the current main model has no entry.
 
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.

@@ -63,6 +63,16 @@
   .up-items .up-t .tag { margin-right: 6px; }
   .tag.info { background: color-mix(in srgb, var(--series-1) 16%, transparent); color: var(--text-primary); }
   @media (max-width: 560px) { .up-items li { grid-template-columns: 1fr; } }
+  .chg { border-top: 1px solid var(--grid); padding: 8px 0 6px; }
+  .chg h4 { margin: 4px 0 2px; font-size: 14.5px; }
+  .chg h4 span { font-weight: 400; color: var(--text-secondary); }
+  .chg p { margin: 2px 0 6px; font-size: 13.5px; }
+  .chg-t { max-width: 820px; }
+  .chg-t th.c { text-align: center; }
+  .chg-t .d { white-space: nowrap; color: var(--text-secondary); }
+  .chg-t .none { color: var(--text-muted); }
+  @media (max-width: 560px) { .rs .chg-t { font-size: 12px; } .rs .chg-t td, .rs .chg-t th { padding: 5px 4px; }
+    .rs .chg-t td.n { white-space: normal; } }
   .up-refs { font-size: 13px; color: var(--text-secondary); padding-left: 1.2em; }
   .up-refs li { margin: 3px 0; }
   .placeholder { border: 1px dashed var(--axis); border-radius: 10px; padding: 14px 16px; color: var(--text-secondary); }
@@ -251,6 +261,18 @@
     published similarity (Herla et al., 2021), both on a 0 to 100 scale, for profile-initialised and weather-only runs.
     Published methods are cited in the text and referenced in full under each day. The most recent day is first.</p>
   <div id="up-list" aria-live="polite"><p class="small">Loading the latest updates...</p></div>
+  <h3 id="model-changes">Changes to the main model, with scores before and after</h3>
+  <p>Every change to the site's main model since 22 November, with the scores measured when it was adopted. Both versions
+    were scored on the same forecasts, out of 100. The past winters (up to 2022-23) were also used to develop the model,
+    so gains there are flattering. The check winters (2023-24 to 2025-26) are stricter, but few.</p>
+  <div id="chg-list"><p class="small">Loading the scores...</p></div>
+  <p class="small">Past winters: about 877 forecasts at Banff and 203 at Parker Ridge (870 and 201 on the published measure).
+    Check winters: 68 and 24 (66 and 24). As a guide, treat a change under about 0.5 points on the past winters, or 2 on
+    the check winters, as within chance. "Not measured" means that no score was taken when the change was made: weather-only
+    runs were first scored on 30 November, and changes were first judged on the published measure (Herla et al., 2021) on
+    22 December. One row's "after" can differ from the next row's "before", because weather and pit records were
+    corrected in between and some changes were scored before a final refit. The wind fault described under
+    <a href="#week">Recent tests</a> was present in both versions.</p>
 </section>
 
 <section id="week">

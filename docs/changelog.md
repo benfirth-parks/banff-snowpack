@@ -6,6 +6,83 @@
 - Replayed over the mornings of eleven winters (2016 to December 2026): catches Lookout's stuck humidity in 4 days, Bow
   Summit's 2.21 m depth readings (20 of 25 spells) and both runaway gauges. New finding: Bow Summit's humidity has read too wet
   since autumn 2021. Tests in `tests/unit/test_sensor_health.py`.
+
+## 2026-12-23 the lab's column model runs about 90 times faster, with identical numbers (ADR-545)
+- `lab/agents/fastcol.c`, `fastcol.py`: the hourly loop compiled with the computer's own C compiler on first use. The
+  Python code stays the reference and runs by itself whenever a rule differs from the compiled copy, another model
+  family runs, or there is no compiler.
+- Case files load about twice as fast; the tougher bars read only the day of weather they use; the second opinion builds
+  its weather once per case.
+- `scripts/check_fastcol.py`: bit-for-bit check against Python on built cases. Tests in `tests/unit/test_fastcol.py`.
+- No rule, setting or score changes: the main model (genome 7152a43151) reproduces its stored scores exactly on all 1,080 open cases,
+  weather-only and from a pit. Verification numbers are unchanged. Cached training predictions are made once more.
+
+## 2026-12-23 the day in plain sentences on the Today page (ADR-522)
+- Each plot's card on the Today page now says in a few plain sentences what the pack is made of from the top down, the weak
+  layer to watch first, what changed since the last pit, and when to trust the model less. It replaces the two short lines
+  on the weak layer and the last pit.
+- Written by fixed rules (`web/plain-summary.js`) from files the site already publishes: no new daily step, and the model
+  and its verification numbers are unchanged. Tests in `tests/unit/test_web_plain_summary.py`.
+
+## 2026-12-23 mixed layers on the profiles page (ADR-504)
+- Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
+  text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
+  model's comes in new flag bits of its layer rows (8 rounds, 16 facets, 32 depth hoar, 64 fragments).
+- Match with past pits, second types included, open winters: weather-only Banff +2.1, Parker Ridge +2.2; from a pit +0.8
+  and +0.4 (the last within chance). First types, weak-layer flags and both scores are unchanged by construction.
+- Lab: `col_mixed_draw` (second type in a forecast's `grain_form`), `col_pit_mix_fac` and `col_pit_mix_dhp` (a start pit's
+  second type as a head start), all off. `max_genes` 105 -> 108. Tests in `test_lab_mixed_start.py`,
+  `test_web_mixed_layers.py`.
+
+## 2026-12-23 research page: scores before and after each main model change (ADR-530)
+- New table below "Latest updates": all 20 changes to the site's main model since 22 November, with our score and the
+  published measure before and after, on past and check winters, from a pit and weather-only. A day that records a new main
+  model shows the same table. Data in `web/research-data/model_changes.json`.
+- Only numbers already measured; gaps say "not measured". A pull request that changes the main model must add its entry
+  (unit test and `scripts/research_updates.py check`). No model, score or daily step changed.
+
+## 2026-12-23 daily check of the snow load against the Sunshine snow pillow (ADR-498)
+- `update build` step `pillow_check`: the main model's water and density at Goat's Eye beside the Sunshine Village pillow,
+  the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report
+  (`archive/pillow_check/<season>/report.md`). It says when the gap is outside what past winters showed.
+- Check only: no change to the model, the site or any score. Tests in `tests/unit/test_pillow_check.py`.
+
+## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
+- Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
+  wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next
+  pit in past winters (`web/trust-less.js`, `research-data/trust_less.json`, `scripts/build_trust_less.py`).
+- Eight conditions were tested against a pass mark written first; these two passed. On winters the model never saw,
+  flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
+- Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
+
+## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
+- `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
+  and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
+  dropped (about 7 weeks kept).
+- Backfilled from the daily update's extracts: RDPS 18 Oct - 23 Dec 2026, HRDPS 22 Oct - 23 Dec, no missing days
+  (8 MB). Runs before 20 December mostly hold the first 24 h only.
+- The model and its verification numbers are unchanged. GFS is not copied: the public AWS archive keeps every run.
+
+## 2026-12-23 main model: the hardness step under facets is kept (ADR-506)
+- The learned hardness fix flattened the step between a facet or depth hoar layer and the layer under it. Where the model
+  drew at least one step, both layers now move half-way to bring it back (`proc_hardfix_step: split`). Hardness only.
+- Verification on hidden open winters with rebuilt models (206 Banff tests): the score that asks for a weak layer drawn weaker
+  than its slab +9.6 from a pit and +4.0 weather-only (90% ranges above zero). Our score -0.02 and -0.02, published measure
+  +0.05 and -0.08: no measurable change. False weak layers on the strict count 0.11 to 0.23 and 0.12 to 0.28 per test.
+- Main model id 1cbb9e3acc (was 7152a43151). No retrain, no locked-winter look.
+
+## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
+- `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
+  scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the
+  water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11, each
+  of three winters held out) and fails for hours 24-48 against HRDPS.
+- `ops/model_blend.py`, `config/forecast_blend.json`: `update fetch` stores the nine models' hourly precipitation at
+  Bow Summit, Goat's Eye and Simpson once a day; `ops.main_model.main_forecasts` uses their scaled average for hours
+  48-72. Without the day's file the forecast keeps GFS water. The page names the source on each forecast.
+- The snowpack model, its nowcast and the standard SNOWPACK forecasts are unchanged, so pit verification numbers
+  are unchanged. Forecast verification: the numbers above; the daily forecast check keeps scoring day 3.
+
 ## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
 - Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
   (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
@@ -28,6 +105,15 @@
   earlier pit in "How large is the lead?".
 - Reporting only: no score, pass rule or model behaviour changed.
 
+## 2026-12-23 spring 2027 pass rules written down in one place (ADR-452)
+- New `docs/lab/spring_pass_rules_2026-27.md`: every check planned on the 2026-27 pits, with the versions compared,
+  which scores are official (as issued where saved), the pass mark, what a pass or fail leads to, and the order of
+  the looks. Existing marks (ADR-239, 261, 263, 271) are copied unchanged.
+- New marks, written before any score: Tak Falls snowfall 1.30 against 0.956, the retrained model's one look at
+  2026-27, a reading for the Tak Falls plot setup, and fixed versions for the ideas parked "for spring pits", which
+  stay for interest only.
+- Docs only: no code, model, score or site change. No 2026-27 pit or score file was read to write it.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
@@ -37,6 +123,7 @@
 - Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
   (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
   unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+
 ## 2026-12-23 what to check when you dig, on the profiles and front pages (ADR-474)
 - Profiles page: a card names up to three layers of the main model's profile most likely to be another kind of snow in the
   pit, with how often past pits had something else there, and the crusts or buried hoar the model tends to leave out. The
@@ -167,6 +254,7 @@
   31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
   on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
 - Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+
 ## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
 - New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
   list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it
@@ -185,6 +273,15 @@
   hourly error is 8-14 points, against 17-26 for the GFS fill. The lab import follows the same recipe, so this
   winter's lab cases stop using the stuck 100%. New recipe key `rh_from`; past winters are unchanged, so no past
   verification number moves. Tests in `tests/unit/test_goat_humidity.py`.
+
+## 2026-12-22 groups of similar snowpacks on the regional map (ADR-365, field check not passed)
+- `snowagent.web.region_groups`: the daily live map build writes `live/groups.json`, 3 to 6 groups of named slopes
+  whose modelled profiles look alike (layer types by height 70%, snow depth 30%; idea from Horton et al. 2025), for
+  now and each forecast step. `web/region.js` offers them under "Colour by" in the "This winter" view with a short
+  table (summary, depth range, typical spot); the default view is unchanged and the page works without the file.
+- Check on 193 past field pits (91 same-week pairs, 2014-15 to 2022-23): pits near same-group spots are not
+  measurably more alike than others (gap +0.033, p = 0.70), so the view is labelled a summary of the model only.
+  Tests in `tests/unit/test_region_groups.py`. No model, score or verification change.
 
 ## 2026-12-22 Tak Falls new-site test (ADR-307)
 - Tak Falls (Yoho) test labs `config/lab_tak.yaml` and `config/lab_tak_asis.yaml` (area keys `tak`, `tak_asis`, site

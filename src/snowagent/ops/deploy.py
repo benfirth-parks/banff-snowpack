@@ -40,6 +40,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "netlify.toml",
                 "research.html", "research.js", "research-genome.js",  # the research notes page
                 "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)
+                "research-data/model_changes.json",  # scores before and after each main model change (ADR-530)
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
                 "weak-beside.js",  # reported surface hoar beside the model's facets on that page (ADR-482)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
@@ -49,9 +50,12 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
                 "what-to-check.js", "research-data/what_to_check.json",  # the most doubtful layers (ADR-474)
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
+                "mixed-layers.js",  # a layer's second grain type on the profiles (ADR-504)
                 "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
                 "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
                 "plot-sheet.html", "plot-sheet.js", "plot-sheet.css",  # the one-page plot summary to print (ADR-490)
+                "plain-summary.js",  # the day in plain sentences on the Today page (ADR-522)
+                "trust-less.js", "research-data/trust_less.json",  # when to trust a profile less (ADR-458)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
 DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts")  # the data files a season entry of sites.json lists (web/app.js)

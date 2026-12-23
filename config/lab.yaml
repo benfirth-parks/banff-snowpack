@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
+  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -281,6 +281,9 @@ genome:
       col_slow_facet_where: {kind: choice, choices: ["all", "rounded", "lower", "lower_or_new"], default: "all", fixed: true, unit: "-", doc: "where slow faceting acts: all dry snow, only rounded grains, only the lower half of the snowpack, or the lower half plus new snow and its fragments anywhere (ADR-188, ADR-216)"}
       col_df_max_days: {min: 0.0, max: 60.0, default: 0.0, fixed: true, unit: d, doc: "fragments of new snow (DF) at least this old turn into facets if their faceting progress reached col_df_old_fac, else into rounded grains; 0 = off (ADR-216)"}
       col_df_old_fac: {min: 0.0, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "faceting progress at which old fragments become facets rather than rounds, with col_df_max_days (ADR-216)"}
+      col_pit_mix_fac: {min: 0.0, max: 0.99, default: 0.0, fixed: true, unit: "1", doc: "faceting progress a start-pit layer of rounded grains begins with when the observer wrote facets as its second type (or RGxf); 0 = second type ignored (ADR-504)"}
+      col_pit_mix_dhp: {min: 0.0, max: 0.99, default: 0.0, fixed: true, unit: "1", doc: "depth-hoar progress a start-pit facet layer begins with when the observer wrote depth hoar as its second type; 0 = second type ignored (ADR-504)"}
+      col_mixed_draw: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "on: a layer part-way between two grain types is drawn with a second grain type after its first (rounds with facets, facets with depth hoar, ...), read from its progress counters; first types, layer boundaries and both scores are unchanged (ADR-504)"}
       col_young_facet_prob: {min: 0.5, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "facet layers that are mostly young facets (new snow turned to facets before full faceting progress) get their presence times this, after the hardness fix; 1 = off (ADR-216)"}
       col_df_facet_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "new snow and its fragments (PP, DF) turn into facets once their faceting progress reaches this share of what other snow needs; 1 = same as other snow (ADR-216)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
@@ -357,6 +360,7 @@ genome:
       proc_pit_second_keep: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "second opinion (ADR-278): a relabelled layer is drawn as rounding facets (FCxr), keeps its presence and is not classed as a persistent weak layer; proc_pit_second_prob is then unused"}
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
+      proc_hardfix_step: {kind: choice, choices: ["off", "split"], default: "off", fixed: true, unit: "-", doc: "keeps the hardness step between a facet or depth hoar layer and the non-faceted layer under it where the model drew at least one step and the learned fix flattened it: both layers move half the shortfall (ADR-250, ADR-506)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}

@@ -69,7 +69,7 @@ def code_hash() -> str:
     """sha256 over the source of every ``snowagent`` module that can change a prediction (or an engine profile).
     The scoring module is not in it (``scoring_hash``): a scoring change re-scores, it never re-predicts."""
     h = hashlib.sha256()
-    for f in sorted(SRC.rglob("*.py")):
+    for f in sorted([*SRC.rglob("*.py"), *SRC.rglob("*.c")]):  # .c: the compiled column model (ADR-545)
         rel = f.relative_to(SRC).as_posix()
         if rel.startswith(CODE_EXCLUDE) or rel in CODE_EXCLUDE or rel in SCORING_FILES or "__pycache__" in rel:
             continue

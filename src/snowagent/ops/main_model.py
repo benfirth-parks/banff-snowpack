@@ -24,7 +24,8 @@ daily snow depth, scores at each pit, run id, genome hash, forcing hash, code ve
 from) and the index ``web/data/main_model.json``. In the live season also ``<season>_main_forecasts.json`` (ADR-222): for every
 00 UTC issue the season run on measured weather up to the issue hour, then 72 h on that issue's forecast weather alone
 (HRDPS 2.5 km for 48 h, then GFS, as the site's standard forecasts; raw forecast precipitation, no sensor), with
-6-hourly profiles. A failure is a warning on the status page: the standard SNOWPACK
+6-hourly profiles. At the Banff plots the precipitation of hours 48-72 is the scaled average of several models when
+the day's file is in the archive (ADR-405, ``ops.model_blend``). A failure is a warning on the status page: the standard SNOWPACK
 output is never touched, and the page falls back to it."""
 
 from __future__ import annotations
@@ -191,14 +192,26 @@ def start_pits(records: list[dict], site_code: str, ref: pd.Timestamp) -> list[t
 # --------------------------------------------------------------------------------------------- output
 
 
+SECOND_BITS = {"RG": 8, "FC": 16, "DH": 32, "DF": 64}  # ADR-504: the layer's second grain type in the row's flags
+
+
+def second_flag(grain: str, second: str | None) -> int:
+    """The flag bit of a layer's second grain type; 0 without one, or when the first code already says it (FCxr is
+    facets with rounds, RGxf rounds with facets)."""
+    if not second or (grain[:4], second) in (("FCxr", "RG"), ("RGxf", "FC")):
+        return 0
+    return SECOND_BITS.get(second, 0)
+
+
 def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple | None = None) -> list[list]:
     """The column as the site's display layers (top first): [top_cm, bottom_cm, grain, hardness, density, temp_c,
     lwc_pct, flags] (heights above ground; flags bit 1 crust, bit 2 persistent grain form, bit 4 drawn as rounding
-    facets on the weather-only run's second opinion and not a weak layer, ADR-278), the layers the lab scores
+    facets on the weather-only run's second opinion and not a weak layer, ADR-278; bits 8, 16, 32 and 64 a second
+    grain type, rounded grains, facets, depth hoar or fragments, ADR-504), the layers the lab scores
     (``layers_from_column``) with temperature and liquid water averaged over their elements. ``weather_only``: the
     same hour's weather-only column as (element thicknesses, classes), for a run from a pit with the rule on."""
     from snowagent.lab.agents import process as pr
-    from snowagent.lab.agents.column import layers_from_column
+    from snowagent.lab.agents.column import layers_from_column, mark_mixed
 
     if not len(col):
         return []
@@ -210,11 +223,13 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
     layers = layers_from_column(col, g, pit)
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
-        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")))
+        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")),
+                           step=str(g.get("proc_hardfix_step", "off")))
     if weather_only is not None and pit is not None and pr.second_opinion_on(g):  # ADR-278, as the lab's agent
         pr.second_opinion_layers(layers, hs, weather_only[0], weather_only[1], str(g["proc_pit_second"]),
                                  float(g.get("proc_pit_second_frac", 0.5)), float(g.get("proc_pit_second_prob", 0.0)),
                                  keep=str(g.get("proc_pit_second_keep", "off")) == "on")
+    mark_mixed(col, layers)  # ADR-504: display only, after every rule that may change a layer
     for ly in layers:
         top_h, bot_h = hs - ly.top, hs - ly.bottom
         ov = np.clip(np.minimum(tops, top_h) - np.maximum(bots, bot_h), 0.0, None)
@@ -224,7 +239,8 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
         grain = ly.grain or ""
         not_weak = bool(ly.extra.get("not_weak"))
         flags = ((1 if grain.startswith(("MFcr", "IF")) else 0) | (4 if not_weak else 0)
-                 | (2 if grain[:2] in ("FC", "DH", "SH") and not not_weak else 0))
+                 | (2 if grain[:2] in ("FC", "DH", "SH") and not not_weak else 0)
+                 | (0 if not_weak else second_flag(grain, ly.extra.get("second"))))
         rows.append([max(round(top_h * 100, 1), 0.0), max(round(bot_h * 100, 1), 0.0), grain,
                      None if ly.hardness_index is None else round(float(ly.hardness_index), 2),
                      None if ly.density is None else round(float(ly.density)),
@@ -380,9 +396,11 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     ``forecast_source``: HRDPS for 48 h then GFS, or GFS) and measured weather up to the issue hour. Each issue runs
     the season to the issue hour on measured weather (restarting from the pits dug before it), then on the forecast
     alone. An issue of ``previous`` made by the same genome and code is kept as it is."""
+    from snowagent.ops import model_blend
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import _dirs, _forecast_weather
 
+    blend_cfg = model_blend.load_config() if model_blend.CONFIG.exists() else {"enabled": False}
     p, dirs = cfg["plots"][plot], _dirs(cfg)
     source = cfg.get("forecast_source") or (cfg.get("site") or {}).get("forecast_source", "gfs")
     same = (previous or {}).get("model", {})
@@ -408,6 +426,12 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
             continue
         fc = build_unit_forcing(fw, p["lat"], p["lon"], gelev, unit, ForcingConfig()).smet
         fc = fc[(fc.index > issue) & (fc.index <= issue + pd.Timedelta(hours=FC_HOURS))]
+        # ADR-405: day 3 snowfall water from the average of several models, when that day's file is there
+        blend = model_blend.blend_psum(issue, plot, archive=model_blend.ARCHIVE, cfg=blend_cfg)
+        if blend is not None:
+            fc = fc.copy()
+            fc.loc[blend[0].index, "PSUM"] = blend[0].to_numpy()
+            info = {**info, "day3_snowfall": blend[1]}
         fwx, ftimes = forecast_forcing(wx, times, ref, issue, fc)
         t_issue = float(fwx.t[int((ftimes <= issue).sum()) - 1])
         before = [s for s in starts if s[1].t_rel_h <= t_issue]
