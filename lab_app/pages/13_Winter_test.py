@@ -29,6 +29,7 @@ from snowagent.lab.services.winter_test import (
 from snowagent.lab.training.loso import WINTER_TEST, list_checks, load_check
 from snowagent.lab.ui.app import config_path, default_workers, lab_context, page_header, repo_root
 from snowagent.lab.ui.jobs import job_block
+from snowagent.lab.ui.training import bars_block
 
 page_header(st, "Winter-by-winter test",
             "How well does a kind of training do on a winter it has never seen? The winters are split into "
@@ -143,6 +144,7 @@ else:
     for line in plain_summary(res):
         st.markdown(line)
     rows = res.get("per_winter") or []
+    bars_block(st, res)
     if took(res):
         st.caption(took(res))
 if rows:
