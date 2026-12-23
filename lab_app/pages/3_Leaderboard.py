@@ -23,7 +23,8 @@ from snowagent.lab.services.data import data_status
 from snowagent.lab.services.jobs import ACTIVE, JobBusy, latest_job
 from snowagent.lab.services.names import STANDARD_NAMES, nickname
 from snowagent.lab.services.training import trained_agents
-from snowagent.lab.services.workflow import start_competition, start_rescore
+from snowagent.lab.services.workflow import start_bars, start_competition, start_rescore
+from snowagent.lab.training.bars import NOTE, beside_competition, load_competition, table
 from snowagent.lab.ui.app import (
     config_path,
     default_run_index,
@@ -173,6 +174,31 @@ st.dataframe(board[[c for c in COLUMNS if c in board]].rename(columns=COLUMNS), 
 if len(board):
     st.bar_chart(board.set_index("name")[["snow_depth", "layer_structure", "critical_layers", "uncertainty",
                                            "robustness"]], stack=False, height=280)
+
+st.markdown("**Beside two tougher bars than SNOWPACK**")
+bars, sims = load_competition(paths, run_id)
+bars_job = latest_job(paths, "bars")
+if bars is None:
+    st.caption("Not worked out for this run yet: how each agent compares with the usual pit of other winters, and "
+               "with a real pit from the same plot up to two weeks earlier.")
+else:
+    names = dict(zip(board["agent_id"], board["name"], strict=True)) if len(board) else {}
+    rows = table(beside_competition(sel, bars[bars["case_id"].isin(set(sel["case_id"]))], sims), names)
+    if rows:
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        st.caption(NOTE[:1].upper() + NOTE[1:] + ". Scores out of 100, averaged over the forecasts both have, so they "
+                   "differ a little from the composite above.")
+    else:
+        st.caption("No forecast of this selection has a bar to compare with.")
+if (bars is None or sims is None) and st.button(
+        "Work out the bars" if bars is None else "Add the published measure", disabled=bool(bars_job and bars_job["state"] in ACTIVE),
+        help="scores the two bars on this run's pits, and adds the published measure where R is installed"):
+    try:
+        bars_job = start_bars(paths, config_path(__file__), repo_root(__file__), run_id)
+    except JobBusy as exc:
+        st.error(str(exc))
+if bars_job and (bars_job.get("refs") or {}).get("run_id") == run_id and bars_job["state"] != "finished":
+    job_block(st, paths, bars_job, key="bars")
 
 for col, title in (("forecast_source", "By forecast source"), ("weather_source", "By weather source")):
     with st.expander(title):

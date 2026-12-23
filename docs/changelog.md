@@ -8,6 +8,14 @@
   rerun where a kept day exists.
 - The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
 
+## 2026-12-23 two tougher bars beside every score (ADR-456)
+- Competitions, promotion checks and winter tests also compare each agent with the usual pit of other winters and with a
+  real pit from the same plot up to two weeks earlier, in the terminal and in the lab app. `snowagent lab bars` adds
+  them, with the published measure, to an older competition.
+- Research page: "Every score beside its bars", on winters hidden from the rebuilt models, and two rows for the
+  earlier pit in "How large is the lead?".
+- Reporting only: no score, pass rule or model behaviour changed.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.

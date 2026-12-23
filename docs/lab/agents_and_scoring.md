@@ -238,7 +238,16 @@ snowagent lab compete --engine none                                 # no SNOWPAC
 snowagent lab compete --run-id <run_id>                             # resume an interrupted run (same plan)
 snowagent lab compete --heldout-season 2023-2024                    # also print the train-vs-held-out gap
 snowagent lab leaderboard [--run-id <run_id>] [--heldout-season S]  # print a finished run
+snowagent lab bars [--run-id <run_id>]                              # the tougher bars on both measures (needs R)
 ```
+
+**The tougher bars (ADR-456).** SNOWPACK is an easy bar on some measures, so each competition, promotion check and
+winter test also shows every agent beside two bars that need no model: *the usual pit* (the grain type and hardness
+other winters' pits most often showed at each height and month) and *an earlier real pit* (the newest pit of the same
+plot, 1 to 14 days before, scored as if it were the forecast). Leads are paired case by case, with 90% ranges from
+resampling whole winters. They never decide a pass, a pick or a round. `compete` adds them on our score; `bars` adds the
+published measure. Code: `lab/training/bars.py`; files: `bars.parquet` and `published.parquet` in the run's folder,
+`bars.parquet` and the `bars` part of `result.json` in a check's.
 
 `--source <checkout>` names the checkout whose site runs (`web/data`) may be reused (read only). Outputs:
 `data/lab/outputs/competitions/<run_id>/` with `run.json`, `genomes/`, `library.json`, `cases/<case_id>.json`,
