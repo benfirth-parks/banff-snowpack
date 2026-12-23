@@ -6,6 +6,12 @@
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
 
+## 2026-12-23 Profiles page marks new weak layers "less certain" (ADR-566)
+- A weak layer of the main model that has appeared inside the snowpack in the last 3 days gets a dashed box, the words
+  "new, less certain", a hover line and a note. Display only: `web/new-weak.js`, no model or data change.
+- Checked on past pits (open winters, three Banff plots): such layers were in the pit 66% of the time from weather alone
+  and 58% from a pit, against 92% and 93% for other weak layers. Verification numbers of the model are unchanged.
+
 ## 2026-12-23 a daily check for stuck, jumping, silent or drifting sensors (ADR-521)
 - `update build` checks the 26 sensors the site's plots read, October to May, and lists faults in the site's data notes
   and in the daily report (`sensor_health.summary_line`). It changes no data, forcing, model or score.

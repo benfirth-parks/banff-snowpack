@@ -7741,3 +7741,10 @@ fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE`
   which id is which model is in `config/blind_judge_key.json`, not on the site.
 - **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
   model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
+
+## ADR-566: mark weak layers that have just appeared "new, less certain" (2026-12-23)
+Owner chose "Mark them" after the layer flicker check. Weak layers that first appear at least 10 cm under the surface
+were in the next pit much less often (66% and 58%, against 92% and 93%), though they are mostly thin, and at the same
+depth and thickness the gap is +11 to +23 points. The Profiles page marks them for 3 days on the main model's
+measured-weather profiles. Display only. Forecasts and other models are not marked, because neither was checked.
+The count of days uses the daily 18 UTC profiles, as the check did.

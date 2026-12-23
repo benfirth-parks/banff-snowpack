@@ -312,6 +312,11 @@ function hardText(r) {
 }
 // ------------------------------------------------------------------ end layer confidence
 
+// Weak layers that have just appeared inside the main model's snowpack (new-weak.js, ADR-566): a flag per layer row.
+// Measured-weather runs only; forecasts were not checked. The layers themselves are unchanged.
+const freshFor = (sim) => (sim.p && sim.kind === "main" ? NewWeak.rows(sim.p.L, NewWeak.at(sim.main.nowcast, sim.main.restarts && sim.main.restarts.pits, sim.p.t)) : null);
+const FRESH_SAY = "new, less certain";
+
 // ------------------------------------------------------------------ profile chart
 function drawProfile(box, layers, opt) {
   box.replaceChildren();
@@ -352,7 +357,9 @@ function drawProfile(box, layers, opt) {
     const unlikely = L[7] & 4;  // new-snow check: faded, dashed outline
     const path = sv("path", { d, fill: grainColor(g), "fill-opacity": h == null ? 0.45 : unlikely ? 0.3 : 1,
       ...(unlikely ? { stroke: grainColor(g), "stroke-width": 1.2, "stroke-dasharray": "3 2" } : {}) });
-    const tipRows = () => [...layerTip(L, opt.kind, hr), ...(cf ? confRows(cf) : [])];
+    const fresh = opt.fresh && opt.fresh[li];
+    const tipRows = () => [...layerTip(L, opt.kind, hr), ...(fresh ? [{ value: "New, less certain",
+      label: `appeared inside the pack in the last 3 days: past pits showed such weak layers about ${Math.round(10 * NewWeak.PAST.fresh)} times in 10, others ${Math.round(10 * NewWeak.PAST.other)} in 10` }] : []), ...(cf ? confRows(cf) : [])];
     path.addEventListener("pointermove", (e) => showTip(e, tipRows()));
     path.addEventListener("pointerleave", hideTip);
     svg.append(path);
@@ -375,6 +382,21 @@ function drawProfile(box, layers, opt) {
       svg.append(bar);
     }
   });
+  // new weak layers (ADR-566): a dashed box round the bar and one label per layer, on the left
+  let freshY = -99, run = null;
+  const boxes = [];
+  layers.forEach((L, li) => {  // rows are top first: touching marked rows are one layer
+    if (!(opt.fresh && opt.fresh[li])) { run = null; return; }
+    const xl = xh(L[3] == null ? 1 : L[3]);
+    if (run) { run.bot = L[1]; run.xl = Math.min(run.xl, xl); } else boxes.push(run = { top: L[0], bot: L[1], xl });
+  });
+  for (const b of boxes) {
+    const yt = y(b.top), hh = Math.max(3, y(b.bot) - yt), mid = yt + hh / 2;
+    freshY = Math.max(mid + 4, freshY + 12);
+    svg.append(sv("rect", { class: "fresh-box", x: b.xl - 2, y: yt - 1, width: x0 - b.xl + 3, height: hh + 1 }),
+      sv("line", { class: "fresh-lead", x1: m.l + 90, x2: b.xl - 2, y1: freshY - 4, y2: mid }),
+      sv("text", { class: "fresh-label", x: m.l + 4, y: freshY }, FRESH_SAY));
+  }
   // surface hoar people reported (ADR-437): dashed lines on the main model's profile, never a layer of the model
   let labelY = -99;
   for (const r of (opt.hoar || []).filter((q) => q.state === "buried")) {  // surface first
@@ -459,7 +481,7 @@ function confNote(conf) {
   if (!n) return;
   n.hidden = !(conf && conf.some(Boolean));
 }
-function layerTable(box, layers, kind, tests, conf, hard) {
+function layerTable(box, layers, kind, tests, conf, hard, fresh) {
   box.replaceChildren();
   const t = el("table");
   const head = kind === "observed" ? ["Top (cm)", "Bottom", "Grain form", "Hardness", "Density"] :
@@ -473,8 +495,8 @@ function layerTable(box, layers, kind, tests, conf, hard) {
       ...(hard ? [el("td", {}, hard[li] ? hardText(hard[li]) : "–")] : []), el("td", {}, L[4] == null ? "–" : String(L[4])));
     if (kind !== "observed") {
       r.append(el("td", {}, String(L[5])), el("td", {}, String(L[6])),
-        el("td", {}, [(L[7] & 1) ? "crust" : "", (L[7] & 2) ? ((L[7] & 4) ? "weak-layer flag, unlikely (new snow)" : "weak-layer flag") : ""]
-          .filter(Boolean).join(", ") || "–"));
+        el("td", {}, [(L[7] & 1) ? "crust" : "", (L[7] & 2) ? ((L[7] & 4) ? "weak-layer flag, unlikely (new snow)" : "weak-layer flag") : "",
+          fresh && fresh[li] ? FRESH_SAY : ""].filter(Boolean).join(", ") || "–"));
       if (conf) r.append(el("td", { class: "l" }, conf[li] ? confText(conf[li]) : "–"));
     }
     t.append(r);
@@ -638,9 +660,11 @@ function render() {
     const mainM = sim.kind === "main" ? sim.main : sim.main || null;
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
     const hard = mainM ? hardFor(layers) : null;
-    drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
+    const fresh = freshFor(sim);
+    $("sim-fresh").hidden = !(fresh && fresh.some(Boolean));
+    drawProfile($("sim-profile"), layers, { fresh, hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
       conf, hard, hoar: hoarFor(sim), breaks: breaksFor(sim), aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
-    layerTable($("sim-table"), layers, "model", null, conf, hard);
+    layerTable($("sim-table"), layers, "model", null, conf, hard, fresh);
     confNote(conf);
     hardNote(hard);
     $("sim-trace").textContent = traceLine(sim);
@@ -653,6 +677,7 @@ function render() {
     $("sim-meta").textContent = "";
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
     $("sim-table").replaceChildren();
+    $("sim-fresh").hidden = true;
     confNote(null);
     hardNote(null);
   }
@@ -1260,7 +1285,7 @@ function renderCompare() {
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
       const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
-      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null,
+      drawProfile(box, L, { ...opt, fresh: md.id === "main" ? freshFor({ p, main: mainRun(), kind: "main" }) : null, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null,
         breaks: md.id === "main" ? breaksFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
     } else {
