@@ -512,6 +512,16 @@ def _settle(g: dict, col: Column) -> None:
     pv, pd_ = g.get("col_pit_visc_mult", 1.0), g.get("col_pit_destructive_mult", 1.0)
     if pv != 1.0:
         eta = eta * np.where(pit, pv, 1.0)
+    # ADR-461: older snow (not PP, DF) settles more easily under a deep pack: its viscosity is multiplied by
+    # ``col_deep_visc_mult`` ramped in over the 0.5 m above ``col_deep_visc_from_m``; neutral at the default 1
+    dv = g.get("col_deep_visc_mult", 1.0)
+    if dv != 1.0:
+        w = min(max((float(col.dz.sum()) - g.get("col_deep_visc_from_m", 1.3)) / 0.5, 0.0), 1.0)
+        if w > 0.0:
+            deep = ~np.isin(col.cls, ["PP", "DF"])
+            if g.get("col_deep_visc_scope", "all") == "pit":
+                deep = deep & pit
+            eta = eta * np.where(deep, dv ** w, 1.0)
     cr = sigma / eta
     c3 = np.where(rho > 150.0, np.exp(-0.046 * (rho - 150.0)), 1.0)
     c4 = np.where(col.water > 1e-6, 2.0, 1.0)

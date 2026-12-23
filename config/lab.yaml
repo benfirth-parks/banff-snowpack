@@ -97,7 +97,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 104                # size guard: a genome holds a few dozen numbers (104 since ADR-278)
+  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-461)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -250,6 +250,9 @@ genome:
       col_facet_visc_cold: {min: 0.0, max: 0.15, default: 0.0, fixed: true, unit: K-1, doc: "faceted grains get stiffer still by exp(this x degrees below 0 degC), so cold facets settle slowest (ADR-179)"}
       col_facet_visc_scope: {kind: choice, choices: ["all", "pit"], default: "all", fixed: true, unit: "-", doc: "which faceted grains the facet settling genes stiffen: all, or only those from the start pit (ADR-180), which leaves a weather-only run unchanged"}
       col_pit_visc_mult: {min: 0.5, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of snow taken from the start pit (not new in this run): pit layers are older and better bonded than their hand hardness suggests (ADR-180); a weather-only run has no pit snow"}
+      col_deep_visc_mult: {min: 0.1, max: 2.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of older snow (not new snow or fragments) once the pack is deeper than col_deep_visc_from_m, ramped in over the next 0.5 m: deep packs gained depth too fast between pits (ADR-461); 1 = off"}
+      col_deep_visc_from_m: {min: 0.5, max: 2.5, default: 1.3, fixed: true, unit: "m", doc: "pack depth above which col_deep_visc_mult starts to act (ADR-461)"}
+      col_deep_visc_scope: {kind: choice, choices: ["all", "pit"], default: "all", fixed: true, unit: "-", doc: "which older snow col_deep_visc_mult acts on: all, or only snow from the start pit (ADR-461)"}
       col_pit_destructive_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the early settling of new and decomposing snow (PP, DF) taken from the start pit, which is at least hours old (ADR-180)"}
     col_water:
       col_water_hold_frac: {min: 0.02, max: 0.2, default: 0.08, unit: "1", doc: "liquid water an element holds before passing it down, as a share of its ice mass"}
