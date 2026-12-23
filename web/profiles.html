@@ -135,6 +135,7 @@
       <details class="note" id="sim-conf" hidden><summary>How sure is the model of each layer? The thin grey bar beside the layers: darker = past pits agreed more often. Hover a layer for details.</summary>
         <p>The model draws one answer per layer. The bar and the hover text add how that answer has held up: of the past pits where the main model drew this kind of grain at about this depth (top, middle or bottom third of the pack), at this time of winter, run from the last pit or from weather alone, the share that showed each kind of grain there. It is a count of 26 past winters at Banff and Parker Ridge (the three newest winters and this one left out), not a model output, and it never changes a layer.</p>
         <p>Checked on winters it was not counted on, the shares hold up: when it says 9 in 10, pits agreed about 9 in 10 times, and the same at 2 in 10 or 6 in 10. It sorts layers better than one number for every layer would. It is a guide to the model's usual mistakes, not to this winter's pits.</p>
+        <p>On measured-weather profiles of this winter the bar also uses the weather. The weather the model runs on is uncertain, so each day the model is run ten more times on slightly different weather (temperature off by a degree or two, storms bigger or smaller, more or less sun and wind). Where three or more of the ten draw another kind of snow in a layer, past pits agreed with the model about half the time, against more than 8 in 10 where at most one differs; this held on winters the model had never seen. Much of it is snow close to a boundary between two layers. The hover text says how many of the ten differ. No layer is changed and none of the ten is shown.</p>
         <p>Weak-layer flags (facets, depth hoar, surface hoar) also show how often pits had faceted grains near such a layer (about 9 in 10) and how often a clear weak layer with a slab above, a harder bed and a sharp hardness change (about 1 in 3, and anywhere from about 1 in 7 to 1 in 2 from winter to winter). These two did not change with depth or month in the check, so every flag of a kind gets the same numbers. Research and decision support only, not an avalanche forecast.</p>
       </details>
       <details class="note" id="sim-hard" hidden><summary>How hard could each layer be? The thin line across each layer: its likely hardness, one step either side of the model's value. Hover a layer for details.</summary>
@@ -252,6 +253,7 @@
 <script src="pit-breaks.js"></script>
 <script src="mixed-layers.js"></script>
 <script src="new-weak.js"></script>
+<script src="weather-copies.js"></script>
 <script src="layer-dates.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
