@@ -7115,5 +7115,8 @@ Site change (takes effect only when the owner merges): `config/site_main_model.j
   site's profile rows carry no such chance, so that rule shows nothing on the profile pages yet; the other four
   change the drawn profile.
 
+- The regional map takes its model from the same file. The rules were tested at the plots only, so
+  `config/region_live.yaml` pins the earlier values and the map does not change.
+
 Open point: the "drop rules" test (22 Dec) suggests wind packing, grown surface hoar and fast faceting on wet snow
 could go. If the owner drops them, this combination is rescored on that base first.
