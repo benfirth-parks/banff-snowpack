@@ -8,17 +8,6 @@
   earlier pit in "How large is the lead?".
 - Reporting only: no score, pass rule or model behaviour changed.
 
-## 2026-12-23 research page: claims brought in line with the evidence
-- `web/research.html`: new table "How large is the lead?" with both measures, against the best SNOWPACK and a simple
-  guess, and with the ridge-wind fault marked. Softened or corrected: "keep only what wins", level with a second
-  observer, false weak layers, the value of a start pit, the pit ceiling, "blind" instability numbers, the deep slab
-  0.81, the regional map against a simple guess, and how the locked winters are used.
-- `web/research.js`: the 9 December milestone uses the measured scores (64.5 against 56.1, lead +8.4) instead of an
-  estimate against an older SNOWPACK figure (+9.2).
-- `web/deep-slab.html`: the regional share is marked as picked on past winters.
-- Wording and reported numbers only: no model behaviour or verification run changed.
-
-
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
