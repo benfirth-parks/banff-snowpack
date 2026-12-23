@@ -5,6 +5,22 @@
  "changes": [
   {
    "date": "2026-12-23",
+   "title": "Facets drawn weaker than the layer beneath them",
+   "text": "The hardness correction now keeps the step between a facet layer and the layer beneath it. This was adopted for a separate, stricter count of weak layers under a slab (+9.6 from a pit, +4.0 weather-only on withheld winters); false weak layers on that count about doubled.",
+   "genome_id": "1cbb9e3acc",
+   "before_label": "Previous version",
+   "scores": [
+    {"plot": "Banff", "run": "pit", "winters": "past", "measure": "ours", "n": 875, "before": 67.06, "after": 67.03, "change": -0.02},
+    {"plot": "Banff", "run": "weather", "winters": "past", "measure": "ours", "n": 875, "before": 64.71, "after": 64.69, "change": -0.02},
+    {"plot": "Parker Ridge", "run": "pit", "winters": "past", "measure": "ours", "n": 201, "before": 67.79, "after": 67.77, "change": -0.02},
+    {"plot": "Parker Ridge", "run": "weather", "winters": "past", "measure": "ours", "n": 201, "before": 65.53, "after": 65.52, "change": -0.02}
+   ],
+   "unchanged": [],
+   "note": "On six Banff winters withheld from rebuilt versions, both measures stayed within chance: ours −0.02 for both runs; published +0.05 from a pit and −0.08 weather-only.",
+   "source": "slab-strict-hardness-2026-12-23"
+  },
+  {
+   "date": "2026-12-23",
    "title": "Three rules that no longer helped switched off",
    "text": "Wind packing of surface snow, the surface hoar growth rule and rapid faceting of dry snow on a wet layer were removed after each of the model's 27 rules had been switched off in turn.",
    "genome_id": "7152a43151",

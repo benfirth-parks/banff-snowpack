@@ -1,0 +1,10 @@
+{
+ "about": "ADR-405: hours 48-72 of the main model's forecast take their snowfall water from the plain average of these models (Open-Meteo), scaled per plot so its total equals the GFS total over November-April, January 2024 to April 2026 (scripts/forecast_blend/stage2.py). Tested at these three plots only.",
+ "enabled": true,
+ "hours": [48, 72],
+ "min_models": 5,
+ "months": [11, 12, 1, 2, 3, 4],
+ "models": ["gfs_global", "ecmwf_ifs025", "gem_global", "gem_regional", "gem_hrdps_continental", "icon_global",
+            "meteofrance_arpege_world", "ukmo_global_deterministic_10km", "jma_gsm"],
+ "plots": {"bow_summit": 0.963, "goats_eye": 1.072, "simpson": 1.313}
+}

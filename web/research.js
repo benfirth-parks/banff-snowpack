@@ -299,7 +299,7 @@
     }).join("");
     if (measures.length < 2) gaps.push("the published measure");
     const notes = [c.before_label === "Previous version" ? "" : `Before: ${c.before_label}.`, c.note || "",
-      gaps.length ? `Not measured: ${gaps.join("; ")}.` : ""].filter(Boolean).join(" ");
+      gaps.length ? `Not measured for the site's version: ${gaps.join("; ")}.` : ""].filter(Boolean).join(" ");
     return `<div class="table-wrap"><table class="chg-t"><thead><tr><th class="l" rowspan="2">Run</th>${measures.map(([, t]) => `<th class="c" colspan="2">${t}</th>`).join("")}</tr>` +
       `<tr>${measures.map(() => '<th class="n">Past winters</th><th class="n">Check winters</th>').join("")}</tr></thead><tbody>${rows}</tbody></table></div>` +
       (notes ? `<p class="small">${esc(notes)}</p>` : "");
