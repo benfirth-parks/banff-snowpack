@@ -7344,8 +7344,8 @@ depths. A mixed drawing against a plain pit layer gets 2/3, so marking everythin
 +2.07 (90% range 1.39 to 2.73), Parker Ridge +2.01 (0.61 to 3.34); a second type by grain class alone -0.04 at Banff. On the main
 model of ADR-450: +2.08 and +2.24. From a pit the counters fail on the pit's own layers (Banff -0.04, Parker -1.13), as they know
 nothing of that snow's past. There the layer keeps what the observer wrote until its first type changes, and only snow since the
-pit is marked: +1.29 (1.02 to 1.55) and +0.61 (0.10 to 1.18). That rule was settled after seeing the counters fail; it has no
-tuned setting.
+pit is marked. On the finished layers: Banff +0.80 (0.51 to 1.08), Parker Ridge +0.39 (-0.05 to 0.81, not clear); a layer-by-layer
+estimate before the build gave +1.29 and +0.61. That rule was settled after seeing the counters fail; it adds no tuned setting.
 
 **Decision.** The site draws second types on the Profiles page (`column.mark_mixed`, `main_model.site_rows` flag bits 8 to 64,
 `web/mixed-layers.js`), for the model and for pits. First types, boundaries, hardness, weak-layer flags and scores do not change.
