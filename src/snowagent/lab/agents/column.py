@@ -243,6 +243,7 @@ class Forcing:
     dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
     gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
     gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    station: np.ndarray | None = None  # True: the hour's air temperature is a plot station's (not reanalysis, not GFS)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -278,6 +279,8 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     h = h[~h.index.duplicated(keep="first")].reindex(f.index)
     gfs = h["gfs"].eq(True).to_numpy()
     era5_h = h["psum_src"].astype(str).str.startswith("era5").to_numpy()
+    ta_src = h["ta_src"].astype(object)
+    station = (ta_src.notna() & ~ta_src.astype(str).str.startswith("era5")).to_numpy() & ~gfs
     fac = np.where(gfs, 1.0, np.where(era5_h, era5, gauge))
     t = ((f.index - ref) / pd.Timedelta(hours=1)).to_numpy(dtype=float)
     start = ref + pd.Timedelta(hours=float(start_rel_h)) if math.isfinite(start_rel_h) else f.index[0]
@@ -289,7 +292,7 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge)
+                  gauge_factor=gauge, station=station)
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -743,6 +746,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    st_alb = float(g.get("col_station_albedo_old", 0.0))  # ADR-495: old-snow albedo on station hours (0 = off)
+    st_dry = str(g.get("col_station_albedo_mode", "always")) == "dry"
+    melted = False  # the surface has melted since the albedo was last refreshed by snowfall
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -790,6 +796,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             since_snow = 0.0
             if fresh_mm >= refresh_mm:
                 alb_h, fresh_mm = 0.0, 0.0
+                melted = False
             else:
                 alb_h += 1.0
         else:
@@ -799,9 +806,12 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
+        alb_old = g["col_albedo_old"]
+        if st_alb > 0.0 and wx.station is not None and wx.station[i] and not (st_dry and melted):
+            alb_old = min(max(st_alb, alb_old), g["col_albedo_fresh"])  # ADR-495
+        albedo = alb_old + (g["col_albedo_fresh"] - alb_old) * math.exp(-alb_h / 24.0 / g["col_albedo_decay_days"])
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        melted = melted or q_melt > 0.0
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt

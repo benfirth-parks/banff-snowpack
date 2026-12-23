@@ -7195,3 +7195,36 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-495 — Old-snow albedo on station-weather hours: tested, not adopted (owner list, 2026-12-23)
+**Context.** Sixth list of 23 December, item 3: find which months lose the most points and aim one fix there. Month
+table of the main model (7152a43151, open winters, our composite x100): Banff weather-only November 61.5, December 66.5,
+January 66.7, February 64.9, March 64.3, April 54.8; from a pit 58.7, 69.0, 68.0, 69.0, 67.1, 58.1. Parker Ridge
+weather-only 55.7, 72.2, 66.5, 69.0, 67.6, 41.4. April is the weak month (54 Banff tests, 16 at Parker Ridge), then
+November; February is not weak.
+
+**Diagnosis (read only).** In April the grain match collapses in the upper half of the pack (38% of depths against
+about 60% in other months): pits show dry rounded grains where the model has melt forms or facets. Split by weather
+source, tests on plot-station weather (2014-15 on, 280 Banff tests) have melt forms in the top 40% of the pack far above
+the pits: March 20% against 2%, April 59% against 4%, November 20% against 0%; on reanalysis weather March is 2% against
+2%. Station afternoons are about 4 K warmer than ERA5, and with the trained `col_albedo_old` 0.65 the model melts 7.8 mm
+in the 30 days before a March test against 0.2 mm on ERA5 weather. Station tests also carry 12 to 14 layers against 9 to
+10 in the pits.
+
+**Change (lab only, off).** `Forcing.station` flags hours whose air temperature is a plot station's (not ERA5, not GFS).
+Fixed genes `col_station_albedo_old` (0 = off) and `col_station_albedo_mode` (`always`, or `dry` = until the surface
+first melts after a snowfall) set the old-snow albedo on those hours. `max_genes` 104 to 106. The site's main model and
+the regional map build their own forcing without the flag, so the genes do nothing there.
+
+**Test.** Card written before scoring (`weak-months-2026-12-23/test-card.md`): six versions (0.72, 0.78, 0.84, always
+and dry), no retrain, open station-weather winters only, pass mark +0.5 on Banff station tests weather-only with the 90%
+range above zero. Locked winters and 2026-27 not used.
+
+**Result.** Fails. Banff station tests weather-only, version minus main: -0.04, -0.17, -0.20 (always) and -0.34, -0.17,
+-0.15 (dry); no range above zero. Parker Ridge (38 tests) -0.07 to +0.35, all ranges span zero. ERA5-only check tests
+identical. At 0.84 the false melt in the upper pack in March and April halves (27% to 13%) and the grain match there
+rises (46% to 53%), but the snow that no longer melts becomes facet layers the pits lack (6.5 to 7.0 per test), so the
+weak-layer score falls. The from-a-pit run was stopped unscored once the main measure had failed.
+
+**Decision.** Not adopted; genes stay off. The finding (settings tuned on cold ERA5 weather over-melt on station
+weather) is recorded for the spring 2027 retrain, which adds four station winters.

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 weakest months, and a station-weather melt test (ADR-495)
+- Month table of the main model on open winters: April is the weak month (Banff 55 against 66 to 67 in December and
+  January; Parker Ridge 41 against 69), then November. February is not weak.
+- Found: on plot-station weather the model melts the upper snowpack far too much in March, April and November (melt
+  forms in the top 40% of the pack 20% against 2% in March pits), because its settings were tuned on colder reanalysis
+  weather.
+- Tested and not adopted: a higher old-snow albedo on station-weather hours (`col_station_albedo_old`,
+  `col_station_albedo_mode`, both off). It halves the false melt but the score does not rise (-0.04 to -0.34 on Banff
+  station tests), because the snow turns to false facet layers instead.
+- No model behaviour changed, so verification numbers are unchanged.
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
