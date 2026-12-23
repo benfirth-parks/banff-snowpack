@@ -7032,3 +7032,34 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-420 — What changed since the last pit, counted from the model's first profile (owner, 2026-12-22)
+**Context.** The owner queued a view of what the model says has changed at each plot since its last pit: depth, hardness,
+new facets, weak layers going away. The change score of 22 December gave the main model skill on all four at Banff. It
+compared the forecast with the pit. The site shows a run that restarts from the pit, and on the first day the model
+redraws parts of a pit its own way: the learned hardness fix shifts hardness by up to a step, the second opinion
+(ADR-278) and the small-hoar rule (ADR-171) relabel layers. None of that happened to the snow.
+**Decision.** `web/since-pit.js` compares the main model's profile with its own first profile after the pit, following
+snow by the water below it. The profiles page gets a card with four rows, the Today cards one line (depth and hardening).
+Each row carries how often it held at the next pit, counted by `scripts/build_since_pit.py` with the same JavaScript
+(`web/research-data/since_pit.json`). No layer, model or score changes.
+**Checks.** 408 Banff and 92 Parker Ridge pit pairs of open winters, main model; 95 Banff pairs of six winters with models
+rebuilt without them (draws 4416 and 8823, their own hardness fixes). Share of the snow where the next pit agreed:
+
+| Line | Banff | Banff, hidden winters | Parker Ridge |
+|---|---|---|---|
+| Depth, average miss | 8.4 cm | 7.8 cm | 12.5 cm |
+| Harder by half a step or more, where said / where little change said | 70 / 27% | 64 / 28% | 75 / 31% |
+| Facets in snow since the pit, where drawn / elsewhere | 60 / 15% | 40 / 15% | 68 / 14% |
+| Facets in the pit's own snow, where drawn / elsewhere | 55 / 41% | 50 / 48% | 69 / 35% |
+
+Against a guess from grain, depth, date and gap alone (other winters), hardening adds 5 to 12 points at Banff and 3 to 14 at
+Parker Ridge (90% ranges), facets in new snow 5 to 32 and 1 to 32. Facets in the pit's own snow add nothing at either.
+Weak layers: once the first-day redrawing is taken out, the model drops 1 of 495 Banff pit weak layers, so it cannot say one
+has gone. The skill in the change score was the small-hoar rule: thin pit surface hoar was gone at 25 of 37.
+**So the page** calls depth and hardening reliable, facets in new snow less so (not proven at Parker Ridge, where there is
+no hidden-winter test), states that facets in the pit's snow are no better than a guess, and lists the pit's weak layers
+as assumed still there. Softening, rounding, depth hoar growth and grain amounts are left out. Tak Falls borrows the
+Banff rates and says it is untested.
+**Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
+model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.

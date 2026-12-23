@@ -47,6 +47,20 @@
     return `<p class="pc-sc">Chance of ${cm} cm or more in a day: ${days.map(part).join(" · ")}</p>`;
   }
 
+  // what the main model says has changed since the plot's last pit (ADR-420): depth and hardening, the two changes that
+  // held up at past pits; the profiles page has the rest, with how often each line was right
+  async function sinceLine(live, main, now, href) {
+    const used = (main.restarts && main.restarts.pits) || [];
+    if (!used.length) return "no plot pit yet this winter";
+    const day = esc(fmtDay(fromKey(used[used.length - 1].t)));
+    try {
+      const o = SincePit.startOf(main, (await getJSON(live.file)).pits, fromKey(now.t));
+      if (!o) return `last plot pit ${day}`;
+      const s = SincePit.summary(o.pit, o.start, now), cm = s.hard.filter((b) => b.dir === "harder").reduce((a, b) => a + b.top - b.bottom, 0);
+      return `<a href="${esc(href)}#since-card">since the ${day} pit</a>: ${signed(s.depth.change)} cm${cm ? `, ${Math.round(cm)} cm of its snow harder` : ""}`;
+    } catch (e) { return `last plot pit ${day}`; }
+  }
+
   async function card(site, storm) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
@@ -65,10 +79,9 @@
       const weak = d.layers.filter((l) => l.weak).sort((a, b) => b.signs - a.signs || a.depth - b.depth);
       wl = { day: d.t, layer: weak[0] ? { name: names[weak[0].id] || weak[0].grain, depth: weak[0].depth, status: weak[0].status } : null, n: weak.length };
     } catch (e) { wl = null; }
-    const pits = (main.pits || []).map((p) => p.pit_t).sort();
-    const lastPit = pits.length ? fromKey(pits[pits.length - 1]) : null;
     const ch = wk ? now.hs - wk.hs : null;
     const href = `profiles.html?site=${encodeURIComponent(site.id)}&season=${encodeURIComponent(live.season)}`;
+    const since = await sinceLine(live, main, now, href);
     const wlLine = !wl ? "" : wl.layer ?
       `Buried weak layer to watch: <b>${esc(wl.layer.name)}</b>, ${Math.round(wl.layer.depth)} cm down, ${esc(STATUS[wl.layer.status] || wl.layer.status)}${wl.n > 1 ? ` (${wl.n} weak layers in all)` : ""}.` :
       "No buried weak layer in the model today.";
@@ -79,7 +92,7 @@
       <p class="pc-hs">${Math.round(now.hs)} cm</p>
       <p class="pc-d">snow depth${ch == null ? "" : ` · <span class="${ch > 2 ? "pc-up" : ""}">${signed(ch)} cm</span> in 7 days`}</p>
       <p class="pc-d">${fc ? `in 3 days: ${Math.round(fc.hs)} cm on the forecast (${signed(fc.hs - now.hs)} cm)` : "no forecast run today"}</p>
-      <p class="pc-d">${lastPit ? `last plot pit ${esc(fmtDay(lastPit))}` : "no plot pit yet this winter"}</p>
+      <p class="pc-d">${since}</p>
     </div>
     ${column(now.L, now.hs)}
   </div>
