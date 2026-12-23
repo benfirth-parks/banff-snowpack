@@ -68,6 +68,13 @@
     <div id="compare-timelines"></div>
   </section>
 
+  <section class="card trust-card" id="trust-card" hidden>
+    <h2>Trust this profile less today <span class="h2-sub" id="trust-why"></span></h2>
+    <p id="trust-say"></p>
+    <p class="meta" id="trust-meta"></p>
+    <details class="note"><summary>How this was tested</summary><div id="trust-how"></div></details>
+  </section>
+
   <section class="card" id="check-card" hidden>
     <h2>What to check when you dig <span class="h2-sub" id="check-when"></span></h2>
     <p class="meta" id="check-meta"></p>
@@ -191,6 +198,10 @@
   <section class="card" id="grain-legend-card">
     <h2>Grain forms <span class="h2-sub">IACS colour standard</span></h2>
     <div class="legend grains" id="grain-legend"></div>
+    <p class="note">A narrow strip on the right of a layer shows a second grain type, for a mixed layer such as facets with
+      some rounds, FC (RG). Pits show what the observer wrote. The main model keeps the last pit's mixed layers, and marks
+      newer snow that is part-way between two types. About a third of a past pit's depth was written as mixed. The second
+      type is a drawing aid: it doesn't change the weak-layer flags or the scores.</p>
   </section>
 
   <section class="card" id="upload-card">
@@ -230,10 +241,12 @@
     <a href="how-it-works.html">How it works</a>.</p>
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="trust-less.js"></script>
 <script src="what-to-check.js"></script>
 <script src="since-pit.js"></script>
 <script src="reported-hoar.js"></script>
 <script src="pit-breaks.js"></script>
+<script src="mixed-layers.js"></script>
 <script src="layer-dates.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>

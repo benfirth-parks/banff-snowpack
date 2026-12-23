@@ -196,6 +196,8 @@ STEP_EFFECT = {
                     "the next build",
     "main_forecast_check": "the main model's forecasts were not checked against the sensors today; the next build "
                            "keeps and checks them (archive/main_forecast_check)",
+    "pillow_check": "the main model's snow load was not checked against the snow pillow today; the next build checks "
+                    "the whole season again (archive/pillow_check)",
     "public": "public-report files not rewritten",
     "index": "sites.json not rewritten; the site lists the previous builds",
     "station_status": "station and GFS staleness not checked",
@@ -987,6 +989,10 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
                                       default={"summary_line": None, "warnings": []})
+    from snowagent.ops.pillow_check import check_pillows  # its snow load vs the snow pillow (ADR-498)
+
+    res["pillow_check"] = step("pillow_check", check_pillows, y, out_dir, now,
+                               default={"summary_line": None, "warnings": []})
     from snowagent.ops.storm_chance import build_storm_chance  # chance of a big snow day (ADR-352)
 
     res["storm_chance"] = step("storm_chance", build_storm_chance, out_dir, now,
@@ -1015,6 +1021,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
+    warnings += res["pillow_check"]["warnings"]  # a plot's snow pillow check skipped (ADR-498)
     warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)

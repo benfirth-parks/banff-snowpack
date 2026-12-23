@@ -254,10 +254,14 @@ def predicted_layer(i: int, ly: Lyr, spread: float, confidence: float) -> Predic
     b10 = min(b10, b50)
     b90 = max(b50 + spread, t90 + eps)
     cls = ly.critical
+    forms = [ly.grain] if ly.grain and ly.grain != UNKNOWN_GRAIN else []
+    second = ly.extra.get("second") if ly.extra else None  # ADR-504: listed after the first type, never scored
+    if forms and second and second[:2] != forms[0][:2]:
+        forms.append(second)
     return PredictedLayer(
         name=f"L{i + 1:02d}", top_depth_m=Quantiles(p10=t10, p50=t50, p90=t90),
         bottom_depth_m=Quantiles(p10=b10, p50=b50, p90=b90),
-        grain_form=[ly.grain] if ly.grain and ly.grain != UNKNOWN_GRAIN else [],
+        grain_form=forms,
         hardness=hardness_code(ly.hardness_index), probability_present=float(np.clip(ly.prob, 0.0, 1.0)),
         is_layer_of_concern=cls in CONCERN_CLASSES, critical_class=cls,
         confidence=float(np.clip(confidence, 0.0, 1.0)))
