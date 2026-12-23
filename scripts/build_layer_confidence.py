@@ -1,4 +1,4 @@
-"""Layer confidence table for the profiles page (ADR-288), from the main model's per-depth comparison with past pits.
+"""Layer confidence table and hardness range rates for the profiles page (ADR-288, ADR-360), from the main model's per-depth comparison with past pits.
 
 usage: python scripts/build_layer_confidence.py DATA_DIR --genome-hash HASH [--out web/research-data/layer_confidence.json]
 
@@ -55,7 +55,8 @@ def build(data: Path, genome_hash: str) -> dict:
                       for a in AREAS for m in RUN_TYPES.values()},
             "groups": {g: list(v) for g, v in lc.GROUPS.items()}, "group_names": lc.GROUP_NAMES,
             "order": list(lc.GROUP_ORDER), "shrink": lc.SHRINK,
-            "grain": lc.grain_cells(slices), "weak": lc.weak_rates(f), "rel_tol": lc.REL_TOL,
+            "grain": lc.grain_cells(slices), "weak": lc.weak_rates(f), "hardness": lc.hardness_rates(slices),
+            "rel_tol": lc.REL_TOL,
             "held_out": lc.held_out_check(slices)}
 
 

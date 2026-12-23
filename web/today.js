@@ -19,7 +19,7 @@
   const fmtDay = (d) => { const l = local(d); return `${l.getUTCDate()} ${MON[l.getUTCMonth()]}`; };
   const fmtTime = (d) => { const l = local(d); return `${fmtDay(d)}, ${String(l.getUTCHours()).padStart(2, "0")}:00 ${atOff(d.getTime()) === 6 ? "AT" : "MST"}`; };
   const signed = (v) => `${v > 0.5 ? "+" : v < -0.5 ? "−" : "±"}${Math.abs(Math.round(v))}`;
-  const name = (n) => n.replace(/^Sunshine Village - /, "").replace(/ \(Jasper\)$/, "");
+  const name = (n) => n.replace(/^Sunshine Village - /, "").replace(/ \((Jasper|Yoho)\)$/, "");
 
   function column(L, hs) {
     // layers [top_cm, bottom_cm, grain, hardness_index, ...]; width by hand hardness (F=1 ... I=6)
@@ -30,7 +30,38 @@
         return `<rect x="${(W - w).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${g[0]}"/>`; }).join("") + "</svg>";
   }
 
-  async function card(site) {
+  // chance of a big snow day (ADR-352): only the days that are not over yet
+  const pct = (c) => (c < 0.05 ? "under 5%" : `${Math.round(c * 20) * 5}%`);
+  function stormLine(sc, id) {
+    if (!sc || !sc.plots || !Object.keys(sc.plots).length) return "";
+    if (!sc.plots[id]) return '<p class="pc-sc">Chance of a big snow day: not checked at this plot yet.</p>';
+    const days = sc.plots[id].filter((d) => Date.parse(d.end_utc) > Date.now());
+    if (!days.length) return "";
+    const cm = Math.round(sc.event.depth_rise_cm);
+    const part = (d) => { const l = local(new Date(d.end_utc)); const t = `${DAY[l.getUTCDay()].slice(0, 3)} ${pct(d.chance)}`;
+      return `<span title="${d.runs_over} of ${d.runs} forecast runs reach ${d.mark_mm} mm of water in the 24 hours to ${esc(fmtTime(new Date(d.end_utc)))}">${d.chance >= 0.3 ? `<b>${t}</b>` : t}</span>`; };
+    if (days.every((d) => d.chance < 0.05)) {
+      const l = local(new Date(days[days.length - 1].end_utc));
+      return `<p class="pc-sc">Chance of ${cm} cm or more in a day: under 5% each day to ${DAY[l.getUTCDay()]} evening</p>`;
+    }
+    return `<p class="pc-sc">Chance of ${cm} cm or more in a day: ${days.map(part).join(" · ")}</p>`;
+  }
+
+  // what the main model says has changed since the plot's last pit (ADR-420): depth and hardening, the two changes that
+  // held up at past pits; the profiles page has the rest, with how often each line was right
+  async function sinceLine(live, main, now, href) {
+    const used = (main.restarts && main.restarts.pits) || [];
+    if (!used.length) return "no plot pit yet this winter";
+    const day = esc(fmtDay(fromKey(used[used.length - 1].t)));
+    try {
+      const o = SincePit.startOf(main, (await getJSON(live.file)).pits, fromKey(now.t));
+      if (!o) return `last plot pit ${day}`;
+      const s = SincePit.summary(o.pit, o.start, now), cm = s.hard.filter((b) => b.dir === "harder").reduce((a, b) => a + b.top - b.bottom, 0);
+      return `<a href="${esc(href)}#since-card">since the ${day} pit</a>: ${signed(s.depth.change)} cm${cm ? `, ${Math.round(cm)} cm of its snow harder` : ""}`;
+    } catch (e) { return `last plot pit ${day}`; }
+  }
+
+  async function card(site, storm) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
     const main = (await getJSON(live.main)).main;
@@ -48,10 +79,9 @@
       const weak = d.layers.filter((l) => l.weak).sort((a, b) => b.signs - a.signs || a.depth - b.depth);
       wl = { day: d.t, layer: weak[0] ? { name: names[weak[0].id] || weak[0].grain, depth: weak[0].depth, status: weak[0].status } : null, n: weak.length };
     } catch (e) { wl = null; }
-    const pits = (main.pits || []).map((p) => p.pit_t).sort();
-    const lastPit = pits.length ? fromKey(pits[pits.length - 1]) : null;
     const ch = wk ? now.hs - wk.hs : null;
     const href = `profiles.html?site=${encodeURIComponent(site.id)}&season=${encodeURIComponent(live.season)}`;
+    const since = await sinceLine(live, main, now, href);
     const wlLine = !wl ? "" : wl.layer ?
       `Buried weak layer to watch: <b>${esc(wl.layer.name)}</b>, ${Math.round(wl.layer.depth)} cm down, ${esc(STATUS[wl.layer.status] || wl.layer.status)}${wl.n > 1 ? ` (${wl.n} weak layers in all)` : ""}.` :
       "No buried weak layer in the model today.";
@@ -62,12 +92,13 @@
       <p class="pc-hs">${Math.round(now.hs)} cm</p>
       <p class="pc-d">snow depth${ch == null ? "" : ` · <span class="${ch > 2 ? "pc-up" : ""}">${signed(ch)} cm</span> in 7 days`}</p>
       <p class="pc-d">${fc ? `in 3 days: ${Math.round(fc.hs)} cm on the forecast (${signed(fc.hs - now.hs)} cm)` : "no forecast run today"}</p>
-      <p class="pc-d">${lastPit ? `last plot pit ${esc(fmtDay(lastPit))}` : "no plot pit yet this winter"}</p>
+      <p class="pc-d">${since}</p>
     </div>
     ${column(now.L, now.hs)}
   </div>
+  ${stormLine(storm, site.id)}
   <p class="pc-wl">${wlLine}</p>
-  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a></p>
+  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a> · <a href="plot-sheet.html?site=${encodeURIComponent(site.id)}">Print a page</a></p>
 </article>` };
   }
 
@@ -75,7 +106,8 @@
     const box = $("plots");
     let sites;
     try { sites = (await getJSON("data/sites.json")).sites; } catch (e) { box.innerHTML = `<p class="note">Could not load the plots (${esc(e.message)}).</p>`; return; }
-    const cards = await Promise.all(sites.map((s) => card(s).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
+    const storm = await getJSON("data/storm_chance.json").catch(() => null);
+    const cards = await Promise.all(sites.map((s) => card(s, storm).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
     box.innerHTML = cards.map((c) => c.html).join("");
     box.setAttribute("aria-busy", "false");
     const t = cards.map((c) => c.tNow).filter(Boolean).sort((a, b) => b - a)[0];

@@ -53,13 +53,15 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert 0.8 < g.genes["col_young_facet_prob"] < 0.85
     # and from a pit, layers the weather-only run has faceted are drawn as rounding facets (ADR-278)
     assert g.genes["proc_pit_second"] == "rgdfmf" and g.genes["proc_pit_second_keep"] == "on"
-    assert g.genome_hash.startswith("7ab692eacb")  # ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the three rules that no longer helped are off (ADR-450): wind packing, the hoar growth rule, dry-on-wet faceting
+    assert g.genes["proc_sw_wind"] == "off" and g.genes["proc_sw_hoar"] == "off" and g.genes["proc_sw_wet"] == "off"
+    assert g.genome_hash.startswith("7152a43151")  # 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-278 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("ce78241e6f")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-450 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("7ab692eacb")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -194,7 +196,7 @@ def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(
     monkeypatch.setattr(mm, "run_main_season", fake)
     out = tmp_path / "data"
     res = mm.build_main(2026, out, pd.Timestamp("2026-11-22T13:00Z"), config=cfg)
-    assert set(res["plots"]) == {"bow_summit", "goats_eye", "simpson", "parker_ridge"} and not res["warnings"]
+    assert set(res["plots"]) == {"bow_summit", "goats_eye", "simpson", "parker_ridge", "tak_falls"} and not res["warnings"]
     index = json.loads((out / "main_model.json").read_text())
     assert index["model"]["name"] == "Carver Daniels" and "not an avalanche forecast" in index["label"]
     f = out / "simpson" / "2026-2027_main.json"
@@ -294,7 +296,7 @@ def test_the_live_season_writes_the_main_forecasts_and_the_index_lists_them(tmp_
     d = json.loads(f.read_text())
     assert d["issues"][0]["issue"] == "2026-11-21T00" and d["initial_state_run_id"] == "main-goats_eye"
     assert "reused" not in d and "_forecasts" not in json.loads((out / "goats_eye" / "2026-2027_main.json").read_text())["main"]
-    assert not (out / "goats_eye" / "2025-2026_main_forecasts.json").exists() and len(res["forecasts"]) == 4
+    assert not (out / "goats_eye" / "2025-2026_main_forecasts.json").exists() and len(res["forecasts"]) == 5
     mm.build_main(2026, out, pd.Timestamp("2026-11-23T13:00Z"), config=cfg)
     assert seen[("goats_eye", 2026)]["issues"][0]["issue"] == "2026-11-21T00"  # yesterday's file passed for reuse
     monkeypatch.chdir(REPO)

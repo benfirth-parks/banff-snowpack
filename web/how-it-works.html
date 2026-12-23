@@ -28,8 +28,8 @@
     accurately: competing prediction methods are tested on past cases against the pits actually dug, and the best
     recipes are varied and re-tested until they beat standard SNOWPACK on winters they were not tuned on. How the lab works is below, and the <a href="research.html"><strong>research notes</strong></a> collect the findings so
     far, how the models are tested, progress graphs and the main model's settings.</p>
-  <p><strong>What this does.</strong> For four study plots, Goat's Eye, Simpson and Bow Summit in Banff and Parker
-    Ridge in Jasper, snow models build the snowpack layer by layer from the weather, hour by hour. On the <a href="profiles.html">profiles page</a>, pick a plot, a date
+  <p><strong>What this does.</strong> For five study plots, Goat's Eye, Simpson and Bow Summit in Banff, Parker
+    Ridge in Jasper and Tak Falls in Yoho, snow models build the snowpack layer by layer from the weather, hour by hour. On the <a href="profiles.html">profiles page</a>, pick a plot, a date
     and a time to see the simulated layering (grain types, hardness, density, temperature) next to the snow profile
     observed there, with scores for how well they agree. <strong>Side by side</strong>, at the top of that page, shows the site's
     main model, the best evolved SNOWPACK agent and the observed pit together, and the layers of each model through
@@ -51,7 +51,7 @@
     (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Model. In the
     current season the main model also has its own 3-day forecasts (from 11 December 2026), shown under View on the profiles page.</p>
   <p><strong>Inputs and updates.</strong> Measured weather from the Parks Canada stations (at Parker Ridge, the Big
-    Bend station 2.9 km away), filled with reanalysis; the
+    Bend station 2.9 km away; at Tak Falls, the Bosworth Lower station 10.6 km away), filled with reanalysis; the
     daily forecast for the next three days (Environment Canada's HRDPS 2.5 km for two days, then NOAA GFS; from
     19 November 2026, earlier forecasts are GFS alone). The current season updates every morning, along with nearby
     public reports from Avalanche Canada's Mountain Information Network. Snow profiles uploaded on the profiles page join the comparison.</p>
@@ -123,7 +123,7 @@
       <li><strong>Snowpack Agent Lab</strong> (primary purpose; runs on a local computer and in the cloud): evolves and
         tests the agents. <a href="#agent-lab">How it works</a>.</li>
       <li><strong>Study-plot simulations</strong> (the <a href="profiles.html">profiles page</a>): the main model, standard SNOWPACK and any experimental
-        evolved agents at Goat's Eye, Simpson, Bow Summit and Parker Ridge, with the daily 72 h forecast for standard
+        evolved agents at Goat's Eye, Simpson, Bow Summit, Parker Ridge and Tak Falls, with the daily 72 h forecast for standard
         SNOWPACK.</li>
       <li><strong>Daily update</strong>: every morning (about 7 AM Alberta time) new station weather, forecast runs,
         reanalysis months, nearby public reports and uploaded profiles are collected, the current season is rebuilt and
@@ -167,12 +167,22 @@
       somewhere new; since December 2026 the main model has its own Parker snowfall and sensor settings and is trained
       on Parker pits too. Big Bend's temperatures arrived without their minus sign from November 2021 to
       June 2023; those hours are left out and the reanalysis fills them.</p>
+    <p><strong>Tak Falls</strong> (Yoho, about 1790 m, the valley floor below Takakkaw Falls) was added in December
+      2026. It has no weather station. Temperature, humidity and snow depth are those of Bosworth Lower, a pass station
+      10.6 km away and 420 m higher, from the winter of 2016-17; its temperatures are used as measured, not adjusted
+      to the plot's height, because cold air pools on the valley floor and the usual height adjustment made the plot
+      too warm and produced melt layers the pits do not have. Neither station nor plot has a precipitation gauge, so
+      precipitation comes from the reanalysis (in the current season, from the GFS forecast's first day), uncorrected.
+      Earlier winters with pits (2000-01 to 2013-14) run on the reanalysis alone. No model has been trained or
+      adjusted on Tak Falls pits, so agreement there is a test of the models at a new place. The temperature choice
+      was made after scoring past pits both ways, so the pits of 2026-27 are its first independent check. The plot
+      holds more snow than the sensor reads: against past pits standard SNOWPACK is about 20 cm too shallow here.</p>
     <ul>
       <li><strong>Measured weather</strong> (from 2015-16 at Goat's Eye and Simpson, 2016-17 at Bow Summit, 2018-19 at
-        Parker Ridge): Parks Canada FTS stations — air temperature at the plot station, humidity, and the nearest
-        precipitation gauge — moved to the plot elevation; wind and radiation from the ERA5 reanalysis. Earlier seasons
-        are driven by ERA5 alone, adjusted to the stations in Banff (not at Parker Ridge).</li>
-      <li><strong>Forecast</strong> (Nov–Apr, 2021-22 onward; at Parker Ridge from the 2026-27 season): the snowpack simulated with measured weather up to the
+        Parker Ridge, 2016-17 at Tak Falls): Parks Canada FTS stations — air temperature at the plot station, humidity, and the nearest
+        precipitation gauge — moved to the plot elevation (not at Tak Falls); wind and radiation from the ERA5 reanalysis. Earlier seasons
+        are driven by ERA5 alone, adjusted to the stations in Banff (not at Parker Ridge or Tak Falls).</li>
+      <li><strong>Forecast</strong> (Nov–Apr, 2021-22 onward; at Parker Ridge and Tak Falls from the 2026-27 season): the snowpack simulated with measured weather up to the
         forecast's start (00 UTC = 18:00 AT the day before; 17:00 MST before November 2026), then run forward on that day's forecast only: NOAA GFS, and
         from 19 November 2026 Environment Canada's HRDPS (2.5 km) for the first 48 h followed by GFS. This is what the
         model would have predicted that far ahead.</li>
@@ -212,7 +222,7 @@
         (index steps, F=1 … I=6); layer-boundary F1 (boundaries within 2 cm).</li>
     </ul>
     <p class="note">Known limits: the plot column is flat and open (the plots are forest clearings); there is no wind
-      redistribution; precipitation is the station gauge, corrected by a factor chosen leave-one-season-out (Bow Summit and Simpson ×1.15, Goat's Eye ×0.9; Parker Ridge uncorrected, ×1); the GFS
+      redistribution; precipitation is the station gauge, corrected by a factor chosen leave-one-season-out (Bow Summit and Simpson ×1.15, Goat's Eye ×0.9; Parker Ridge uncorrected, ×1), except at Tak Falls, which has none and takes it from the reanalysis; the GFS
       forecast is used raw (it under-forecast some storms by half). Weak-layer flags are grain-form flags, not stability.
       Observed profiles are transcribed from the field PDFs or read from exact files; transcribed ones can carry errors.</p>
   </section>

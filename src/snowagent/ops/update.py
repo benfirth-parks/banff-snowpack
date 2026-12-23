@@ -108,7 +108,7 @@ def restore_new_site_era5(branch: str = NEW_SITE_DATA_BRANCH) -> dict:
     plots = [pl for pl in NEW_SITE_PLOTS if pl in SITES]
     if not plots:
         return {"restored": 0}
-    dest = _dirs(_cfg(plots[0]))["era5"]
+    dest = _dirs(_cfg(plots[0]))["era5"]  # Parker Ridge's box; Tak Falls reads the Banff one (ADR-353)
     try:
         subprocess.run(["git", "fetch", "-q", "origin", branch], check=True, capture_output=True, timeout=600)
         names = subprocess.run(["git", "ls-tree", "--name-only", "FETCH_HEAD", "era5_north_west/"], check=True,
@@ -179,9 +179,11 @@ STEP_EFFECT = {
     "hrdps": "no new HRDPS runs archived this run; missing runs are retried while the MSC Datamart still holds them "
              "(45 days)",
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
+    "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
+    "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
     "era5": "no new ERA5 months this run; retried at the next fetch",
-    "new_sites": "no new inputs for Parker Ridge this run (its stations, forecasts or ERA5 box); retried at the next "
-                 "fetch",
+    "new_sites": "no new inputs for a plot outside Banff this run (Parker Ridge's stations, forecasts or ERA5 box, or "
+                 "Tak Falls' forecasts); retried at the next fetch",
     "era5:previous": "no new ERA5 months of the finished season this run (its final rebuild waits for them); retried "
                      "at the next fetch",
     "min": "no new MIN reports collected this run",
@@ -632,14 +634,18 @@ NEW_SITE_GFS_INTERIM = Path("data/interim/forecasts/new_sites/gfs")
 NEW_SITE_HRDPS_INTERIM = Path("data/interim/forecasts/new_sites/hrdps")
 
 
-def new_site_forecast_points() -> dict[str, tuple[float, float]]:
-    """The site's new plots' forecast points (``gfs_point`` at the plot's location, config/new_sites.yaml; ADR-139)."""
-    from snowagent.web.build import NEW_SITE_PLOTS, SITES, _cfg
+def new_site_forecast_points(archive: Path) -> dict[str, tuple[float, float]]:
+    """Forecast points (``gfs_point`` at the plot's location, ADR-139) of the site's new plots whose recipe file keeps
+    its GFS extracts in ``archive``: a folder's runs are complete when they hold its own points only, so a plot added
+    with a folder of its own (Tak Falls, ADR-353) leaves the others' archived runs complete."""
+    from snowagent.web.build import NEW_SITE_PLOTS, SITES, _cfg, _dirs
 
     pts = {}
     for plot in (pl for pl in NEW_SITE_PLOTS if pl in SITES):
-        p = _cfg(plot)["plots"][plot]
-        pts[p["gfs_point"]] = (p["lat"], p["lon"])
+        cfg = _cfg(plot)
+        if _dirs(cfg)["gfs"] == archive:
+            p = cfg["plots"][plot]
+            pts[p["gfs_point"]] = (p["lat"], p["lon"])
     return pts
 
 
@@ -648,7 +654,8 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
     the previous month, archived and converted, ``newsites.jasper.update_stations``), GFS and HRDPS at their points
     into folders of their own (the Banff archives never change; GFS is retried over the whole live season, since
     the AWS archive keeps every run), and ERA5 months of their box for the live season (and the previous one while
-    a month is missing). Returns the parts like ``fetch`` does."""
+    a month is missing). Tak Falls (ADR-353) needs only its GFS and HRDPS here: Bosworth Lower and the Banff ERA5 box
+    come with the Banff fetch. Returns the parts like ``fetch`` does."""
     from snowagent.newsites.jasper import update_stations
     from snowagent.web.build import NEW_SITE_PLOTS, SITES, _cfg, _dirs, current_season_year, season_start
 
@@ -665,7 +672,7 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
     out["fts360"] = step("new_sites:fts360", update_stations, fts, list(fts["stations"]),
                          prev_month(now).start_time.isoformat() + "Z", now.isoformat(), FTS_RAW, FTS_ARCHIVE,
                          dirs["stations"])
-    pts = new_site_forecast_points()
+    pts = new_site_forecast_points(dirs["gfs"])
     days = int((now - season_start(y)).days) + 2
     out["gfs"] = step("new_sites:gfs", fetch_gfs, season_start(y), now, lookback_days=days, points=pts,
                       interim=NEW_SITE_GFS_INTERIM, archive=dirs["gfs"], sync_args=("new_sites",))
@@ -674,6 +681,18 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
     out["era5"] = step("new_sites:era5", fetch_era5, y, now, dirs["era5"])
     if step("new_sites:era5", era5_months_missing, y - 1, dirs["era5"], default=[]):
         out["era5_previous"] = step("new_sites:era5", fetch_era5, y - 1, now, dirs["era5"])
+    done = {dirs["gfs"]}
+    for plot in plots[1:]:  # plots whose recipe file keeps its forecasts in a folder of its own (ADR-353)
+        d = _dirs(_cfg(plot))
+        if d["gfs"] in done:
+            continue
+        done.add(d["gfs"])
+        sub, pts = d["gfs"].parent.name, new_site_forecast_points(d["gfs"])
+        interim = Path("data/interim/forecasts") / sub
+        out[f"gfs_{sub}"] = step(f"new_sites:gfs:{sub}", fetch_gfs, season_start(y), now, lookback_days=days,
+                                 points=pts, interim=interim / "gfs", archive=d["gfs"], sync_args=(sub,))
+        out[f"hrdps_{sub}"] = step(f"new_sites:hrdps:{sub}", fetch_hrdps, season_start(y), now, points=pts,
+                                   interim=interim / "hrdps", archive=d["hrdps"], sync_args=(sub,))
     warnings = []
     for k, v in out.items():
         warnings += (v or {}).get("warnings", []) if isinstance(v, dict) else []
@@ -697,6 +716,9 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["fts360"] = step("fts360", fetch_fts360, now)
     res["gfs"] = step("gfs", fetch_gfs, season_start(y), now)
     res["hrdps"] = step("hrdps", fetch_hrdps, season_start(y), now)  # HRDPS 2.5 km forecasts (ADR-116)
+    from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-352)
+
+    res["gefs"] = step("gefs", fetch_gefs, now)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
         fetch_region_hrdps,
@@ -714,8 +736,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["inbox"] = step("inbox", fetch_inbox)
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
-    res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's inputs (ADR-139)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "region_gfs", "region_rdps", "region_hrdps", "era5",
+    res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's and Tak Falls' inputs (ADR-139, ADR-353)
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "region_gfs", "region_rdps", "region_hrdps", "era5",
                                    "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]
@@ -732,7 +754,8 @@ UPDATE_STALE_H = 36.0  # status.json older than this: the site shows that the da
 LEVELS = ("error", "warning", "info")
 STATION_NAMES = {"sunshine_village_ab_env": "Sunshine Village AB station", "lookout": "Lookout",
                  "simpson_lower": "Simpson Lower", "simpson_upper": "Simpson Upper", "bow_summit": "Bow Summit",
-                 "bow_summit_precip_ab_env": "Bow Summit gauge", "big_bend": "Big Bend", "tangle_ridge": "Tangle Ridge"}
+                 "bow_summit_precip_ab_env": "Bow Summit gauge", "big_bend": "Big Bend", "tangle_ridge": "Tangle Ridge",
+                 "stanley_lower": "Stanley Lower", "bosworth_lower": "Bosworth Lower"}
 ROLES = {"ta": "temperature", "rh": "humidity", "psum": "precipitation", "hs_check": "snow-depth check"}
 FILL = "GFS day-1 fill"  # the live season's fill for recent hours (ERA5 is ~3 months late; ADR-037)
 
@@ -960,6 +983,10 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
                                       default={"summary_line": None, "warnings": []})
+    from snowagent.ops.storm_chance import build_storm_chance  # chance of a big snow day (ADR-352)
+
+    res["storm_chance"] = step("storm_chance", build_storm_chance, out_dir, now,
+                               default={"run_id": None, "plots": {}, "warnings": []})
     from snowagent.ops.blind_test import run_blind_test  # frozen agents on the live season's pits (ADR-090)
 
     res["blind_test"] = step("blind_test", run_blind_test, y, out_dir, now,
@@ -984,6 +1011,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
+    warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)
     warnings += finished_season_warnings(res["finished_seasons"])  # the previous season's live build (ADR-054)

@@ -1,5 +1,6 @@
 // Research notes page (research.html): charts, tables and the genome view. Numbers come from the lab's reports;
-// the genome comes from research-genome.js (scripts/build_research_genome.py). No data files are read.
+// the genome comes from research-genome.js (scripts/build_research_genome.py). The one data file read is
+// research-data/updates.json, the daily "Latest updates" (ADR-340, src/snowagent/web/research_updates.py).
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
@@ -50,7 +51,7 @@
     [d(11, 30), "30 Nov", "Small buried surface hoar read as facets", "cv", 62.9, 55.3],
     [d(12, 2), "2 Dec", "Weather-only training, plus the learned hardness fix", "cv", 62.9, 55.3, true],
     [d(12, 4), "4 Dec", "Snow from the last pit settles more slowly", "cv", 63.2, 55.3, true],
-    [d(12, 9), "9 Dec", "Retrain learning the fragments rule and the 20 cm facet split (after the 5-6 Dec rules)", "cv", 64.5, 55.3, true],
+    [d(12, 9), "9 Dec", "Retrain learning the fragments rule and the 20 cm facet split (after the 5-6 Dec rules)", "cv", 64.5, 56.1],
   ];
   const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   document.querySelector("#tb-milestones tbody").innerHTML = M.map((r) =>
@@ -91,8 +92,8 @@
     [[xr[0], cuts[0]], [cuts[1], cuts[2]]].forEach(([a, b]) => { g += `<rect x="${x(a)}" y="${m.t}" width="${x(b) - x(a)}" height="${H - m.t - m.b}" fill="var(--grid)" opacity="0.45"/>`; });
     [50, 55, 60, 65, 70, 75].forEach((v) => { g += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
     const rx = x(d(11, 19)), rr = W - m.r;
-    g += `<rect x="${rx}" y="${y(75)}" width="${rr - rx}" height="${y(70) - y(75)}" fill="color-mix(in srgb, var(--series-2) 14%, transparent)"/>`;
-    g += `<text class="lab" x="${rr - 6}" y="${y(72.5) + 4}" text-anchor="end">Realistic ceiling 70-75</text>`;
+    g += `<rect x="${rx}" y="${y(72)}" width="${rr - rx}" height="${y(67) - y(72)}" fill="color-mix(in srgb, var(--series-2) 14%, transparent)"/>`;
+    g += `<text class="lab" x="${rr - 6}" y="${y(74) + 4}" text-anchor="end">Second pit, same day: 67-72</text>`;
     g += `<line x1="${rx}" x2="${rr}" y1="${y(61)}" y2="${y(61)}" stroke="var(--text-secondary)" stroke-dasharray="5 4"/>`;
     if (W >= 520) g += `<text class="ink" x="${rr - 6}" y="${y(61) + 16}" text-anchor="end">Pit vs pit, 3 days apart: 61</text>`;
     if (W >= 640) [[cuts[0], "Stricter rule"], [cuts[1], "Fairer rule"], [cuts[2], "New weights"]].forEach(([v, t]) => { g += `<text class="ink" x="${x(v) + 4}" y="${m.t - 6}">${t}</text>`; });
@@ -131,7 +132,7 @@
       g += `<text x="${x0 + w / 2}" y="${H - 22}" text-anchor="middle">${lab}</text><text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${W < 560 ? "n=" + p[1] : p[1] + " pairs"}</text>`;
     });
     g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(64.7)}" y2="${y(64.7)}" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    g += `<text class="lab" x="${W - m.r}" y="${y(70.5)}" text-anchor="end">- - Main model 64.7</text>`;
+    g += `<text class="lab" x="${W - m.r}" y="${y(70.5)}" text-anchor="end">- - Main model 64.7 (winters it trained on)</text>`;
     return g;
   }, 0.34, 300);
 
@@ -272,6 +273,46 @@
   const TAG = { yes: '<span class="tag yes">On the site</span>', no: '<span class="tag no">Dropped</span>', wip: '<span class="tag wip">Testing</span>' };
   document.querySelector("#tb-changes tbody").innerHTML = CH.map((r) =>
     `<tr><td class="l">${r[0]}</td><td class="l">${esc(r[1])}</td><td class="l">${esc(r[2])}</td><td class="l">${TAG[r[3]]}</td></tr>`).join("");
+
+  // ---- latest updates (ADR-340): one entry a day, written by the daily update ----
+  (function updates() {
+    const box = document.getElementById("up-list");
+    if (!box) return;
+    const KIND = { model: "Main model", settings: "Parameters", site: "This site", score: "Scores", check: "Verification", data: "Data", test: "Experiment" };
+    const ORDER = Object.keys(KIND);
+    const VERD = { kept: ["yes", "Adopted"], "no gain": ["no", "No improvement"], worse: ["no", "Degraded"], info: ["info", "Finding"], running: ["wip", "In progress"] };
+    const day = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const val = (v) => (v === null || v === undefined ? "not in the model" : typeof v === "number" ? String(+v.toPrecision(4)) : String(v));
+    const item = (it) => {
+      const vd = it.verdict && VERD[it.verdict] ? (it.verdict === "kept" && it.kind !== "test" ? ["yes", "New"] : VERD[it.verdict]) : null;
+      const v = vd ? `<span class="tag ${vd[0]}">${vd[1]}</span>` : "";
+      return `<li><span class="up-k">${esc(KIND[it.kind] || it.kind)}</span><span class="up-t">${v}${it.important ? "<strong>" + esc(it.text) + "</strong>" : esc(it.text)}</span></li>`;
+    };
+    const entry = (d) => {
+      const m = d.main_model;
+      let mm = `Main model: ${esc(m.name)}, parameter set ${esc(m.settings_fingerprint)}`;
+      mm += m.changed ? `. <strong>Changed today</strong>${m.settings_changed.length ? ` (${m.settings_changed.length} parameter${m.settings_changed.length > 1 ? "s" : ""})` : ""}.` : ", unchanged.";
+      const sets = m.settings_changed.length ? `<details><summary>Parameters changed</summary><ul>${m.settings_changed.map((c) =>
+        `<li>${esc(c.label)}: ${esc(val(c.before))} to <strong>${esc(val(c.after))}</strong></li>`).join("")}</ul></details>` : "";
+      const items = [...d.items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+      const top = items.filter((it) => it.important || it.kind !== "test");
+      const rest = items.filter((it) => !(it.important || it.kind !== "test"));
+      const more = rest.length ? `<details><summary>${rest.length} further experiment${rest.length > 1 ? "s" : ""}</summary><ul class="up-items">${rest.map(item).join("")}</ul></details>` : "";
+      const refs = (d.references || []).length ? `<details><summary>References</summary><ul class="up-refs">${d.references.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></details>` : "";
+      return `<div class="up-day"><h3>${day(d.date)}</h3><p class="up-mm">${mm}</p>${sets}<ul class="up-items">${top.map(item).join("")}</ul>${more}${refs}</div>`;
+    };
+    fetch("research-data/updates.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((U) => {
+        const days = U.days || [];
+        if (!days.length) { box.innerHTML = '<p class="small">No updates yet.</p>'; return; }
+        const OPEN = 3;
+        box.innerHTML = days.slice(0, OPEN).map(entry).join("") + (days.length > OPEN
+          ? `<details><summary>Earlier updates (${days.length - OPEN} day${days.length - OPEN > 1 ? "s" : ""})</summary>${days.slice(OPEN).map(entry).join("")}</details>` : "") +
+          `<p class="small">${esc(U.label || "")}</p>`;
+      })
+      .catch(() => { box.innerHTML = '<p class="small">The latest updates could not be loaded.</p>'; });
+  })();
 
   // ---- genome ----
   const G = window.RESEARCH_GENOME;

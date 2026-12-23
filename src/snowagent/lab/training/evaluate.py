@@ -141,11 +141,11 @@ def build_library(paths: LabPaths, case_set: str, cache: TrainingCache, workers:
     """The case set's analogue library (``truth.library_ok`` cases only: training, never holdout or sealed), stored
     once per case set content in the cache. ``exclude_seasons``: a training run's locked test seasons (ADR-083),
     whose pits no agent may draw on."""
-    from snowagent.lab.training.loop import BLIND_FROM
+    from snowagent.lab.training.loop import blind_from
 
     dirs = case_dirs(paths, case_set)
     # ADR-271: the blind winter and later never enter the analogue library, whatever the caller excludes
-    blind = {s for s in (read_manifest(d).season for d in dirs) if s >= BLIND_FROM}
+    blind = {s for s in (read_manifest(d).season for d in dirs) if s >= blind_from()}
     exclude = sorted(set(exclude_seasons) | set(blind))
     tag = sha([sha256_file(d / "manifest.json") for d in dirs] + [f"exclude:{s}" for s in exclude])
     f = cache.root / "library" / f"{case_set}-{tag[:16]}.json"
