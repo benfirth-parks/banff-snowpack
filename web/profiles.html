@@ -68,6 +68,18 @@
     <div id="compare-timelines"></div>
   </section>
 
+  <section class="card" id="check-card" hidden>
+    <h2>What to check when you dig <span class="h2-sub" id="check-when"></span></h2>
+    <p class="meta" id="check-meta"></p>
+    <ul class="pub-list" id="check-list"></ul>
+    <p id="check-rate"></p>
+    <details class="note"><summary>How the layers are picked, and how far to trust this</summary>
+      <p>Every layer the main model drew at about 1,070 past pits at the Banff plots and Parker Ridge was compared with the pit. A layer counted as wrong when the pit had another kind of snow at that spot, and no layer of the model's kind within 15% of the snow depth. New snow, rounds, facets with depth hoar, melt layers with crusts, and surface hoar are the kinds. The chance beside each layer is how often layers of the same kind, thickness and depth were wrong, at the same time of winter, for runs from a pit or from weather alone.</p>
+      <p>Up to three layers are named, and only when that chance is at least 1 in 4. The percentages under the list come from checking each past winter with the other winters' counts. The model itself had learned from those winters, so expect it to do a little worse now. The three newest winters and this one were left out.</p>
+      <p>A named layer is about as likely to be right as wrong. Another kind of snow is not the same as a weaker layer: this note says nothing about stability. The model's layers are not changed. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
   <section class="card" id="since-card" hidden>
     <h2>Since the last pit <span class="h2-sub" id="since-when"></span></h2>
     <p class="meta" id="since-meta"></p>
@@ -218,6 +230,7 @@
     <a href="how-it-works.html">How it works</a>.</p>
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="what-to-check.js"></script>
 <script src="since-pit.js"></script>
 <script src="reported-hoar.js"></script>
 <script src="pit-breaks.js"></script>

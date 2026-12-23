@@ -31,6 +31,15 @@
 - Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
   (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
   unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+## 2026-12-23 what to check when you dig, on the profiles and front pages (ADR-474)
+- Profiles page: a card names up to three layers of the main model's profile most likely to be another kind of snow in the
+  pit, with how often past pits had something else there, and the crusts or buried hoar the model tends to leave out. The
+  front page gives the layers in one line per plot (`web/what-to-check.js`, `research-data/what_to_check.json`,
+  `src/snowagent/web/what_to_check.py`, `scripts/build_what_to_check.py`). It follows the day's profile; no new daily step.
+- On past open winters, each counted from the others, named layers were wrong 49% of the time at Banff on weather alone and
+  40% from a pit, the other layers 12% and 11%. Parker Ridge 53% and 39%, against 10% and 11%.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_what_to_check.py`.
+
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
   line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
