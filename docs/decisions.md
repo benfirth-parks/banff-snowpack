@@ -6915,6 +6915,38 @@ winters 2023-26: Banff 86%, Parker Ridge 83%, so the page says so. Nothing was c
 the lower rate is shown instead. The counts are from ce78241e6f; the ADR-278 genome changes some grain labels under a
 pit but not hardness. Rebuild when the main model changes.
 
+## ADR-365: groups of similar snowpacks on the regional map (2026-12-22)
+
+Context: the "This winter" view of the regional map shows about 150 named slopes, each with its own profile. The
+owner asked for spots with similar snowpacks to be grouped so the map reads faster. Horton, Herla and Haegeli (2025,
+doi:10.5194/gmd-18-193-2025) cluster simulated profiles by profile similarity to form forecast regions.
+
+Decision: `snowagent.web.region_groups` groups the named slopes by their modelled profiles at each daily build and
+writes `live/groups.json` (now and each forecast step). A light version of the published method: profiles are cut
+into 20 slices of their own height holding grain-class shares; slices are compared with a grain similarity table
+simplified from Herla et al. (2021, doi:10.5194/gmd-14-239-2021); structure and snow depth (`min/max`) are mixed
+0.7 : 0.3; average-linkage clustering, 3 to 6 groups by best silhouette; forecast steps keep today's group count.
+No dynamic time warping (all spots are runs of one model, and the build must stay cheap: under a second). Groups
+are numbered thinnest first and carry a plain-word summary, a depth range and a typical (most central) spot. The
+page offers them as one more "Colour by" entry plus a short table; nothing else on the map changes and the default
+view is unchanged. Settings were fixed before the check below and not tuned on it.
+
+Check (test card written first, `lab/analysis/region-groups-2026-12-22/test-card.md`): past-winters map
+(combined_v4, weekly profiles, main model ce78241e6f, weather-only) grouped every week of 2014-15 to 2022-23; 193
+located field pits matched to their nearest spot; 91 pairs of pits in the same week at different spots at least
+2 km apart. Pit-to-pit likeness (same measure) of same-group pairs 0.755 against 0.722 for different-group pairs:
+gap +0.033 (95% range over winters -0.029..+0.113, shuffle p = 0.70). Baselines on the same pairs: same zone and
+height band -0.093; same model depth class +0.040 (p = 0.34). The pass mark (gap above 0 at p < 0.05 and at least
+the zone-and-band baseline) is NOT met: the pits cannot show that the groups carry field meaning. Most pits sit at
+three plots, so the test has little power. Exploratory, not pre-registered: pair by pair, model likeness and pit
+likeness correlate weakly (Spearman 0.35, range over winters -0.08..+0.62).
+
+Consequences: the groups are labelled on the page as a summary of the model's own output, not checked against
+field pits. They add no layer, property or probability (principle 1) and no model, score or verification number
+changes. Data contract: one new optional file `live/groups.json`; `index.json` and `spots.json.gz` are unchanged,
+and the page works without the file. Decision support only, not an avalanche forecast. Recheck when this winter's
+pits away from the plots allow a stronger test.
+
 ## ADR-371 — Goat's Eye humidity while Lookout is stuck: Simpson Lower, then Stanley Lower (owner queue item, 2026-12-22)
 Context: Lookout is Goat's Eye's only humidity source and has been stuck at 100% since 2026-03-23. Since ADR-272 the
 site uses the GFS day-1 fill instead. That fill is far too wet: at the sensors that stand at plot height, GFS moved
@@ -7064,34 +7096,35 @@ Banff rates and says it is untested.
 **Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
 model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.
 
-## ADR-365: groups of similar snowpacks on the regional map (2026-12-22)
+## ADR-437 — Reported surface hoar on the profiles page, and placed right across a pit restart (owner list, 2026-12-23)
+**Context.** ADR-276 lists reported surface hoar on the weak layer tracker page and ADR-341 on the regional map. The
+profiles page did not show it. Checking the plots first found two faults in ADR-276's placement. (1) A layer was
+followed by the water below it, straight through a restart from a pit. The restart replaces the column, so the
+number then meant other snow: at Bow Summit the 7 December layer went from 17 to 4 cm down on the day of the
+9 December pit while snow was falling. (2) A public report's depth with no snow depth was dated by the model's surface
+at that depth: "down 40" at Bow Summit on 8 December became "about Nov 6", at the model's base.
+**Decision.**
+- Across a restart a layer keeps its share of the snow depth, the way a pit's depths are already scaled.
+- A public depth with no snow depth joins the dated layer within 8 cm or 20% (the map's rule), else it is listed
+  without a line or a date.
+- A pit layer its observer dated ("Jan 24 SH") keeps that date (`lab.services.named_layers.parse_tag`); it was
+  dated by depth.
+- The tracker file gives each layer's mass height per restart (`mass`), so `web/reported-hoar.js` finds it in any
+  main model profile, forecasts included. The profiles page draws it as a dashed line and lists the reports in a card.
+- No layer, model or score changes. Public reports and the project's pits only.
 
-Context: the "This winter" view of the regional map shows about 150 named slopes, each with its own profile. The
-owner asked for spots with similar snowpacks to be grouped so the map reads faster. Horton, Herla and Haegeli (2025,
-doi:10.5194/gmd-18-193-2025) cluster simulated profiles by profile similarity to form forecast regions.
+**Check.** Layers dated by observers in two pits in a row (any kind, open winters, main model, extracts of ADR-420): where
+the layer lay in the second pit against each way of carrying it over, depth below the surface.
 
-Decision: `snowagent.web.region_groups` groups the named slopes by their modelled profiles at each daily build and
-writes `live/groups.json` (now and each forecast step). A light version of the published method: profiles are cut
-into 20 slices of their own height holding grain-class shares; slices are compared with a grain similarity table
-simplified from Herla et al. (2021, doi:10.5194/gmd-14-239-2021); structure and snow depth (`min/max`) are mixed
-0.7 : 0.3; average-linkage clustering, 3 to 6 groups by best silhouette; forecast steps keep today's group count.
-No dynamic time warping (all spots are runs of one model, and the build must stay cheap: under a second). Groups
-are numbered thinnest first and carry a plain-word summary, a depth range and a typical (most central) spot. The
-page offers them as one more "Colour by" entry plus a short table; nothing else on the map changes and the default
-view is unchanged. Settings were fixed before the check below and not tuned on it.
+| Rule | Mean miss, 24 layers | Median |
+|---|---|---|
+| Same water from the ground (before) | 8.0 cm | 5.1 cm |
+| Same depth below the surface | 8.3 cm | 6.4 cm |
+| Same height above the ground | 5.8 cm | 5.1 cm |
+| Same share of the snow depth (chosen) | 4.6 cm | 2.0 cm |
 
-Check (test card written first, `lab/analysis/region-groups-2026-12-22/test-card.md`): past-winters map
-(combined_v4, weekly profiles, main model ce78241e6f, weather-only) grouped every week of 2014-15 to 2022-23; 193
-located field pits matched to their nearest spot; 91 pairs of pits in the same week at different spots at least
-2 km apart. Pit-to-pit likeness (same measure) of same-group pairs 0.755 against 0.722 for different-group pairs:
-gap +0.033 (95% range over winters -0.029..+0.113, shuffle p = 0.70). Baselines on the same pairs: same zone and
-height band -0.093; same model depth class +0.040 (p = 0.34). The pass mark (gap above 0 at p < 0.05 and at least
-the zone-and-band baseline) is NOT met: the pits cannot show that the groups carry field meaning. Most pits sit at
-three plots, so the test has little power. Exploratory, not pre-registered: pair by pair, model likeness and pit
-likeness correlate weakly (Spearman 0.35, range over winters -0.08..+0.62).
-
-Consequences: the groups are labelled on the page as a summary of the model's own output, not checked against
-field pits. They add no layer, property or probability (principle 1) and no model, score or verification number
-changes. Data contract: one new optional file `live/groups.json`; `index.json` and `spots.json.gz` are unchanged,
-and the page works without the file. Decision support only, not an avalanche forecast. Recheck when this winter's
-pits away from the plots allow a stronger test.
+Share against depth, 26 layers with the 2 that have no later run, whole winters resampled: 3.5 cm better (90% range 2.0
+to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summit slope on 12 December had surface hoar 55 cm
+down, and the model's 7 December layer is now 49 cm down that day (33 before).
+**Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
+may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.

@@ -380,7 +380,7 @@ def build_files(data: Path, out: Path, seasons: list[str] | None = None, min_dir
             tr = season_tracker(main_file)
             if reports is not None or observed is not None:  # ADR-276
                 found = season_reports(site["id"], tr["dates"], reports, observed)
-                tr["reported"] = reported_layers(main_file["main"]["nowcast"], found)
+                tr["reported"] = reported_layers(main_file["main"]["nowcast"], found, tr["restarts"])
             name = f"{site['id']}_{s['season']}.json"
             (out / name).write_text(json.dumps(tr, separators=(",", ":")))
             index["sites"][site["id"]] = site["name"]
