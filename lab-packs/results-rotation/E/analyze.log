@@ -1,0 +1,58 @@
+herla pairs 1853 to align 1853
+E banff hide composite {'main': np.float64(0.6422), 'snowpack-default': np.float64(0.4638), 'snowpack-era5-fix': np.float64(0.5137), 'winner': np.float64(0.6278)}
+E banff hide herla {'main': np.float64(0.6415), 'snowpack-default': np.float64(0.4906), 'snowpack-era5-fix': np.float64(0.5089), 'winner': np.float64(0.6155)}
+E banff pits composite {'copy_last_pit': np.float64(0.4747), 'main': np.float64(0.6608), 'snowpack-default': np.float64(0.5781), 'snowpack-era5-fix': np.float64(0.6096), 'winner': np.float64(0.6384), 'winner_rule_on': np.float64(0.6469)}
+E banff pits herla {'copy_last_pit': np.float64(0.2596), 'main': np.float64(0.6575), 'snowpack-default': np.float64(0.5776), 'snowpack-era5-fix': np.float64(0.6067), 'winner': np.float64(0.6421), 'winner_rule_on': np.float64(0.6491)}
+E parker hide composite {'main': np.float64(0.6188), 'snowpack-default': np.float64(0.398), 'snowpack-era5-fix': np.float64(0.4322), 'winner': np.float64(0.5427)}
+E parker hide herla {'main': np.float64(0.5426), 'snowpack-default': np.float64(0.3953), 'snowpack-era5-fix': np.float64(0.4385), 'winner': np.float64(0.5242)}
+E parker pits composite {'copy_last_pit': np.float64(0.4434), 'main': np.float64(0.6414), 'snowpack-default': np.float64(0.548), 'snowpack-era5-fix': np.float64(0.558), 'winner': np.float64(0.6235), 'winner_rule_on': np.float64(0.6199)}
+E parker pits herla {'copy_last_pit': np.float64(0.2945), 'main': np.float64(0.5907), 'snowpack-default': np.float64(0.497), 'snowpack-era5-fix': np.float64(0.533), 'winner': np.float64(0.5886), 'winner_rule_on': np.float64(0.5764)}
+   set    area  mode    measure           model                 vs    n    diff    lo90    hi90
+0    E   banff  hide  composite          winner  snowpack-era5-fix  157  0.1141  0.0954  0.1331
+1    E   banff  hide  composite          winner               main  157 -0.0144 -0.0248 -0.0039
+2    E   banff  hide      herla          winner  snowpack-era5-fix  152  0.1066  0.0854  0.1280
+3    E   banff  hide      herla          winner               main  152 -0.0260 -0.0405 -0.0120
+4    E   banff  pits  composite          winner  snowpack-era5-fix  157  0.0288  0.0086  0.0479
+5    E   banff  pits  composite  winner_rule_on  snowpack-era5-fix  157  0.0373  0.0178  0.0562
+6    E   banff  pits  composite          winner               main  157 -0.0224 -0.0334 -0.0108
+7    E   banff  pits  composite  winner_rule_on               main  157 -0.0139 -0.0258 -0.0023
+8    E   banff  pits  composite  winner_rule_on             winner  157  0.0085  0.0042  0.0130
+9    E   banff  pits      herla          winner  snowpack-era5-fix  152  0.0353  0.0196  0.0517
+10   E   banff  pits      herla  winner_rule_on  snowpack-era5-fix  152  0.0424  0.0276  0.0581
+11   E   banff  pits      herla          winner               main  152 -0.0155 -0.0253 -0.0055
+12   E   banff  pits      herla  winner_rule_on               main  152 -0.0084 -0.0183  0.0017
+13   E   banff  pits      herla  winner_rule_on             winner  152  0.0071  0.0016  0.0124
+14   E  parker  hide  composite          winner  snowpack-era5-fix   36  0.1105  0.0822  0.1382
+15   E  parker  hide  composite          winner               main   36 -0.0761 -0.1032 -0.0505
+16   E  parker  hide      herla          winner  snowpack-era5-fix   36  0.0858  0.0394  0.1344
+17   E  parker  hide      herla          winner               main   36 -0.0184 -0.0334 -0.0036
+18   E  parker  pits  composite          winner  snowpack-era5-fix   36  0.0655  0.0325  0.0995
+19   E  parker  pits  composite  winner_rule_on  snowpack-era5-fix   36  0.0619  0.0303  0.0947
+20   E  parker  pits  composite          winner               main   36 -0.0179 -0.0503  0.0131
+21   E  parker  pits  composite  winner_rule_on               main   36 -0.0215 -0.0513  0.0101
+22   E  parker  pits  composite  winner_rule_on             winner   36 -0.0036 -0.0107  0.0034
+23   E  parker  pits      herla          winner  snowpack-era5-fix   36  0.0556  0.0174  0.0946
+24   E  parker  pits      herla  winner_rule_on  snowpack-era5-fix   36  0.0434  0.0011  0.0869
+25   E  parker  pits      herla          winner               main   36 -0.0021 -0.0236  0.0206
+26   E  parker  pits      herla  winner_rule_on               main   36 -0.0143 -0.0356  0.0080
+27   E  parker  pits      herla  winner_rule_on             winner   36 -0.0122 -0.0274  0.0029
+model               copy_last_pit   main  snowpack-default  snowpack-era5-fix  winner  winner_rule_on
+set mode season                                                                                      
+E   hide 1999-2000            NaN  0.629             0.442              0.505   0.610             NaN
+         2000-2001            NaN  0.627             0.457              0.495   0.626             NaN
+         2006-2007            NaN  0.633             0.493              0.536   0.631             NaN
+         2012-2013            NaN  0.680             0.458              0.515   0.643             NaN
+    pits 1999-2000          0.366  0.642             0.565              0.600   0.611           0.627
+         2000-2001          0.469  0.675             0.607              0.621   0.678           0.684
+         2006-2007          0.535  0.657             0.559              0.615   0.638           0.640
+         2012-2013          0.520  0.670             0.585              0.601   0.628           0.639
+model               copy_last_pit   main  snowpack-default  snowpack-era5-fix  winner  winner_rule_on
+set mode season                                                                                      
+E   hide 1999-2000            NaN  0.568             0.483              0.507   0.583             NaN
+         2000-2001            NaN  0.707             0.545              0.545   0.692             NaN
+         2006-2007            NaN  0.667             0.480              0.518   0.612             NaN
+         2012-2013            NaN  0.624             0.457              0.464   0.579             NaN
+    pits 1999-2000          0.229  0.612             0.536              0.553   0.601           0.613
+         2000-2001          0.242  0.693             0.617              0.654   0.680           0.685
+         2006-2007          0.282  0.683             0.596              0.624   0.665           0.670
+         2012-2013          0.281  0.640             0.561              0.595   0.620           0.627
