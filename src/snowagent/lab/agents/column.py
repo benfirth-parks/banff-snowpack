@@ -52,7 +52,7 @@ Pencil. Presence ``presence_confidence``; facets, depth hoar and surface hoar in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -161,6 +161,7 @@ class Column:
     new: np.ndarray  # fell during the run (after the start pit)
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
+    dry_h: np.ndarray = field(default_factory=lambda: np.zeros(0))  # hours in a row a melt form has been dry and frozen
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -180,13 +181,14 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+            "dry_h")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
                new: bool = True) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0, "dry_h": 0.0}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -207,7 +209,7 @@ class Column:
         j = i + 1
         wi, wj = self.ice[i] + 1e-9, self.ice[j] + 1e-9
         w = wi + wj
-        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar"):
+        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar", "dry_h"):
             a = getattr(self, k)
             a[i] = (a[i] * wi + a[j] * wj) / w
         if self.hist is not None:
@@ -553,13 +555,17 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    wet_mf_h = float(g.get("col_wet_mf_h", WET_MF_H))  # hours wet that make a melt form
+    # a melt form dry and frozen this many hours in a row is rounded snow again; negative = never
+    refrozen_h = float(g.get("col_mf_refrozen_h", -1.0))
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
             continue
         if not dry[i]:
-            if col.wet_h[i] >= WET_MF_H and c not in ("MF",):
+            if col.wet_h[i] >= wet_mf_h and c not in ("MF",):
                 _set(col, i, "MF")
+            col.dry_h[i] = 0.0
             continue
         # dry again: a refrozen wet element (or one soaked by enough refreezing water) is a crust
         if col.frz[i] >= g["col_crust_water_frac"] * col.ice[i] and col.T[i] < -0.1:
@@ -571,6 +577,11 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.frz[i] = 0.0
         if c == "MFcr":
             continue
+        if refrozen_h >= 0.0 and c == "MF" and col.new[i]:
+            col.dry_h[i] = col.dry_h[i] + 1.0 if col.T[i] < -0.1 else 0.0
+            if col.dry_h[i] > refrozen_h:
+                _set(col, i, "RG")
+                c = "RG"
         if c == "FC" and old_facets and not col.new[i]:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
