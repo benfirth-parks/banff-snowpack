@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
+- `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
+  previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
+  `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
+  setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
   about the size of the known input errors, and saves how many of the ten draw another kind of grain in each shown
