@@ -55,13 +55,15 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["proc_pit_second"] == "rgdfmf" and g.genes["proc_pit_second_keep"] == "on"
     # and the three rules that no longer helped are off (ADR-450): wind packing, the hoar growth rule, dry-on-wet faceting
     assert g.genes["proc_sw_wind"] == "off" and g.genes["proc_sw_hoar"] == "off" and g.genes["proc_sw_wet"] == "off"
-    assert g.genome_hash.startswith("7152a43151")  # 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the hardness fix may not flatten the step under facets (ADR-506)
+    assert g.genes["proc_hardfix_step"] == "split"
+    assert g.genome_hash.startswith("1cbb9e3acc")  # 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-450 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("7ab692eacb")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-506 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("7152a43151")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
