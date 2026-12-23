@@ -103,7 +103,7 @@
     }).join("");
     tb.innerHTML = rows || `<tr><td colspan="4" class="muted">No surface hoar reported near this plot by this day.</td></tr>`;
     const m = R.mentions.filter((x) => x.t.slice(0, 10) <= today);
-    other.innerHTML = m.length ? `<p class="small">Also reported as buried, with no depth given, so not placed:</p><ul class="wl-seen">${m.map(seenItem).join("")}</ul>` : "";
+    other.innerHTML = m.length ? `<p class="small">Also reported as buried, but not placed: no depth given, or a depth that fits no dated layer:</p><ul class="wl-seen">${m.map(seenItem).join("")}</ul>` : "";
   }
 
   function drawChart() {

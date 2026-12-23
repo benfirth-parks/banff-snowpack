@@ -18,6 +18,47 @@
 - `ops.main_model.step_season` gives the model the date of the run's first hour, so the late-winter ground rule acts
   in the site's run as it does in the lab. Research page labels for the nine new settings.
 
+## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
+- Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
+  line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
+  (`web/pit-breaks.js`). Marks stop after 30 days. Every plot, Tak Falls included.
+- The rate shown is 45% within 10 cm at the next pit, against 31% by chance, measured for the mark as drawn. The 54%
+  against 29% found on 22 December compared a wider tolerance with a narrower chance.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
+
+## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
+- Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
+  three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
+  appear, and the "loading" status follows.
+- Layers and burial dates are carried across a restart by the rule of ADR-437, so some layer names change. The dates
+  are not shown to be more accurate against observers' own dates (mixed at 18 layers).
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_weak_layers.py`.
+
+## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
+- Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
+  burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.
+- Fix: reported layers kept the wrong place after the model restarted from a pit (8.0 cm off on average at 24 past
+  layers, now 4.6 cm). A lone public depth without a snow depth no longer gets a date of its own, and pit layers
+  keep the date their observer wrote. The weak layer page uses the same file.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_reported_hoar.py` and
+  `tests/unit/test_web_reported_hoar.py`.
+
+## 2026-12-23 regional map, past winters: open slopes facet like forest spots (ADR-402)
+- New map setting `combined_v5` (default): `combined_v4` with its 418 open-slope spots rerun without the 2.5x faceting
+  slow-down (10,032 runs on the Mac, `region_columns.py run --variant combined_v5 --open-only`). The other 244 spots
+  and every older setting are byte-identical. At the changed spots the share of the 1 March pack that is facets rises from 24% to 69%
+  on average and crusts fall from 2.1 to 0.5 a profile.
+- The instability and persistent-slab colours for the new setting use constants fitted on older settings and are not
+  rechecked. Map data grows from 55 to 77 MB. Main model and plots unchanged.
+
+## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
+- Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
+  facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
+- New card "Since the last pit" on the profiles page and one line on each Today card: snow depth, hardening, facets in new
+  snow and the pit's weak layers, each with how often it held at past pits (`web/since-pit.js`,
+  `web/research-data/since_pit.json`, `scripts/build_since_pit.py`).
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_since_pit.py`.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),

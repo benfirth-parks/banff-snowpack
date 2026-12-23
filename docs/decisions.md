@@ -7033,6 +7033,127 @@ rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
 
+## ADR-420 — What changed since the last pit, counted from the model's first profile (owner, 2026-12-22)
+**Context.** The owner queued a view of what the model says has changed at each plot since its last pit: depth, hardness,
+new facets, weak layers going away. The change score of 22 December gave the main model skill on all four at Banff. It
+compared the forecast with the pit. The site shows a run that restarts from the pit, and on the first day the model
+redraws parts of a pit its own way: the learned hardness fix shifts hardness by up to a step, the second opinion
+(ADR-278) and the small-hoar rule (ADR-171) relabel layers. None of that happened to the snow.
+**Decision.** `web/since-pit.js` compares the main model's profile with its own first profile after the pit, following
+snow by the water below it. The profiles page gets a card with four rows, the Today cards one line (depth and hardening).
+Each row carries how often it held at the next pit, counted by `scripts/build_since_pit.py` with the same JavaScript
+(`web/research-data/since_pit.json`). No layer, model or score changes.
+**Checks.** 408 Banff and 92 Parker Ridge pit pairs of open winters, main model; 95 Banff pairs of six winters with models
+rebuilt without them (draws 4416 and 8823, their own hardness fixes). Share of the snow where the next pit agreed:
+
+| Line | Banff | Banff, hidden winters | Parker Ridge |
+|---|---|---|---|
+| Depth, average miss | 8.4 cm | 7.8 cm | 12.5 cm |
+| Harder by half a step or more, where said / where little change said | 70 / 27% | 64 / 28% | 75 / 31% |
+| Facets in snow since the pit, where drawn / elsewhere | 60 / 15% | 40 / 15% | 68 / 14% |
+| Facets in the pit's own snow, where drawn / elsewhere | 55 / 41% | 50 / 48% | 69 / 35% |
+
+Against a guess from grain, depth, date and gap alone (other winters), hardening adds 5 to 12 points at Banff and 3 to 14 at
+Parker Ridge (90% ranges), facets in new snow 5 to 32 and 1 to 32. Facets in the pit's own snow add nothing at either.
+Weak layers: once the first-day redrawing is taken out, the model drops 1 of 495 Banff pit weak layers, so it cannot say one
+has gone. The skill in the change score was the small-hoar rule: thin pit surface hoar was gone at 25 of 37.
+**So the page** calls depth and hardening reliable, facets in new snow less so (not proven at Parker Ridge, where there is
+no hidden-winter test), states that facets in the pit's snow are no better than a guess, and lists the pit's weak layers
+as assumed still there. Softening, rounding, depth hoar growth and grain amounts are left out. Tak Falls borrows the
+Banff rates and says it is untested.
+**Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
+model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.
+
+## ADR-437 — Reported surface hoar on the profiles page, and placed right across a pit restart (owner list, 2026-12-23)
+**Context.** ADR-276 lists reported surface hoar on the weak layer tracker page and ADR-341 on the regional map. The
+profiles page did not show it. Checking the plots first found two faults in ADR-276's placement. (1) A layer was
+followed by the water below it, straight through a restart from a pit. The restart replaces the column, so the
+number then meant other snow: at Bow Summit the 7 December layer went from 17 to 4 cm down on the day of the
+9 December pit while snow was falling. (2) A public report's depth with no snow depth was dated by the model's surface
+at that depth: "down 40" at Bow Summit on 8 December became "about Nov 6", at the model's base.
+**Decision.**
+- Across a restart a layer keeps its share of the snow depth, the way a pit's depths are already scaled.
+- A public depth with no snow depth joins the dated layer within 8 cm or 20% (the map's rule), else it is listed
+  without a line or a date.
+- A pit layer its observer dated ("Jan 24 SH") keeps that date (`lab.services.named_layers.parse_tag`); it was
+  dated by depth.
+- The tracker file gives each layer's mass height per restart (`mass`), so `web/reported-hoar.js` finds it in any
+  main model profile, forecasts included. The profiles page draws it as a dashed line and lists the reports in a card.
+- No layer, model or score changes. Public reports and the project's pits only.
+
+**Check.** Layers dated by observers in two pits in a row (any kind, open winters, main model, extracts of ADR-420): where
+the layer lay in the second pit against each way of carrying it over, depth below the surface.
+
+| Rule | Mean miss, 24 layers | Median |
+|---|---|---|
+| Same water from the ground (before) | 8.0 cm | 5.1 cm |
+| Same depth below the surface | 8.3 cm | 6.4 cm |
+| Same height above the ground | 5.8 cm | 5.1 cm |
+| Same share of the snow depth (chosen) | 4.6 cm | 2.0 cm |
+
+Share against depth, 26 layers with the 2 that have no later run, whole winters resampled: 3.5 cm better (90% range 2.0
+to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summit slope on 12 December had surface hoar 55 cm
+down, and the model's 7 December layer is now 49 cm down that day (33 before).
+**Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
+may not describe the plot. The tracker's own model layers (ADR-194) were still matched by water across a restart; see ADR-438.
+
+## ADR-438 — Weak layer tracker carried across a pit restart by share of the snow depth (2026-12-23)
+**Context.** The tracker (ADR-194) follows the model's own layers, dates them and measures three days of new snow by
+the water above the ground. A restart from a pit replaces the column, so the difference in water between the pit and the model
+read as new snow, or hid it. ADR-437 fixed this for reported layers only.
+**Decision.** The tracker uses ADR-437's rule: across a restart a height keeps its share of the snow depth. This applies to
+matching layers, their burial dates and the three-day new snow. In the three days after a restart a layer's load is the
+new snow since, not the change in the slab's water. `weak_layers.SeasonMass` holds the rule for both modules.
+Tracker version `weak-layers-3`; same file format.
+
+**Check.** Published main model files, winter 2025-26 and this winter to 22 December: 18 restarts at Bow Summit, Goat's
+Eye, Simpson and Tak Falls. A display check; nothing was fitted.
+
+| | Before | After |
+|---|---|---|
+| Three-day new snow against the model's own precipitation input, 54 days after a restart, mean miss | 44 mm | 9 mm |
+| Those days on the same side of the 25 mm storm slab line as that precipitation | 54% | 74% |
+| Date at an observer-dated pit layer's height, 18 layers, mean miss | 15.8 days | 11.7 days |
+| Same, median | 10.0 days | 10.5 days |
+| Date of the tracked layer nearest an observer-dated layer, 15 layers, mean miss | 32.5 days | 35.0 days |
+
+The new snow is clearly better: 15 false storm slab days go and 6 missed ones appear. The dates are not: by height, 8 layers
+improve and 7 get worse, and of the nearest tracked layers 3 improve and 6 get worse. The date rule is kept so that model layers and
+reported layers on the same page use one rule, not because it dates layers better.
+**Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
+No layer, model or score changes.
+
+## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
+**Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
+repeat for about a month. The owner asked for them on the profiles, as an observation.
+**Decision.**
+- `web/pit-breaks.js` takes the last pit with a stability test on file and places each break (the lab's own rule for what
+  counts as one, `lab.services.stability.parse_test`) at its share of the pit's snow depth in the model's first profile
+  after the pit, then follows it by the water below it. Across a restart from a newer pit without a test it keeps its
+  share of the depth (ADR-437).
+- If that pit's tests did not break, nothing is marked. Marks stop 30 days after the pit.
+- The marks never appear without the past repeat rate, on the card and in the hover text. No layer, model or score
+  changes.
+
+**Check.** Past pit pairs of open winters (extracts of ADR-420), breaks up to 30 days old whose next pit recorded a break:
+372 breaks, 203 pits, 23 winters, four plots. Share with a break of the next pit within 10 cm; chance is the same spot
+against up to ten pits of the same plot in other winters, within 21 days of the season. Depths scaled by the snow depths.
+
+| Place looked at in the next pit | Hit | Chance |
+|---|---|---|
+| The mark as drawn, scaled by snow depth | 45% (90% range 41 to 51) | 31% |
+| The mark's depth, not scaled | 42% | 30% |
+| Height above the ground written in the first pit | 50% | 28% |
+
+The mark leads chance by 14 points (9 to 20, whole winters resampled). By plot: Bow Summit 56 v 33%, Parker Ridge 41 v
+30%, Simpson 38 v 28%, Goat's Eye 37 v 30%. The measured height does better than the mark by 5 points (2 to 8), so the
+card shows both; the mark stays with its snow, because the profile it is drawn on has settled.
+**Correction.** The 54% against 29% of 2026-12-22 is not like for like: the 54% allowed a further 10% of the height for
+settling and the 29% did not. With the same 10 cm for both it is 50% against 29%.
+**Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
+Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
+winters show no mark.
+
 ## ADR-403 — Lab: five near-miss rules switched on together (third list item 11, 2026-12-23)
 
 Many December rule tests ended "slightly ahead, not passed". The question was whether those small gains add up on
