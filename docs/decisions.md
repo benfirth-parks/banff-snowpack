@@ -255,6 +255,7 @@ Same test for the other plots (artifacts/baseline/precip_loso_*.json):
   4/5 seasons better -> adopted (psum_factor 1.15).
 - Goat's Eye (its own Sunshine gauge): factor 1.0 chosen in 5/5 folds -> no correction. Factors < 1 not tested.
 
+
 ## ADR-025 ERA5-only forcing for seasons without station records (1996-2021)
 Before 2021-05 there are no hourly station records at the plots (FTS360 starts then), so seasons 1996-97 to
 2020-21 are forced by ERA5 alone. Two constants per plot are taken from the 2021-26 seasons, where station and
@@ -496,6 +497,7 @@ acceptance (14 unattended days) is not yet claimed. Choices, simplest first:
   FTS360 credential (proxy), the Netlify connector and repository access, and it does the PDF transcription that
   needs a vision model; deterministic steps are `snowagent update fetch|build`. A cron/CI runner can run the same
   commands except transcription and deploy credentials.
+
 
 ## ADR-038 Observation steering: pits update the simulated depth in season (user request 2026-10-01)
 The user asked that observed pits both improve the model generally and inform the running season, with explicit
@@ -1094,6 +1096,7 @@ best ... accurately predict snowpack structure" and "redirect all work moving fo
   season lifecycle, pit availability times). Terrain-domain work (rolling domain checkpoints, domain uncertainty,
   daily terrain forecasts, terrain realism) is parked unless it feeds the agent.
 - CLAUDE.md's product goal and the site's opening section say so.
+
 
 ## ADR-059 Lab benchmark cases: one anonymous case per pit, split modes, assumed availability (2026-10-05)
 Milestone 2 of the lab (ADR-055) builds the cases an agent is evaluated on (`snowagent.lab.benchmark`,
@@ -1748,6 +1751,7 @@ month on a cloud machine and far longer at home. What the lab keeps is under 1 M
   (snowfall multipliers) are site-specific by design. Looking at the locked score of many runs and keeping the best
   slowly turns the locked winters into training data; the promotion check remains the decision gate.
 
+
 ## ADR-084 Experimental evolved agents on the public site, sent from the lab app (owner, 2026-10-06)
 - **Context.** Owner (2026-10-06): "take the best evolved agent and use them on the banff-snowpack.netlify.app site
   ... Or an option to choose the top 3 agents", then chose "Now, as experimental" on the decision card offered, then
@@ -1999,6 +2003,7 @@ principles:
   `lab/services/` and the CLI, outside the prediction code hash, so no cached prediction is invalidated. Results go
   to `outputs/group_checks/<id>/`; nothing reaches the site. A group view on the site would follow only if the check
   shows it helps, after the blind live test, and on Ben's decision.
+
 
 ## ADR-096 Depth hoar genes, and wider limits for roughness and crust faceting (owner, 2026-10-19)
 The third training run (19 rounds, stopped on its own) found 6% of the depth hoar layers in the locked winters'
@@ -2286,6 +2291,7 @@ scoring (ADR-090) treats it like any frozen agent: on pits dug after the freeze,
 format (`BlindEntry`, `SiteAgentSource`) is unchanged; the app lists such an entry as "standard model". No prediction
 module changes, so the lab's code hash is unchanged.
 
+
 ## ADR-106 Reanalysis precipitation takes its plot's own factor, not the gauge's (2026-10-25)
 
 Context: after the new-snow check (ADR-103) the next change was looked for where `snowpack-new-snow-check` still loses
@@ -2353,6 +2359,7 @@ new page such as `pit/` is published without changing the command. The connector
 person's own deploy; the next push to `site` replaces it. A `netlify.toml` at the root of the other branches
 cancels any Netlify build of them (`ignore = "exit 0"`), so linking the wrong branch by mistake, or a pull request,
 cannot publish the repository's own files in place of the site.
+
 
 ## ADR-108 New sites outside Banff: Parker Ridge (Jasper) and Fidelity (Rogers Pass) (owner, 2026-11-02)
 
@@ -2460,6 +2467,7 @@ Consequences: the word list has to be widened when observers say things it does 
 lines and `tests/unit/test_pit_voice.py` are where that shows. Dictation accuracy in wind is the phone's; the
 sheets give a typed route for every field. The satellite hand-off needs a field check on the owner's iPhone.
 
+
 ## ADR-110 CAAML v6 snow profiles are read exactly, including the Snowpack Translator's (owner, 2026-11-14)
 
 Context: the owner moved the Snowpack Translator out of this repository into its own (benfirth-parks/snowpack-translator,
@@ -2473,6 +2481,7 @@ the same record as the v5 parser, with provenance `structured:caaml_v6` and conf
 from the schema: test results directly under the test instead of under `failedOn`, and a `locRef` without an
 `ObsPoint`. Other CAAML versions stay kept and not read. No v6 file is in `profiles/` today, so the observed set and
 the verification numbers do not change until one arrives.
+
 
 ## ADR-111 Profile times from 2026-11-01 are Alberta Time, UTC-6 (owner, 2026-11-15)
 
@@ -4108,6 +4117,7 @@ publishes `heartbeat.json` as soon as the queue goes from busy to empty or back,
 instead of only once a day. The cloud task reads that, messages the owner and refills the queue. The page only
 reads; Stop and Resume stay on Jobs.
 
+
 ## ADR-151 The Mac queue runs on battery too (owner, 2026-11-23)
 
 Context: after the promotion check ended, two queued winter tests waited on the Mac with "waiting for mains power"
@@ -4161,6 +4171,7 @@ range; training = Banff winters before 2023-24, 877 cases; locked 2023-26, 68; P
 
 Consequences: no prediction, score or site change; the main model is unchanged. A lean-to-snow phase option is
 available for a training run or a site switch on the owner's call. Decision support only, not an avalanche forecast.
+
 
 ## ADR-153 Published new-snow density as a process-switch option (owner, 2026-11-24)
 
@@ -4495,6 +4506,7 @@ and a procedure could come to look good on them by luck or by repeated selection
   before), the winter-by-winter test (ADR-125, which already holds out every winter in turn). The draw is pure
   random with no memory of earlier checks' winters: simplest, and over several checks every winter gets its turn.
   Past results are not re-run; their held-out winters stay 2020-21 to 2022-23.
+
 
 ## ADR-167 Hard refrozen melt layers stay crusts: a `proc_sw_meltkeep` option (owner, 2026-11-27)
 Ben, 2026-11-27, on the site's Carver Daniels showing knife- and pencil-hard facets in the shallow Goat's Eye pack
@@ -5285,6 +5297,7 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
 
+
 ## ADR-214 Facet runs drawn as several layers (lab genes, off by default; 2026-12-08)
 **Context.** Pits draw more back-to-back facet layers than the model (2.5 vs 2.1 touching facet pairs per pit), so
 long model facet layers miss pit layers. **Genes** (reported profile only): `col_facet_max_m` (a facet or depth hoar
@@ -5765,6 +5778,8 @@ viewer with its controls first and the model and forecast day as two choices, th
 (3) the research page rebuilt around a one-screen "where things stand". No file under `data/` changes (the weather
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
+
+
 
 ## ADR-261 Second outside audit: honest wording, held-out deep slab ranges, a frozen-model guard, one spring result (2026-12-21)
 
@@ -7341,32 +7356,6 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
-## ADR-504 — Mixed layers: a second grain type on drawn layers (owner list, 2026-12-23)
-**Context.** Observers write about a third of a pit's depth as two grain types (a second type, or FCxr / RGxf). The model drew
-one, and our score and the published measure read only the first type on both sides.
-
-**How it is judged.** Neither score is changed. A separate "mixed grain match" treats a layer as a blend, 2/3 first and 1/3
-second type (FCxr = facets with rounds, RGxf the reverse), and takes the overlap of the two blends at the score's 20 relative
-depths. A mixed drawing against a plain pit layer gets 2/3, so marking everything mixed does not pay. Test card first.
-
-**Result (open winters).** Second type from the progress counters, cut-offs picked leave-one-winter-out, weather-only: Banff
-+2.07 (90% range 1.39 to 2.73), Parker Ridge +2.01 (0.61 to 3.34); a second type by grain class alone -0.04 at Banff. On the main
-model of ADR-450: +2.08 and +2.24. From a pit the counters fail on the pit's own layers (Banff -0.04, Parker -1.13), as they know
-nothing of that snow's past. There the layer keeps what the observer wrote until its first type changes, and only snow since the
-pit is marked. On the finished layers: Banff +0.80 (0.51 to 1.08), Parker Ridge +0.39 (-0.05 to 0.81, not clear); a layer-by-layer
-estimate before the build gave +1.29 and +0.61. That rule was settled after seeing the counters fail; it adds no tuned setting.
-
-**Decision.** The site draws second types on the Profiles page (`column.mark_mixed`, `main_model.site_rows` flag bits 8 to 64,
-`web/mixed-layers.js`), for the model and for pits. First types, boundaries, hardness, weak-layer flags and scores do not change.
-
-**Not adopted: a head start from the start pit's second type** (`col_pit_mix_fac`, `col_pit_mix_dhp` at 0.25, 0.5, 0.75; rounds
-with facets start part-way to facets, facets with depth hoar part-way to depth hoar). From a pit, open winters, ours / published:
-Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.37. All three draws pick 0.75, held-out Banff
--0.23, -0.12, 0.00 on ours. The pass mark was +0.3. Both stay in the lab, off.
-
-**Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
-with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
-
 ## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
 
 The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms
@@ -7399,3 +7388,28 @@ model's newest run on the morning of the issue day, so the lead is 48-72 h, a li
 under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
 missed (1 of 37).
 
+## ADR-504 — Mixed layers: a second grain type on drawn layers (owner list, 2026-12-23)
+**Context.** Observers write about a third of a pit's depth as two grain types (a second type, or FCxr / RGxf). The model drew
+one, and our score and the published measure read only the first type on both sides.
+
+**How it is judged.** Neither score is changed. A separate "mixed grain match" treats a layer as a blend, 2/3 first and 1/3
+second type (FCxr = facets with rounds, RGxf the reverse), and takes the overlap of the two blends at the score's 20 relative
+depths. A mixed drawing against a plain pit layer gets 2/3, so marking everything mixed does not pay. Test card first.
+
+**Result (open winters).** Second type from the progress counters, cut-offs picked leave-one-winter-out, weather-only: Banff
++2.07 (90% range 1.39 to 2.73), Parker Ridge +2.01 (0.61 to 3.34); a second type by grain class alone -0.04 at Banff. On the main
+model of ADR-450: +2.08 and +2.24. From a pit the counters fail on the pit's own layers (Banff -0.04, Parker -1.13), as they know
+nothing of that snow's past. There the layer keeps what the observer wrote until its first type changes, and only snow since the
+pit is marked. On the finished layers: Banff +0.80 (0.51 to 1.08), Parker Ridge +0.39 (-0.05 to 0.81, not clear); a layer-by-layer
+estimate before the build gave +1.29 and +0.61. That rule was settled after seeing the counters fail; it adds no tuned setting.
+
+**Decision.** The site draws second types on the Profiles page (`column.mark_mixed`, `main_model.site_rows` flag bits 8 to 64,
+`web/mixed-layers.js`), for the model and for pits. First types, boundaries, hardness, weak-layer flags and scores do not change.
+
+**Not adopted: a head start from the start pit's second type** (`col_pit_mix_fac`, `col_pit_mix_dhp` at 0.25, 0.5, 0.75; rounds
+with facets start part-way to facets, facets with depth hoar part-way to depth hoar). From a pit, open winters, ours / published:
+Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.37. All three draws pick 0.75, held-out Banff
+-0.23, -0.12, 0.00 on ours. The pass mark was +0.3. Both stay in the lab, off.
+
+**Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
+with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
