@@ -185,6 +185,12 @@ kept as first seen in `archive/main_forecast_check/<season>/issued/` (committed 
 have passed; the plain-words report is `archive/main_forecast_check/<season>/report.md` and the build result's
 `main_forecast_check.summary_line` goes in the step-6 report. It takes a few seconds; nothing is tuned on it.
 
+Right after it, `update build` checks the main model's snow load at Goat's Eye against the Sunshine snow pillow
+(ADR-498): total water, density, the load each day added and the forecasts' precipitation. The files under
+`archive/pillow_check/<season>/` are rewritten at each build (committed in step 5); `pillow_check.summary_line` goes in
+the step-6 report. "HEAVIER" or "LIGHTER than the usual gap" is worth a look (a stuck or drifting pillow, a wrong depth
+sensor, or the model), not a fault of the run. If it says the pillow is not reading, report that and carry on.
+
 `update build` also scores the blind test (ADR-090): agents frozen for the live winter are scored on each pit dug
 after their freeze. Most days it finds nothing new and takes a second. When a new pit arrives it imports the
 checkout into `data/lab_blind` and runs SNOWPACK for each frozen agent and standard SNOWPACK on the new cases
