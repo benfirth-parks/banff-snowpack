@@ -7421,6 +7421,37 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
+## ADR-521 — A daily check for stuck, jumping, silent or drifting sensors (owner list, 2026-12-23)
+Context: the daily update reports a station that stops sending, but not a sensor that keeps sending wrong values. Lookout's
+humidity stood at 100% from 23 March 2026 and was found by hand in December. Station QC marks single bad hours for the
+models; nobody is told.
+Decision: `ops.sensor_health.check_sensors` runs in `update build` from October to May on the 26 sensors the site's plots
+read (temperature, humidity, snow depth, precipitation gauge), using only hours up to the run. One finding per sensor:
+silent (48 h without a value while the station reports); stuck (same value for 24 h temperature, 36 h humidity, 96 h
+depth; humidity near 100% after 72 h if the other stations dried out, else 14 days); snow depth jumped by 50 cm with no
+other depth sensor moving, standing now or at some hour of the last day; gauge stuck or running away (the rules of ADR-113,
+ADR-240 and ADR-182, decided on the record so far); humidity too wet (a quarter of the hours below -10 °C in 30 days at
+least 8 points above ice saturation); temperature off (21-day difference to the other stations over 3 °C from the same time
+of year in at least 3 earlier winters, and still so in the last 5 days). Findings go to status.json as data notes and to the
+build result's `sensor_health.summary_line`. A warning is a sudden fault of a plot's first-choice sensor that QC lets
+through; everything else is a note. No data, forcing, model or score changes.
+Replay: every morning (13 UTC), October to May, 2016-17 to 22 December 2026, 2,515 mornings. Lookout's humidity: flagged 4
+days after it stuck, in March and again in October 2026. Bow Summit's depth at 2.21 m (the sensor's own height): 20 of 25
+spells of 6 h or more, the missed ones 8 h or shorter except one in March 2026 on a deep pack. Runaway gauges (ADR-182): Big
+Bend from 19 October 2024 (began on the 16th), Sunshine from 29 March 2024 (began on the 26th). Stuck Bow Summit gauge
+(ADR-113, ADR-240): all three spells, but 18 days into the first one, because the rule waits for 10 cm of new snow.
+Also flagged, and confirmed by looking at the readings: Sunshine's depth at 1.9 m for about half of each day, 1 November to
+mid December 2025 (the models' own filter had dropped it); Sunshine's temperature about 8 °C too warm in the morning sun,
+April-May 2024; Tangle Ridge's temperature about 4 °C colder since autumn 2023; dead or frozen channels at Big Bend,
+Bosworth Lower, Sunshine and Simpson Lower. Judged false: Bow Summit temperature on 2 mornings of March 2019 (cold valley
+air); Sunshine depth on 16 December 2025 is a real storm on top of a faulty sensor.
+New finding: Bow Summit's humidity reads too wet in every winter since 2021-22. At -15 to -20 °C its 90th percentile was
+75-82% in the seven winters before and 86-100% since; Simpson Lower stayed at 79-84% throughout. It is Bow Summit's only
+humidity source. Nothing is changed here: a correction would alter the lab's cases and needs its own test.
+Limits: thresholds were set on the same record as the replay, so the false-flag count is not an independent test. A humidity
+sensor drifting dry, a slow depth drift, wind sensors (no plot uses them) and summer are not covered. A temperature offset
+that lasts three winters becomes the new normal.
+
 ## ADR-514 — The regional map's raw weather is kept as issued (owner list, 2026-12-23)
 
 The map's RDPS and HRDPS extracts sat only in `data/interim`, and the Datamart drops runs after about 7 weeks (on
