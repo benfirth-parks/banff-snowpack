@@ -98,6 +98,15 @@
   earlier pit in "How large is the lead?".
 - Reporting only: no score, pass rule or model behaviour changed.
 
+## 2026-12-23 spring 2027 pass rules written down in one place (ADR-452)
+- New `docs/lab/spring_pass_rules_2026-27.md`: every check planned on the 2026-27 pits, with the versions compared,
+  which scores are official (as issued where saved), the pass mark, what a pass or fail leads to, and the order of
+  the looks. Existing marks (ADR-239, 261, 263, 271) are copied unchanged.
+- New marks, written before any score: Tak Falls snowfall 1.30 against 0.956, the retrained model's one look at
+  2026-27, a reading for the Tak Falls plot setup, and fixed versions for the ideas parked "for spring pits", which
+  stay for interest only.
+- Docs only: no code, model, score or site change. No 2026-27 pit or score file was read to write it.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
