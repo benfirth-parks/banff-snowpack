@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 pits with disturbance notes checked (measurement only)
+- All notes on 578 past pits read; 27 mention or show wind at the pit, a dug-over plot, a part-depth pit, an off-plot
+  spot or a rushed, test or trainee pit. The model does not clearly score worse on them (Banff 20 pits: -1.2
+  weather-only, -4.7 from a pit, both ranges include zero), so scoring is unchanged. Verification numbers unchanged.
+
 ## 2026-12-23 the lab's column model runs about 90 times faster, with identical numbers (ADR-545)
 - `lab/agents/fastcol.c`, `fastcol.py`: the hourly loop compiled with the computer's own C compiler on first use. The
   Python code stays the reference and runs by itself whenever a rule differs from the compiled copy, another model
