@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 lab: full retrain with the old stations' snow depths (ADR-207, part 3): tie, not adopted
+- The ADR-207 stand-in option (`weather.hs_standin_ghcnd`, gene `col_standin_depth`; lab only, off by default) is on this
+  branch with its tests; main had only its ADR text.
+- Held-out rebuild recipe (plain start, 65 settings free, 12 x 12, seed 21) trained with the option on, against the
+  same rebuild without it, on hidden set C (no station reading exists in the hidden winters, so both score on the same
+  weather). Banff, 96 forecasts: ours -0.4 from a pit / 0.0 weather-only, published +0.1 / -0.7; all 90% ranges span
+  zero. Set B was not trained (early-stop rule on the test card). Not adopted; verification numbers unchanged.
+- Report: lab/analysis/standin-retrain-2026-12-22/report.md.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).

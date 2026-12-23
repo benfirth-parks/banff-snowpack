@@ -6004,6 +6004,12 @@ from the station records); locked winters and the blind test have sensors and ar
 **Retrain (2026-12-06/07, Mac).** Weather-only retrains from the main model, seed 91, switch on vs off: both
 auto-stopped after 6 rounds; locked / Parker: main 0.6193 / 0.6270, switch-on winner 0.6180 / 0.6270, switch-off
 winner 0.6235 / 0.6277. No gain from training with the switch on; not adopted.
+**Full retrain (2026-12-22/23, cloud).** The held-out rebuild recipe (plain start, 65 genes free, 12 x 12, seed 21) with
+the switch on against the same rebuild without it, hidden set C (2013-14, 2016-17, 2018-19; no stand-in reading in
+any hidden winter, so both sides score on the same weather). Banff, 96 forecasts, candidate minus control: ours -0.37
+from a pit (90% range -0.94 to +0.15), +0.04 weather-only (-0.37 to +0.45); published +0.10 / -0.67, ranges span
+zero. Not ahead in both modes, so by the early-stop rule written before any hidden score set B was not trained. Not
+adopted; the option stays in the lab, off. Report: lab/analysis/standin-retrain-2026-12-22/report.md.
 
 ## ADR-211 Faster faceting of an old surface just after burial (`col_bury_facet_*`), tested, off (2026-12-08)
 _Recorded from branch `claude/project-thread-9shgxo` (not merged), 2026-12-21._
