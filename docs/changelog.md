@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 a one-page plot summary to print (ADR-490)
+- New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
+  weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
+  breaks and room for field notes. Linked from the Today cards and the Profiles page.
+- Display only, from files the site already publishes: no new daily step, and the model and its verification numbers are
+  unchanged. Tests in `tests/unit/test_web_plot_sheet.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
