@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 the day in plain sentences on the Today page (ADR-522)
+- Each plot's card on the Today page now says in a few plain sentences what the pack is made of from the top down, the weak
+  layer to watch first, what changed since the last pit, and when to trust the model less. It replaces the two short lines
+  on the weak layer and the last pit.
+- Written by fixed rules (`web/plain-summary.js`) from files the site already publishes: no new daily step, and the model
+  and its verification numbers are unchanged. Tests in `tests/unit/test_web_plain_summary.py`.
+
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
   text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
