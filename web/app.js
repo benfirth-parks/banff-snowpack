@@ -669,9 +669,11 @@ function render() {
     }
     box.append(p); $("obs-table").replaceChildren();
   }
+  renderCheck(sim);
   renderSince(sim);
   renderBreaks(sim);
   renderHoar(sim);
+  renderDates(sim);
   renderScores(sim, near);
   renderPublic();
   renderInputs(sim);
@@ -722,6 +724,34 @@ function traceLine(sim) {
       ` · initial state from run ${S.data.run_id || "–"}${chk}`;
   }
   return `${ver} · run ${S.data.run_id || "–"} · config ${h(eng.config_hash)} · forcing ${h(S.data.forcing_hash)}${chk}`;
+}
+// ------------------------------------------------------------------ what to check when you dig (ADR-474)
+// The layers of the main model's profile most likely to be wrong and what it tends to leave out (what-to-check.js), with
+// how such notes held up at past pits. Main model and its forecasts only; the model is unchanged.
+function renderCheck(sim) {
+  const card = $("check-card"), m = sim.p && sim.main;
+  const o = m ? WhatToCheck.note(sim.p, S.check, S.site, mainFromPit(m, sim.kind === "forecast" ? sim.issue : S.t), S.t) : null;
+  card.hidden = !o;
+  if (!o) return;
+  const site = S.sites.sites.find((s) => s.id === S.site).name, P = o.past, list = $("check-list");
+  $("check-when").textContent = `${site}, ${fmtLocal(S.t)}`;
+  $("check-meta").textContent = o.layers.length ? "The layers in the model's profile most likely to be a different kind of snow in the pit, most doubtful first. Heights are above the ground." :
+    "No layer in this profile stands out as doubtful: each is of a kind that past pits mostly agreed with.";
+  const span = (x) => (x.top - x.bottom < 2 ? `${x.bottom.toFixed(1)} to ${x.top.toFixed(1)}` : `${Math.round(x.bottom)} to ${Math.round(x.top)}`);
+  list.replaceChildren(...o.layers.map((x) => {
+    const li = el("li", {});
+    li.append(el("b", {}, `${span(x)} cm, ${Math.round(x.down)} cm down: `),
+      document.createTextNode(`the model draws ${x.drawn}. Past pits had something else there about ${inTen(x.chance)} times${x.instead.length ? `, mostly ${x.instead.join(" or ")}` : ""}.`));
+    return li;
+  }), ...o.leftOut.map((x) => {
+    const li = el("li", {}), hoar = x.kind === "hoar";
+    li.append(el("b", {}, hoar ? "Buried surface hoar: " : "Crusts the model missed: "),
+      document.createTextNode(`${Math.round(100 * x.rate)}% of past pits at this time of winter had ${hoar ? "buried surface hoar" : "a crust"} where the model drew none (${Math.round(100 * x.winter_range[0])}% to ${Math.round(100 * x.winter_range[1])}% from winter to winter).`));
+    return li;
+  }));
+  $("check-rate").textContent = (o.layers.length ? `In past winters, layers named this way were wrong ${Math.round(100 * P.named_wrong)}% of the time, and the other layers ${Math.round(100 * P.rest_wrong)}%. ` : "") +
+    `Most of the model's wrong layers (about ${inTen(1 - P.wrong_layers_named)}) are not named by a note like this, so still look at the whole pit.` +
+    (o.tested ? "" : ` These numbers come from the Banff plots: this has not been tested at ${site}.`);
 }
 // ------------------------------------------------------------------ since the last pit (ADR-420)
 // What the main model says has changed since the pit it started from (since-pit.js), each line with how often it held at
@@ -862,6 +892,66 @@ function renderHoar(sim) {
     const ul = el("ul", { class: "pub-list" });
     for (const x of loose) { const li = el("li"); li.append(hoarSeen(x)); ul.append(li); }
     other.append(ul);
+  }
+}
+// ------------------------------------------------------------------ when each layer was buried, and why (ADR-466)
+// The main model's own account (layer-dates.js): a burial date only as exact as past pits allow, and the weather behind
+// each layer's grains. Main model and its forecasts only; no layer changes.
+const DATED_PLOTS = ["bow_summit", "goats_eye", "simpson"];  // where observers' dates were checked
+const degC = (x) => { const r = Math.round(x); return `${r < 0 ? "−" : r > 0 ? "+" : ""}${Math.abs(r)} °C`; };
+const dayOf = (d) => fmtLocal(d, false).split(",")[0];
+const layerWord = (L) => { const k = grainKey(L[2]); return (k && (HOAR_SNOW[k] || GRAIN[k][1].toLowerCase())) || "unrecorded snow"; };
+const layerSpan = (L) => { const d = Math.round(L[0]) === Math.round(L[1]) ? 1 : 0; return `${L[0].toFixed(d)}–${L[1].toFixed(d)} cm`; };
+function whyText(c, pit, how) {
+  if (!c) return "";
+  if (c.inPit) return `${how === "since" || how === "top" ? "Mostly older snow, already" : "Already"} like this when the model restarted from the pit of ${dayOf(pit)}.`;
+  const a = c.air;
+  if (c.kind === "new") return `New snow, not changed much yet${a && a.snowT != null ? `. It fell at about ${degC(a.snowT)}` : ""}.`;
+  if (c.kind === "rounds") return "Rounded: the temperature change in the snow stayed too small to make facets.";
+  if (c.kind === "surface") return "Grew on the snow surface in calm weather.";
+  if (c.kind === "crust" || c.kind === "melt") {
+    return `Got wet${c.kind === "crust" ? ", then froze" : ""}.` + (!a ? "" : a.max > 0 ?
+      ` The air reached ${degC(a.max)}${a.rain >= 1 ? `, with ${Math.round(a.rain)} mm of rain` : ""}.` :
+      ` The air stayed at or below freezing (${degC(a.max)} at the warmest), so not from warm air or rain.`);
+  }
+  const air = a ? ` while the air averaged ${degC(a.mean)}` : "";
+  return c.gradient >= 10 ? `Steep temperature change in the snow, about ${Math.round(c.gradient)} °C per metre,${air || " after it fell"}.` : `Changed slowly${air}.`;
+}
+function whenText(b) {
+  return b.how === "top" ? "at the surface now" : b.how === "since" ? `buried since the pit of ${dayOf(b.pit)}` :
+    b.how === "about" ? `buried about ${dayOf(b.t)}` : b.how === "between" ? `buried between ${dayOf(b.from)} and ${dayOf(b.to)}` : "no date";
+}
+function runWeather(sim) {  // hourly weather of the run: measured, then (a forecast) that issue's own
+  const h = S.data.hourly, wx = sim.kind === "forecast" && sim.rec.wx;
+  if (!h || !wx) return h;
+  const n = Math.round((sim.issue - fromKey(h.t0)) / 3600e3) + 1;
+  const join = (k) => [...Array.from({ length: Math.max(0, n) }, (_, i) => (h[k][i] == null ? null : h[k][i])), ...wx[k]];
+  return { t0: h.t0, ta: join("ta"), psum: join("psum") };
+}
+function renderDates(sim) {
+  const card = $("dates-card"), m = sim.p && sim.main && sim.p.L.length ? sim.main : null;
+  card.hidden = !m;
+  if (!m) return;
+  const ref = sim.kind === "forecast" ? sim.issue : S.t, at = (p) => fromKey(p.t);
+  const run = m.nowcast.filter((p) => at(p) <= ref);
+  if (sim.kind === "forecast") run.push(...sim.rec.P.filter((p) => at(p) > ref && at(p) <= S.t));
+  const h = LayerDates.history(run, ((m.restarts && m.restarts.pits) || []).filter((p) => new Date(p.t + ":00Z") <= ref));
+  const rows = LayerDates.layers(h, runWeather(sim)), P = LayerDates.PAST, has = (how) => rows.some((r) => r.buried.how === how);
+  const pit = h.cuts.length ? h.cuts[h.cuts.length - 1].t : null, days = (has("about") ? P.nopit : pit ? P.carried : P.alone).days;
+  $("dates-when").textContent = fmtLocal(S.t);
+  $("dates-meta").textContent = "The main model's own account, not observed. " +
+    (has("about") ? `Where past pits had layers their observers dated, 8 in 10 of the model's dates were within ${days} days.` :
+      has("between") ? `The date ranges are wide because the model's dates are rough: they reach ${days} days either side, which held for 8 in 10 layers that observers dated in past pits.` : "") +
+    (has("since") ? " Snow newer than the last pit gets no date: there the model's dates did no better than a simple guess." : "") +
+    (DATED_PLOTS.includes(S.site) ? "" : ` The dates have not been checked at ${S.sites.sites.find((s) => s.id === S.site).name}.`);
+  const list = $("dates-list");
+  list.replaceChildren();
+  for (const r of rows) {
+    const li = el("li"), sw = el("span", { class: "swatch" });
+    sw.style.background = grainColor(r.l[2]);
+    li.append(sw, el("strong", {}, `${layerSpan(r.l)}, ${layerWord(r.l)}`), document.createTextNode(` · ${whenText(r.buried)}`),
+      el("div", { class: "pub-detail" }, whyText(r.cause, pit, r.buried.how)));
+    list.append(li);
   }
 }
 function renderScores(sim, near) {
@@ -1446,6 +1536,7 @@ async function selectSite(site, season, target) {
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
   history.replaceState(null, "", `?${q}`);
+  $("sheet-link").href = `plot-sheet.html?site=${encodeURIComponent(S.site)}`;  // ADR-490
 }
 
 async function init() {
@@ -1456,6 +1547,7 @@ async function init() {
   try { S.agentIndex = await getJSON("data/agents.json"); } catch (e) { S.agentIndex = null; }
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
+  try { S.check = await getJSON("research-data/what_to_check.json"); } catch (e) { S.check = null; }  // ADR-474
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
   try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   renderMainBrief();
