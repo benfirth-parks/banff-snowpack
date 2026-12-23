@@ -45,7 +45,7 @@ snowagent-infoex = "snowagent.infoex.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-snowagent = ["resources/*", "lab/services/models/*"]
+snowagent = ["resources/*", "lab/services/models/*", "lab/agents/*.c"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

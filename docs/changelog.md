@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 the lab's column model runs about 90 times faster, with identical numbers (ADR-545)
+- `lab/agents/fastcol.c`, `fastcol.py`: the hourly loop compiled with the computer's own C compiler on first use. The
+  Python code stays the reference and runs by itself whenever a rule differs from the compiled copy, another model
+  family runs, or there is no compiler.
+- Case files load about twice as fast; the tougher bars read only the day of weather they use; the second opinion builds
+  its weather once per case.
+- `scripts/check_fastcol.py`: bit-for-bit check against Python on built cases. Tests in `tests/unit/test_fastcol.py`.
+- No rule, setting or score changes: today's main model reproduces its stored scores exactly on all 1,080 open cases,
+  weather-only and from a pit. Verification numbers are unchanged. Cached training predictions are made once more.
+
 ## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
 - `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
   scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the

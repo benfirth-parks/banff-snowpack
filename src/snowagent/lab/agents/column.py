@@ -704,16 +704,31 @@ def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) 
     pit = latest_season_pit(case)
     wx = column_forcing(case, pit.t_rel_h if pit is not None else -math.inf)
     plot = str(getattr(case.site_code, "value", case.site_code))
+    from snowagent.lab.agents import fastcol
+
+    if fastcol.handles(ext or _NO_EXT):  # ADR-545: the compiled copy of the loop, same numbers to the last bit
+        done = fastcol.run(begin_run(wx, pit, g, ext, plot), g, ext or _NO_EXT, case.horizon_hours)
+        if done is not None:
+            return done
     *_, (col, notes, _i) = run_hours(wx, pit, g, ext, plot, case.horizon_hours)  # the last: the final state
     return col, notes
 
 
-def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
-    """The column stepped hour by hour over ``wx`` from ``pit`` (its layers at ``pit.t_rel_h``; snow-free from the
-    first hour when None) to ``horizon_h`` (hours on ``wx.t``'s clock). Yields ``(column, notes, i)`` after every
-    hour ``i`` it steps, then once more with ``i = -1`` when the notes are final (the same objects throughout,
-    updated in place): the lab's ``simulate`` keeps the last; the site's main model (ADR-137) also reads the column
-    at its output hours."""
+@dataclass
+class RunStart:
+    """A run before its first hour (``begin_run``)."""
+
+    col: Column
+    notes: dict
+    wx: Forcing  # without the sensor when the genome turns it off
+    i0: int  # the first hour to step
+    plot_mult: float
+    hs_scale: float
+    hs_off: float
+
+
+def begin_run(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str) -> RunStart:
+    """The column from ``pit`` (or snow-free), the extension told, and the plot's snowfall and sensor factors."""
     ext = ext or _NO_EXT
     notes: dict = {"start": "pit" if pit is not None else "snow-free season start", "hours": 0,
                    "snowfall": "precipitation", "sensor_snow_m": 0.0, "precip_snow_mm": 0.0, "rain_mm": 0.0,
@@ -727,7 +742,6 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         _start_from_pit(col, pit, t_air, tg)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
-    ts = 0.0
     plot_mult = plot_snow_mult(g, plot)
     hs_scale = plot_sensor_scale(g, plot)
     if pit is not None and str(g.get("sensor_scale_scope", "all")) == "nopit":
@@ -739,6 +753,22 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
+    return RunStart(col, notes, wx, i0, plot_mult, hs_scale, hs_off)
+
+
+def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
+    """The column stepped hour by hour over ``wx`` from ``pit`` (its layers at ``pit.t_rel_h``; snow-free from the
+    first hour when None) to ``horizon_h`` (hours on ``wx.t``'s clock). Yields ``(column, notes, i)`` after every
+    hour ``i`` it steps, then once more with ``i = -1`` when the notes are final (the same objects throughout,
+    updated in place): the lab's ``simulate`` keeps the last; the site's main model (ADR-137) also reads the column
+    at its output hours."""
+    ext = ext or _NO_EXT
+    st = begin_run(wx, pit, g, ext, plot)
+    col, notes, wx, i0 = st.col, st.notes, st.wx, st.i0
+    plot_mult, hs_scale, hs_off = st.plot_mult, st.hs_scale, st.hs_off
+    t = wx.t
+    tg = g["col_ground_temp_c"]
+    ts = 0.0
     since_snow = 240.0
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
