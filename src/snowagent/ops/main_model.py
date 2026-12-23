@@ -211,7 +211,8 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
     layers = layers_from_column(col, g, pit)
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
-        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")))
+        hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")),
+                           step=str(g.get("proc_hardfix_step", "off")))
     if weather_only is not None and pit is not None and pr.second_opinion_on(g):  # ADR-278, as the lab's agent
         pr.second_opinion_layers(layers, hs, weather_only[0], weather_only[1], str(g["proc_pit_second"]),
                                  float(g.get("proc_pit_second_frac", 0.5)), float(g.get("proc_pit_second_prob", 0.0)),
