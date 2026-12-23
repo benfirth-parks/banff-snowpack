@@ -7063,3 +7063,27 @@ as assumed still there. Softening, rounding, depth hoar growth and grain amounts
 Banff rates and says it is untested.
 **Limits.** Pits differ from spot to spot, which lowers every rate. The Banff and Parker Ridge columns are winters the
 model learned from; the page uses the hidden-winter rates for hardness and facets at Banff. Rebuild with the main model.
+
+## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
+
+The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms
+(ADR-311); a storm boost (ADR-226), per-plot factors and lagged runs (ADR-311) did not pass. This tests blends of
+different models. Test card first (`lab/analysis/forecast-blend-2026-12-22/test-card.md`); truth is the despiked depth
+sensor at Bow Summit, Goat's Eye and Simpson; no pits; each winter scored with fits from the other winters.
+
+- GEFS 31-member average against one GFS run, 2021-26: miss 0.9 / 2.2 / 3.1 % lower on days 1 / 2 / 3, false
+  5 cm calls 29 -> 37. Fails the 3 % mark.
+- Nine models from the Open-Meteo Previous Runs archive (GFS, ECMWF, GDPS, RDPS, HRDPS, ICON, ARPEGE, UKMO, JMA), Jan
+  2024 to Apr 2026. "1 day back" is hours 24-48 of a forecast (the site's HRDPS day), "2 days back" hours 48-72 (the
+  site's GFS day); hours 0-24 are not in the archive. Plain average: 3.3 % lower miss than HRDPS at 24-48 h, 6.8 %
+  lower than GFS at 48-72 h, 3 of 3 winters each, fewer false calls. Median the same; top-3, fitted weights and the
+  four North American models alone are no better.
+- Stage 2 (`scripts/forecast_blend/stage2.py`): 1,308 issues through the main model with the water of hours 24-72
+  swapped; the average scaled per plot to the GFS total of the other winters. Hours 48-72: miss 3.08 -> 2.82 cm
+  (-8.3 %, 3 of 3 winters, all plots), false calls 25 -> 11, share of snow-day snow 0.29 -> 0.36: passes. Hours
+  24-48 in place of HRDPS: miss -10 % and false calls 35 -> 11, but snow-day share 0.52 -> 0.40: fails the card.
+
+Decision: nothing changes on the site in this ADR. The passing option (nine-model average for hours 48-72 of the
+main model's forecast, HRDPS kept for 0-48 h) needs a new daily fetch from Open-Meteo and is the owner's call. Limits:
+under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
+missed (1 of 37).

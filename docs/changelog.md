@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 forecast snowfall from a blend of weather models: test only (ADR-405)
+- `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
+  scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the
+  water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11) and
+  fails for hours 24-48 against HRDPS. No model or site change, so verification numbers are unchanged.
+
 ## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
 - Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
   facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
