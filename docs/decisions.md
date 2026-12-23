@@ -7122,3 +7122,142 @@ improve and 7 get worse, and of the nearest tracked layers 3 improve and 6 get w
 reported layers on the same page use one rule, not because it dates layers better.
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
+
+## ADR-440: Past-pit reliability on the regional map (2026-12-23)
+**Question.** The map draws one answer per layer. How often is it right, and does that depend on the place?
+**Data.** The map's own column (setting since ADR-402) at 154 Parks field pits, December to April 2015-16 to 2022-23, 45 of
+them away from the study plots. Copies of a pit, and pits with grain types on under half their depth, are left out. No
+locked winter and nothing from this winter.
+**Decision.** Beside each layer the page shows how often past pits had the same layer type where the map drew it: a count
+by layer type and third of the pack, each cell weighed by its pits and borrowing 3 pits from its parent. Crusts are
+counted as right when the pit had one nearby. The map can be coloured by the depth-weighted value, and "Past pit checks"
+shows where the pits were and how each did. Display only: no layer, depth or model setting changes.
+**Held out by winter.** Squared error of the stated chance 0.1765 against 0.1997 for one overall number, better in 8 of 8
+winters. Away from the plots alone the gain (0.011) has a 90% range from -0.004 to +0.022. Stated against seen: 70% and
+68% away, 71% and 75% at the plots. Pits in the lowest, middle and highest third of the stated value matched 64%, 77%, 77%.
+**Not by place.** Adding height, tree cover, aspect or part of the winter gave no gain (ranges span zero), so the number is the
+same everywhere. Height results are shown separately with ranges: below 1,900 m 65% (17 pits), 1,900 to 2,250 m 79% (11),
+2,250 m and up 63% (17), where the table states about 10 points too much.
+**Changed after the first scores.** Cells were first weighed by depth, which hid that wet surface snow was right at 0 of 24
+pits; and the half-depth rule was added. All three runs are in the project's analysis folder; none changes a decision.
+**Limits.** The model was trained on the plots' pits of these winters. Most pits below 1,900 m are at one site. No pit north of
+52 N was used. This winter's map uses forecast weather. Rebuild (`scripts/build_map_reliability.py`) with the map.
+
+## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
+**Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
+repeat for about a month. The owner asked for them on the profiles, as an observation.
+**Decision.**
+- `web/pit-breaks.js` takes the last pit with a stability test on file and places each break (the lab's own rule for what
+  counts as one, `lab.services.stability.parse_test`) at its share of the pit's snow depth in the model's first profile
+  after the pit, then follows it by the water below it. Across a restart from a newer pit without a test it keeps its
+  share of the depth (ADR-437).
+- If that pit's tests did not break, nothing is marked. Marks stop 30 days after the pit.
+- The marks never appear without the past repeat rate, on the card and in the hover text. No layer, model or score
+  changes.
+
+**Check.** Past pit pairs of open winters (extracts of ADR-420), breaks up to 30 days old whose next pit recorded a break:
+372 breaks, 203 pits, 23 winters, four plots. Share with a break of the next pit within 10 cm; chance is the same spot
+against up to ten pits of the same plot in other winters, within 21 days of the season. Depths scaled by the snow depths.
+
+| Place looked at in the next pit | Hit | Chance |
+|---|---|---|
+| The mark as drawn, scaled by snow depth | 45% (90% range 41 to 51) | 31% |
+| The mark's depth, not scaled | 42% | 30% |
+| Height above the ground written in the first pit | 50% | 28% |
+
+The mark leads chance by 14 points (9 to 20, whole winters resampled). By plot: Bow Summit 56 v 33%, Parker Ridge 41 v
+30%, Simpson 38 v 28%, Goat's Eye 37 v 30%. The measured height does better than the mark by 5 points (2 to 8), so the
+card shows both; the mark stays with its snow, because the profile it is drawn on has settled.
+**Correction.** The 54% against 29% of 2026-12-22 is not like for like: the 54% allowed a further 10% of the height for
+settling and the 29% did not. With the same 10 cm for both it is 50% against 29%.
+**Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
+Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
+winters show no mark.
+
+## ADR-456 — Two tougher bars beside every score (owner list, 2026-12-23)
+**Context.** SNOWPACK is not the hardest thing to beat. A simple guess built from other winters' pits ties the model from
+weather alone on the published measure, and a real pit up to two weeks old scores about 60 (studies of 2026-12-22).
+The owner asked for both beside every score.
+**Decision.**
+- `lab/training/bars.py` scores two bars on the cases of every competition, promotion check and winter test: *the usual
+  pit* (most common grain and median hardness per tenth of the height and month, other winters of the same area; the
+  settings of the study, not tuned again) and *an earlier real pit* (the newest of the same plot, 1 to 14 days before,
+  layers certain, depth within 10 cm). Leads are paired case by case, on our score and on the published measure
+  (ADR-237) where R is installed, with 90% ranges from resampling whole winters.
+- Reporting only. No pass rule, pick, training round or score changes, and the module is outside the prediction-code hash,
+  so no cached prediction is lost. A failure is reported beside the check and never stops it.
+- The usual pit never learns from the scored winter, a locked winter or the blind winter. A check's kept-out winters are
+  not opened. Cases of the blind winter get no bars until its season is closed.
+- The research page shows the bars on the nine winters hidden from the rebuilt models. They were not run on the locked
+  winters: that would be a new result there, which is the owner's call.
+
+**Check.** The module gives the studies' averages on the open winters: usual pit 50.0 / 57.9 at Banff and 41.6 / 55.8 at
+Parker Ridge (our score / published), earlier pit 60.6 and 65.4 on our score (studies: 60.5 and 65.7, which also counted
+second-newest pits). New: the earlier pit scores 61.1 and 60.1 on the published measure.
+Rebuilt models on winters hidden from them, Banff, 118 forecasts with an earlier pit:
+
+| Lead over the earlier real pit | Our score | Published |
+|---|---|---|
+| From a pit | +5.7 (+2.5 to +9.1) | +1.7 (-0.1 to +4.0) |
+| Weather only | +3.0 (-0.3 to +5.9) | -1.5 (-6.7 to +3.7) |
+
+So the finding that the weather-only model is closer to the next pit than an earlier pit is (65.4 against 60.5) comes from
+winters it trained on; on hidden winters it is within chance.
+**Limits.** The earlier pit can be newer than the forecast's start, so it measures agreement between observers, not a
+forecast. Nine winters, Banff only; Parker Ridge has 6 such forecasts.
+
+## ADR-450 — Main model: wind packing, the hoar growth rule and dry-on-wet faceting switched off (owner, 2026-12-23)
+**Context.** The main model's rules were adopted one at a time since November, each tested against the model of its day.
+Some could have stopped helping once later rules were on. The owner asked (list of 22 December, item 3) to switch each
+rule off in turn and drop any that no longer help.
+
+**Test.** Design and pass marks were written before scoring (`DESIGN.md` in the analysis folder). Main model 7ab692eacb
+and 27 versions, each with one rule at its off or neutral value and nothing retrained. Past open winters only; the locked
+winters 2023-26 and the 2026-27 pits were not used. Banff and Parker Ridge, on weather alone and from a pit, our composite
+x100. Stage 1: all 27 on a fixed random half of the Banff cases (441 of 877) and all 203 Parker Ridge cases; a rule is a
+candidate when switching it off does not lose on the mean of its cells and no cell's 95% range is wholly below zero.
+Stage 2: the candidates together on every open case, the published (Herla) measure, and random-winter picking with draws
+2545, 2085 and 4620 fixed beforehand.
+
+**Result, stage 1 (off minus main, mean of cells).** Three candidates: wind packing +0.08 (Banff weather-only +0.21, from a
+pit +0.10, no Parker Ridge case changes), hoar growth rule 0.00 (6 of 1,288 scored forecasts move), dry-on-wet faceting 0.00
+(10 move). Every other rule loses when off: facets by hours -4.7, Parker Ridge snowfall -3.5, Parker Ridge sensor scale
+-0.8, hardness fix -0.8, small pit hoar -0.5, facet split -0.4, pit-start settling -0.4, rain or snow phase -0.3, second
+opinion -0.2, warm-pack switch-off -0.2, crust breakdown -0.2, fragments rule -0.2, slow faceting -0.2, base merge -0.2,
+young-facet confidence -0.1, facets persist -0.1, crust gate -0.1, rounding -0.1, and melt merge, depth hoar at the base,
+pit facets, ground cooling, crust-side boost and melt-forms-stay-crusts between -0.02 and -0.05.
+
+**Result, stage 2 (three off, all open cases).**
+
+| Test | Our score | Published measure |
+|---|---|---|
+| Banff, weather alone (877) | +0.34 (+0.19..+0.49), ahead in 8 winters, behind in 1 | +0.08 (-0.11..+0.28) |
+| Banff, from a pit (877) | +0.13 (+0.04..+0.23) | +0.01 (-0.12..+0.12) |
+| Parker Ridge, both (203) | 0.00 | 0.00 |
+
+Held-out winters of the three draws, Banff, our score: weather-only 0.00, +0.32, +0.45; from a pit -0.02, +0.08, +0.28.
+Adding the crust-side faceting boost to the three fails: Parker Ridge weather-only -0.62 on the published measure.
+
+**Decision.** The owner chose to drop the three (card, 23 December). `config/site_main_model.json` sets `proc_sw_wind`,
+`proc_sw_hoar` and `proc_sw_wet` to off; id 7152a43151, was 7ab692eacb, kept in `config/site_main_model_previous.json`. The
+rules' code and genes stay in the lab. With `proc_sw_hoar` off, surface hoar growth follows the column model's own rule.
+The hardness fix file is not refitted.
+
+**Limits.** A small gain on our own score and a tie on the published measure; the main effect is a simpler model. The other
+settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
+open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
+Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-490 — A one-page plot summary to print (owner list, 2026-12-23)
+**Context.** The owner's list asked for a one-page plot summary that prints for the field. The Profiles page prints over
+many pages, relies on hover text, and loses its meaning without colour.
+
+**Decision.** `web/plot-sheet.html` draws one page per plot (`?site=` for one) in the browser, from the files and the rule
+modules the Today, Profiles and Weak layers pages already use (`since-pit.js`, `reported-hoar.js`, `pit-breaks.js`). It
+always shows the main model's latest profile, not a chosen date. Every layer is written out beside its bar, so a black and
+white print is readable. Hit rates are printed beside the lines they belong to, with the rate elsewhere. The sheet prints
+the experimental label, the run, genome, code and forcing ids and the pit used, and a boxed warning when the numbers are
+over 36 h old or the site has data warnings. No layer, number, rate or claim is new.
+
+**Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
+date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.

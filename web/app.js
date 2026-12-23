@@ -375,6 +375,20 @@ function drawProfile(box, layers, opt) {
     svg.append(sv("line", { class: "hoar-line", x1: m.l, x2: x0, y1: yl, y2: yl }),
       sv("text", { class: "hoar-label", x: m.l + 4, y: labelY }, `${hoarDay(r)} SH, ${Math.round(r.depth)} cm`));
   }
+  // where the last pit's tests broke (ADR-444): dotted lines with a cross, labelled on the right, never a layer of the model
+  labelY = -99;
+  for (const b of ((opt.breaks && opt.breaks.status === "drawn" && opt.breaks.marks) || []).filter((q) => q.now != null)) {  // top first
+    const yl = y(b.now), g = sv("g", {});
+    labelY = Math.max(yl - 4, labelY + 12);
+    g.append(sv("line", { class: "break-line", x1: m.l, x2: x0, y1: yl, y2: yl }),
+      sv("path", { class: "break-cross", d: `M${x0 - 4},${yl - 4} l8,8 M${x0 + 4},${yl - 4} l-8,8` }),
+      sv("text", { class: "break-label", x: x0 - 8, y: labelY, "text-anchor": "end" }, `${b.tests[0]}, ${Math.round(b.depth)} cm`),
+      sv("rect", { x: x0 - 8, y: yl - 8, width: 16, height: 16, fill: "transparent" }));
+    g.addEventListener("pointermove", (e) => showTip(e, [{ value: `Broke in the ${pitDay(opt.breaks.pit)} pit` }, { value: b.tests.join(", "), label: `${Math.round(b.down)} cm down that day` },
+      { value: `${Math.round(b.depth)} cm`, label: "down in this profile" }, { value: `${Math.round(100 * PitBreaks.PAST.hit)}%`, label: `of past marks broke again nearby, ${Math.round(100 * PitBreaks.PAST.chance)}% by chance` }, { label: "seen in a pit, not a forecast" }]));
+    g.addEventListener("pointerleave", hideTip);
+    svg.append(g);
+  }
   // tests (observed)
   for (const t of opt.tests || []) {
     if (t.height_cm == null) continue;
@@ -409,6 +423,7 @@ function drawProfile(box, layers, opt) {
   if (!temps.length) svg.append(sv("text", { class: "mark-label", x: tx0 + tw / 2, y: m.t + 14, "text-anchor": "middle" }, "no temperatures"));
   box.append(svg);
 }
+const pitDay = (pit) => { const d = fmtLocal(new Date(pit.t + ":00Z"), false); return d.split(",")[0]; };
 const hoarDay = (r) => `${r.about ? "about " : ""}${Number(r.day.slice(8, 10))} ${MONTHS[Number(r.day.slice(5, 7)) - 1]}`;
 function layerTip(L, kind, hr) {
   const [top, bot, g, h, rho, T, w, f] = L;
@@ -615,7 +630,7 @@ function render() {
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
     const hard = mainM ? hardFor(layers) : null;
     drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
-      conf, hard, hoar: hoarFor(sim), aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
+      conf, hard, hoar: hoarFor(sim), breaks: breaksFor(sim), aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
     layerTable($("sim-table"), layers, "model", null, conf, hard);
     confNote(conf);
     hardNote(hard);
@@ -655,6 +670,7 @@ function render() {
     box.append(p); $("obs-table").replaceChildren();
   }
   renderSince(sim);
+  renderBreaks(sim);
   renderHoar(sim);
   renderScores(sim, near);
   renderPublic();
@@ -767,6 +783,37 @@ function renderSince(sim) {
   para(`The hit rates come from ${T.banff.pairs} pairs of pits at the Banff plots and ${T.parker.pairs} at Parker Ridge, mostly one to five weeks apart. The Banff hardness and facet rates use only the ${T.hidden.pairs} pairs from ${T.hidden.winters} winters the model was rebuilt without, which is the fairer test. Parker Ridge has no such test, so its rates flatter the model a little.`);
   para("Two pits dug the same week also differ, because snow varies from spot to spot, so no model could match every time. Snow turning back into rounds, depth hoar growing and amounts of each grain type are not listed: the model has no useful skill at them.");
   para("Research and decision support only, not an avalanche forecast.");
+}
+// ------------------------------------------------------------------ where the last pit's tests broke (ADR-444)
+// The breaks of the last pit with a stability test, found in the main model's profile (pit-breaks.js), always with how
+// often such a mark matched a break in the next pit. Main model and its forecasts only; the model is unchanged.
+const breaksFor = (sim) => (sim.p && sim.main ? PitBreaks.at(sim.main, S.data.pits, sim.p, sim.kind === "forecast" ? sim.issue : S.t, S.t) : null);
+function renderBreaks(sim) {
+  const card = $("break-card"), o = breaksFor(sim);
+  card.hidden = !o;
+  if (!o) return;
+  const day = pitDay(o.pit), n = Math.max(0, Math.floor(o.days)), P = PitBreaks.PAST, pc = (x) => `${Math.round(100 * x)}%`;
+  const list = $("break-list"), rate = $("break-rate"), site = S.sites.sites.find((s) => s.id === S.site).name;
+  const drawn = o.status === "drawn" && o.marks.some((b) => b.now != null);
+  $("break-when").textContent = `${day} pit, ${n} day${n === 1 ? "" : "s"} earlier`;
+  $("break-meta").textContent = (o.status === "none" ? (o.unread ? "The pit's tests have no readable result and height on file, so nothing is marked." : "No test in this pit is recorded as breaking, so nothing is marked.") :
+    o.status === "old" ? `This pit is over ${PitBreaks.MAX_DAYS} days old, so its breaks are listed here but not marked on the profile.` :
+    o.status === "early" ? "The model has no profile since this pit yet, so its breaks are not marked." :
+    drawn ? "Seen in the pit, not predicted by the model. Dotted lines with a cross on the main model's profile show where that snow is now." : "The model's snow at these levels has melted.") +
+    (o.unread && o.status !== "none" ? " Another test in this pit has no readable result or height on file." : "") +
+    (o.untested ? ` The newer pit of ${pitDay(o.untested)} has no stability test on file.` : "") +
+    (drawn && sim.kind === "forecast" ? " Depths include the forecast snow." : "");
+  list.replaceChildren();
+  for (const b of o.marks) {
+    const li = el("li");
+    if (b.now != null) li.append(el("span", { class: "break-key" }));
+    li.append(el("strong", {}, b.tests.join(", ")), document.createTextNode(` · broke ${Math.round(o.pit.hs - b.height)} cm down, ${Math.round(b.height)} cm above the ground` +
+      (o.status !== "drawn" ? "" : b.now == null ? " · the model's snow at that level has melted" : ` · now ${Math.round(b.depth)} cm down in the model`)));
+    list.append(li);
+  }
+  rate.hidden = !drawn;
+  rate.textContent = `In past winters, when the next pit broke at all, it broke within 10 cm of a mark like this ${pc(P.hit)} of the time, against ${pc(P.chance)} by chance. So more than half did not break again there, and a pit can break where nothing is marked. This is not a forecast.` +
+    (["bow_summit", "goats_eye", "simpson", "parker_ridge"].includes(S.site) ? "" : ` These rates come from the Banff plots and Parker Ridge and have not been tested at ${site}.`);
 }
 // ------------------------------------------------------------------ reported surface hoar (ADR-437)
 // Surface hoar people reported near the plot, from the weak layer tracker's file, found in the main model's profile
@@ -1084,7 +1131,8 @@ function renderCompare() {
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
       const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
-      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
+      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null,
+        breaks: md.id === "main" ? breaksFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
     } else {
       box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
@@ -1398,6 +1446,7 @@ async function selectSite(site, season, target) {
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
   history.replaceState(null, "", `?${q}`);
+  $("sheet-link").href = `plot-sheet.html?site=${encodeURIComponent(S.site)}`;  // ADR-490
 }
 
 async function init() {

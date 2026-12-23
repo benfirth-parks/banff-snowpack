@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from snowagent.lab.services.activity import clock
 from snowagent.lab.services.training import real_runs, run_label, running_training
 from snowagent.lab.storage.paths import LabPaths
+from snowagent.lab.training.bars import NOTE, ROLE_NAMES, table
 from snowagent.lab.ui.pages import link
 
 RUN_KEY = "lab-run"  # the run chosen on one training page is the one the next page opens on
@@ -80,3 +81,19 @@ def locked_verdict(st, ov: dict) -> None:
     (st.success if d > 0 else st.warning)(
         f"Round {int(last['round'])}'s best agent ({last['best_name']}) scores {last['locked_composite']:.4f} on the "
         f"locked winters, against {inc:.4f} for standard SNOWPACK ({d:+.4f}).")
+
+
+def bars_block(st, result: dict) -> None:
+    """ADR-456: a check's held-out scores beside two tougher bars than SNOWPACK (checks made since then have them)."""
+    b = result.get("bars")
+    if not b:
+        return
+    rows = table(b.get("roles") or {}, ROLE_NAMES)
+    if not rows:
+        st.caption(f"The tougher bars could not be worked out: {b.get('unavailable', 'no pit to compare with')}.")
+        return
+    st.markdown("**Beside two tougher bars than SNOWPACK**")
+    st.dataframe(rows, width="stretch", hide_index=True)
+    st.caption(NOTE[:1].upper() + NOTE[1:] + "."
+               + (f" The published measure did not run ({b['published_unavailable']})."
+                  if b.get("published_unavailable") else ""))
