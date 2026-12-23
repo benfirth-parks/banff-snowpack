@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 the day in plain sentences on the Today page (ADR-522)
+- Each plot's card on the Today page now says in a few plain sentences what the pack is made of from the top down, the weak
+  layer to watch first, what changed since the last pit, and when to trust the model less. It replaces the two short lines
+  on the weak layer and the last pit.
+- Written by fixed rules (`web/plain-summary.js`) from files the site already publishes: no new daily step, and the model
+  and its verification numbers are unchanged. Tests in `tests/unit/test_web_plain_summary.py`.
+
 ## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
 - Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
   wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next
