@@ -7387,3 +7387,35 @@ model's newest run on the morning of the issue day, so the lead is 48-72 h, a li
 48-54 h. Limits:
 under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
 missed (1 of 37).
+
+## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
+**Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
+and the layer under it. Four ways to bring it back were tried on 20 December (ADR-250) and tied or lost by up to 0.1 on our
+score, which judges a weak layer's structure in the pit only. A new measure, the strict slab score, asks the forecast itself
+to draw the weak layer weaker than a firm slab (20 cm or more on top, 4F or firmer). On it the main model found the layers
+but drew only a third of them as weak from a pit.
+
+**Rule.** `proc_hardfix_step: split`. Where the model drew a facet or depth hoar layer at least one hand-hardness step softer
+than the non-faceted layer under it and the fix left less, both layers move half the shortfall. No layer is added, removed or
+relabelled. Lab and site share the code (`hardness_fix.keep_steps`).
+
+**Test.** Pass marks written before each run. Open winters only; the locked winters 2023-26 and the 2026-27 pits were not
+used. Eight versions on all open cases (split was the best balanced), then split alone, once, on hidden sets B and C (six
+winters) with rebuilt models and hardness fixes that never saw them.
+
+| Split minus unchanged (90% range) | Strict slab score | Our score | Published measure |
+|---|---|---|---|
+| Hidden, Banff from a pit (206) | +9.6 (7.7 to 11.5) | -0.02 (-0.07 to 0.02) | +0.05 (-0.06 to 0.17) |
+| Hidden, Banff weather-only (206) | +4.0 (2.3 to 5.7) | -0.02 (-0.04 to 0.01) | -0.08 (-0.19 to 0.04) |
+| Open, Banff from a pit (875) | +8.0 (5.6 to 10.8) | -0.02 (-0.03 to -0.01) | |
+| Open, Banff weather-only (875) | +4.4 (2.8 to 6.3) | -0.02 (-0.02 to -0.01) | |
+| Open, Parker Ridge from a pit (201) | +9.4 (4.6 to 14.6) | -0.02 (-0.04 to 0.00) | |
+| Open, Parker Ridge weather-only (201) | +2.2 (-1.4 to 6.5) | -0.02 (-0.03 to 0.00) | |
+
+**Decision.** The owner chose to switch split on (card, 23 December): `config/site_main_model.json`; the model before is in
+`config/site_main_model_previous.json`.
+
+**Limits.** The gain is only on the new measure, made on the same day; our score and the published measure do not move. False
+weak layers on the strict count about double (0.11 to 0.23 per hidden test from a pit, 0.12 to 0.28 weather-only). Which
+layers the model finds does not change. Parker Ridge has too few hidden tests to judge. The frozen blind-test model is
+unchanged. Files: `lab/analysis/slab-weak-layers-2026-12-23/` and `slab-strict-hardness-2026-12-23/` in the project folder.

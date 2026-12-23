@@ -6,6 +6,14 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-23 main model: the hardness step under facets is kept (ADR-506)
+- The learned hardness fix flattened the step between a facet or depth hoar layer and the layer under it. Where the model
+  drew at least one step, both layers now move half-way to bring it back (`proc_hardfix_step: split`). Hardness only.
+- Verification on hidden open winters with rebuilt models (206 Banff tests): the score that asks for a weak layer drawn weaker
+  than its slab +9.6 from a pit and +4.0 weather-only (90% ranges above zero). Our score -0.02 and -0.02, published measure
+  +0.05 and -0.08: no measurable change. False weak layers on the strict count 0.11 to 0.23 and 0.12 to 0.28 per test.
+- Main model id 1cbb9e3acc (was 7152a43151). No retrain, no locked-winter look.
+
 ## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
 - `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
   scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the
