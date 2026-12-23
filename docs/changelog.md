@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 research page: scores before and after each main model change (ADR-530)
+- New table below "Latest updates": all 19 changes to the site's main model since 22 November, with our score and the
+  published measure before and after, on past and check winters, from a pit and weather-only. A day that records a new main
+  model shows the same table. Data in `web/research-data/model_changes.json`.
+- Only numbers already measured; gaps say "not measured". A pull request that changes the main model must add its entry
+  (unit test and `scripts/research_updates.py check`). No model, score or daily step changed.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
