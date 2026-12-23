@@ -4,6 +4,541 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2026-12-23",
+   "written_utc": "2026-12-23T17:18:08Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "7152a43151",
+    "settings_fingerprint": "ed3d65e6e8",
+    "chosen_utc": "2026-12-23T04:10:00+00:00",
+    "changed": true,
+    "previous_id": "7ab692eacb",
+    "settings_changed": [
+     {
+      "key": "proc_sw_hoar",
+      "label": "Surface hoar likes a light breeze",
+      "before": "on",
+      "after": "off"
+     },
+     {
+      "key": "proc_sw_wet",
+      "label": "Facets on wet snow",
+      "before": "on",
+      "after": "off"
+     },
+     {
+      "key": "proc_sw_wind",
+      "label": "Wind packs the surface snow",
+      "before": "on",
+      "after": "off"
+     }
+    ]
+   },
+   "items": [
+    {
+     "kind": "score",
+     "text": "Blind test, Simpson study plot, 22 December (snow depth 95 cm; buried surface hoar of 2 to 4 mm at 45 cm over facets and basal depth hoar). On the 72-hour forecast issued on 20 December, the evolved model frozen on 3 December scored 56.5 on the project composite and today's evolved model 57.4, against 39.7 for standard SNOWPACK, 42.7 for SNOWPACK with the plot sensors and 47.2 for an outside SNOWPACK forecast on a weather-model grid. The evolved model's depth was 12 cm short. A single profile; blind-test pits are never used for tuning.",
+     "verdict": "info",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Regional map against this winter's field profiles (12 pits): the modelled layer type matched 81% of pit depth, against 79% for the fixed reference picture (66% before today's open-slope faceting change); mean depth 12.7 cm short (mean absolute difference 22 cm); 14 of 15 pit weak layers present, none extra; none of 7 buried surface hoar layers resolved. Against 45 public backcountry reports: facets agree 26 of 27, snow depth 13 of 21, crusts 7 of 14, depth hoar 3 of 7, surface hoar 0 of 19.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Forecast check of the evolved model's three-day forecasts against plot sensors (44 day-1 checks, kept as issued): the day-1 snow depth change is off by 1.8 cm on average, against 4.5 cm for assuming no change, and the day-3 change by 3.5 against 8.0 cm; day-1 air temperature is off by 2.5 °C; on snow days the day-1 forecast gave 55 of the 78 cm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "Tak Falls (Yoho) is now the fifth live study plot, driven by the Bosworth Lower station's measured temperature and humidity with the US global and the 2.5 km Canadian forecasts (Milbrandt et al., 2016). Its past winters are shown with standard SNOWPACK and last winter with the evolved model; the plot's pits were never used in training.",
+     "verdict": "kept",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "The Today page now gives, for Bow Summit, Goat's Eye and Simpson, the calibrated chance of 15 cm or more of new snow in a day over the next three days from the 31 members of the US ensemble forecast. On winters withheld from calibration its skill was 0.19, 0.17 and 0.11 on days 1 to 3, level with a single deterministic run; a three-day 30 cm chance failed its check and is not shown.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "The profiles page now draws a likely hardness range for each layer of the evolved model, one hand hardness step either side; in past pits 91% of layers fell inside it (82% for melt forms and ice).",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "Five small rules, each slightly ahead alone (doubting isolated facet layers, age-based and slower depth hoar growth, colder ground from February, lighter pit layers at profile initialisation), were combined on the evolved model. Over 25 past winters the Banff weather-only project composite rose 0.53 points (90% interval +0.25 to +0.81) and the published similarity (Herla et al., 2021) 1.22; on the check winters the four-set mean gain was +0.31 (+0.71 on the published similarity), passing its pre-set criterion. Adopted in testing and proposed for the site; not yet live.",
+     "verdict": "kept",
+     "important": true,
+     "source": "combine-small-gains-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "For day 3 of the forecast, the mean snowfall of nine weather models (scaled to the water total of the single GFS run used now) was run through the evolved model on 1,308 past forecasts checked against plot depth sensors: day-3 depth-change error 2.82 against 3.08 cm (8% lower, interval 5 to 12%), snow days caught 66 of 189 against 51, false alarms 11 against 25. The 2.5 km Canadian model (Milbrandt et al., 2016) stays for day 2. Adopted for day 3; not yet on the site.",
+     "verdict": "kept",
+     "important": true,
+     "source": "forecast-blend-2026-12-22"
+    },
+    {
+     "kind": "data",
+     "text": "While the Goat's Eye humidity sensor is stuck at 100%, the plot now takes humidity from the Simpson Lower station (Stanley Lower as backup) instead of the forecast-based fill, which averaged 92% this winter. At four stations with plot-height sensors the stand-in missed by 8 to 14 humidity points, the fill by 17 to 26. The evolved model's scores are level (65.9 against 65.8 with the fill, profile-initialised; 24 past cases). Live with today's update.",
+     "verdict": "kept",
+     "important": true,
+     "source": "goat-humidity-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Weather-only crust traces found two faults: on winters with plot stations the evolved model finds 49% of pit crusts but 76% of its crusts are not in the pit, most of them near the ground; on older reanalysis winters it finds only 17%, mainly because wetted snow is not refrozen into crust. Faster breakdown of near-ground crusts removed 96 invented crusts for one real one at Banff, but on the check winters the Banff weather-only composite fell 0.24 (interval -0.58 to +0.04); the rule stays off.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "crusts-missed-invented-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Two training variants lost on winters withheld from training. Without Parker Ridge pits, Banff scores were level weather-only (+0.2, interval -0.7 to +1.1) but 1.4 points lower profile-initialised (-2.4 to -0.4; 206 forecasts), so one model keeps serving both areas. A covariance-matrix adaptation search (Hansen and Ostermeier, 2001) on station-forcing winters only cut round time from 32 to 8 minutes but trailed the all-winter search at Banff by 2.6 to 3.6 points after 12 rounds and only tied after 36.",
+     "verdict": "worse",
+     "important": false,
+     "source": "banff-only-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "A new yardstick scores the change between consecutive pits (500 pairs about two weeks apart) beyond a no-weather reference. Depth change: evolved model and best-configured SNOWPACK tie (mean miss 8.4 and 8.2 cm on a 15.6 cm change at Banff). Hardness change: the evolved model adds 24% against 3%, less than half of which holds on winters withheld from training. Apparent skill at weak layers disappearing was a day-one surface hoar relabelling. As a selection criterion it picked worse candidates (-0.6 points, interval -0.9 to -0.3).",
+     "verdict": "info",
+     "important": false,
+     "source": "change-score-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Driving faceting from the hour-by-hour magnitude of the temperature gradient, rather than its 24-hour signed mean, lowered the project composite in all six variants (Banff weather-only -0.17 to -1.09 points; all three random winter draws kept the current rule). False facet layers rose by 7 to 28%, mostly in March and April, and the published similarity (Herla et al., 2021) was at best level. Not adopted.",
+     "verdict": "worse",
+     "important": false,
+     "source": "hourly-facet-gradient-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Two attempts to let facets round back did not help. Rounding facets in deep (1.2 to 1.5 m), warm, weak-gradient snow lowered the weather-only composite on 145 deep Banff tests in all five variants (-0.20 to -0.68 points, against a required +1.0); pits showed facets or depth hoar at 91% of the targeted heights. Tracking grain shape and size as in SNOWPACK and Crocus (Lehning et al., 2002a; Vionnet et al., 2012) changed grain-type agreement at Banff by -0.4 points (interval -1.0 to +0.1), with settings chosen on other winters.",
+     "verdict": "worse",
+     "important": false,
+     "source": "deep-warm-rounding-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "The evolved model does not over-flag depth hoar: of 919 depth hoar weak-layer flags at Banff (weather-only, 877 tests), 6.7% had no facets or depth hoar near that depth in the pit, against 12.1% for facet flags, and only about 3% were clear errors. Seven rules for dropping some flags failed; the best gained 0.18 points (interval -0.02 to +0.40; 8 of 25 winters better), and dropping all flags cost 0.91.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "depth-hoar-flags-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Nine rules for suggesting which plot to dig next (pit age, new snow since the last pit, layer confidence, disagreement between profile-initialised and weather-only runs, plot history and combinations) were judged on 145 two-week rounds over 24 winters. None met the pre-set criterion: no rule chose pits that helped later forecasts more than a random choice (best +0.1 points), and the signs correlate with forecast error at only 0.03 to 0.15. No site note was built.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "dig-next-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Two weather-based indicators were tested and closed. A buried surface hoar warning from clear, calm, humid nights followed by snowfall (conditions after Horton et al., 2015) ranked 602 past pits with an area under the curve of 0.63 (interval 0.55 to 0.69), not clearly above a calendar guess (0.59); its apparent strength on station-forcing winters was not confirmed on the check winters (0.53 against 0.68). A dry early winter as a sign of deep slab winters correlated 0.47 with ten winters of bulletin deep slab days (chance probability about 8%, required under 2.5%).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "hoar-warning-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Finer forcing did not improve on ERA5 (Hersbach et al., 2020). ERA5-Land reduced the plot temperature error by at most 9.5% and increased it at Goat's Eye and Simpson. The 3 km US model's snowfall had two to two and a half times ERA5's daily error against the Sunshine gauge and lowered the weather-only project composite by 12.4 points (interval -15.3 to -9.4; 113 forecasts, plot sensors withheld). The 2.5 km Canadian archive (Milbrandt et al., 2016) begins in March 2023, leaving only four usable pits.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "finer-weather-plots-2026-12-23"
+    },
+    {
+     "kind": "check",
+     "text": "A new baseline for rechecking candidates: two rebuilds of the current training recipe, each with three winters withheld from training (six in all). On Banff weather-only runs the baseline beats best-configured SNOWPACK on the project composite by 13.0 points (interval +10.7 to +15.4) and 9.0 (+7.0 to +11.0), and trails the evolved model, which saw these winters, by 2 to 5 points. Later candidates are judged against it on both sets.",
+     "verdict": "info",
+     "important": false,
+     "source": "fresh-hidden-winters-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "The 20-point gap at this winter's first Bow Summit pit (43 for the evolved model, 63 for the model frozen before the winter) was traced to one 1.3 cm basal layer: the warm-pack rule labels it facets rather than depth hoar, which moves the weak-layer match across its depth tolerance. With reanalysis weather in place of the stand-in forcing the gap disappears (61.5 against 62.0). On 877 past Banff pits the rule moved the mean by +0.19; no change is proposed.",
+     "verdict": "info",
+     "important": false,
+     "source": "bow-score-gap-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Three further single changes were not adopted. Ground that freezes and stays cold under thin early snow changed the four-set mean composite by -0.02 to -0.10 points in nine variants. Adding layer age and overburden to the learned hardness correction changed scores by +0.01 to +0.02 (required +0.3). Merging layers thinner than 3 cm in April or above 1.5 m of snow gained 0.16 at Banff weather-only (interval +0.03 to +0.28) but nothing profile-initialised (-0.06).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "ground-frost-memory-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Started: a deep slab yardstick, kept beside the score and never used for training, that checks whether forecasts reproduce in each pit the snowpack signs of a deep slab decision-support tool (Conlan and Jamieson, 2017), first validated against public bulletins; and a test in which each pit selects, from 50 perturbed versions of the plot weather, those under which the evolved model reproduces it, to see whether they forecast the next pit better.",
+     "verdict": "running",
+     "important": false,
+     "source": "deep-slab-yardstick-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "Formation dates of the evolved model's layers were checked against 139 observer-dated layers in 80 past pits (three Banff plots, 18 winters). Half the layers formed before the winter's first pit were dated within 1.5 days; layers present at the last pit within 8 days, only 1.8 days better than assuming even snowfall (90% interval 0.1 to 3.9); newer snow within 11 days. The profiles page now lists when each layer formed and the weather behind its grains, with dates given as ranges for that reason. Crust days had melt or rain within a day in 86% of cases (53% of all days).",
+     "verdict": "kept",
+     "important": true,
+     "source": "layer-dates-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "A learned multiplier on the evolved model's faceting rate (10 coefficients, bounded between one third and three times), fitted by CMA-ES (Hansen and Ostermeier, 2001) on 251 training cases, was scored on five winters withheld from training: Banff weather-only -0.31 project composite points (90% interval -1.07 to +0.42; 181 cases), Parker Ridge -1.49 weather-only (-2.68 to -0.45) and -1.48 profile-initialised. Not adopted.",
+     "verdict": "worse",
+     "important": false,
+     "source": "learned-facet-term-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "On the only winters with an archived weather forecast (2021-22, 2022-23; 62 cases), live-style inputs (forecast sunshine, sky radiation, wind and gap filling instead of reanalysis; Hersbach et al., 2020) changed the evolved model by -0.4 project composite points weather-only (90% interval -2.2 to +1.4) and -0.2 profile-initialised (-0.6 to +0.3). Lab scores thus remain a fair guide to the live site; the visible cost is more false crusts (153 against 111).",
+     "verdict": "info",
+     "important": false,
+     "source": "live-weather-cost-2026-12-22"
+    },
+    {
+     "kind": "score",
+     "text": "The lab has driven Goat's Eye and Simpson with ridge-top wind, three to five times plot level, which handicaps best-configured SNOWPACK far more than the evolved model. With plot-level wind (287 cases, 2014-15 to 2022-23) the evolved model's weather-only lead falls from 15.8 to 10.8 project composite points (90% interval 9.5 to 12.1) and from 5.1 to 2.9 (1.6 to 4.1) in published similarity (Herla et al., 2021); for a model retrained without three withheld winters, from 3.1 to 1.8 (0.1 to 3.7). Profile-initialised leads move under 1 point; the check winters are not yet rerun.",
+     "verdict": "info",
+     "important": true,
+     "source": "live-weather-cost-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Two independent checks of the regional map. Against avalanche bulletins by elevation band (792 band-weeks, 2012-13 to 2021-22), its weak-layer indicators added only +0.025 ranking skill (90% interval -0.02 to +0.07) to a guess from band, date and snow depth (0.65), so the persistent-slab signal stays experimental. Against satellite melt-out on open slopes (1,540 dates, 2017-2023), shady slopes melt 8.8 days after sunny ones in the map against 15.1 observed, a 6.3-day shortfall (2.8 to 10.1), under the 7-day threshold for a fix.",
+     "verdict": "info",
+     "important": false,
+     "source": "map-bulletins-by-elevation-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Two station-based corrections of the regional map failed on past Parks pits. Spreading stations' daily depth discrepancies to nearby spots improved depth at 78 pits away from the plots by at most 0.2 cm (90% interval -0.6 to +0.3; error 21.2 cm). Warming the map's air, 3.6 K too cold at five stations from 2,320 to 2,930 m, cut the layer-type match from 72.7% to 64.7% (-8.0 points, -11.2 to -4.6; 154 pits) and tripled false crusts.",
+     "verdict": "worse",
+     "important": false,
+     "source": "map-weather-high-spots-2026-12-23"
+    },
+    {
+     "kind": "model",
+     "text": "The regional map no longer slows faceting on open slopes (under half tree cover); they now facet like forest spots and the study plots. On 183 past Parks pits the share of pit depth with the correct layer type rose from 65.7% to 72.6% (+6.9 points, interval +3.9 to +10.3), better in 8 of 8 winters, and false crusts fell from 121 to 74. On this winter's 12 pits, checked once after the choice was fixed: 82% against 68%. Live from today.",
+     "verdict": "kept",
+     "important": true,
+     "source": "map-grain-crust-rules-2026-12-22"
+    },
+    {
+     "kind": "site",
+     "text": "The regional map now shows how far to trust each drawn layer: the share of past Parks pits agreeing with its type, by type and third of the pack, from 86% for basal facets to 19% for mid-pack new snow and 0 of 24 pits for surface wet snow. The table beat one overall figure on all 8 winters withheld from it (error 0.177 against 0.200); height, tree cover, aspect and season added nothing. The map matches 73% of pit depth (68% away from the plots).",
+     "verdict": "kept",
+     "important": true,
+     "source": "map-layer-reliability-2026-12-23"
+    },
+    {
+     "kind": "settings",
+     "text": "Settings trained for the regional map on past Parks pits, each winter withheld in turn, raised the layer-type match from 72.6% to 73.7% (+1.1 points, interval +0.7 to +1.6), short of the +2 threshold, with +0.2 away from the plots and 13% more false weak layers. Separate settings for valley bottoms below 1,900 m (17 pits) lost 0.6 points (-2.3 to +0.9). Neither was adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "map-only-training-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Two relabelling rules for the map's grain types fell short. Rounds drawn where pits show facets cover 2.5% of snow depth, three quarters being facets recorded as rounding; the best renaming gained 0.7 points against a 1.0 threshold. Returning refrozen wet grains to rounds after 24 dry hours gained 0.17 points (90% interval +0.08 to +0.27; 362 older pits) but cut false surface wet snow by 35%, against 50% required.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "map-surface-wet-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Drawing a secondary grain type, as observers record mixed layers (Fierz et al., 2009), where the evolved model's faceting or rounding progress indicates one, improved a separate mixed-grain match on winters withheld from the cut-off choice: +2.1 points at Banff (90% interval +1.4 to +2.7; 870 weather-only cases), +2.0 at Parker Ridge (+0.6 to +3.3), and +1.3 and +0.6 profile-initialised. Proposed as a display option, not yet live; the project composite reads only the primary type.",
+     "verdict": "kept",
+     "important": true,
+     "source": "mixed-layers-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Two uses of pits from other places lost. Starting the evolved model from a neighbouring plot's newer pit when the plot's own pit was 21 or more days old (69 past forecasts) scored 5.5 project composite points below starting from the old own pit (90% interval -7.8 to -3.2), and below the weather-only run. Adding 17 past Parks pits dug near the plots to training lowered Banff scores on three winters withheld from training by 2.3 profile-initialised (95% interval -3.5 to -1.2) and 2.4 weather-only (-3.9 to -0.9).",
+     "verdict": "worse",
+     "important": false,
+     "source": "nearby-plot-pit-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "A recurrent neural network reading only daily weather, pre-trained on 3,000 simulated winters and then on pits, was scored weather-only on winters withheld from its training. At the Banff plots (870 forecasts, 25 winters) it reached 60.9 project composite and 60.8 published similarity (Herla et al., 2021): +9.0 and +8.7 above best-configured SNOWPACK, and -0.9 (90% interval -2.6 to +0.7) and +4.4 (+2.8 to +6.0) against the evolved model retrained with the same winters withheld (321 forecasts). Its snow depth is weak; physical checks are pending.",
+     "verdict": "info",
+     "important": true,
+     "source": "neural-net-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Replacing the evolved model's least reliable layers with the grain most often seen in past pits at that height and month gave +0.3 published similarity (Herla et al., 2021) at Banff (90% interval -0.5 to +1.2; 877 weather-only forecasts) but -0.9 project composite (-1.4 to -0.5), and -0.8 at Parker Ridge; no variant passed. Most altered layers were invented melt-freeze crusts, 69% of which pits show as facets.",
+     "verdict": "worse",
+     "important": false,
+     "source": "nudge-doubtful-layers-2026-12-23"
+    },
+    {
+     "kind": "check",
+     "text": "Pit observers differ in naming: with plot, month and winter held level, a typical lead observer records the faceted share of the pack about 7 points above or below the group (chance below 1 in 5,000), and two pits days apart at one plot agree 7.9 points less when led by different people. Weighting pits by observer changed none of 2,633 past model decisions, so no retrain was run. At Parker Ridge, 90% of the loss from rounds drawn as facets lies in 2001-02 to 2006-07, when pits recorded far more rounds (score 59.7 against 71.8 since).",
+     "verdict": "info",
+     "important": false,
+     "source": "observer-naming-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "At Goat's Eye on 22 December the evolved model held 167 mm of snow water equivalent against 160 mm on the snow pillow (mean density 190 against 188 kg/m3), within the usual range for the month. Recomputed third-day forecasts captured under half the water added on the 12 loading days (47 against 99 mm); first- and second-day forecasts gave 79 and 91 mm.",
+     "verdict": "info",
+     "important": false,
+     "source": "pillow-daily-check-2026-12-23"
+    },
+    {
+     "kind": "model",
+     "text": "Each of the evolved model's 27 rules was switched off in turn and scored against past pits from open winters (Banff 877 cases, Parker Ridge 203). Three no longer contributed: wind packing of surface snow, the surface hoar growth rule and fast faceting of dry snow over wet snow. With all three off, the project composite rose by 0.34 points (range +0.19 to +0.49) for weather-only and 0.13 for profile-initialised runs at Banff, tied on published similarity (Herla et al., 2021) and was unchanged at Parker Ridge. This simpler version is now the site's evolved model.",
+     "verdict": "kept",
+     "important": true,
+     "source": "rule-switch-off-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Restoring half of the hardness step between a facet layer and the firmer layer beneath it, where the learned hardness correction had flattened it, raised a strict slab score at Banff by 8.0 points (90% range 5.6 to 10.8) profile-initialised and 4.4 weather-only (875 tests), at a cost of 0.02 points on the project composite. On six winters withheld from training the gains were 9.6 (7.7 to 11.5) and 4.0, with published similarity (Herla et al., 2021) unchanged; false slab weak layers rose from 0.11 to 0.23 per test. It met the pre-set marks there and is proposed, not live.",
+     "verdict": "info",
+     "important": true,
+     "source": "slab-strict-hardness-2026-12-23"
+    },
+    {
+     "kind": "check",
+     "text": "Pits at the same plot 1 to 14 days apart (213 Banff pairs, 24 winters) were scored against each other: the earlier pit reaches 60.5 on the project composite (69.5 where depth changed by 5 cm or less), against 65.4 weather-only and 67.8 profile-initialised for the evolved model. A real pit also loses about three quarters of the points the model loses; excess losses remain for buried surface hoar (0% found weather-only, against 41%), crusts (23% against 53%) and extra thin layers. Disagreement-adjusted yardsticks ranked 7,027 version pairs no better than the project composite, which is kept.",
+     "verdict": "info",
+     "important": true,
+     "source": "pit-disagreement-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Two extensions of how profile-initialised runs draw on the parallel weather-only run tied against a pre-set mark of +0.3 points at Banff. Letting it adjust hardness or layer boundaries (15 variants, 1,072 forecasts) gave at best +0.04 on the project composite (range -0.01 to +0.12), and merging layers lost 2.83. Making trust in the pit depend on its age or plot (8 variants) gave at best +0.05; the profile-initialised score barely changes with pit age (68.2 under 10 days, 67.4 at 10 to 21 days), and plot pits are rarely older than a month.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "pit-rule-extend-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Three changes to what profile-initialised runs take from the start pit tied or lost. Adding a weak layer wherever a stability test broke cost 0.51 points on the project composite at Banff and 0.96 at Parker Ridge, as the model already keeps weak grains at 97% of breaks the pit drew on weak grains. Letting the pit's facets round (seven variants, 1,076 forecasts) gave at best +0.18 (0.00 to +0.39). Fuller use of measured snow temperatures and densities changed scores by 0.01 or less, and ignoring them altogether cost only 0.02 to 0.33.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "pit-test-layers-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Re-scoring 111 saved model versions on three winters withheld from training showed that choosing settings with about 40 past pits gives the same Banff skill as using all 588 (61.1 against 61.0 on the project composite), so more pits of the same kind no longer improve training. A start pit is worth about 2 points over weather-only runs (+2.3 Banff, +2.1 Parker Ridge), more from February to April. With forecast-to-forecast scatter of about 8 points, one winter of Banff pits can confirm only gains of about 3 points.",
+     "verdict": "info",
+     "important": false,
+     "source": "pit-value-2026-12-22"
+    },
+    {
+     "kind": "settings",
+     "text": "Two ways of splitting the evolved model's tuned settings tied. Separate settings for profile-initialised runs are not needed: across 111 versions the rankings from a pit and from weather alone agree at 0.94, and choosing on profile-initialised scores gained +0.1 points (range -1.2 to +1.4) against a pre-set +0.5. Early-winter and spring values for seven settings gained +0.7 (95% range +0.2 to +1.4) profile-initialised at Banff on winters withheld from training on the project composite, but -0.3 on published similarity (Herla et al., 2021).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "pit-vs-weather-settings-2026-12-22"
+    },
+    {
+     "kind": "score",
+     "text": "Against a learned climatological picture (the grain type and hardness most often seen by height and month in other winters' pits), rebuilt versions of the evolved model on winters withheld from training lead by 10 to 13 points on the project composite, but on published similarity (Herla et al., 2021) by only 2.6 (0.9 to 4.2) profile-initialised and -1.3 (-2.7 to +0.1, a tie) weather-only. Choosing analogue winters by season-to-date weather improved such a picture by 1.2 points over random winters; using it to adjust the model's grain types lost up to 0.3 at Banff.",
+     "verdict": "info",
+     "important": true,
+     "source": "simple-guess-plots-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "Simpson scores about 10 points below Bow Summit and Goat's Eye on the project composite over the nine winters 2014-15 to 2022-23, and every method, including best-configured SNOWPACK and copying the last pit, is lowest there. The gap reflects deep packs (pits average 1.74 m; the model scores about 7 points lower on any pit over 1.5 m) and buried surface hoar recorded 2.5 times as often; weighting the other plots to Simpson's mix removes the weather-only gap (60.4 against 60.2).",
+     "verdict": "info",
+     "important": false,
+     "source": "simpson-gap-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Two regional-map corrections were rejected on 183 Parks field pits from eight past winters. Carrying a new pit's error to other spots within 40 km made layer types 3.3 points worse (range -4.7 to -1.5) and depth 8 cm worse, no better than using a pit from another winter; it helps only at the pit's own spot. Blending map grain types with pit statistics gained up to 3.7 points but stayed 2.4 below a fixed picture of facets in the lower 80% and new snow above (71.8% of depth matched, against the map's 65.7%), proposed as the bar the map must beat.",
+     "verdict": "worse",
+     "important": false,
+     "source": "pit-map-correction-2026-12-22"
+    },
+    {
+     "kind": "site",
+     "text": "The regional map now places the surface hoar layers reported this winter in public reports and pits at their modelled depth at every spot, with the reports marked; of 8 reports with a measured burial depth, 4 lay within 3 cm of the dated layer. Grouping the roughly 150 named slopes by modelled profile likeness, using a grain-likeness table simplified from Herla et al. (2021), was not adopted: pits near same-group spots were not more alike than chance (gap +0.033, p = 0.70, 91 pit pairs).",
+     "verdict": "kept",
+     "important": false,
+     "source": "region-reported-hoar-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "A daily check for plot sensors that keep reporting wrong values (stuck, silent, jumping or drifting readings on 26 sensors) was replayed over 2,515 mornings from 2016-17 to 22 December 2026. It flagged the stuck Lookout humidity within 4 days and both runaway precipitation gauges within 3 days of onset, and found that Bow Summit humidity has read too wet since 2021-22 (90th percentile 86-100% at -15 to -20 °C, against 75-82% before). Proposed; no data or model changed.",
+     "verdict": "info",
+     "important": false,
+     "source": "sensor-check-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "A test of easier settling of older snow under deep packs is running. Between pits the evolved model gains too much depth where the start pit exceeds 130 cm (+6.3 cm per pit pair at Banff); the pre-set marks require that drift to halve without lowering the project composite by more than 0.1 points.",
+     "verdict": "running",
+     "important": false,
+     "source": "quiet-spell-depth-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "The profiles page now marks where the last pit's stability tests broke, carried to their present height in the simulated profile and shown as observations rather than model output; in past pits a broken layer lay within 10 cm of a break in the next pit 54% of the time one to two weeks later, against 29% by chance. Surface hoar layers reported by observers are also drawn at the depth the model gives that day's buried snow surface.",
+     "verdict": "kept",
+     "important": true,
+     "source": "pit-break-marks-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "A “since the last pit” card now summarises what the evolved model says has changed since its start pit: snow depth, hardening, new facets and the pit's weak layers, each graded by how often past pit pairs confirmed such a change (where the model said harder, the next pit was harder 6 times in 10, against 3 in 10 elsewhere). It states that the model cannot show a weak layer healing, since 9 in 10 pit weak layers were still present in the next pit.",
+     "verdict": "kept",
+     "important": true,
+     "source": "since-last-pit-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "A one-page printable summary for each study plot is now available: the simulated profile with a layer table, the model's weak layers, changes since the last pit, surface hoar reports and test breaks placed in the profile, and space for field notes, labelled as experimental decision support.",
+     "verdict": "kept",
+     "important": true,
+     "source": "plot-sheet-2026-12-23"
+    },
+    {
+     "kind": "score",
+     "text": "A slab-buried weak-layer measure was scored (775 persistent weak layers under at least 20 cm of four-finger or harder slab, 460 Banff pits). Profile-initialised, the evolved model as configured before today's update led best-configured SNOWPACK by 11.3 points (90% interval 8.4 to 14.0), but when it had to draw the layer softer than its slab it tied copying the last pit (−0.2) and trailed an earlier pit (−4.7; −8.5 to −1.2). Weather-only, winter-specific skill was small: 61.7 against 60.6 for its forecasts from other winters (+1.1; −0.4 to 2.6).",
+     "verdict": "info",
+     "important": false,
+     "source": "slab-weak-layers-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "SNOWPACK was tested as a layer-by-layer helper to the evolved model on 1,080 past forecasts. Adding best-configured SNOWPACK's extra weak layers lowered the project composite in every variant (all layers, profile-initialised, Banff: −2.1, interval −2.8 to −1.4; Parker Ridge −3.1), giving 54 additional hits for 251 additional false alarms. Rules letting SNOWPACK, best-configured or with tuned settings, overrule grain types gained at most +0.13 (−0.02 to +0.28) and lost at Parker Ridge. This line of work is closed.",
+     "verdict": "worse",
+     "important": true,
+     "source": "snowpack-add-weak-layers-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Three proposed weak-layer annotations failed pre-set tests. A flag for storms loading a tracked weak layer appeared on 85% of 470 storm days (2012-13 to 2021-22) and added nothing to storm size, snow depth and date (leave-one-winter-out score 0.753 with it, 0.756 without). Ranking tracked layers by slab density and age chose the layer that fractured in pit tests less often than the current order (30% against 35%; −4.9, interval −7.5 to −2.6). Agreement between profile-initialised and weather-only runs covered 92% of weak layers, too few exceptions for a useful confidence label.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "storm-on-weak-layer-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Three near-surface energy corrections were not adopted. Sending 20-60% of absorbed sunlight below the surface lost at both areas (gentlest variant −0.6 at Banff, −1.0 to −1.3 at Parker Ridge) by adding false facets and crusts. A full retrain holding +35 W/m2 extra sky warmth, which closes the 4 °C cold bias in the top 40 cm, lost 2.9 points profile-initialised (95% interval −4.9 to −1.1) on winters withheld from training. A brighter old-snow albedo on station-weather hours, aimed at spurious April melt, scored −0.04 to −0.34 on 280 Banff tests.",
+     "verdict": "worse",
+     "important": false,
+     "source": "warm-retrain-2026-12-22"
+    },
+    {
+     "kind": "test",
+     "text": "Two full retrains from a plain start (65 settings, 12 rounds of 12) tied their controls on winters withheld from training. With old station snow depths standing in for missing plot sensors: −0.4 profile-initialised (90% interval −0.9 to +0.2) and 0.0 weather-only on 96 Banff forecasts. With versions selected half on the published similarity (Herla et al., 2021): 0.0 on that measure profile-initialised (95% interval −1.2 to +1.2) and +0.1 weather-only, and −0.5 to −0.6 on the project composite, on 117 Banff forecasts.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "standin-retrain-2026-12-22"
+    },
+    {
+     "kind": "data",
+     "text": "Gaps in the 1997-2007 daily snow-depth records at Sunshine and Bow Summit were filled from six neighbouring stations (error 8 to 11 cm, against 17 to 30 cm without neighbours). On 604 old Bow Summit and Goat's Eye forecasts of the evolved model, the filled records lowered the weather-only project composite by 1.8 points (90% interval −3.1 to −0.6) and left profile-initialised forecasts level (−0.3), missing all four pre-set marks; they are not used. An earlier +4.2 gain from the real station readings is not confirmed by the published similarity (Herla et al., 2021): −0.8 (−3.1 to +0.9).",
+     "verdict": "worse",
+     "important": false,
+     "source": "station-gap-fill-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Adding about 145 past Tak Falls cases to training left Banff level on the profile-initialised project composite (0.0) and lowered the published similarity (Herla et al., 2021) by 1.4 (90% interval −2.4 to −0.4) on 206 forecasts from winters withheld from training; not adopted. Raising Tak Falls snowfall from 0.96 to 1.30 times the weather data improved 119 past Tak Falls forecasts (weather-only +2.8, +0.9 to +4.6; published similarity +5.7) but failed the pre-set gauge check (0.80 of the weather data, at least 1.10 required); this winter's Tak Falls pits will decide.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "tak-snowfall-2026-12-23"
+    },
+    {
+     "kind": "test",
+     "text": "Initialising from the two most recent pits instead of the latest alone was tested in six variants on 877 Banff and 203 Parker Ridge profile-initialised forecasts. The best changed the project composite by +0.01, a tie. Keeping the earlier pit's facets as weak layers lost 0.67 at Banff (interval −1.05 to −0.30) and 1.65 at Parker Ridge (−2.53 to −0.63): where two pits disagreed about facets, the next pit sided with the newer one about four times in five.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "two-pit-start-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "A layer-by-layer attribution of the worst tenth of tests (87 Banff, 20 Parker Ridge) found about half their extra loss in facet layers absent from the pit; an earlier pit at the same plot, 1 to 14 days before, draws as many (0.65 per test at Banff, equal to the evolved model). Missed surface hoar is the largest error attributable to the model (about 1 point at Banff, weather-only). A follow-up traced nearly all upper-pack false-facet loss to the ordinary faceting rule, which also produces most real facets; general false-weak-layer rules are therefore deprioritised.",
+     "verdict": "info",
+     "important": true,
+     "source": "worst-misses-2026-12-22"
+    },
+    {
+     "kind": "site",
+     "text": "A note naming the evolved model's most doubtful layers for checking in the field was evaluated, each winter named from the other winters only. Named layers proved to be another snow type in the next pit in 49% of cases at Banff weather-only and 40% profile-initialised, against 11 to 12% for other layers (Parker Ridge 53% and 39%). The pre-set marks were met, but the ranking is only slightly better than the existing confidence bars and about six in ten wrong layers go unnamed. The note is now on the profiles page, with one line per plot on the front page.",
+     "verdict": "kept",
+     "important": true,
+     "source": "what-to-check-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "Two conditions visible in the modelled profile predict a poorer match with the next pit: snow 150 cm or deeper, and a pack averaging warmer than −3 °C or holding a wet layer. On 504 Banff tests from winters withheld from training, flagged profiles scored 7.7 points lower weather-only (55.1 against 62.8; interval −11.6 to −3.7) and 6.0 lower profile-initialised (−8.8 to −2.9); six other conditions failed. Standard SNOWPACK loses more on the same profiles. A note on the profiles page is proposed, not yet live.",
+     "verdict": "info",
+     "important": false,
+     "source": "trust-less-2026-12-23"
+    },
+    {
+     "kind": "check",
+     "text": "Against the Sunshine Village snow pillow (eight winters, 2015-16 to 2022-23, after correcting a unit and offset error in its record), the evolved model's weather-only snowpack is about 7% light in water and 8% low in density from December to April, light in 7 of 8 winters and most in March (about 50 mm). This is under the pre-set 10% threshold and the pillow's 50 mm uncertainty, and older pits show the opposite in the lower pack, so no settling change was tried.",
+     "verdict": "info",
+     "important": false,
+     "source": "snow-pillow-2026-12-22"
+    },
+    {
+     "kind": "check",
+     "text": "A transfer check at the Swamp Angel study plot, Colorado (3,371 m; 43 pits in nine winters; data courtesy of the Center for Snow and Avalanche Studies) was run without tuning. Weather-only, the evolved model led best-configured SNOWPACK on the project composite (56.6 against 50.8; +5.9, 90% interval +1.9 to +9.3) but trailed on the published similarity (Herla et al., 2021): 36.3 against 43.8 (−7.5; −12.1 to −3.0). It drew 32% of the pack as melted or refrozen snow against 2% in the pits, and no depth hoar against 16%.",
+     "verdict": "info",
+     "important": false,
+     "source": "swamp-angel-test-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "Two tougher comparison bars now stand beside every score: the usual pit (most common grain and median hardness by height and month in other winters) and an earlier real pit at the same plot, 1 to 14 days old. On 118 Banff forecasts from winters withheld from training, models rebuilt without those winters led the earlier pit by 5.7 points profile-initialised (90% interval +2.5 to +9.1) but only 3.0 weather-only (−0.3 to +5.9), and trailed it by 1.5 weather-only on the published similarity (Herla et al., 2021). The bars change no score or selection and were not computed on the check winters.",
+     "verdict": "kept",
+     "important": true,
+     "source": "tougher-bars-2026-12-23"
+    },
+    {
+     "kind": "site",
+     "text": "The weak layer page no longer reads a restart from a new pit as a storm. It had counted the difference between the pit and the modelled pack as new snow: in the three days after 18 restarts in last winter's and this winter's site runs, the displayed three-day new-snow water was on average 44 mm from measured precipitation, now 9 mm. Fifteen false storm-slab hints were removed and six missed ones restored. Display only; the model and its scores are unchanged.",
+     "verdict": "kept",
+     "important": true,
+     "source": "weak-layer-restart-2026-12-23"
+    },
+    {
+     "kind": "check",
+     "text": "A rotation of winters withheld from training is under way: the training recipe is rebuilt seven times, each time hiding a different group of three to five of the 26 winters 1997-98 to 2022-23, so that every one is scored by a model that never saw it (about 870 Banff forecasts on 468 pits). The design estimates that this detects a gain of about 0.8 points for a small model change and 1.1 for a retrained model, against about 1.7 on the current six-winter sample. A repeat rebuild with a different random seed will measure training luck.",
+     "verdict": "running",
+     "important": false,
+     "source": "winter-rotation-2026-12-22"
+    }
+   ],
+   "references": [
+    "Milbrandt, J. A., Bélair, S., Faucher, M., Vallée, M., Carrera, M. L., and Glazer, A. (2016). The pan-Canadian High Resolution (2.5 km) Deterministic Prediction System. Weather and Forecasting, 31, 1791-1816. doi:10.1175/WAF-D-16-0035.1",
+    "Conlan, M., and Jamieson, B. (2017). A decision support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada. Cold Regions Science and Technology, 144, 16-27. doi:10.1016/j.coldregions.2017.06.013",
+    "Hansen, N., and Ostermeier, A. (2001). Completely derandomized self-adaptation in evolution strategies. Evolutionary Computation, 9, 159-195. doi:10.1162/106365601750190398",
+    "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Snow profile alignment and similarity assessment for aggregating, clustering, and evaluating snowpack model output for avalanche forecasting. Geoscientific Model Development, 14, 239-258. doi:10.5194/gmd-14-239-2021",
+    "Hersbach, H., et al. (2020). The ERA5 global reanalysis. Quarterly Journal of the Royal Meteorological Society, 146, 1999-2049. doi:10.1002/qj.3803",
+    "Horton, S., Schirmer, M., and Jamieson, B. (2015). Meteorological, elevation, and slope effects on surface hoar formation. The Cryosphere, 9, 1523-1533. doi:10.5194/tc-9-1523-2015",
+    "Lehning, M., Bartelt, P., Brown, B., Fierz, C., and Satyawali, P. (2002a). A physical SNOWPACK model for the Swiss avalanche warning: Part II. Snow microstructure. Cold Regions Science and Technology, 35, 147-167.",
+    "Vionnet, V., Brun, E., Morin, S., Boone, A., Faroux, S., Le Moigne, P., Martin, E., and Willemet, J.-M. (2012). The detailed snowpack scheme Crocus and its implementation in SURFEX v7.2. Geoscientific Model Development, 5, 773-791. doi:10.5194/gmd-5-773-2012",
+    "Fierz, C., et al. (2009). The International Classification for Seasonal Snow on the Ground. IHP-VII Technical Documents in Hydrology No. 83, UNESCO-IHP, Paris."
+   ]
+  },
+  {
    "date": "2026-12-22",
    "written_utc": "2026-12-22T13:33:52Z",
    "main_model": {
