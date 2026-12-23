@@ -11,6 +11,13 @@
 - The snowpack model, its nowcast and the standard SNOWPACK forecasts are unchanged, so pit verification numbers
   are unchanged. Forecast verification: the numbers above; the daily forecast check keeps scoring day 3.
 
+## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
+- Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
+  (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
+  already there at the last pit, none for snow newer than it.
+- Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
@@ -35,6 +42,15 @@
 - Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
   (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
   unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+## 2026-12-23 what to check when you dig, on the profiles and front pages (ADR-474)
+- Profiles page: a card names up to three layers of the main model's profile most likely to be another kind of snow in the
+  pit, with how often past pits had something else there, and the crusts or buried hoar the model tends to leave out. The
+  front page gives the layers in one line per plot (`web/what-to-check.js`, `research-data/what_to_check.json`,
+  `src/snowagent/web/what_to_check.py`, `scripts/build_what_to_check.py`). It follows the day's profile; no new daily step.
+- On past open winters, each counted from the others, named layers were wrong 49% of the time at Banff on weather alone and
+  40% from a pit, the other layers 12% and 11%. Parker Ridge 53% and 39%, against 10% and 11%.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_what_to_check.py`.
+
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
   line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
