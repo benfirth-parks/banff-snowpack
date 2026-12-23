@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-23 lab: five near-miss rules brought together (ADR-403)
+- Switches from five unmerged branches are now on one branch, all off by default: weak-layer confidence for facets
+  on rounded snow (ADR-204), depth hoar by faceting progress (ADR-235), slow depth hoar (ADR-212), the snow physics
+  switches of ADR-297 (late-winter ground cooling is the one used) and the pit-start density and fragment settings
+  (ADR-281). `max_genes` 140. Tests: `test_lab_weak_conf.py`, `test_lab_dh_rules.py`, `test_lab_slow_dh.py`,
+  `test_lab_settle.py`.
+- Test on open winters, list and pass mark fixed first: the combination is ahead of the main model by 0.53 at Banff
+  weather-only (nested leave-one-winter-out, 90% range +0.25 to +0.81; published measure +1.22) and passes its card,
+  two lines narrowly. Parker from a pit is 0.28 behind on our score.
+- Nothing is switched on, so the site's verification numbers are unchanged.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),

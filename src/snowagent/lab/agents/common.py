@@ -114,6 +114,9 @@ def new_snow_density(ta_c: np.ndarray | float, ws: np.ndarray | float, genes: di
         return np.clip(109.0 + 6.0 * ta + 26.0 * np.sqrt(np.maximum(wind, 0.0)), 50.0, 250.0)
     rho = (genes["new_snow_density_kg_m3"] + genes["new_snow_density_temp_coeff"] * (ta + 10.0)
            + genes["new_snow_density_wind_coeff"] * wind)
+    add = float(genes.get("col_nsw_add", 0.0))  # ADR-297: snow falling in a strong wind lands packed
+    if add > 0.0:
+        rho = rho + add * np.maximum(wind - float(genes.get("col_nsw_wind_ms", 5.0)), 0.0)
     return np.clip(rho, 30.0, 350.0)
 
 

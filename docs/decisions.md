@@ -7032,3 +7032,53 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-403 — Lab: five near-miss rules switched on together (third list item 11, 2026-12-23)
+
+Many December rule tests ended "slightly ahead, not passed". The question was whether those small gains add up on
+today's main model (7ab692eacb). The list was fixed from the experiment log before any scoring
+(`lab/analysis/combine-small-gains-2026-12-22/test-card.md`): a switch that needs no retraining, recorded at least
++0.15 at Banff in its mode on open winters, no set more than 0.3 behind, no loss on held-out draws or a locked look.
+Five qualified, each from an unmerged branch, and all five came across onto main:
+
+| Tag | Rule | Setting | From |
+|---|---|---|---|
+| wcb | weather-only: a facet layer lying on rounded or new snow gets weak-layer confidence 0.45 | `col_weak_conf_below` on | ADR-204 |
+| dhs | facets become depth hoar by faceting progress ("size"); depth hoar only in the lowest 20 cm | `col_dh_size_fac` 10, `col_dh_base_m` 0.2 | ADR-235 |
+| sdh | slow depth hoar under a moderate gradient, weather-only runs | `col_slow_dh_frac` 0.5, `_mult` 3, `_hours` 600, `_scope` nopit | ADR-212 |
+| gl | ground 0.5 K colder from 1 February | `proc_ground_late_k` -0.5 | ADR-297 |
+| rho | pit start: pit layer densities x0.9 | `col_pit_density_mult` 0.9 | ADR-281 |
+
+Left out by the same rules: ADR-236 warm-pack melt forms and ADR-257 facet confidence (lost a locked look), ADR-258
+layer cap (held-out lost), ADR-277, 233, 268, 297 ponding, 330 (a set behind), ADR-230, 336, 342, 383 (under +0.15),
+ADR-304 (loses from a pit), all retrains.
+
+Judging. The list came from results on the same open winters, so the plain difference is optimistic. The judged
+number is nested: each open winter held out in turn, a rule goes in if its gain alone on the other winters (today's
+model, mean of the sets it acts in) is above 0, and that combination is scored on the held-out winter. Open winters
+only (875 Banff, 201 Parker cases, weather-only and from a pit); locked winters and 2026-27 pits not read. The site's
+hardness fix was not refitted.
+
+Result (nested combination minus main, 90% range by resampling winters; published = Herla similarity):
+
+| Set | Ours | Published |
+|---|---|---|
+| Banff weather-only | +0.53 [+0.25, +0.81], 17 of 25 winters | +1.22 [+0.48, +1.99] |
+| Banff from a pit | +0.28 [+0.11, +0.45] | -0.15 [-0.32, +0.02] |
+| Parker weather-only | +0.13 [-0.53, +0.84] | +1.16 [-0.37, +2.84] |
+| Parker from a pit | -0.28 [-0.54, -0.08] | +0.53 [+0.05, +1.06] |
+
+All five rules were chosen in 25 of 26 folds (2005-06 left rho out), so the nested number is almost the all-five
+number. The four card lines pass (Banff weather-only at least +0.4 and clear of 0; no set below -0.3; 17 of 25 Banff
+winters; published not more than 0.2 behind), two of them narrowly. Alone on today's model: wcb +0.26, dhs +0.22,
+sdh +0.16, gl +0.15 at Banff weather-only (sum 0.79 against 0.53 together, so they overlap by a third); rho +0.28
+Banff / -0.22 Parker from a pit on ours and -0.17 / +0.07 on published. Banff weather-only false facet layers fall
+from 527 to 440 with 669 to 661 found.
+
+Limits. Nesting removes today's choice among the five, not the earlier choice of these five out of the several dozen
+December tests on the same winters; only winters outside that record (locked 2023-26 with care, 2026-27 blind) can confirm
+the gain. rho is the weak member: its two measures disagree at both sites. wcb does act in pit runs, slightly,
+through the second-opinion run (ADR-278); the card assumed it did not.
+
+Decision: nothing changes on the site. All switches stay off by default (`max_genes` 140). A locked look and any
+site change are the owner's call.
