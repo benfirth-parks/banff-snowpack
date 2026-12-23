@@ -43,6 +43,9 @@
   #map .spot.sel { stroke: #000; stroke-width: 2.5; }
   #map .spot.named { stroke: #222; stroke-width: 1.4; }
   #map text { font-size: 11.5px; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; fill: #222; pointer-events: none; }
+  #map .pitcheck { fill: #fff; stroke: #222; stroke-width: 1.6; }
+  #map text.pitnum { font-size: 10px; font-weight: 600; stroke: none; }
+  #profile text.relnum { fill: var(--text-secondary); font-size: 11.5px; }
   #map text.plot { font-style: italic; fill: #184f95; }
   .zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
   .zoom button { width: 30px; height: 30px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
@@ -102,6 +105,7 @@
     <label>Colour by <select id="metric"></select></label>
     <label id="weekwrap" hidden><span id="weekname">Week</span> <input type="range" id="week" min="0" max="0" value="0" style="vertical-align:middle"> <span id="weeklab"></span></label>
     <label><input type="checkbox" id="heat"> Heat map</label>
+    <label hidden><input type="checkbox" id="pitchecks"> Past pit checks</label>
     <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
   </div>
   <details class="filters-wrap"><summary>Filter spots by zone, height, aspect and steepness</summary>
@@ -169,6 +173,7 @@
         <div class="snapbar" id="snaps"></div>
         <p id="profile-sum" style="margin:4px 0"></p>
         <div id="profile"></div>
+        <p class="small" id="profile-rel"></p>
       </div>
     </div>
     <div class="card" style="margin-top:12px" id="rshbox" hidden></div>
@@ -178,6 +183,24 @@
       <p class="small">The goal is a profile for any spot from today's station readings plus the weather forecast, using the
         same model.</p>
     </div>
+  </section>
+
+  <section id="relbox" hidden>
+    <h2>How often past pits agreed with the layers</h2>
+    <p id="rel-intro"></p>
+    <div class="card" id="rel-heights" style="overflow-x:auto;max-width:720px"></div>
+    <ul>
+      <li><b>Trust facets low in the pack most.</b> Rounded grains in the upper pack are right only about half the time;
+        when they are wrong, pits mostly show facets.</li>
+      <li><b>Don't trust wet snow drawn at the surface.</b> None of the 24 past pits where the map drew it had it.</li>
+      <li><b>Just over half of the crusts are real.</b> On open slopes it was 5 of 21, a small sample.</li>
+      <li><b>The number beside each layer is the same for every spot.</b> Height, tree cover, aspect and time of winter did
+        not make it more accurate on winters left out of the count. The likely ranges in the table are wide, so read the
+        differences between heights as a lead, not a finding.</li>
+      <li>Most pits below 1,900 m come from one place, Takakkaw Falls. No pits north of 52° N were used, so the north end is
+        unchecked. The model learned from the study plots' pits of these winters, so the plots flatter it. This winter's
+        map runs on forecast weather, which these past pits did not test.</li>
+    </ul>
   </section>
 
   <h2>What to keep in mind</h2>
@@ -220,8 +243,9 @@
       too many. Read it as a pointer to look closer, never as a hazard rating.</li>
     <li><b>The heat map is smoothed between sample spots</b> (about 7 km), so it ignores the terrain in between: a
       colour between two spots is a blend of them, not a model run there.</li>
-    <li><b>Facets:</b> the default setting facets more slowly on open slopes (under half forest), which brought the
-      facet share close to Parks field pits; in forest the model still makes more facets than the pits show.</li>
+    <li><b>Facets:</b> since 22 December 2026 open slopes turn to facets as readily as forest spots, which matched past
+      Parks field pits better (73% of the depth right instead of 66%). The map still draws facets on some of the depth where
+      pits show rounded grains.</li>
     <li><b>Snowfall away from stations</b> borrows the nearest snow station's boost plus a little more per 100 m above
       that station. It is still about 28 cm too shallow on average at pits away from the plots, and too deep north of
       Bow Summit.</li>
@@ -265,6 +289,7 @@
     forecasting or local observations.</p>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="region-reliability.js"></script>
 <script src="region.js"></script>
 <script src="site.js" defer></script>
 </body>
