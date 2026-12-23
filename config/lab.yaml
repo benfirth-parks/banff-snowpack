@@ -17,12 +17,19 @@ sites:
   GOAT:
     plot_id: goats_eye
     display_name: Sunshine / Goat's Eye
-    wind: [lookout]                          # Lookout, 2.6 km away on a ridge at 2640 m (already the plot's RH source)
+    # ADR-410 (owner 2026-12-23): Lookout stands on a ridge 2.6 km away at 2640 m and blows three to five times harder
+    # than the sheltered plot (5.3 against 1.0 m/s). The site never used it, and it cost best SNOWPACK about 11 points
+    # here on weather-only runs. Past winters therefore take the fill's wind, as the site does. wind_from keeps the
+    # station from 15 Sept 2026 on, so the 2026-27 blind test's inputs stay exactly as they were frozen.
+    wind: [lookout]
+    wind_from: {lookout: "2026-09-15"}
     reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
   SIMP:
     plot_id: simpson
     display_name: Simpson
-    wind: [simpson_upper]                    # Simpson Upper, ridge crest 205 m above the plot
+    # ADR-410: Simpson Upper is on the ridge crest 205 m above the plot (3.3 against 1.1 m/s); as Goat's Eye above.
+    wind: [simpson_upper]
+    wind_from: {simpson_upper: "2026-09-15"}
     reference_scenario: {name: Study plot, slope_deg: 0.0, aspect_deg: null, terrain_class: study_plot}
 # Composite score weights (build guide). Frozen into every run manifest; the evolution loop may never change them.
 scoring:
