@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 mixed layers on the profiles page (ADR-504)
+- Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
+  text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
+  model's comes in new flag bits of its layer rows (8 rounds, 16 facets, 32 depth hoar, 64 fragments).
+- Match with past pits, second types included, open winters: weather-only Banff +2.1, Parker Ridge +2.2; from a pit +1.3
+  and +0.6. First types, weak-layer flags and both scores are unchanged by construction.
+- Lab: `col_mixed_draw` (second type in a forecast's `grain_form`), `col_pit_mix_fac` and `col_pit_mix_dhp` (a start pit's
+  second type as a head start), all off. `max_genes` 104 -> 107. Tests in `test_lab_mixed_start.py`,
+  `test_web_mixed_layers.py`.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test

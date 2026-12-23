@@ -7292,3 +7292,29 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
+
+## ADR-504 — Mixed layers: a second grain type on drawn layers (owner list, 2026-12-23)
+**Context.** Observers write about a third of a pit's depth as two grain types (a second type, or FCxr / RGxf). The model drew
+one, and our score and the published measure read only the first type on both sides.
+
+**How it is judged.** Neither score is changed. A separate "mixed grain match" treats a layer as a blend, 2/3 first and 1/3
+second type (FCxr = facets with rounds, RGxf the reverse), and takes the overlap of the two blends at the score's 20 relative
+depths. A mixed drawing against a plain pit layer gets 2/3, so marking everything mixed does not pay. Test card first.
+
+**Result (open winters).** Second type from the progress counters, cut-offs picked leave-one-winter-out, weather-only: Banff
++2.07 (90% range 1.39 to 2.73), Parker Ridge +2.01 (0.61 to 3.34); a second type by grain class alone -0.04 at Banff. On the main
+model of ADR-450: +2.08 and +2.24. From a pit the counters fail on the pit's own layers (Banff -0.04, Parker -1.13), as they know
+nothing of that snow's past. There the layer keeps what the observer wrote until its first type changes, and only snow since the
+pit is marked: +1.29 (1.02 to 1.55) and +0.61 (0.10 to 1.18). That rule was settled after seeing the counters fail; it has no
+tuned setting.
+
+**Decision.** The site draws second types on the Profiles page (`column.mark_mixed`, `main_model.site_rows` flag bits 8 to 64,
+`web/mixed-layers.js`), for the model and for pits. First types, boundaries, hardness, weak-layer flags and scores do not change.
+
+**Not adopted: a head start from the start pit's second type** (`col_pit_mix_fac`, `col_pit_mix_dhp` at 0.25, 0.5, 0.75; rounds
+with facets start part-way to facets, facets with depth hoar part-way to depth hoar). From a pit, open winters, ours / published:
+Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.37. All three draws pick 0.75, held-out Banff
+-0.23, -0.12, 0.00 on ours. The pass mark was +0.3. Both stay in the lab, off.
+
+**Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
+with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
