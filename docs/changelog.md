@@ -48,6 +48,12 @@
   against 29% found on 22 December compared a wider tolerance with a narrower chance.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
 
+## 2026-12-23 reported surface hoar beside the model's facets (ADR-482)
+- Weak layer page: reported surface hoar and the model's own facets, depth hoar and surface hoar are drawn side by side
+  on one depth axis for the chosen day, and the table names the model layer at each reported depth (`web/weak-beside.js`).
+- The page gives the share of the snow the model's weak layers fill, and says a match is not proof the model found the hoar.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_weak_beside.py`.
+
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
   three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
