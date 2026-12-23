@@ -6,6 +6,14 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
+- Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
+  three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
+  appear, and the "loading" status follows.
+- Layers and burial dates are carried across a restart by the rule of ADR-437, so some layer names change. The dates
+  are not shown to be more accurate against observers' own dates (mixed at 18 layers).
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_weak_layers.py`.
+
 ## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
 - Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
   burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.

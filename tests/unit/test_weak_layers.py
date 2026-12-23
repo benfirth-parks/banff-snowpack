@@ -117,3 +117,42 @@ def test_build_files_from_site_data(tmp_path):
     assert any(b.startswith("missing") for b in idx["built"])
     written = json.loads((out / "index.json").read_text())
     assert "built" not in written and json.loads((out / "p_2026-2027.json").read_text())["run_id"] == "r"
+
+
+def _season_with_pit():
+    """The same ten days, but on day 7 (Jan 7) the model restarts from a pit whose old snow holds 60 mm more water."""
+    days = _season()
+    for d in days[6:10]:
+        d["L"][-1] = _row(20.0, 0.0, "RG", 3.0, 600.0)
+    return days
+
+
+def test_pit_restart_keeps_the_layer_and_its_date():
+    pit = [{"t": "2026-01-07T17", "id": "p1"}]
+    [t] = track_season(_season_with_pit(), restarts=pit)["tracks"]
+    assert t["buried"] == "2026-01-03" and t["name"] == "Jan 3 facets"
+    assert [d for d, *_ in t["depth"]] == list(range(2, 10))  # one layer, before and after
+
+
+def test_pit_restart_water_is_not_new_snow():
+    days = _season_with_pit()
+    pit = [{"t": "2026-01-07T17", "id": "p1"}]
+    raw, tr = track_season(days), track_season(days, restarts=pit)
+    assert raw["days"][8]["swe3_mm"] >= 55.0  # the pit's extra water read as a storm
+    assert "storm slab" in {h["type"] for h in raw["days"][8]["hints"]}
+    d8 = tr["days"][8]
+    assert abs(d8["swe3_mm"]) < 5.0 and "storm slab" not in {h["type"] for h in d8["hints"]}
+    assert d8["layers"][0]["status"] != "loading"
+
+
+def test_snow_after_a_pit_restart_still_counts():
+    days = _season_with_pit()
+    for d in days[8:10]:  # 20 cm of new snow (20 mm) the day after next
+        d["L"] = [_row(d["hs"] + 20.0, d["hs"], "PP", 1.0, 100.0), *d["L"]]
+        d["hs"] += 20.0
+    d8 = track_season(days, restarts=[{"t": "2026-01-07T17", "id": "p1"}])["days"][8]
+    assert 17.0 <= d8["swe3_mm"] <= 24.0 and d8["layers"][0]["status"] == "loading"
+
+
+def test_seasons_without_a_pit_are_unchanged():
+    assert track_season(_season(), restarts=[]) == track_season(_season())
