@@ -274,6 +274,7 @@ def _insert_above(col: Column, k: int, dz: float, ice: float) -> None:
         setattr(col, name, getattr(col, name)[idx])
     col.cls = [col.cls[j] for j in order]
     col.code = [col.code[j] for j in order]
+    col.code2 = [col.code2[j] for j in order]
 
 
 class RecipeAgent:
