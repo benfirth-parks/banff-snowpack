@@ -30,6 +30,8 @@ def preview(out: Path, index: dict, dest: Path) -> None:
     js = (web / "weak-layers.js").read_text()
     html = html.replace('<link rel="stylesheet" href="styles.css">', f"<style>{css}</style>")
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    beside = (web / "weak-beside.js").read_text()
+    html = html.replace('<script src="weak-beside.js"></script>', f"<script>{beside}</script>")
     html = html.replace('<script src="weak-layers.js"></script>',
                         f"<script>window.WEAK_LAYERS_DATA={blob};</script>\n<script>{js}</script>")
     html = html.replace('<a href="research.html#instability">← Research notes</a>',
