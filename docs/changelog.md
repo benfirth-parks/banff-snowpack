@@ -4,6 +4,7 @@
 - Two trainings with Tak Falls' past pits, scored on six hidden winters: no gain at Banff, worse on the published measure
   from a pit. Tak's own snowfall and sensor-scale settings added, off by default. Tests in
   `tests/unit/test_lab_tak_snow_gene.py`. Site model and verification numbers unchanged.
+- Follow-up: 30% more snowfall at Tak on the main model gains on all score marks but fails its required gauge mark; no change.
 
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give

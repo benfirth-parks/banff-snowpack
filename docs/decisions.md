@@ -7020,3 +7020,12 @@ Consequences: no site change. Any model trained with these pits can no longer us
 site model was not. These two settings must not be merged as they are: with them, the main model's Tak snowfall moves
 from Bow's 0.96 to 1.0, so a merge has to set Tak's value on purpose. A snowfall factor for the live Tak plot needs a
 test card of its own. Decision support only, not an avalanche forecast.
+
+Follow-up, 2026-12-23 (own test card, written before any gauge value or score): Tak snowfall 1.30 against today's 0.956 on
+the main model, 119 Tak cases in the nine open winters not used for the lead. x100, 90% range over whole winters:
+weather-only +2.8 (+0.9..+4.6) ours, +5.7 (+3.2..+8.3) published; from a pit +1.8 (+1.0..+2.8) and +1.8 (+0.7..+2.9). All
+five score marks pass. **The required gauge mark fails**: Yoho Park (11790J1) over ERA5 is 0.80, above 1 in 1 of 8 winters
+(1.10 and two thirds were needed), so the card is not passed and nothing changes. Emerald Lake reads 1.28. Checked after
+the scores, Yoho Park recorded under 1 mm on 78 of 184 days when its own snow depth rose 5 cm or more, so it probably
+misses snow. The trainings that suggested 1.30 had seen these pits; 1.40 scored higher still, so a settling error is not
+ruled out. The 2026-27 Tak pits are the clean check, after the season.
