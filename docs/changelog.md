@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 agreement with SNOWPACK as a reliability mark: tested, not built (ADR-553)
+- Records only (`docs/decisions.md`, `docs/lab/experiments.md`). On open winters the pit matches the main model 81 to 82%
+  of the time where standard SNOWPACK draws the same kind of snow and 51 to 60% where it does not, but the confidence bars
+  (ADR-288) already carry about half of that, and the rest sits in new snow near the surface, not in facets or weak
+  layers. Failed the test card narrowly. No code, model or verification number changes.
+
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
   text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main

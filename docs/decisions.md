@@ -7568,3 +7568,36 @@ Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.
 
 **Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
 with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
+
+## ADR-553 — Agreement with SNOWPACK as a reliability mark for the main model's layers: not built (owner list, 2026-12-23)
+**Context.** The owner's list asked whether layers the main model and SNOWPACK both draw could be marked as more
+trustworthy on the profiles page. ADR-408 tested SNOWPACK as a relabelling second opinion (fail); whether agreement marks
+more reliable layers, beyond the confidence bars (ADR-288) and the hardness range (ADR-360), was untested.
+
+**Decision.** No mark is built. Agreement is a real sign but mostly repeats the ADR-288 bar, and adds least for facets,
+weak layers and April. No model, layer, score or page changes.
+
+**Check.** Test card written first. Main model 7152a43151 and best standard SNOWPACK (`snowpack-era5-fix`), same case and
+run type, open winters only (870 Banff, 201 Parker Ridge tests), 20 depth points per test, grain groups of ADR-288, each
+winter's "said" shares from the other winters. The models agree on 77 to 82% of depth.
+
+| | Pit shows the model's group: agree | differ | ADR-288 bar said: agree / differ | Gap beyond the bar (90% range by winter) | Bar error without -> with agreement |
+|---|---|---|---|---|---|
+| Banff, weather alone | 81.0% | 60.0% | 78.1% / 67.7% | +10.7 (8.4 to 13.0), 22 of 25 winters | 0.1431 -> 0.1402 |
+| Banff, from a pit | 82.4% | 51.3% | 79.6% / 62.9% | +14.4 (11.6 to 17.4), 24 of 25 | 0.1442 -> 0.1412 |
+| Parker Ridge, weather alone | 78.8% | 49.1% | 79.4% / 62.6% | +13.0 (6.2 to 20.5) | 0.1684 -> 0.1629 |
+| Parker Ridge, from a pit | 81.9% | 45.9% | 79.1% / 65.3% | +22.1 (17.0 to 27.6) | 0.1663 -> 0.1607 |
+
+Pass mark lines: gap of 8 or more at Banff passed; error down by 0.004 or more failed (0.003); said within 7 points of
+seen failed at Parker from a pit (55.2% said, 45.9% seen where they differ). By group, weather alone: new snow +26.4,
+facets +6.7, melt forms -0.3; bottom third +0.8; April -7.5 (range crosses zero). Weak layers: SNOWPACK shows a weak layer
+of the family within 15% of the pack at 92 to 99% of the main model's facet weak layers, so the mark sorts nothing
+(weather alone, clear weak layer +5.8, range -8.9 to +18.8). Hardness: pit inside the ADR-360 range 92.0% against 87.8%
+(weather alone) and 93.2% against 88.0% (from a pit) where the two models' hardness is within one step; mark was 5 points
+in both run types with 15% or more differing (10% differ from a pit).
+
+**Limits.** The main model learned from these winters. Lab weather for both models; the site's SNOWPACK uses station
+weather. The tuned SNOWPACK source on the card was dropped before any forecast existed (machine restarts). Locked winters
+and 2026-27 not read. Untested lead: add "SNOWPACK differs" as a level of the ADR-288 table for new snow near the surface.
+Files: `lab/analysis/snowpack-agreement-2026-12-23/` in the project folder.
+
