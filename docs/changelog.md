@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 daily check of the snow load against the Sunshine snow pillow (ADR-498)
+- `update build` step `pillow_check`: the main model's water and density at Goat's Eye beside the Sunshine Village pillow,
+  the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report
+  (`archive/pillow_check/<season>/report.md`). It says when the gap is outside what past winters showed.
+- Check only: no change to the model, the site or any score. Tests in `tests/unit/test_pillow_check.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
