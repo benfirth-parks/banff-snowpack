@@ -7095,7 +7095,33 @@ Share against depth, 26 layers with the 2 that have no later run, whole winters 
 to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summit slope on 12 December had surface hoar 55 cm
 down, and the model's 7 December layer is now 49 cm down that day (33 before).
 **Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
-may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.
+may not describe the plot. The tracker's own model layers (ADR-194) were still matched by water across a restart; see ADR-438.
+
+## ADR-438 — Weak layer tracker carried across a pit restart by share of the snow depth (2026-12-23)
+**Context.** The tracker (ADR-194) follows the model's own layers, dates them and measures three days of new snow by
+the water above the ground. A restart from a pit replaces the column, so the difference in water between the pit and the model
+read as new snow, or hid it. ADR-437 fixed this for reported layers only.
+**Decision.** The tracker uses ADR-437's rule: across a restart a height keeps its share of the snow depth. This applies to
+matching layers, their burial dates and the three-day new snow. In the three days after a restart a layer's load is the
+new snow since, not the change in the slab's water. `weak_layers.SeasonMass` holds the rule for both modules.
+Tracker version `weak-layers-3`; same file format.
+
+**Check.** Published main model files, winter 2025-26 and this winter to 22 December: 18 restarts at Bow Summit, Goat's
+Eye, Simpson and Tak Falls. A display check; nothing was fitted.
+
+| | Before | After |
+|---|---|---|
+| Three-day new snow against the model's own precipitation input, 54 days after a restart, mean miss | 44 mm | 9 mm |
+| Those days on the same side of the 25 mm storm slab line as that precipitation | 54% | 74% |
+| Date at an observer-dated pit layer's height, 18 layers, mean miss | 15.8 days | 11.7 days |
+| Same, median | 10.0 days | 10.5 days |
+| Date of the tracked layer nearest an observer-dated layer, 15 layers, mean miss | 32.5 days | 35.0 days |
+
+The new snow is clearly better: 15 false storm slab days go and 6 missed ones appear. The dates are not: by height, 8 layers
+improve and 7 get worse, and of the nearest tracked layers 3 improve and 6 get worse. The date rule is kept so that model layers and
+reported layers on the same page use one rule, not because it dates layers better.
+**Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
+No layer, model or score changes.
 
 ## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
 **Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
