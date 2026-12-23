@@ -1,4 +1,4 @@
-"""The daily sensor check (ADR-514): is any sensor the site's plots read stuck, jumping, silent or reading off?
+"""The daily sensor check (ADR-521): is any sensor the site's plots read stuck, jumping, silent or reading off?
 
 Station staleness (``ops.update.staleness_warnings``) only sees a station that stops reporting. A sensor can also keep
 reporting and be wrong: Lookout's humidity read exactly 100% for months, Bow Summit's depth sensor reads 2.21 m (its

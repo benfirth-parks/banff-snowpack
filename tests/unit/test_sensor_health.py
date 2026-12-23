@@ -1,4 +1,4 @@
-"""The daily sensor check (ADR-514): each fault is found on made-up stations, and sound sensors stay quiet."""
+"""The daily sensor check (ADR-521): each fault is found on made-up stations, and sound sensors stay quiet."""
 
 import numpy as np
 import pandas as pd

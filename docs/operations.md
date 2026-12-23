@@ -237,6 +237,6 @@ the `warnings` of the build (as in `status.json`) and of the fetch: `error` and 
 entries (such as Lookout off for the summer, or a finished season still waiting for ERA5) in one line as expected. For each new pit: site, date, and the blind-test scores (`archive/blind_test/<season>/scores.jsonl`) of
 the frozen entries, with today's site main model scored on the same case as a scratch check (no official record);
 "no new pits" when the Drive folders had none. The live season's pits are never used for training or tuning.
-Add the build's `sensor_health.summary_line` (sensors stuck, jumping, silent or reading off, ADR-514; the same lines
+Add the build's `sensor_health.summary_line` (sensors stuck, jumping, silent or reading off, ADR-521; the same lines
 are in the site's data notes). Add the build's `main_forecast_check.summary_line` (how the main model's 3-day forecasts held up against the
 sensors, ADR-223) as one line.

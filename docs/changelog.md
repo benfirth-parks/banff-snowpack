@@ -1,11 +1,17 @@
 # Changelog
 
-## 2026-12-23 a daily check for stuck, jumping, silent or drifting sensors (ADR-514)
+## 2026-12-23 a daily check for stuck, jumping, silent or drifting sensors (ADR-521)
 - `update build` checks the 26 sensors the site's plots read, October to May, and lists faults in the site's data notes
   and in the daily report (`sensor_health.summary_line`). It changes no data, forcing, model or score.
 - Replayed over the mornings of eleven winters (2016 to December 2026): catches Lookout's stuck humidity in 4 days, Bow
   Summit's 2.21 m depth readings (20 of 25 spells) and both runaway gauges. New finding: Bow Summit's humidity has read too wet
   since autumn 2021. Tests in `tests/unit/test_sensor_health.py`.
+## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
+- Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
+  (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
+  already there at the last pit, none for snow newer than it.
+- Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
 
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
@@ -47,6 +53,12 @@
 - The rate shown is 45% within 10 cm at the next pit, against 31% by chance, measured for the mark as drawn. The 54%
   against 29% found on 22 December compared a wider tolerance with a narrower chance.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
+
+## 2026-12-23 reported surface hoar beside the model's facets (ADR-482)
+- Weak layer page: reported surface hoar and the model's own facets, depth hoar and surface hoar are drawn side by side
+  on one depth axis for the chosen day, and the table names the model layer at each reported depth (`web/weak-beside.js`).
+- The page gives the share of the snow the model's weak layers fill, and says a match is not proof the model found the hoar.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_weak_beside.py`.
 
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the

@@ -1007,7 +1007,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
               default=None)
     res["weak_layers"] = {"files": sum(len(v) for v in wl["files"].values()), "live": wl["live"]} if wl else None
     weather, warnings = step("station_status", _station_status, now, default=({}, []))
-    from snowagent.ops.sensor_health import check_sensors  # stuck, jumping, silent or off sensors (ADR-514)
+    from snowagent.ops.sensor_health import check_sensors  # stuck, jumping, silent or off sensors (ADR-521)
 
     res["sensor_health"] = step("sensor_health", check_sensors, now,
                                 default={"checked": 0, "warnings": [], "summary_line": None})
