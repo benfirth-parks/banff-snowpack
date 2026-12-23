@@ -6,6 +6,17 @@
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
 
+## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
+- The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
+  about the size of the known input errors, and saves how many of the ten draw another kind of grain in each shown
+  layer (`<season>_main_spread.json`, listed in `sites.json` as `main_spread`). The Profiles page folds that into the
+  layer confidence bar and the hover text. On past winters, layers the ten disagreed on matched the next pit about
+  half the time, against more than 8 in 10 where they agreed; it held on six hidden winters.
+- Display only: the shown profile is still the one run on the weather as measured, and its layers, scores and
+  verification numbers are unchanged. The daily update takes up to about 90 seconds longer per plot.
+- New: `src/snowagent/web/weather_copies.py`, `web/weather-copies.js`, `scripts/build_weather_copies_fit.py`,
+  `web/research-data/weather_copies.json`. Tests in `tests/unit/test_weather_copies.py`.
+
 ## 2026-12-23 Profiles page marks new weak layers "less certain" (ADR-566)
 - A weak layer of the main model that has appeared inside the snowpack in the last 3 days gets a dashed box, the words
   "new, less certain", a hover line and a note. Display only: `web/new-weak.js`, no model or data change.

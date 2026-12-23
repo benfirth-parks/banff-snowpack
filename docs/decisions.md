@@ -7748,3 +7748,32 @@ were in the next pit much less often (66% and 58%, against 92% and 93%), though 
 depth and thickness the gap is +11 to +23 points. The Profiles page marks them for 3 days on the main model's
 measured-weather profiles. Display only. Forecasts and other models are not marked, because neither was checked.
 The count of days uses the daily 18 UTC profiles, as the check did.
+
+## ADR-580: the confidence bar uses ten runs on slightly different weather (2026-12-23)
+Owner chose "Build it with the 10 copies" after the weather disagreement test (test card and report in
+`lab/analysis/weather-disagreement-2026-12-23`; experiment log row of 23 Dec). The main model, unchanged, was run with
+10 copies on drifting weather (temperature sd 1.5 K with longwave, precipitation x exp(0.5 N) over about a day, sun
+x exp(0.2 N) and wind x exp(0.3 N) over about three days; sensor depth untouched) on every open-winter case. Snow
+where at most 1 copy in 10 drew another grain group matched the next pit about 85% of the time, snow where 3 or more
+differed about 49% (a fifth of the snow, weather-only; a sixth from a pit). Against the layer confidence table
+(ADR-288), leave one winter out, the Brier score was 3.3% better at Banff (2.3 to 4.4) and 5.0% at Parker Ridge
+weather-only, 3.3% and 6.6% from a pit; all pass marks written beforehand were met. One recheck with rebuilt models
+on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five winters of six.
+- What is built: the daily run steps the live season ten more times per plot (`ops.main_model.weather_spread`,
+  `web.weather_copies.perturbed`) and writes `<season>_main_spread.json` beside the main run: per daily 18 UTC profile
+  and the latest one, the share of copies with another grain group in each shown layer. `sites.json` lists it as
+  `main_spread` (a new optional key; no existing file or key changes). The page moves each layer's confidence share
+  with a logistic fit per run type (`research-data/weather_copies.json`, `scripts/build_weather_copies_fit.py`) and
+  says in the hover text how many of the ten differ.
+- The copies never change a layer and none is shown (principle 1: the shown structure is the one model run). The
+  average copy scores 1 to 4 points below the plain run, so there is no ensemble mean.
+- Known limits, stated on the page: much of the signal is distance to a layer boundary (that alone gives 3.4% at
+  Banff; the copies add 1.1% weather-only and 1.7% from a pit on open winters, 2.4% and 4.0% at Parker Ridge; on the
+  hidden winters the copies did better than the boundary rule). It does not say which weak layer matters: clear-hit
+  rates were the same. Forecast profiles and past seasons have no copies.
+- The fit was made on main model 7152a43151; today's model differs from it only in a hardness-only switch (ADR-506),
+  so grain groups are the same. Rebuild the fit when the main model's grain rules or the confidence table change.
+- Cost: about 90 s per plot for a full season on the cloud machine (ten season runs), less early in the winter. A
+  failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
+- Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
+  left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
