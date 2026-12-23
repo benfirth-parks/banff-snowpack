@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 lab: gaps in the old station depth records filled from neighbours, tested, off (ADR-496)
+- New lab option (`weather.hs_standin_fill`, `col_standin_depth` = `filled` or `extended`): the days the 1997-2007 depth
+  records at Sunshine and Bow Summit miss are estimated from up to six neighbouring stations.
+- Fill error on hidden stretches 8 to 11 cm, but the old winters do not score better: weather-only -1.8 on the 215
+  forecasts it changes, from a pit -0.3. Not adopted; the main model, the site and its verification numbers are unchanged.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.

@@ -7215,3 +7215,23 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-496 Lab: gaps in the old station depth records filled from neighbouring stations, tested, off (2026-12-23)
+**Context.** ADR-207 lets daily GHCN snow depth (Sunshine CS for Goat's Eye, Bow Summit PC for Bow) stand in for the missing
+sensor in the 1997-2015 winters, but the records cover parts of about 8 winters. The owner approved filling the gaps from
+neighbouring stations and rescoring (list card, 23 December).
+**Rule (lab only, off by default).** `weather.hs_standin_fill` estimates each missing day at import
+(`lab/ingest/standin_fill.py`): neighbours (`hs_fill_ghcnd` in plot_forcing.yaml) scaled by the ratio of depths on shared days,
+averaged with weight 1 / squared error on left-out winters, and tied to the station's last own reading with a 45-day fade. No
+reading from later in the winter is used, except through the record-long ratios. Filled days are QC `filled`, sourced
+`ghcndfill_<id>` inside the record's winters and `ghcndext_<id>` outside. `col_standin_depth`: `on` (readings only), `filled`,
+`extended`. Mt Fidelity, Rogers Pass and Parker Ridge are added to archive/ghcnd (same NOAA source).
+**Checks.** The method was fixed on station records alone: hidden 45-day stretches 8 cm off, hidden winters 8 (Bow) and 11 cm
+(Sunshine). Pass marks were written before scoring. Main model 7152a43151, no retrain, 604 open forecasts 1997-2015, 90% ranges
+from redrawn plot-winters, on the forecasts changed. Filled minus readings only: weather-only -1.79 (-3.09..-0.62) ours, -0.40
+(-1.51..+0.67) published, 215 forecasts, 5 plot-winters better and 7 worse; from a pit -0.32 (-1.41..+0.88) and +0.01, 101
+forecasts. Extended minus filled: weather-only -0.95 (-2.07..+0.15) and -0.08; from a pit +0.02 and -1.40 (-2.33..-0.46).
+**Decision.** Not adopted; off. On pit days the filled depth is 7 cm (Bow) and 14 cm (Goat's Eye) off, no better overall than the
+weather-only model's own 10 and 12 cm, and layering loses 2.7. Locked and blind winters not used.
+**Side result.** Readings only against none (ADR-207) on this model: weather-only +4.19 ours but -0.76 (-3.05..+0.86) published on
+105 forecasts, so the ADR-207 gain is not confirmed by the published measure.
