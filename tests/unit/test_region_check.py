@@ -41,6 +41,10 @@ def test_nearest_profile_prefers_snapshot_and_limits_time():
     assert p["t"] == "2026-12-13" and p["source"] == "weekly rerun" and p["hours_off"] == -25.0
     snaps = {"a": {"2026-12-14T20": LAYERS}}
     assert rc.nearest_profile(SPOTS[0], t, snaps)["source"] == "snapshot"
+    late = {"a": {"2026-12-13T01": LAYERS}}  # 42 h before the pit: the nearer weekly rerun is used
+    assert rc.nearest_profile(SPOTS[0], t, late)["source"] == "weekly rerun"
+    early = {"a": {"2026-12-13T13": LAYERS}}  # as shown 5 h before a pit at the weekly rerun's own hour
+    assert rc.nearest_profile(SPOTS[0], pd.Timestamp("2026-12-13T18:00Z"), early)["source"] == "snapshot"
     assert rc.nearest_profile(SPOTS[1], pd.Timestamp("2026-12-25T00:00Z"), {}) is None
 
 
@@ -77,7 +81,29 @@ def test_snapshot_is_written_once(tmp_path):
     (live / "index.json").write_text(json.dumps({"season": "2026-2027", "nowcast_end": "2026-12-20T20",
                                                  "run_id": "r2"}))
     assert json.loads(gzip.decompress(rc.snapshot(live, tmp_path / "snap").read_bytes()))["run_id"] == "r1"
-    assert rc.load_snapshots(tmp_path / "snap", "2026-2027") == {"a": {"2026-12-20T20": LAYERS}}
+    assert rc.load_issued(tmp_path / "snap", "2026-2027")[0] == {"a": {"2026-12-20T20": LAYERS}}
+
+
+def test_check_uses_the_map_as_issued(tmp_path):
+    """ADR-470: depth and layers come from the first run kept on the pit's day, not from today's rerun."""
+    from snowagent.ops.region_issued import keep, load
+
+    live = tmp_path / "live"
+    live.mkdir()
+    rerun = [s | {"nowcast_end": "2026-12-20T20", "hs_cm_daily": {"2026-12-14": 99.0}} for s in SPOTS]
+    (live / "index.json").write_text(json.dumps({"season": "2026-2027", "nowcast_end": "2026-12-20T20"}))
+    (live / "spots.json.gz").write_bytes(gzip.compress(json.dumps(rerun).encode()))
+    for end, hs in (("2026-12-14T13", 40.0), ("2026-12-14T18", 70.0)):
+        shown = [s | {"nowcast_end": end, "profiles": {end: LAYERS}, "hs_cm_daily": {"2026-12-14": hs}} for s in SPOTS]
+        assert keep({"season": "2026-2027", "nowcast_end": end}, shown, tmp_path / "snap")
+    tr = tmp_path / "tr" / "2026-2027"
+    tr.mkdir(parents=True)
+    (tr / "p.json").write_text(json.dumps(PIT))
+    res = rc.check_season("2026-2027", live, tmp_path / "snap", tmp_path / "min", tmp_path / "tr", tmp_path / "mp",
+                          load(tmp_path / "snap", "2026-2027"))
+    p = res["pits"][0]
+    assert p["profile"]["t"] == "2026-12-14T13" and p["profile"]["source"] == p["profile"]["depth_source"] == "snapshot"
+    assert p["compare"]["map_hs_cm"] == 40.0 and res["snapshots"] == 1
 
 
 def test_check_season_end_to_end(tmp_path):
