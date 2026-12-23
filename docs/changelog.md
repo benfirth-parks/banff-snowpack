@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 lab: join thin layers only in April or deep snow (ADR-441), off
+- New lab switches `col_late_merge_*` (off by default; genome ids unchanged): the thin-layer join and the layer cap
+  can act only from a given day of the year and/or above a snow depth. Tests in `tests/unit/test_lab_late_merge.py`.
+- Result on open winters: weather-only Banff +0.16 on held-out picking (Parker -0.27), no gain from a pit; April alone
+  too few tests to call. Not adopted; the site's model and verification numbers are unchanged.
+
 ## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
 - Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
   burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.

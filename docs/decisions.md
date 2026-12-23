@@ -7096,3 +7096,30 @@ to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summ
 down, and the model's 7 December layer is now 49 cm down that day (33 before).
 **Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
 may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.
+
+## ADR-441 — Join thin layers only late in the winter or in deep snow (owner list, 2026-12-23)
+
+**Context.** The pit-disagreement study (2026-12-22) found the main model's extra layers clearly worse than a second
+pit's only in April and at Simpson (deep packs). Joining layers over the whole winter tied or lost (ADR-199 thin join,
+ADR-258 cap, ADR-304). Untried: limiting the join to April and deep snow.
+**Decision.** Lab switches, fixed and off by default (genome ids unchanged): `col_late_merge_doy` (from that day of the
+year to 31 August), `col_late_merge_hs_m` (model snow depth at least this), `col_late_merge_join` (either/both),
+`col_late_merge_thin_m` (the ADR-199 thin join inside the gate), `col_late_merge_cap` (the ADR-258 cap inside the
+gate), `col_late_merge_scope` (nopit/all). `layers_from_column` takes the valid day of the year. `max_genes` 110.
+**Check.** Site main model 7ab692eacb, open winters, 16 versions (4 gates x under 3 cm / under 5 cm / cap 10 / cap 8),
+each picked by leave-one-winter-out per mode (test card written first; seeds 4346, 8563, 1177, 5407).
+
+| Nested minus main | Our score | Published (Herla) |
+|---|---|---|
+| Banff weather-only (875) | +0.16 [+0.03, +0.28] | +0.19 [-0.17, +0.54] |
+| Parker weather-only (201) | -0.27 [-0.84, +0.20] | +0.34 [-0.38, +1.07] |
+| Banff from a pit | -0.06 (main picked in 22 of 26 folds) | usual pick -0.09 |
+| Parker from a pit | -0.37 | usual pick -0.09 |
+
+Usual pick: under 3 cm, April or 1.5 m (23 of 26 folds). April tests alone (54 at Banff): +0.65 [-0.43, +1.94]; deep
+tests (145): +0.98 [+0.37, +1.58]. The same rule all winter: Banff +0.22, Parker +0.04 (gated +0.18, +0.03), so the
+gate adds nothing over the ungated rule. Caps gain about +0.4 at Banff and lose about 0.6 at Parker, as in ADR-258.
+**Outcome.** Weather-only passes its card narrowly; from a pit fails. Not adopted on its own; switches stay off. A
+candidate for the ADR-403 combination (weather-only scope). Locked winters and 2026-27 pits not used.
+**Limits.** Open winters trained the main model; 16 versions tried; April rests on 54 tests from 12 winters.
+Report: project folder `lab/analysis/late-deep-merge-2026-12-23/report.md`.

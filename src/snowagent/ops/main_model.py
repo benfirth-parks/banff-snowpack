@@ -207,7 +207,7 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
     bots = tops - col.dz
     water_pct = np.where(col.dz > 0, col.water / 1000.0 / np.maximum(col.dz, 1e-9) * 100.0, 0.0)
     rows = []
-    layers = layers_from_column(col, g, pit)
+    layers = layers_from_column(col, g, pit, fix[3] if fix is not None else None)  # day of year: ADR-441
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
         hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")))
