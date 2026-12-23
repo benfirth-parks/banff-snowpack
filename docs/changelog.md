@@ -1,12 +1,11 @@
 # Changelog
 
-## 2026-12-23 the regional map's daily numbers are kept as issued (ADR-470)
-- Each daily build keeps the whole regional run as it was issued: per spot the current layers, depth and instability and
-  the forecasts to 72 hours, with the run's settings (`archive/region_live/<season>/issued/`, write-once).
-- The 19 runs published from 7 to 22 December were recovered from the published site and added.
-- The region check compares pits and reports with what the map showed that day, depth included, instead of with today's
-  rerun where a kept day exists.
-- The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
+## 2026-12-23 a one-page plot summary to print (ADR-490)
+- New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
+  weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
+  breaks and room for field notes. Linked from the Today cards and the Profiles page.
+- Display only, from files the site already publishes: no new daily step, and the model and its verification numbers are
+  unchanged. Tests in `tests/unit/test_web_plot_sheet.py`.
 
 ## 2026-12-23 two tougher bars beside every score (ADR-456)
 - Competitions, promotion checks and winter tests also compare each agent with the usual pit of other winters and with a
@@ -25,6 +24,14 @@
 - Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
   (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
   unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+## 2026-12-23 the regional map's daily numbers are kept as issued (ADR-470)
+- Each daily build keeps the whole regional run as it was issued: per spot the current layers, depth and instability and
+  the forecasts to 72 hours, with the run's settings (`archive/region_live/<season>/issued/`, write-once).
+- The 19 runs published from 7 to 22 December were recovered from the published site and added.
+- The region check compares pits and reports with what the map showed that day, depth included, instead of with today's
+  rerun where a kept day exists.
+- The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
+
 ## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
 - Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
   line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
