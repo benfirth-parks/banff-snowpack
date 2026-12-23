@@ -13,8 +13,9 @@ from snowagent.ops import region_live as rl
 
 def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
-    return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
+    return cfg | {"archive_dir": str(tmp_path / "archive"), "gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
                   "min_dir": str(tmp_path / "min"), "transcriptions_dir": str(tmp_path / "tr"),
+                  "weather_archive": str(tmp_path / "weather"),
                   "min_profiles_dir": str(tmp_path / "mp"),
                   "hrdps_dir": str(tmp_path / "hrdps")}
 
@@ -47,8 +48,11 @@ def test_spot_boost_and_genes():
     low = s | {"elev_m": 1600.0, "station_km": 10.0}
     assert rl.spot_boost(low, cfg) == pytest.approx((1.54 - 0.4) * 0.96)
     assert rl.spot_boost(low | {"station_km": 60.0}, cfg) == pytest.approx(1.54 * 0.96)
-    assert "col_facet_gradient_k_m" in rl.spot_genes(s, cfg)
-    assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, cfg)
+    # ADR-402: open slopes facet like forest spots (the 2.5x slow-down is gone); the hook still works when set
+    assert "col_facet_gradient_k_m" not in rl.spot_genes(s, cfg)
+    slow = cfg | {"open_slope_genes": {"col_facet_gradient_k_m": 29.9}}
+    assert "col_facet_gradient_k_m" in rl.spot_genes(s, slow)
+    assert "col_facet_gradient_k_m" not in rl.spot_genes(s | {"tree_share": 0.8}, slow)
     assert rl.spot_genes(s, cfg)["col_albedo_refresh_mm"] == 5.0
 
 
@@ -89,9 +93,48 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     slab = json.loads((tmp_path / "out" / rl.DEEP_SLAB_FILE).read_text())  # ADR-255
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
     assert all("deep_slab" not in r for r in recs)  # the map's spot file is unchanged
+    assert res["issued"] is None and not (tmp_path / "archive").exists()  # ADR-470: a partial run is not an issue
     assert res["deep_slab"]["latest"] is None  # two spots: under the 20 needed for a regional reading
     hoar = json.loads((tmp_path / "out" / "reported_hoar.json").read_text())  # ADR-341: no reports here
     assert hoar["layers"] == [] and hoar["run"]["run_id"] == idx["run_id"] and "error" not in res["reported_hoar"]
+
+
+def test_full_run_is_kept_as_issued_once(tmp_path, monkeypatch):
+    """ADR-470: every full build leaves a write-once record that gives back the numbers the map showed."""
+    from snowagent.ops import region_issued as ri
+
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-10-03 06:00", tz="UTC")
+    rl.fetch_region_gfs(pd.Timestamp("2026-09-30", tz="UTC"), now, cfg, workers=2, extract=_fake_extract)
+    monkeypatch.setattr("snowagent.web.build.season_start", lambda y: pd.Timestamp("2026-10-01", tz="UTC"))
+    two = rl.spots()[:2]
+    monkeypatch.setattr(rl, "spots", lambda: two)
+    monkeypatch.setattr(rl, "check_spots", lambda cfg=None: [])
+    res = rl.build_region_live(2026, now, cfg, workers=1)
+    f = tmp_path / "archive" / "2026-2027" / "issued" / "2026-10-03T06.json.gz"
+    assert res["issued"] == str(f) and not res["warnings"]
+    live = json.loads(gzip.decompress((tmp_path / "out" / "spots.json.gz").read_bytes()))
+    [rec] = ri.load(tmp_path / "archive", "2026-2027")
+    assert rec["run"] == json.loads((tmp_path / "out" / "index.json").read_text()) and rec["kept"]["by"] == "daily build"
+    for s in live:
+        got, k = rec["spots"][s["id"]], s["nowcast_end"]
+        assert got["nowcast"]["layers"] == s["profiles"][k] and got["nowcast"]["pmax"] == s["pmax"].get(k)
+        assert got["nowcast"]["hs_cm_day"] == s["hs_cm_daily"][k[:10]] and got["nowcast"]["surfaces"] == s["surfaces"][k]
+        assert got["forecast"] == s["forecast"] and got["forecast"] and got["forcing_hash"] == s["forcing_hash"]
+    before = f.read_bytes()
+    again = rl.build_region_live(2026, now, cfg, workers=1)
+    assert again["issued"] is None and f.read_bytes() == before and not again["warnings"]
+    # a later run the same day is kept too, but the first one counts
+    idx = rec["run"] | {"nowcast_end": "2026-10-03T19"}
+    assert ri.keep(idx, live, tmp_path / "archive") and len(ri.load(tmp_path / "archive", "2026-2027", False)) == 2
+    assert [r["run"]["nowcast_end"] for r in ri.load(tmp_path / "archive", "2026-2027")] == ["2026-10-03T06"]
+
+    def broken(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(ri, "keep", broken)  # the map still publishes and the run says so
+    w = rl.build_region_live(2026, now, cfg, workers=1)["warnings"]
+    assert [x["source"] for x in w] == ["region:issued"] and w[0]["level"] == "warning"
 
 
 def test_station_check_spots_are_flat_and_sheltered():
@@ -161,6 +204,42 @@ def test_hrdps_first_then_rdps_then_gfs(tmp_path):
     assert rec["weather_hours"]["gfs"] > 0
     assert set(rec["boost_by_source"]) == {"gfs", "rdps", "hrdps"}
     assert rec["boost_by_source"]["hrdps"] == pytest.approx(rl.spot_boost(spot, cfg, "hrdps"), abs=1e-3)
+
+
+def test_weather_kept_once_and_restored_in_a_fresh_container(tmp_path):
+    """ADR-514: complete runs are archived once; a fresh container gets back runs the Datamart no longer has."""
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    published = _fake_rdps(pd.Timestamp("2026-09-17", tz="UTC"))
+    for fetch, source in ((rl.fetch_region_rdps, "rdps"), (rl.fetch_region_hrdps, "hrdps")):
+        r = fetch(start, now, cfg, workers=2, extract=published)
+        assert r["kept"] == ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-20"] and not r["restored"]
+        kept = tmp_path / "weather" / source / f"{source}_2026091700.csv.gz"
+        first = kept.read_bytes()
+        local = tmp_path / source / f"{source}_2026091700.csv"
+        before = pd.read_csv(local)
+        for f in (tmp_path / source).iterdir():  # fresh container
+            f.unlink()
+        r = fetch(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-30", tz="UTC")))  # all gone
+        assert r["restored"] == ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-20"]
+        assert not r["kept"] and not r["runs_added"] and kept.read_bytes() == first
+        pd.testing.assert_frame_equal(pd.read_csv(local), before, rtol=1e-5, check_dtype=False)
+        assert (tmp_path / "weather" / source / f"{source}_2026091700.provenance.json.gz").exists()
+        assert (tmp_path / source / f"{source}_2026091700.provenance.json").exists()
+
+
+def test_weather_not_kept_until_the_forecast_hours_are_complete(tmp_path):
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    full = _fake_rdps(pd.Timestamp("2026-09-19", tz="UTC"))
+
+    def day_one_only(run, leads, points):  # the newest runs still publishing: nothing past 24 h
+        return full(run, [x for x in leads if x <= 24], points)
+
+    assert rl.fetch_region_rdps(start, now, cfg, workers=2, extract=day_one_only)["kept"] == []
+    assert rl.fetch_region_rdps(start, now, cfg, workers=2, extract=full)["kept"] == ["2026-09-19", "2026-09-20"]
 
 
 def test_hrdps_factor_matched_half_way_to_station_sensor(tmp_path, monkeypatch):

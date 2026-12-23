@@ -51,6 +51,13 @@ def test_marks_weak_layers_above_the_last_pits_depth():
     assert [r[:7] for r in rows] == [r[:7] for r in LAYERS]  # nothing else changes
 
 
+def test_main_models_rounding_facets_are_not_counted_as_unlikely_weak_layers():
+    # bit 4 alone comes from the main model (ADR-278), which has no pit check: counting it broke the page (22 Dec 2026)
+    assert _run(f"unlikelyCount({json.dumps([_row(45, 30, 'FCxr', 4), _row(30, 0, 'FC', 2)])})") == 0
+    assert _run(f"unlikelyCount(markNewSnow({json.dumps(LAYERS)}, 100))") == 2
+    assert "unlikelyCount(layers)" in APP.read_text().split("end new-snow check")[1]
+
+
 def test_forecast_uses_pits_before_its_issue():
     pits = json.dumps([PIT])
     assert _run(f'newSnowPit({pits}, new Date("2026-01-11T00:00:00Z"), true)') == {"pit": PIT, "hs": 100.0}

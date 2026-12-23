@@ -47,7 +47,31 @@
     return `<p class="pc-sc">Chance of ${cm} cm or more in a day: ${days.map(part).join(" · ")}</p>`;
   }
 
-  async function card(site, storm) {
+  // what the main model says has changed since the plot's last pit (ADR-420): depth and hardening, the two changes that
+  // held up at past pits; the profiles page has the rest, with how often each line was right
+  async function sinceLine(live, main, now, href) {
+    const used = (main.restarts && main.restarts.pits) || [];
+    if (!used.length) return "no plot pit yet this winter";
+    const day = esc(fmtDay(fromKey(used[used.length - 1].t)));
+    try {
+      const o = SincePit.startOf(main, (await getJSON(live.file)).pits, fromKey(now.t));
+      if (!o) return `last plot pit ${day}`;
+      const s = SincePit.summary(o.pit, o.start, now), cm = s.hard.filter((b) => b.dir === "harder").reduce((a, b) => a + b.top - b.bottom, 0);
+      return `<a href="${esc(href)}#since-card">since the ${day} pit</a>: ${signed(s.depth.change)} cm${cm ? `, ${Math.round(cm)} cm of its snow harder` : ""}`;
+    } catch (e) { return `last plot pit ${day}`; }
+  }
+
+  // the layers of today's profile most likely to be wrong (ADR-474); the profiles page says how often and what else to look for
+  function checkLine(table, site, main, now, tNow, href) {
+    const o = WhatToCheck.note(now, table, site.id, ((main.restarts && main.restarts.pits) || []).some((p) => fromKey(p.t) <= tNow), tNow);
+    if (!o) return "";
+    const NAME = { new: "new snow", rounds: "rounds", facets: "facets", melt: "crust", hoar: "surface hoar" }, by = {};
+    for (const x of o.layers) (by[x.group] = by[x.group] || []).push(Math.round(x.down));
+    const what = Object.entries(by).map(([g, d]) => `${NAME[g]} ${d.sort((a, b) => a - b).join(", ").replace(/, (\d+)$/, " and $1")} cm down`).join("; ");
+    return `<p class="pc-wl"><a href="${esc(href)}#check-card">Check when you dig</a>: ${what ? `${esc(what)} (${o.layers.length === 1 ? "the model's most doubtful layer" : "the model's most doubtful layers"}).` : "no layer stands out as doubtful."}</p>`;
+  }
+
+  async function card(site, storm, check) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
     const main = (await getJSON(live.main)).main;
@@ -65,10 +89,9 @@
       const weak = d.layers.filter((l) => l.weak).sort((a, b) => b.signs - a.signs || a.depth - b.depth);
       wl = { day: d.t, layer: weak[0] ? { name: names[weak[0].id] || weak[0].grain, depth: weak[0].depth, status: weak[0].status } : null, n: weak.length };
     } catch (e) { wl = null; }
-    const pits = (main.pits || []).map((p) => p.pit_t).sort();
-    const lastPit = pits.length ? fromKey(pits[pits.length - 1]) : null;
     const ch = wk ? now.hs - wk.hs : null;
     const href = `profiles.html?site=${encodeURIComponent(site.id)}&season=${encodeURIComponent(live.season)}`;
+    const since = await sinceLine(live, main, now, href);
     const wlLine = !wl ? "" : wl.layer ?
       `Buried weak layer to watch: <b>${esc(wl.layer.name)}</b>, ${Math.round(wl.layer.depth)} cm down, ${esc(STATUS[wl.layer.status] || wl.layer.status)}${wl.n > 1 ? ` (${wl.n} weak layers in all)` : ""}.` :
       "No buried weak layer in the model today.";
@@ -79,13 +102,14 @@
       <p class="pc-hs">${Math.round(now.hs)} cm</p>
       <p class="pc-d">snow depth${ch == null ? "" : ` · <span class="${ch > 2 ? "pc-up" : ""}">${signed(ch)} cm</span> in 7 days`}</p>
       <p class="pc-d">${fc ? `in 3 days: ${Math.round(fc.hs)} cm on the forecast (${signed(fc.hs - now.hs)} cm)` : "no forecast run today"}</p>
-      <p class="pc-d">${lastPit ? `last plot pit ${esc(fmtDay(lastPit))}` : "no plot pit yet this winter"}</p>
+      <p class="pc-d">${since}</p>
     </div>
     ${column(now.L, now.hs)}
   </div>
   ${stormLine(storm, site.id)}
   <p class="pc-wl">${wlLine}</p>
-  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a></p>
+  ${checkLine(check, site, main, now, tNow, href)}
+  <p class="pc-go"><a href="${esc(href)}">Open the profile →</a> · <a href="plot-sheet.html?site=${encodeURIComponent(site.id)}">Print a page</a></p>
 </article>` };
   }
 
@@ -94,7 +118,8 @@
     let sites;
     try { sites = (await getJSON("data/sites.json")).sites; } catch (e) { box.innerHTML = `<p class="note">Could not load the plots (${esc(e.message)}).</p>`; return; }
     const storm = await getJSON("data/storm_chance.json").catch(() => null);
-    const cards = await Promise.all(sites.map((s) => card(s, storm).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
+    const check = await getJSON("research-data/what_to_check.json").catch(() => null);
+    const cards = await Promise.all(sites.map((s) => card(s, storm, check).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
     box.innerHTML = cards.map((c) => c.html).join("");
     box.setAttribute("aria-busy", "false");
     const t = cards.map((c) => c.tNow).filter(Boolean).sort((a, b) => b - a)[0];

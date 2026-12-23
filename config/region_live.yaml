@@ -9,6 +9,7 @@
 gfs_dir: data/interim/forecasts/region/gfs   # GFS 0.25 deg at the spots; not archived (AWS keeps every run)
 rdps_dir: data/interim/forecasts/region/rdps # RDPS 10 km at the spots (ADR-205); the Datamart keeps ~7 weeks
 hrdps_dir: data/interim/forecasts/region/hrdps # HRDPS 2.5 km day-1 at the spots (ADR-221); ~7 weeks kept
+weather_archive: archive/forecasts/region     # ADR-514: every complete RDPS / HRDPS run kept once and put back when missing
 out_dir: web/research-data/region/live
 forecast_hours: 72
 station_boost:            # ERA5 snowfall boost matching each station's depth sensor
@@ -65,8 +66,10 @@ valley:                   # ADR-210: 0.20 off the boost per 100 m below 1800 m, 
   max_station_km: 40
   min_boost: 0.3
 open_slope_tree_share: 0.5
-open_slope_genes:
-  col_facet_gradient_k_m: 29.94831607137569   # 2.5 x the main model's 11.98
+open_slope_genes: {}      # ADR-402 (2026-12-22): open slopes facet like forest spots. Until then faceting was 2.5x slower
+                          # there (col_facet_gradient_k_m 29.95, set 6 Dec on an older main model); at 183 past Parks
+                          # pits that drew rounded grains where pits show facets (layer-type match 65.7% -> 72.6%
+                          # without it, better in 8 of 8 winters). The key stays so a later rule can use it.
 genes:
   col_albedo_refresh_mm: 5.0
   proc_sw_newsnow: hedstrom   # ADR-220: new snow density from temperature only (Hedstrom and Pomeroy 1998)

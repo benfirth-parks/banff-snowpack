@@ -1,4 +1,4 @@
-// Weak layer tracker (ADR-194, reported surface hoar ADR-276): research page preview. Reads research-data/weak_layers/index.json and one file per
+// Weak layer tracker (ADR-194, reported surface hoar ADR-276, beside the model's facets ADR-482): research page preview. Reads research-data/weak_layers/index.json and one file per
 // plot and season, written by scripts/build_weak_layers.py from the main model's site files. Decision support only.
 (function () {
   "use strict";
@@ -87,23 +87,72 @@
     const title = x.src !== "min" ? "" : x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title);
     return `<li><b>${shortDate(x.t)}</b>, ${what}${x.size ? `, ${x.size} mm` : ""} · ${src}${title}${x.quote ? ` <span class="muted">“${esc(x.quote)}”</span>` : ""}</li>`;
   }
+  // ADR-482: what the model has where a reported layer lies
+  const range = (l) => `${Math.round(l.top)} to ${Math.round(l.bottom)} cm down`;
+  function besideText(x) {
+    if (x.state === "gone") return "the model's snow at that level has melted";
+    if (x.state === "surface") return "not buried yet";
+    if (x.inside) return `Inside its ${x.inside.name} (${range(x.inside)})`;
+    const here = ["FC", "DH", "SH"].includes(x.grain) ? `${GRAIN[x.grain]}, not counted as a weak layer` : GRAIN[x.grain] || x.grain;
+    const near = !x.nearest ? "It has no facets on this day"
+      : `Nearest: ${x.nearest.name}, ${Math.max(1, Math.round(Math.abs(x.gap)))} cm ${x.gap > 0 ? "deeper" : "higher"}`;
+    return `${here[0].toUpperCase()}${here.slice(1)}. ${near}`;
+  }
+  function drawBeside(B) {
+    const box = $("wl-beside"), note = $("wl-beside-note");
+    const rep = B.reported.filter((x) => x.state === "buried");
+    if (!rep.length) {
+      box.innerHTML = "";
+      note.textContent = B.reported.length ? "No reported layer is buried in the model's snow on this day, so there is nothing to compare." : "";
+      return;
+    }
+    const n = rep.filter((x) => x.inside).length, pct = Math.round(100 * B.share);
+    note.innerHTML = `<b>${n} of ${rep.length}</b> reported ${rep.length > 1 ? "layers lie" : "layer lies"} in the model's own weak layers (facets, depth hoar, surface hoar), which
+      make up ${pct}% of its snow depth on this day. A match means the model is weak at that depth too. It does not mean the model found the hoar.`;
+    const Wd = Math.min(760, Math.max(300, box.clientWidth || 700)), H = 330, m = { l: 34, t: 30, b: 12 };
+    const small = Wd < 560, cw = small ? 48 : 130, gap = small ? 98 : 160;  // two columns of snow, the reported labels between them
+    const x1 = m.l, x2 = x1 + cw + gap, xt = x2 + cw + 8;
+    const Y = (cm) => m.t + (H - m.t - m.b) * Math.min(1, cm / B.hs);
+    const step = B.hs > 150 ? 50 : B.hs > 60 ? 20 : 10;
+    let s = `<svg viewBox="0 0 ${Wd} ${H}" style="max-width:${Wd}px" role="img" aria-label="Reported surface hoar and the model's facets side by side, by depth below the surface. The table below lists the same layers.">`;
+    for (let c = 0; c <= B.hs; c += step) s += `<text x="${m.l - 6}" y="${Y(c) + 4}" text-anchor="end">${c}</text>`;
+    s += `<text x="${x1}" y="14" class="lab">Reported</text><text x="${x2}" y="14" class="lab">Model</text>`;
+    [x1, x2].forEach((x) => { s += `<rect x="${x}" y="${Y(0)}" width="${cw}" height="${Y(B.hs) - Y(0)}" fill="var(--grid)" opacity="0.55"/>`; });
+    B.model.forEach((l) => {
+      s += `<rect x="${x2}" y="${Y(l.top).toFixed(1)}" width="${cw}" height="${Math.max(2, Y(l.bottom) - Y(l.top)).toFixed(1)}" fill="${KIND[l.grain][1]}"><title>${esc(l.name)}, ${range(l)}</title></rect>`;
+    });
+    const lines = small ? 2 : 1, my = WeakBeside.spread(B.model.map((l) => (Y(l.top) + Y(l.bottom)) / 2), 14 * lines + 2, Y(0) + 6, H - 8 - 14 * (lines - 1));
+    B.model.forEach((l, i) => {
+      const y = my[i] + 4, depths = `${Math.round(l.top)}–${Math.round(l.bottom)} cm`;
+      s += small ? `<text x="${xt}" y="${y}" class="ink">${GRAIN[l.grain]}</text><text x="${xt}" y="${y + 14}">${depths}</text>`
+        : `<text x="${xt}" y="${y}" class="ink">${esc(l.name)}, ${depths}</text>`;
+    });
+    const ry = WeakBeside.spread(rep.map((x) => Y(x.depth)), 15, Y(0) + 6, H - 8);
+    rep.forEach((x, i) => {
+      const y = Y(x.depth).toFixed(1), dash = x.about ? ' stroke-dasharray="6 4"' : "";
+      const label = `${x.name.replace(" surface hoar (reported)", "")}, ${Math.round(x.depth)} cm`;
+      s += `<line x1="${x1}" x2="${x1 + cw}" y1="${y}" y2="${y}" stroke="var(--series-4)" stroke-width="3"${dash}><title>${esc(x.name)}, ${Math.round(x.depth)} cm down</title></line>
+        <line x1="${x2}" x2="${x2 + cw}" y1="${y}" y2="${y}" stroke="var(--text-primary)" stroke-width="1" stroke-dasharray="2 3"/>
+        <line x1="${x1 + cw}" x2="${x1 + cw + 9}" y1="${y}" y2="${ry[i].toFixed(1)}" stroke="var(--series-4)"/>
+        <text x="${x1 + cw + 12}" y="${(ry[i] + 4).toFixed(1)}" class="ink">${esc(small ? label.replace("about ", "~") : label)}</text>`;
+    });
+    box.innerHTML = s + "</svg>";
+  }
   function renderReported() {
     const R = S.tr.reported, d = S.day, today = S.tr.days[d].t;
     const tb = $("wl-rep").querySelector("tbody"), other = $("wl-rep-other");
-    if (!R) { tb.innerHTML = `<tr><td colspan="4" class="muted">No report data in this file.</td></tr>`; other.innerHTML = ""; return; }
-    const rows = R.layers.filter((L) => L.first_seen <= today).map((L) => {
-      const p = L.depth.find((x) => x[0] === d);
-      const seen = L.sightings.filter((x) => x.t.slice(0, 10) <= today);
-      let depth = "", model = "";
-      if (!p) { depth = "gone"; model = "the model's snow at that level has melted"; }
-      else if (p[1] < 2) { depth = "at surface"; model = "not buried yet"; }
-      else { depth = p[1].toFixed(0); model = GRAIN[p[2]] || p[2]; }
-      return `<tr><td><span class="wl-sw" style="background:var(--series-4)"></span>${esc(L.name)}</td><td class="n">${depth}</td>
-        <td>${esc(model)}</td><td><ul class="wl-seen">${seen.map(seenItem).join("")}</ul></td></tr>`;
+    if (!R) { $("wl-beside").innerHTML = ""; $("wl-beside-note").textContent = ""; tb.innerHTML = `<tr><td colspan="4" class="muted">No report data in this file.</td></tr>`; other.innerHTML = ""; return; }
+    const B = WeakBeside.day(S.tr, d);
+    drawBeside(B);
+    const rows = B.reported.map((x) => {
+      const seen = x.layer.sightings.filter((q) => q.t.slice(0, 10) <= today);
+      const depth = x.state === "gone" ? "gone" : x.state === "surface" ? "at surface" : x.depth.toFixed(0);
+      return `<tr><td><span class="wl-sw" style="background:var(--series-4)"></span>${esc(x.name)}</td><td class="n">${depth}</td>
+        <td>${esc(besideText(x))}</td><td><ul class="wl-seen">${seen.map(seenItem).join("")}</ul></td></tr>`;
     }).join("");
     tb.innerHTML = rows || `<tr><td colspan="4" class="muted">No surface hoar reported near this plot by this day.</td></tr>`;
     const m = R.mentions.filter((x) => x.t.slice(0, 10) <= today);
-    other.innerHTML = m.length ? `<p class="small">Also reported as buried, with no depth given, so not placed:</p><ul class="wl-seen">${m.map(seenItem).join("")}</ul>` : "";
+    other.innerHTML = m.length ? `<p class="small">Also reported as buried, but not placed: no depth given, or a depth that fits no dated layer:</p><ul class="wl-seen">${m.map(seenItem).join("")}</ul>` : "";
   }
 
   function drawChart() {
@@ -202,7 +251,7 @@
     $("wl-slider").oninput = (e) => setDay(+e.target.value);
     $("wl-prev").onclick = () => setDay(S.day - 1);
     $("wl-next").onclick = () => setDay(S.day + 1);
-    window.addEventListener("resize", () => S.tr && drawChart());
+    window.addEventListener("resize", () => S.tr && (drawChart(), renderReported()));
     await load();
   }
   init().catch((e) => { $("wl-summary").textContent = "The weak layer files could not be loaded: " + e.message; });

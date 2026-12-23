@@ -28,6 +28,10 @@
   .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
   .rs th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
   .wl-res { color: var(--text-secondary); }
+  #wl-beside svg { display: block; width: 100%; height: auto; margin: 6px 0 10px; }
+  #wl-beside text { font-size: 11.5px; fill: var(--text-muted); }
+  #wl-beside text.ink { fill: var(--text-primary); }
+  #wl-beside text.lab { fill: var(--text-primary); font-weight: 600; }
   #wl-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
   #wl-chart text { font-size: 11.5px; fill: var(--text-muted); }
   #wl-chart text.lab { fill: var(--text-primary); font-weight: 600; }
@@ -79,15 +83,24 @@
     weak. In past winters these numbers picked the layer that broke in a pit test about half the time (55%), against
     33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p>
 
-  <h2>Surface hoar people reported</h2>
+  <h2>Surface hoar people reported, beside the model's facets</h2>
   <p>The model does not keep thin buried surface hoar, so these layers come from people instead: surface hoar seen in
     Mountain Information Network reports within 15 km of the plot, and in the plot's own pits. Each one is placed in the
     model's snowpack: hoar seen on the surface sits at the model's surface that day, and the snow the model adds on
-    top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. Hoar
-    reported only as buried is placed by its depth, so its date is marked "about".</p>
+    top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. A pit
+    layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that
+    gives a depth but no snow depth is matched to a layer that already has a date, or listed below the table.</p>
+  <p id="wl-beside-note" style="max-width:none"></p>
+  <div id="wl-beside"></div>
+  <p class="small">Left: layers people reported (dashed when the date is only "about"). Right: the model's own facets
+    (<span class="wl-sw" style="background:var(--series-1);margin:0"></span>), depth hoar
+    (<span class="wl-sw" style="background:var(--series-2);margin:0"></span>) and surface hoar
+    (<span class="wl-sw" style="background:var(--series-4);margin:0"></span>) on the same day, with the reported depths dotted
+    across. The model's dates are rough once it has restarted from a pit, so compare depths, not dates.
+    From a restart on, the model also carries that pit's own layers, so it can match a layer reported in the same pit.</p>
   <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
-    <colgroup><col style="width:23%"><col style="width:10%"><col style="width:14%"><col></colgroup>
-    <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>The model's own snow there</th>
+    <colgroup><col style="width:20%"><col style="width:15%"><col style="width:25%"><col></colgroup>
+    <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>What the model has there</th>
       <th>What people saw</th></tr></thead>
     <tbody></tbody>
   </table></div>
@@ -121,13 +134,14 @@
     <li><b>Layer names: weak, crusts best.</b> Bulletins mostly name layers by a crust. With crusts followed on their
       own, 18% of the layers bulletins named in 2017-18 to 2021-22 match a model layer buried within 3 days, against
       13% for a random date (crusts alone: 25%). The model rarely keeps the thin surface hoar layers bulletins
-      track: see "Surface hoar people reported" above for those.</li>
+      track: see "Surface hoar people reported, beside the model's facets" above for those.</li>
     <li><b>Pit tests: no help yet.</b> The model's weak layers cover most of its snowpack, so a pit's failure layer
       falls inside one no more often than a random depth would (64% against 71%).</li>
     <li>One plot is one spot. A bulletin covers a whole region.</li>
   </ul>
   <p class="small" id="wl-meta"></p>
 </div>
+<script src="weak-beside.js"></script>
 <script src="weak-layers.js"></script>
 <script src="site.js" defer></script>
 </body>

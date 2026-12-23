@@ -18,7 +18,8 @@
     <h1>Snowpack profiles</h1>
     <p class="sub" id="main-brief">Pick a plot and a time to see the simulated layers beside the pit dug there. Shown first:
       <strong id="main-brief-name">the main model</strong>, the site's evolved snowpack model, with standard SNOWPACK one
-      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a></p>
+      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a> ·
+      <a id="sheet-link" href="plot-sheet.html">Print today's one-page summary</a></p>
   </div>
   <p class="label" id="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -67,6 +68,56 @@
     <div id="compare-timelines"></div>
   </section>
 
+  <section class="card trust-card" id="trust-card" hidden>
+    <h2>Trust this profile less today <span class="h2-sub" id="trust-why"></span></h2>
+    <p id="trust-say"></p>
+    <p class="meta" id="trust-meta"></p>
+    <details class="note"><summary>How this was tested</summary><div id="trust-how"></div></details>
+  </section>
+
+  <section class="card" id="check-card" hidden>
+    <h2>What to check when you dig <span class="h2-sub" id="check-when"></span></h2>
+    <p class="meta" id="check-meta"></p>
+    <ul class="pub-list" id="check-list"></ul>
+    <p id="check-rate"></p>
+    <details class="note"><summary>How the layers are picked, and how far to trust this</summary>
+      <p>Every layer the main model drew at about 1,070 past pits at the Banff plots and Parker Ridge was compared with the pit. A layer counted as wrong when the pit had another kind of snow at that spot, and no layer of the model's kind within 15% of the snow depth. New snow, rounds, facets with depth hoar, melt layers with crusts, and surface hoar are the kinds. The chance beside each layer is how often layers of the same kind, thickness and depth were wrong, at the same time of winter, for runs from a pit or from weather alone.</p>
+      <p>Up to three layers are named, and only when that chance is at least 1 in 4. The percentages under the list come from checking each past winter with the other winters' counts. The model itself had learned from those winters, so expect it to do a little worse now. The three newest winters and this one were left out.</p>
+      <p>A named layer is about as likely to be right as wrong. Another kind of snow is not the same as a weaker layer: this note says nothing about stability. The model's layers are not changed. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="since-card" hidden>
+    <h2>Since the last pit <span class="h2-sub" id="since-when"></span></h2>
+    <p class="meta" id="since-meta"></p>
+    <div class="since" id="since-rows"></div>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary><div id="since-how"></div></details>
+  </section>
+
+  <section class="card" id="break-card" hidden>
+    <h2>Where the last pit's tests broke <span class="h2-sub" id="break-when"></span></h2>
+    <p class="meta" id="break-meta"></p>
+    <ul class="pub-list" id="break-list"></ul>
+    <p id="break-rate"></p>
+    <details class="note"><summary>How the marks are placed, and how far to trust them</summary>
+      <p>These are the stability test breaks written down in the last pit that had a test. Each one starts at its share of the pit's snow depth, then goes down as the model adds snow and settles. If the model restarts from a newer pit with no test, a mark keeps its share of the snow depth. The model's own layers are not changed, and the marks say nothing about how easily the snow would break today.</p>
+      <p>The rate comes from 372 breaks in 203 past pits at the Banff plots and Parker Ridge, each followed by a pit up to 30 days later that also recorded a break. Chance is how often breaks in other winters' pits, at the same plot and time of year, fell within 10 cm of the same spot. Marks matched most often at Bow Summit (56%) and least at Goat's Eye (37%), where the gain over chance is small. Depths are compared after allowing for the two snow depths being different.</p>
+      <p>The height above the ground written in the pit was a slightly better guide than the model's depth (50% against 28% by chance), so check both when you dig. Marks stop after 30 days, because older breaks repeat little more often than chance. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="hoar-card" hidden>
+    <h2>Surface hoar people reported <span class="h2-sub" id="hoar-when"></span></h2>
+    <p class="meta" id="hoar-meta"></p>
+    <ul class="pub-list" id="hoar-list"></ul>
+    <div id="hoar-other"></div>
+    <details class="note"><summary>How these layers are placed, and how far to trust them</summary>
+      <p>The model does not keep thin buried surface hoar, so these layers come from people: public Mountain Information Network reports within 15 km of the plot, and the plot's own pits. They are drawn on the main model's profile as dashed lines. The model's own layers are not changed.</p>
+      <p>Hoar seen on the surface sits at the model's surface that day, then goes down as the model adds snow. It is named by the day snow buried it, the way bulletins name layers. A pit layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that gives a depth but no snow depth is matched to a layer that already has a date, or listed below without a line.</p>
+      <p>When the model restarts from a pit, each layer keeps its share of the snow depth. Tested on past pits at Banff and Parker Ridge where two pits in a row dated the same layer (24 layers, crusts and facets included), this was about 5 cm off on average at the second pit. A layer reported on another slope can be further off, or not at the plot at all, so check it in the field. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
   <section class="pair">
     <article class="card" id="sim-card">
       <h2>Simulated <span class="h2-sub" id="sim-when"></span></h2>
@@ -98,6 +149,17 @@
       <div class="profile" id="obs-profile"></div>
       <details><summary>Layers and tests as a table</summary><div class="table-wrap" id="obs-table"></div></details>
     </article>
+  </section>
+
+  <section class="card" id="dates-card" hidden>
+    <h2>When each layer formed, and why <span class="h2-sub" id="dates-when"></span></h2>
+    <p class="meta" id="dates-meta"></p>
+    <ul class="pub-list" id="dates-list"></ul>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary>
+      <p>Heights are above the ground, top layer first. "Buried" is the day new snow last covered the top of the layer in the model, the way bulletins name layers. The reason is the weather the model had while the layer's grains took their present form: for crusts, when the snow got wet and froze; for facets, how fast the temperature changed through the snow around it.</p>
+      <p>The dates were checked on 139 layers that observers had dated ("Nov 5 crust") in 80 past pits at Bow Summit, Goat's Eye and Simpson, over 18 winters. Before a winter's first pit, half the dates were within 2 days (20 layers, none after 19 December). For snow already there at the last pit, half were within 8 days, a little better than assuming snow fell evenly through the winter, but no better than the date that depth usually has in other winters. For snow newer than the last pit the dates were no better than either, so none is shown.</p>
+      <p>Crusts: on 31 of the 36 days that observers dated a crust, the plot's weather had air above freezing or rain within a day, against about half of all days. The reasons given for facets and rounds are how the model works, and have not been checked against pits. The model can also draw a layer the snow does not have. If your pit or a bulletin has a date, use that one. Research and decision support only, not an avalanche forecast.</p>
+    </details>
   </section>
 
   <section class="card" id="scores-card">
@@ -136,6 +198,10 @@
   <section class="card" id="grain-legend-card">
     <h2>Grain forms <span class="h2-sub">IACS colour standard</span></h2>
     <div class="legend grains" id="grain-legend"></div>
+    <p class="note">A narrow strip on the right of a layer shows a second grain type, for a mixed layer such as facets with
+      some rounds, FC (RG). Pits show what the observer wrote. The main model keeps the last pit's mixed layers, and marks
+      newer snow that is part-way between two types. About a third of a past pit's depth was written as mixed. The second
+      type is a drawing aid: it doesn't change the weak-layer flags or the scores.</p>
   </section>
 
   <section class="card" id="upload-card">
@@ -175,6 +241,13 @@
     <a href="how-it-works.html">How it works</a>.</p>
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="trust-less.js"></script>
+<script src="what-to-check.js"></script>
+<script src="since-pit.js"></script>
+<script src="reported-hoar.js"></script>
+<script src="pit-breaks.js"></script>
+<script src="mixed-layers.js"></script>
+<script src="layer-dates.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
 </body>
