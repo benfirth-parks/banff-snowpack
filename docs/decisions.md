@@ -6997,3 +6997,26 @@ Check (this change's build, nothing tuned):
   2005-06).
 
 Decision support only, not an avalanche forecast.
+
+## ADR-382 Tak Falls' past pits in training (owner queue item, 2026-12-22): not adopted
+
+Context: the owner approved adding Tak Falls' past pits to the training. Tak Falls had been scored once as an unseen site
+(ADR-307) and is a live plot (ADR-353); no model had trained on it.
+
+Decision:
+- The fresh-hidden-winters recipe, unchanged, was trained twice with Tak's past cases beside Parker's: 148 cases with
+  2013-14, 2016-17 and 2018-19 hidden, 142 with 2009-10, 2017-18 and 2021-22 hidden (Tak's own pits of those winters
+  too). Locked winters and 2026-27 stayed out. Card and pass mark were written before training.
+- New settings `snow_mult_tak` and `sensor_scale_tak` (default 1, fixed, genome ids unchanged), as Parker has: otherwise
+  Tak borrows Bow Summit's snowfall and training would raise Bow's to add snow at Tak.
+- **Not adopted.** On 206 hidden Banff forecasts (x100, 90% range), against the same recipe without Tak: from a pit -0.0
+  (-0.8..+0.8) ours, -1.4 (-2.4..-0.4) published; weather-only +0.7 (-0.2..+1.7) ours, -0.6 (-1.5..+0.4) published.
+- Tak's own hidden pits (52) gain weather-only: +3.2 (+0.8..+5.5) ours, +7.5 (+5.0..+9.8) published. Both trainings
+  raised Tak's snowfall (1.26 and 1.30), close to Parker's adopted 1.3.
+- For interest, tried after the scores: today's main model with only Tak's snowfall set to those values gains +3.3
+  (+2.1..+4.7) ours and +3.8 (+2.3..+5.4) published weather-only there, without touching any other plot.
+
+Consequences: no site change. Any model trained with these pits can no longer use Tak Falls as an unseen site; today's
+site model was not. These two settings must not be merged as they are: with them, the main model's Tak snowfall moves
+from Bow's 0.96 to 1.0, so a merge has to set Tak's value on purpose. A snowfall factor for the live Tak plot needs a
+test card of its own. Decision support only, not an avalanche forecast.
