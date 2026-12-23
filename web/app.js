@@ -57,7 +57,7 @@ const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GF
 
 const S = { sites: null, site: null, seasonMeta: null, data: null, fc: null, t: null, mode: "main",
   cache: new Map(), nowIndex: null, fcIndex: null, agentIndex: null, agentData: null, agentIdx: new Map(),
-  mainInfo: null, mainData: null, mainIdx: null, conf: null };
+  mainInfo: null, mainData: null, mainIdx: null, conf: null, wlIndex: null, hoar: null };
 // the main model's run of the selected plot and season (ADR-137), or null: the page then shows standard SNOWPACK first
 const mainRun = () => (S.mainData && S.mainData.main && S.mainData.main.nowcast && S.mainData.main.nowcast.length ? S.mainData.main : null);
 const firstMode = () => (mainRun() ? "main" : "nowcast");
@@ -367,6 +367,14 @@ function drawProfile(box, layers, opt) {
       svg.append(bar);
     }
   });
+  // surface hoar people reported (ADR-437): dashed lines on the main model's profile, never a layer of the model
+  let labelY = -99;
+  for (const r of (opt.hoar || []).filter((q) => q.state === "buried")) {  // surface first
+    const yl = y(r.height);
+    labelY = Math.max(yl - 4, labelY + 12);
+    svg.append(sv("line", { class: "hoar-line", x1: m.l, x2: x0, y1: yl, y2: yl }),
+      sv("text", { class: "hoar-label", x: m.l + 4, y: labelY }, `${hoarDay(r)} SH, ${Math.round(r.depth)} cm`));
+  }
   // tests (observed)
   for (const t of opt.tests || []) {
     if (t.height_cm == null) continue;
@@ -401,6 +409,7 @@ function drawProfile(box, layers, opt) {
   if (!temps.length) svg.append(sv("text", { class: "mark-label", x: tx0 + tw / 2, y: m.t + 14, "text-anchor": "middle" }, "no temperatures"));
   box.append(svg);
 }
+const hoarDay = (r) => `${r.about ? "about " : ""}${Number(r.day.slice(8, 10))} ${MONTHS[Number(r.day.slice(5, 7)) - 1]}`;
 function layerTip(L, kind, hr) {
   const [top, bot, g, h, rho, T, w, f] = L;
   const rows = [{ value: grainName(g) }, { value: `${top}–${bot} cm`, label: `(${(top - bot).toFixed(1)} cm)` },
@@ -606,7 +615,7 @@ function render() {
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
     const hard = mainM ? hardFor(layers) : null;
     drawProfile($("sim-profile"), layers, { hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
-      conf, hard, aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
+      conf, hard, hoar: hoarFor(sim), aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
     layerTable($("sim-table"), layers, "model", null, conf, hard);
     confNote(conf);
     hardNote(hard);
@@ -646,6 +655,7 @@ function render() {
     box.append(p); $("obs-table").replaceChildren();
   }
   renderSince(sim);
+  renderHoar(sim);
   renderScores(sim, near);
   renderPublic();
   renderInputs(sim);
@@ -757,6 +767,55 @@ function renderSince(sim) {
   para(`The hit rates come from ${T.banff.pairs} pairs of pits at the Banff plots and ${T.parker.pairs} at Parker Ridge, mostly one to five weeks apart. The Banff hardness and facet rates use only the ${T.hidden.pairs} pairs from ${T.hidden.winters} winters the model was rebuilt without, which is the fairer test. Parker Ridge has no such test, so its rates flatter the model a little.`);
   para("Two pits dug the same week also differ, because snow varies from spot to spot, so no model could match every time. Snow turning back into rounds, depth hoar growing and amounts of each grain type are not listed: the model has no useful skill at them.");
   para("Research and decision support only, not an avalanche forecast.");
+}
+// ------------------------------------------------------------------ reported surface hoar (ADR-437)
+// Surface hoar people reported near the plot, from the weak layer tracker's file, found in the main model's profile
+// (reported-hoar.js). Main model and its forecasts only; the model's layers are unchanged.
+const hoarFor = (sim) => (S.hoar && sim.p && sim.main ? ReportedHoar.at(S.hoar, sim.p, sim.kind === "forecast" ? sim.issue : S.t) : null);
+const HOAR_SNOW = { PP: "new snow", DF: "decomposing snow", RG: "rounds", FC: "facets", FCxr: "rounding facets", MFcr: "a crust", IF: "ice" };
+async function loadHoar(site, season) {
+  const f = S.wlIndex && S.wlIndex.files && S.wlIndex.files[site] && S.wlIndex.files[site][season];
+  if (!f) return null;
+  try { return (await getJSON(`research-data/weak_layers/${f}`)).reported || null; } catch (e) { return null; }
+}
+function hoarSeen(x) {
+  // one sighting, in the reporter's own words
+  const li = el("div", { class: "pub-detail" }), d = `${Number(x.t.slice(8, 10))} ${MONTHS[Number(x.t.slice(5, 7)) - 1]}`;
+  const where = x.where === "buried" ? `buried${x.depth == null ? "" : ` ${Math.round(x.depth)} cm down`}` : x.where === "surface" ? "on the surface" : "surface or buried not said";
+  li.append(document.createTextNode(`${d}, ${where}${x.size ? `, ${x.size} mm` : ""} · `));
+  if (x.src === "min") {
+    li.append(x.url && /^https:\/\//.test(x.url) ? el("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title || "MIN report") : document.createTextNode(x.title || "MIN report"),
+      document.createTextNode(`${x.km == null ? "" : `, ${Math.round(x.km)} km away`}${x.quote ? `: “${x.quote}”` : ""}`));
+  } else li.append(document.createTextNode(`the plot's pit${x.quote ? `: ${x.quote}` : ""}`));
+  return li;
+}
+function renderHoar(sim) {
+  const card = $("hoar-card"), rows = hoarFor(sim);
+  card.hidden = !rows;
+  if (!rows) return;
+  const list = $("hoar-list"), other = $("hoar-other"), ref = sim.kind === "forecast" ? sim.issue : S.t;
+  list.replaceChildren(); other.replaceChildren();
+  $("hoar-when").textContent = fmtLocal(S.t);
+  const loose = ReportedHoar.unplaced(S.hoar, ref), lines = rows.some((r) => r.state === "buried");
+  $("hoar-meta").textContent = !rows.length && !loose.length ? `No surface hoar reported within ${S.hoar.radius_km} km of the plot, or in its pits, by this time this winter.` :
+    "From public reports and the plot's own pits, not from the model. " + (lines ? "Dashed lines (SH) on the main model's profile show where each layer would sit." : "None can be drawn on the profile at this time.") +
+      (sim.kind === "forecast" ? " Depths include the forecast snow." : "");
+  for (const r of rows) {
+    const li = el("li"), name = r.state === "surface" ? "On the surface" : r.day ? `${hoarDay(r)} surface hoar` : "Surface hoar";
+    const gk = grainKey(r.grain), gname = gk && (HOAR_SNOW[gk] || GRAIN[gk][1].toLowerCase());
+    if (r.state === "buried") li.append(el("span", { class: "hoar-key" }));
+    li.append(el("strong", {}, name), document.createTextNode(r.state === "gone" ? " · the model's snow at that level has melted" :
+      r.state === "surface" ? " · not buried yet in the model" :
+      ` · ${Math.round(r.depth)} cm down${gname ? `, where the model has ${gname}` : ""}`));
+    for (const x of r.seen) li.append(hoarSeen(x));
+    list.append(li);
+  }
+  if (loose.length) {
+    other.append(el("p", { class: "note" }, "Also reported as buried, but not placed: no depth given, or a depth that fits no dated layer."));
+    const ul = el("ul", { class: "pub-list" });
+    for (const x of loose) { const li = el("li"); li.append(hoarSeen(x)); ul.append(li); }
+    other.append(ul);
+  }
 }
 function renderScores(sim, near) {
   const box = $("scores"); box.replaceChildren();
@@ -1025,7 +1084,7 @@ function renderCompare() {
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
       const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
-      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
+      drawProfile(box, L, { ...opt, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
     } else {
       box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
@@ -1293,8 +1352,9 @@ async function loadSeason(seasonName, target, site = S.site) {
   }
   const agentData = await loadAgents(site, seasonName);
   const mainData = await loadMain(meta);
+  const hoar = mainData ? await loadHoar(site, seasonName) : null;
   S.site = site; $("site").value = site; fillSeasons(site, seasonName);
-  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData;
+  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData; S.hoar = hoar;
   S.fc = null; buildIndexes();
   timeOptions(); modeOptions(); pitOptions();
   const first = fromKey(S.data.nowcast[0].t), last = fromKey(S.data.nowcast[S.data.nowcast.length - 1].t);
@@ -1349,6 +1409,7 @@ async function init() {
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
+  try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   renderMainBrief();
   const gl = $("grain-legend");
   for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }
