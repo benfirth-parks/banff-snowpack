@@ -11,12 +11,11 @@
   two lines narrowly. Parker from a pit is 0.28 behind on our score.
 - One locked look (owner's card, 23 Dec), pass mark written first: mean of the four sets +0.31 ours, +0.71 published;
   Banff weather-only +0.49 ours, +2.15 published. It passes; most ranges span zero at this sample size.
-- Site main model: the five settings are on (`config/site_main_model.json`, genome 78584ce27c; the model it replaces is
-  in `site_main_model_previous.json`), hardness fix refitted. Verification against the model it replaces, open
-  winters, weather-only / from a pit: Banff +0.56 / +0.30, Parker Ridge +0.17 / -0.25; locked +0.51 / +0.41 and
-  +0.37 / -0.14.
-- `ops.main_model.step_season` gives the model the date of the run's first hour, so the late-winter ground rule acts
-  in the site's run as it does in the lab. Research page labels for the nine new settings.
+- Not adopted. After ADR-450 changed the main model (7ab692eacb to 7152a43151) the test was repeated on the new model
+  with the same card: Banff weather-only +0.35 (needs +0.4) and Parker from a pit -0.31 (limit -0.3), so it fails two
+  of four lines. The site's main model is unchanged; all switches stay off.
+- `ops.main_model.step_season` gives the model the date of the run's first hour, so calendar rules would act in the
+  site's run as they do in the lab. No calendar rule is on today, so nothing changes.
 
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and

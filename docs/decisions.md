@@ -7269,17 +7269,31 @@ Hardness fix refitted on the combination's layers (`scripts/fit_hardness_fix.py`
 the combination rescored: open Banff +0.56 / +0.30, Parker +0.17 / -0.25 (weather-only / from a pit); locked +0.51 /
 +0.41 and +0.37 / -0.14, mean +0.29. The refit moves nothing by more than 0.15.
 
-Site change (takes effect only when the owner merges): `config/site_main_model.json` carries the five settings
-(genome 78584ce27c; the model it replaces, 7ab692eacb, is in `site_main_model_previous.json`, one file away),
-`config/hardness_fix.json` is the refit. Two points about the site:
-- The site's own run did not tell the model the date, so the late-winter ground rule would have done nothing
-  there; `ops.main_model.step_season` now sets it, as the lab agent does.
+Site change proposed in pull request 277, then withdrawn: see the next addendum. Two points found on the way:
+- The site's own run did not tell the model the date, so calendar rules (ADR-297) would have done nothing there;
+  `ops.main_model.step_season` now sets it, as the lab agent does. No calendar rule is on today.
 - The doubt on isolated facets changes a layer's stated chance of being a weak layer, which the lab scores. The
-  site's profile rows carry no such chance, so that rule shows nothing on the profile pages yet; the other four
-  change the drawn profile.
+  site's profile rows carry no such chance, so that rule would show nothing on the profile pages.
 
-- The regional map takes its model from the same file. The rules were tested at the plots only, so
-  `config/region_live.yaml` pins the earlier values and the map does not change.
+### ADR-403 addendum 2 — repeated on the ADR-450 model: fails, not adopted (2026-12-23)
 
-Open point: the "drop rules" test (22 Dec) suggests wind packing, grown surface hoar and fast faceting on wet snow
-could go. If the owner drops them, this combination is rescored on that base first.
+ADR-450 switched three rules off in the main model (7ab692eacb to 7152a43151) before pull request 277 was merged. The
+card was extended before scoring: same five rules, settings, cases, judging and pass mark, new base; locked winters
+not looked at again; a fail means no site change. Nested combination minus main, 90% range by resampling winters:
+
+| Set | Ours | Published |
+|---|---|---|
+| Banff weather-only | +0.35 [+0.12, +0.57], 16 of 25 winters | +1.32 [+0.63, +2.07] |
+| Banff from a pit | +0.17 [+0.05, +0.29] | -0.05 [-0.19, +0.10] |
+| Parker weather-only | +0.00 [-0.60, +0.71] | +1.17 [-0.36, +2.85] |
+| Parker from a pit | -0.31 [-0.57, -0.11] | +0.53 [+0.05, +1.06] |
+
+Two of the four lines fail, both by little: Banff weather-only is under +0.4 and Parker from a pit is under -0.3. The
+other two pass (16 of 25 winters; published nowhere more than 0.2 behind). Alone at Banff weather-only: dhs +0.22, sdh +0.17
+(both as before), wcb +0.15 (was +0.26), gl +0.07 (was +0.15), so half of the two weaker gains went with the three dropped
+rules. All five rules were chosen in 22 of 26 folds.
+
+Decision: not adopted, the site model does not change, the switches stay off. The pass mark was not moved after the
+result. The weather-only gain on the published measure (+1.3 at Banff) held on the new base, so the four weather-only
+rules remain candidates for a future retrain or for judging on the 2026-27 pits. ADR-506, merged during this test,
+moves our score by 0.02 and does not affect the outcome.
