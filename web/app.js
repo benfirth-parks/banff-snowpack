@@ -244,6 +244,9 @@ function markNewSnow(layers, hs) {
   const floor = NEW_SNOW_FRAC * hs;
   return layers.map((L) => ((L[7] & 2) && (L[0] + L[1]) / 2 > floor ? [...L.slice(0, 7), L[7] | 4] : L));
 }
+// Layers this check marked: the weak-layer flag and bit 4 together. The main model also sets bit 4, alone, on rounding
+// facets it drew on its weather-only second opinion (ADR-278); those are not weak layers and need no pit.
+const unlikelyCount = (layers) => layers.filter((L) => (L[7] & 2) && (L[7] & 4)).length;
 // ------------------------------------------------------------------ end new-snow check
 
 // ------------------------------------------------------------------ layer confidence (ADR-288)
@@ -410,6 +413,7 @@ function layerTip(L, kind, hr) {
     if (f & 1) rows.push({ label: "melt-freeze crust" });
     if (f & 2) rows.push({ label: f & 4 ? "candidate weak layer, but unlikely: it formed in snow that fell since the last pit (new-snow check)"
       : "candidate weak layer (grain-form flag, not stability)" });
+    else if (f & 4) rows.push({ label: "drawn as rounding facets because the weather alone makes facets here; not counted as a weak layer" });
   }
   return rows;
 }
@@ -595,8 +599,8 @@ function render() {
         measured() ? `measured weather${snowfallNote()}${upd}` : "ERA5 reanalysis weather") :
       `${fcModel(sim.rec)} run of ${fmtLocal(sim.issue)} (lead ${sim.lead} h)`;
     const nl = layers.length, nwl = layers.filter((l) => l[7] & 2).length, ncr = layers.filter((l) => l[7] & 1).length;
-    const nun = layers.filter((l) => l[7] & 4).length;
-    const unl = nun ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
+    const nun = unlikelyCount(layers);
+    const unl = nun && sim.check ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
     $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
     const mainM = sim.kind === "main" ? sim.main : sim.main || null;
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
@@ -641,6 +645,7 @@ function render() {
     }
     box.append(p); $("obs-table").replaceChildren();
   }
+  renderSince(sim);
   renderScores(sim, near);
   renderPublic();
   renderInputs(sim);
@@ -691,6 +696,67 @@ function traceLine(sim) {
       ` · initial state from run ${S.data.run_id || "–"}${chk}`;
   }
   return `${ver} · run ${S.data.run_id || "–"} · config ${h(eng.config_hash)} · forcing ${h(S.data.forcing_hash)}${chk}`;
+}
+// ------------------------------------------------------------------ since the last pit (ADR-420)
+// What the main model says has changed since the pit it started from (since-pit.js), each line with how often it held at
+// the next pit in past winters (research-data/since_pit.json). Main model and its forecasts only.
+const inTen = (r) => `${Math.round(r * 10)} in 10`;
+const cmRange = (b) => `${Math.round(b.bottom)}–${Math.round(b.top)} cm`;
+function renderSince(sim) {
+  const card = $("since-card"), m = sim.p && (sim.kind === "main" || sim.main) ? sim.main : null;
+  card.hidden = !m;
+  if (!m) return;
+  const box = $("since-rows"), how = $("since-how"), name = S.sites.sites.find((s) => s.id === S.site).name;
+  box.replaceChildren(); how.replaceChildren(); how.parentElement.hidden = true;
+  $("since-when").textContent = "";
+  const o = SincePit.startOf(m, S.data.pits, sim.kind === "forecast" ? sim.issue : S.t);
+  if (!o) {
+    const any = ((m.restarts && m.restarts.pits) || []).some((p) => new Date(p.t + ":00Z") <= S.t);
+    $("since-meta").textContent = any ? "The pit has only just been dug, or has no layers on file: nothing to compare yet." :
+      `No pit before this time at ${name} this winter, so there is nothing to compare with: the model has run on weather alone.`;
+    return;
+  }
+  const s = SincePit.summary(o.pit, o.start, sim.p), days = Math.round((S.t - o.t) / 86400e3);
+  const parker = S.site === "parker_ridge", untested = !["bow_summit", "goats_eye", "simpson", "parker_ridge"].includes(S.site);
+  const T = S.since, own = T && (parker ? T.parker : T.banff), r = T && (parker ? T.parker : T.hidden);
+  $("since-when").textContent = `${fmtLocal(o.t, false).split(",")[0]} to ${fmtLocal(S.t, false).split(",")[0]}, ${days} day${days === 1 ? "" : "s"}`;
+  $("since-meta").textContent = `${sim.kind === "forecast" ? "What the main model's forecast says will have changed" : "What the main model says has changed"} since the pit it started from. Heights are above the ground. Simulated, not observed.` +
+    (untested ? ` The hit rates come from the Banff plots: this has not been tested at ${name}.` : "") +
+    (own && days > own.lag_days[2] ? ` This pit is ${days} days old and most tests were ${own.lag_days[0]} to ${own.lag_days[2]} days, so expect bigger misses.` : "");
+  const row = (title, tag, lines, note) => {
+    const d = el("div", { class: "since-row" }), h = el("h3", {}, title);
+    if (tag) h.append(el("span", { class: `since-tag ${tag[0]}` }, tag[1]));
+    d.append(h);
+    for (const l of lines) d.append(el("p", { class: "since-say" }, l));
+    if (note) d.append(el("p", { class: "note" }, note));
+    box.append(d);
+  };
+  const ch = Math.round(s.depth.change);
+  row("Snow depth", ["good", "Most reliable"], [`${ch > 0 ? "+" : ch < 0 ? "−" : ""}${Math.abs(ch)} cm: ${Math.round(s.depth.from)} cm in the pit, ${Math.round(s.depth.to)} cm in the model.`],
+    own && `At past pits the model's depth was off by ${Math.round(own.depth.miss_cm)} cm on average.`);
+  const hard = s.hard.filter((b) => b.dir === "harder").reverse();
+  row("Hardness", ["good", "Fairly reliable"], hard.length ? hard.map((b) => `Harder at ${cmRange(b)}: ${hardLabel(b.from)} to ${hardLabel(b.to)}.`) : ["No clear hardening in the pit's snow."],
+    r && `Where the model said harder, the next pit was harder ${inTen(r.hard_harder_harder.rate)} times, against ${inTen(r.hard_same_harder.rate)} where it said little change.`);
+  const fresh = s.facets.filter((b) => b.was === "snow that fell since the pit").reverse(), old = s.facets.filter((b) => b.was !== "snow that fell since the pit").reverse();
+  row("New facets", ["weak", parker ? "Not proven here" : "Less reliable"],
+    fresh.length ? fresh.map((b) => `${cmRange(b)}, in snow that fell since the pit.`) : ["None in the snow that fell since the pit."],
+    r && `In new snow, the next pit had facets where the model drew them ${inTen(r.facet_new_fallen.rate)} times, against ${inTen(r.facet_none_fallen.rate)} elsewhere.` +
+      (parker ? " Those are winters the model learned from, so expect less." : "") +
+      (old.length ? ` It also turned the pit's own snow to facets at ${old.map((b) => `${cmRange(b)} (${b.was})`).join(" and ")}, but there a guess from the date and depth does as well.` : ""));
+  const kept = s.weak.filter((w) => !w.thinHoar), hoar = s.weak.filter((w) => w.thinHoar);
+  row("The pit's weak layers", ["weak", "Can't see them heal"],
+    [...kept.map((w) => `${w.name[0].toUpperCase()}${w.name.slice(1)} at ${cmRange(w)} in the pit: assume it is still there.`),
+      ...hoar.map((w) => `Surface hoar at ${cmRange(w)} in the pit: too thin for the model to keep, so look for it.`),
+      ...(s.weak.length ? [] : ["None with a slab above, a harder bed and a sharp hardness change."])],
+    own && s.weak.length ? (kept.length ? `The model almost never drops a pit's weak layer, so it can't tell you one has gone. ${inTen(own.weak_there.rate)} were still in the next pit.` : "") +
+      (hoar.length && T.banff.weak_thin_hoar_gone ? ` Thin surface hoar was gone by the next pit ${Math.round(T.banff.weak_thin_hoar_gone.rate * T.banff.weak_thin_hoar_gone.n)} of ${T.banff.weak_thin_hoar_gone.n} times.` : "") : "");
+  how.parentElement.hidden = !T;
+  if (!T) return;
+  const para = (t) => how.append(el("p", {}, t));
+  para(`Change is counted from the model's first profile after the pit, not from the pit itself, because the model redraws parts of a pit its own way on the first day. That redrawing is not something that happened to the snow, so it is left out here.${s.redrawn.length ? ` In this pit it read ${s.redrawn.map((b) => `${b.was} at ${cmRange(b)}`).join(" and ")} as facets from the start.` : ""}`);
+  para(`The hit rates come from ${T.banff.pairs} pairs of pits at the Banff plots and ${T.parker.pairs} at Parker Ridge, mostly one to five weeks apart. The Banff hardness and facet rates use only the ${T.hidden.pairs} pairs from ${T.hidden.winters} winters the model was rebuilt without, which is the fairer test. Parker Ridge has no such test, so its rates flatter the model a little.`);
+  para("Two pits dug the same week also differ, because snow varies from spot to spot, so no model could match every time. Snow turning back into rounds, depth hoar growing and amounts of each grain type are not listed: the model has no useful skill at them.");
+  para("Research and decision support only, not an avalanche forecast.");
 }
 function renderScores(sim, near) {
   const box = $("scores"); box.replaceChildren();
@@ -1282,6 +1348,7 @@ async function init() {
   try { S.agentIndex = await getJSON("data/agents.json"); } catch (e) { S.agentIndex = null; }
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
+  try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
   renderMainBrief();
   const gl = $("grain-legend");
   for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }
@@ -1290,7 +1357,9 @@ async function init() {
   const site = S.sites.sites.some((s) => s.id === q.get("site")) ? q.get("site") : S.sites.sites[0].id;
   if (["main", "mfc1", "mfc2", "mfc3", "nowcast", "free", "precip", "fc1", "fc2", "fc3"].includes(q.get("mode")) || /^agent:[\w-]{1,80}$/.test(q.get("mode") || "")) S.mode = q.get("mode");
   const t = q.get("t") && /^\d{4}-\d\d-\d\dT\d\d$/.test(q.get("t")) ? fromKey(q.get("t")) : null;
+  const jump = location.hash === "#since-card";  // from the Today page (ADR-420): the card is empty until the plot has loaded
   await selectSite(site, q.get("season"), t);
+  if (jump && !$("since-card").hidden) $("since-card").scrollIntoView();
   $("site").addEventListener("change", () => selectSite($("site").value, null, S.t));
   $("season").addEventListener("change", () => loadSeason($("season").value, null));
   $("date").addEventListener("change", () => {
