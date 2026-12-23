@@ -6,6 +6,14 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-23 regional map, past winters: open slopes facet like forest spots (ADR-402)
+- New map setting `combined_v5` (default): `combined_v4` with its 418 open-slope spots rerun without the 2.5x faceting
+  slow-down (10,032 runs on the Mac, `region_columns.py run --variant combined_v5 --open-only`). The other 244 spots
+  and every older setting are byte-identical. At the changed spots the share of the 1 March pack that is facets rises from 24% to 69%
+  on average and crusts fall from 2.1 to 0.5 a profile.
+- The instability and persistent-slab colours for the new setting use constants fitted on older settings and are not
+  rechecked. Map data grows from 55 to 77 MB. Main model and plots unchanged.
+
 ## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
 - Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
   facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
