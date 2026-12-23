@@ -30,7 +30,8 @@ from pathlib import Path
 from typing import Any
 
 LABEL = ("Checked once on three held-back winters (snow depth, facets, melt-out; not instability; the 7 Dec snowfall "
-         "changes for wetter spots and valley floors were tested on training winters only). Research preview of "
+         "changes for wetter spots and valley floors, and the 22 Dec change to faceting on open slopes, were tested on "
+         "training winters only). Research preview of "
          "the main snowpack model run at sample spots across Banff, Yoho and Kootenay from reanalysis weather. "
          "Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
