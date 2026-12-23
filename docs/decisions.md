@@ -7517,6 +7517,24 @@ reads temperature and wet snow from display layers (one decimal), the lab from m
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
 
+## ADR-522 — The day in plain sentences on the Today page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a plain-language daily summary per plot ("buried facets 60 cm down, slowly
+rounding"). The site had the pieces on several pages, in short labels.
+
+**Decision.** `web/plain-summary.js` writes three to six sentences per plot in the browser, by fixed rules and with no
+language model, from the main model's latest profile, the weak layer tracker, `since-pit.js` and `trust-less.js`. Bands
+thinner than 5 cm or a tenth of the pack are folded into the thicker neighbour, and at most four are named. The weak layer
+is the one the Today page already put first; the tracker is a day behind, so its depth is moved to the latest profile by the
+water below it. The sentences replace the card's weak layer and last pit lines.
+
+**Left out on purpose.** Burial dates (after a pit no better than the usual date at that depth, ADR-466), a weak layer's
+hardness (the model drew facets too hard; the step rule that corrects it doubles the false ones, ADR-506), a weak layer healing (the model dropped 1 of 495 past pit weak layers, ADR-420),
+and facets growing or rounding over time (within chance for the pit's own snow on hidden winters). So "slowly rounding" is
+never written; "rounding facets" appears only where the profile itself carries that label (ADR-278).
+
+**Limits.** Display only: no layer, number or rate is new, and the wording was read on past days, not scored. A thin crust
+is not mentioned. On the first update after a pit the tracker has no day after the restart, and the text says so.
+
 ## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
 **Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
 22 Dec study (`lab/analysis/snow-pillow-2026-12-22`) found the main model 7% light against the pillow from December to
