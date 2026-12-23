@@ -289,12 +289,38 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
     return [profiles[k] for k in sorted(profiles)], hs_hourly, used
 
 
+def weather_spread(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], g: dict, new_ext, site_code: str,
+                   nowcast: list[dict], key: str, copies: int | None = None) -> dict:
+    """ADR-580: the season stepped ``copies`` more times on slightly different weather (``weather_copies.perturbed``),
+    and for the daily 18 UTC profiles and the latest one of ``nowcast`` the share of copies that draw another grain
+    group in each shown layer (``d``, one list per time of ``t``, in the order of that profile's layers). The shown
+    profiles are not changed."""
+    from snowagent.web import weather_copies as wc
+
+    n = wc.N_COPIES if copies is None else copies
+    shown = {pr["t"]: pr["L"] for pr in nowcast if pr["t"].endswith("T18")}
+    if nowcast:
+        shown[nowcast[-1]["t"]] = nowcast[-1]["L"]
+    want = lambda ts: ts.strftime("%Y-%m-%dT%H") in shown  # noqa: E731
+    runs = []
+    for k in range(1, n + 1):
+        prof, _hs, _used = step_season(wc.perturbed(wx, k, key), times, starts, g, new_ext, site_code, want)
+        runs.append({pr["t"]: pr["L"] for pr in prof})
+    keys = sorted(shown)
+    return {"version": wc.VERSION, "decision": wc.DECISION, "copies": n,
+            "weather": {"temperature_sd_k": wc.SD_T, "precipitation_log_sd": wc.SD_P, "sun_log_sd": wc.SD_SW,
+                        "wind_log_sd": wc.SD_VW, "drift_hours": [wc.TAU_SLOW_H, wc.TAU_P_H]},
+            "t": keys, "d": [wc.layer_disagreement(shown[t], [r.get(t, []) for r in runs]) for t in keys]}
+
+
 def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | None = None, spec=None,
-                    observed: Path | None = None, forecasts: dict | bool | None = None) -> dict:
+                    observed: Path | None = None, forecasts: dict | bool | None = None,
+                    spread: bool = False) -> dict:
     """The main model's run of season ``y`` at ``plot``: profiles every 6 h (daily at 18 UTC in a reanalysis season),
     daily snow depth and a score at each pit, with the run's traceability. With ``forecasts`` (True, or the previous
     forecasts file to reuse issues from) a measured season also gets its 72 h forecasts under ``"_forecasts"``
-    (``main_forecasts``, ADR-222)."""
+    (``main_forecasts``, ADR-222), and with ``spread`` its weather copies' disagreement under ``"_spread"``
+    (``weather_spread``, ADR-580)."""
     from snowagent.baseline.evaluate import plot_pits
     from snowagent.baseline.run import plot_unit
     from snowagent.baseline.snow_depth import observed_snow_depth, snow_depth_plan
@@ -340,6 +366,12 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
         deep_slab = season_days(nowcast, wx, smet.index, g)
     except Exception:  # noqa: BLE001
         deep_slab = None
+    spread_out = None
+    if spread and measured:  # ADR-580: never stops the run
+        try:
+            spread_out = weather_spread(wx, smet.index, starts, g, new_ext, site_code, nowcast, f"{plot}|{y}")
+        except Exception:  # noqa: BLE001
+            spread_out = None
     fh = hashlib.sha256()
     for a in (wx.t, wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.measured.astype(float),
               wx.hs if wx.hs is not None else np.zeros(0)):
@@ -362,6 +394,7 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
             "daily": {"d0": days[0].strftime("%Y-%m-%d"),
                       "hs_model": [None if pd.isna(v) else round(v * 100, 1) for v in hs_daily.reindex(days)]},
             "pits": pit_scores} | ({"_deep_slab": deep_slab} if deep_slab is not None else {}) | (
+        {"_spread": spread_out} if spread_out is not None else {}) | (
         {"_forecasts": main_forecasts(plot, cfg, unit, smet, wx, ref, starts, g, new_ext, site_code,
                                       {"genome_hash": ghash, "code_version": cver, "id": genome.agent_id,
                                        "name": model.name},
@@ -492,7 +525,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                 except (OSError, ValueError):
                     fc_arg = True
             try:
-                run = (run_main_season(plot, yy, model, now, spec, observed, forecasts=fc_arg) if fc_arg
+                run = (run_main_season(plot, yy, model, now, spec, observed, forecasts=fc_arg, spread=True) if fc_arg
                        else run_main_season(plot, yy, model, now, spec, observed))
             except Exception as exc:  # noqa: BLE001 - the main model never stops the update
                 kept = (out_dir / plot / f"{season}_main.json").exists()
@@ -512,6 +545,14 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                     deep_built = True
                 except OSError:
                     pass
+            # ADR-580: where slightly different weather changes the layers. A failed day keeps the last file: the
+            # page uses it only with the run it was made for (run_id).
+            sp = run.pop("_spread", None)
+            sf = out_dir / plot / f"{season}_main_spread.json"
+            if sp is not None:
+                sf.write_text(json.dumps({"label": LABEL, "site": plot, "season": season,
+                                          "generated_utc": now.isoformat(timespec="seconds"),
+                                          "run_id": run.get("run_id"), **sp}, separators=(",", ":")))
             fcs = run.pop("_forecasts", None)
             if fcs is not None:
                 reused = fcs.pop("reused", 0)

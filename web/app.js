@@ -286,6 +286,8 @@ function confText(c, max = 3) {
 function confRows(c) {
   const rows = [{ value: `${pct(c.own)}`, label: `of past pits showed ${groupName(c.group)} at this depth` },
     { label: `past pits here: ${confText(c, 4)}` }];
+  if (c.copies) rows.push({ label: `weather: ${c.copies.differ} of ${c.copies.n} runs on slightly different weather draw another kind of snow in this layer` +
+    (c.copies.differ >= 3 ? ", which lowers the share above" : "") });
   if (c.weak) {
     const r = c.weak.clear_range;
     rows.push({ label: `weak layer: pits showed ${c.group === "hoar" ? "surface hoar" : "faceted grains"} near a layer like this ${pct(c.weak.faceted)} of the time,` +
@@ -300,8 +302,14 @@ function mainFromPit(m, t) {
   const r = (m && m.restarts && m.restarts.pits) || [];
   return r.some((x) => new Date(x.t + ":00Z") <= t);
 }
-function confFor(layers, hs, t, fromPit) {
-  return S.conf ? layers.map((L) => layerConf(S.conf, L, hs, t, fromPit)) : null;
+// `p`: the main model's measured-weather profile the layers come from, when they do: its weather copies'
+// disagreement (weather-copies.js, ADR-580) then moves each layer's share. Forecast profiles have no copies.
+function confFor(layers, hs, t, fromPit, p) {
+  if (!S.conf) return null;
+  const conf = layers.map((L) => layerConf(S.conf, L, hs, t, fromPit));
+  const m = mainRun();
+  const d = p && m ? WeatherCopies.at(S.spread, m.run_id, p.t, layers.length) : null;
+  return d ? WeatherCopies.apply(conf, d, S.wcFit, fromPit, S.spread.copies) : conf;
 }
 function hardFor(layers) {
   return S.conf && S.conf.hardness ? layers.map((L) => hardRange(S.conf, L)) : null;
@@ -658,7 +666,7 @@ function render() {
     const unl = nun && sim.check ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
     $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
     const mainM = sim.kind === "main" ? sim.main : sim.main || null;
-    const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t)) : null;
+    const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t), sim.kind === "main" ? sim.p : null) : null;
     const hard = mainM ? hardFor(layers) : null;
     const fresh = freshFor(sim);
     $("sim-fresh").hidden = !(fresh && fresh.some(Boolean));
@@ -1284,7 +1292,7 @@ function renderCompare() {
     const box = $(`${ids[i]}-profile`), p = prof[i];
     if (p) {
       const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
-      const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t)) : null;
+      const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t), p) : null;
       drawProfile(box, L, { ...opt, fresh: md.id === "main" ? freshFor({ p, main: mainRun(), kind: "main" }) : null, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null,
         breaks: md.id === "main" ? breaksFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
       $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
@@ -1555,8 +1563,10 @@ async function loadSeason(seasonName, target, site = S.site) {
   const agentData = await loadAgents(site, seasonName);
   const mainData = await loadMain(meta);
   const hoar = mainData ? await loadHoar(site, seasonName) : null;
+  let spread = null;  // ADR-580: where the main model's weather copies disagree; the page works without it
+  if (mainData && meta.main_spread) { try { spread = await getJSON(meta.main_spread); } catch (e) { spread = null; } }
   S.site = site; $("site").value = site; fillSeasons(site, seasonName);
-  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData; S.hoar = hoar;
+  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData; S.hoar = hoar; S.spread = spread;
   S.fc = null; buildIndexes();
   timeOptions(); modeOptions(); pitOptions();
   const first = fromKey(S.data.nowcast[0].t), last = fromKey(S.data.nowcast[S.data.nowcast.length - 1].t);
@@ -1611,6 +1621,7 @@ async function init() {
   try { S.agentIndex = await getJSON("data/agents.json"); } catch (e) { S.agentIndex = null; }
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
+  try { S.wcFit = await getJSON("research-data/weather_copies.json"); } catch (e) { S.wcFit = null; }  // ADR-580
   try { S.check = await getJSON("research-data/what_to_check.json"); } catch (e) { S.check = null; }  // ADR-474
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
   try { S.trust = await getJSON("research-data/trust_less.json"); } catch (e) { S.trust = null; }  // ADR-458
