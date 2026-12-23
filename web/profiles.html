@@ -18,7 +18,8 @@
     <h1>Snowpack profiles</h1>
     <p class="sub" id="main-brief">Pick a plot and a time to see the simulated layers beside the pit dug there. Shown first:
       <strong id="main-brief-name">the main model</strong>, the site's evolved snowpack model, with standard SNOWPACK one
-      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a></p>
+      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a> ·
+      <a id="sheet-link" href="plot-sheet.html">Print today's one-page summary</a></p>
   </div>
   <p class="label" id="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
@@ -72,6 +73,30 @@
     <p class="meta" id="since-meta"></p>
     <div class="since" id="since-rows"></div>
     <details class="note"><summary>How this is worked out, and how far to trust it</summary><div id="since-how"></div></details>
+  </section>
+
+  <section class="card" id="break-card" hidden>
+    <h2>Where the last pit's tests broke <span class="h2-sub" id="break-when"></span></h2>
+    <p class="meta" id="break-meta"></p>
+    <ul class="pub-list" id="break-list"></ul>
+    <p id="break-rate"></p>
+    <details class="note"><summary>How the marks are placed, and how far to trust them</summary>
+      <p>These are the stability test breaks written down in the last pit that had a test. Each one starts at its share of the pit's snow depth, then goes down as the model adds snow and settles. If the model restarts from a newer pit with no test, a mark keeps its share of the snow depth. The model's own layers are not changed, and the marks say nothing about how easily the snow would break today.</p>
+      <p>The rate comes from 372 breaks in 203 past pits at the Banff plots and Parker Ridge, each followed by a pit up to 30 days later that also recorded a break. Chance is how often breaks in other winters' pits, at the same plot and time of year, fell within 10 cm of the same spot. Marks matched most often at Bow Summit (56%) and least at Goat's Eye (37%), where the gain over chance is small. Depths are compared after allowing for the two snow depths being different.</p>
+      <p>The height above the ground written in the pit was a slightly better guide than the model's depth (50% against 28% by chance), so check both when you dig. Marks stop after 30 days, because older breaks repeat little more often than chance. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="hoar-card" hidden>
+    <h2>Surface hoar people reported <span class="h2-sub" id="hoar-when"></span></h2>
+    <p class="meta" id="hoar-meta"></p>
+    <ul class="pub-list" id="hoar-list"></ul>
+    <div id="hoar-other"></div>
+    <details class="note"><summary>How these layers are placed, and how far to trust them</summary>
+      <p>The model does not keep thin buried surface hoar, so these layers come from people: public Mountain Information Network reports within 15 km of the plot, and the plot's own pits. They are drawn on the main model's profile as dashed lines. The model's own layers are not changed.</p>
+      <p>Hoar seen on the surface sits at the model's surface that day, then goes down as the model adds snow. It is named by the day snow buried it, the way bulletins name layers. A pit layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that gives a depth but no snow depth is matched to a layer that already has a date, or listed below without a line.</p>
+      <p>When the model restarts from a pit, each layer keeps its share of the snow depth. Tested on past pits at Banff and Parker Ridge where two pits in a row dated the same layer (24 layers, crusts and facets included), this was about 5 cm off on average at the second pit. A layer reported on another slope can be further off, or not at the plot at all, so check it in the field. Research and decision support only, not an avalanche forecast.</p>
+    </details>
   </section>
 
   <section class="pair">
@@ -183,6 +208,8 @@
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="since-pit.js"></script>
+<script src="reported-hoar.js"></script>
+<script src="pit-breaks.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
 </body>

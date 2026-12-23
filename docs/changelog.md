@@ -6,6 +6,71 @@
   water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11) and
   fails for hours 24-48 against HRDPS. No model or site change, so verification numbers are unchanged.
 
+## 2026-12-23 a one-page plot summary to print (ADR-490)
+- New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
+  weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
+  breaks and room for field notes. Linked from the Today cards and the Profiles page.
+- Display only, from files the site already publishes: no new daily step, and the model and its verification numbers are
+  unchanged. Tests in `tests/unit/test_web_plot_sheet.py`.
+
+## 2026-12-23 two tougher bars beside every score (ADR-456)
+- Competitions, promotion checks and winter tests also compare each agent with the usual pit of other winters and with a
+  real pit from the same plot up to two weeks earlier, in the terminal and in the lab app. `snowagent lab bars` adds
+  them, with the published measure, to an older competition.
+- Research page: "Every score beside its bars", on winters hidden from the rebuilt models, and two rows for the
+  earlier pit in "How large is the lead?".
+- Reporting only: no score, pass rule or model behaviour changed.
+
+## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
+- Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
+  Parker Ridge, on weather alone and from a pit). 24 still help.
+- Off on the site's model from now: wind packing of surface snow (`proc_sw_wind`), the surface hoar growth rule
+  (`proc_sw_hoar`, growth falls back to the column model's own rule) and fast faceting of dry snow on wet snow
+  (`proc_sw_wet`). The code of all three stays; the previous model is in `config/site_main_model_previous.json`.
+- Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
+  (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
+  unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+## 2026-12-23 where the last pit's tests broke, on the profiles page (ADR-444)
+- Profiles page: the stability test breaks of the last pit with a test are marked on the main model's profile (dotted
+  line and cross), carried down as snow buries them, with a card that always gives the past repeat rate
+  (`web/pit-breaks.js`). Marks stop after 30 days. Every plot, Tak Falls included.
+- The rate shown is 45% within 10 cm at the next pit, against 31% by chance, measured for the mark as drawn. The 54%
+  against 29% found on 22 December compared a wider tolerance with a narrower chance.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
+
+## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
+- Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
+  three days after 18 restarts the new snow was 44 mm off on average, now 9 mm. 15 false storm slab hints go, 6 missed ones
+  appear, and the "loading" status follows.
+- Layers and burial dates are carried across a restart by the rule of ADR-437, so some layer names change. The dates
+  are not shown to be more accurate against observers' own dates (mixed at 18 layers).
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_weak_layers.py`.
+
+## 2026-12-23 how reliable the regional map's layers are (ADR-440)
+- Regional map: each layer in a spot's profile shows how often past Parks pits agreed with that kind of layer; new colour
+  "How sure the layers are", a "Past pit checks" switch with every past pit's result, and a table by height
+  (`web/region-reliability.js`, `web/research-data/region/reliability.json`, `scripts/build_map_reliability.py`).
+- Corrected the page's note on facets, which still described the open-slope rule removed by ADR-402.
+- Display only: the model, the map's layers and their verification numbers are unchanged. Tests in
+  `tests/unit/test_map_reliability.py`.
+
+## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
+- Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
+  burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.
+- Fix: reported layers kept the wrong place after the model restarted from a pit (8.0 cm off on average at 24 past
+  layers, now 4.6 cm). A lone public depth without a snow depth no longer gets a date of its own, and pit layers
+  keep the date their observer wrote. The weak layer page uses the same file.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_reported_hoar.py` and
+  `tests/unit/test_web_reported_hoar.py`.
+
+## 2026-12-23 regional map, past winters: open slopes facet like forest spots (ADR-402)
+- New map setting `combined_v5` (default): `combined_v4` with its 418 open-slope spots rerun without the 2.5x faceting
+  slow-down (10,032 runs on the Mac, `region_columns.py run --variant combined_v5 --open-only`). The other 244 spots
+  and every older setting are byte-identical. At the changed spots the share of the 1 March pack that is facets rises from 24% to 69%
+  on average and crusts fall from 2.1 to 0.5 a profile.
+- The instability and persistent-slab colours for the new setting use constants fitted on older settings and are not
+  rechecked. Map data grows from 55 to 77 MB. Main model and plots unchanged.
+
 ## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
 - Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
   facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
@@ -13,6 +78,16 @@
   snow and the pit's weak layers, each with how often it held at past pits (`web/since-pit.js`,
   `web/research-data/since_pit.json`, `scripts/build_since_pit.py`).
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_since_pit.py`.
+
+## 2026-12-23 research page: claims brought in line with the evidence
+- `web/research.html`: new table "How large is the lead?" with both measures, against the best SNOWPACK and a simple
+  guess, and with the ridge-wind fault marked. Softened or corrected: "keep only what wins", level with a second
+  observer, false weak layers, the value of a start pit, the pit ceiling, "blind" instability numbers, the deep slab
+  0.81, the regional map against a simple guess, and how the locked winters are used.
+- `web/research.js`: the 9 December milestone uses the measured scores (64.5 against 56.1, lead +8.4) instead of an
+  estimate against an older SNOWPACK figure (+9.2).
+- `web/deep-slab.html`: the regional share is marked as picked on past winters.
+- Wording and reported numbers only: no model behaviour or verification run changed.
 
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on

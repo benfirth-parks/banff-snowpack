@@ -40,7 +40,8 @@ def test_pit_layer_placed_by_depth_joins_the_reported_layer_and_undated_reports_
 def test_hoar_still_on_the_surface_and_buried_only_layers():
     rep = reported_layers(_season(), [Sighting("2026-01-10T19:00Z", "min", "Late", "unknown")])
     assert rep["layers"][0]["buried"] is None and rep["layers"][0]["name"].startswith("surface hoar on the surface")
-    rep = reported_layers(_season(), [Sighting("2026-01-10T19:00Z", "min", "Deep", "buried", 25.0)])
+    # a pit's depth comes with its snow depth, so it is placed on its own, "about"
+    rep = reported_layers(_season(), [Sighting("2026-01-10T19:00Z", "pit", "Plot pit", "buried", 25.0, 0.5)])
     assert rep["layers"][0]["name"].startswith("about Jan") and not rep["layers"][0]["seen_on_surface"]
 
 
@@ -87,3 +88,56 @@ def test_tracker_files_carry_reported_layers(tmp_path):
     # neither input: no "reported" key, the page says so
     build_files(data, out, min_dir=None, observed=None)
     assert "reported" not in json.loads((out / "p_2025-2026.json").read_text())
+
+
+def test_a_public_depth_joins_a_layer_seen_on_the_surface_or_is_listed():
+    seen = Sighting("2026-01-03T19:00Z", "min", "Bowl", "surface")
+    [d] = [z for j, z, _g in reported_layers(_season(), [seen])["layers"][0]["depth"] if j == 9]
+    near = Sighting("2026-01-10T19:00Z", "min", "Near", "buried", d + 5.0)
+    far = Sighting("2026-01-10T19:00Z", "min", "Far", "buried", d + 15.0)
+    rep = reported_layers(_season(), [seen, near, far])
+    assert [[x["title"] for x in L["sightings"]] for L in rep["layers"]] == [["Bowl", "Near"]]
+    assert [m["title"] for m in rep["mentions"]] == ["Far"]
+    # with nothing seen on the surface, a lone depth gets no line and no date
+    rep = reported_layers(_season(), [far])
+    assert rep["layers"] == [] and rep["mentions"][0]["depth"] == round(d + 15.0, 1)
+
+
+def _column(day, *layers):
+    rows, z = [], 0.0
+    for dz, grain, rho in layers:  # from the ground up
+        rows.insert(0, [round(z + dz, 1), round(z, 1), grain, 1.0, rho, -5.0, 0.0, 0])
+        z += dz
+    return {"t": f"2026-01-{day:02d}T18", "hs": z, "L": rows}
+
+
+def test_a_layer_keeps_its_share_of_the_snow_depth_when_the_model_restarts_from_a_pit():
+    old, new = (40.0, "FC", 300.0), (40.0, "PP", 100.0)
+    # the pit has the same two layers, but its old snow is lighter: half the water, the same heights
+    light = (40.0, "FC", 150.0)
+    nowcast = [_column(1, old), _column(2, old), _column(3, old, new), _column(4, light, new), _column(5, light, new)]
+    s = [Sighting("2026-01-02T19:00Z", "min", "Bowl", "surface")]
+    pit = [{"t": "2026-01-03T20:00", "id": "p"}]
+    [L] = reported_layers(nowcast, s, pit)["layers"]
+    assert L["name"] == "Jan 2 surface hoar (reported)"
+    assert [z for _j, z, _g in L["depth"]] == [0.0, 40.0, 40.0, 40.0]
+    assert L["mass"] == [["2026-01-02T00", 120.0], ["2026-01-04T18", 60.0]]
+    # followed by water alone it is lost: the lighter column holds less water than lay below the layer
+    assert len(reported_layers(nowcast, s)["layers"][0]["depth"]) == 2
+    # hoar a pit finds after the restart is dated by the surface before it, in the older column
+    after = Sighting("2026-01-05T19:00Z", "pit", "Plot pit", "buried", 40.0, 0.5)
+    [L] = reported_layers(nowcast, s + [after], pit)["layers"]
+    assert [x["src"] for x in L["sightings"]] == ["min", "pit"]
+
+
+def test_an_observers_date_names_the_layer():
+    pit = {"obs_time_utc": "2026-01-10T19:00:00+00:00", "hs_cm": 50.0, "layers": [
+        {"top_cm": 50.0, "bottom_cm": 21.0, "grain_form": "RG"},
+        {"top_cm": 21.0, "bottom_cm": 20.0, "grain_form": "SH", "date_tag": "Jan 5 SH"},
+        {"top_cm": 20.0, "bottom_cm": 0.0, "grain_form": "SH", "date_tag": "Early Jan surface hoar"}]}
+    a, b = pit_sightings([pit])
+    assert a.dated == "2026-01-05" and b.dated is None
+    rep = reported_layers(_season(), [a])
+    assert rep["layers"][0]["name"] == "Jan 5 surface hoar (reported)" and not rep["layers"][0]["about"]
+    a.dated = "2025-06-01"  # not a day of this winter: dated by its depth
+    assert reported_layers(_season(), [a])["layers"][0]["about"]
