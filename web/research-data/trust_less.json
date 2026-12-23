@@ -1,0 +1,385 @@
+{
+ "schema": "trust-less/1",
+ "adr": "ADR-458",
+ "note": "Research and decision support only, not an avalanche forecast. Past tests of the main model against withheld pits, open winters only. held_out: rebuilds scored on winters they never saw. all_winters: the site's model on every open winter, which includes winters it learned from.",
+ "rules": {
+  "deep_m": 1.5,
+  "warm_c": -3.0,
+  "thin_m": 0.6,
+  "low_score": 50.0
+ },
+ "built": "2026-12-23T08:03Z",
+ "source": "tests.parquet:840f61e0a66d",
+ "banff": {
+  "weather": {
+   "tests": 504,
+   "winters": 14,
+   "tests_all": 875,
+   "any": {
+    "held_out": {
+     "n": 145,
+     "pits": 82,
+     "n_rest": 359,
+     "share": 0.288,
+     "score": 55.1,
+     "score_rest": 62.8,
+     "gap": -7.7,
+     "gap_lo": -11.6,
+     "gap_hi": -3.7,
+     "poor": 0.434,
+     "poor_rest": 0.212,
+     "lead_over_snowpack": 15.3
+    },
+    "all_winters": {
+     "n": 182,
+     "pits": 102,
+     "n_rest": 693,
+     "share": 0.208,
+     "score": 58.9,
+     "score_rest": 65.8,
+     "gap": -6.9,
+     "gap_lo": -9.8,
+     "gap_hi": -3.8,
+     "poor": 0.352,
+     "poor_rest": 0.18
+    }
+   },
+   "deep": {
+    "held_out": {
+     "n": 122,
+     "pits": 67,
+     "n_rest": 382,
+     "share": 0.242,
+     "score": 55.8,
+     "score_rest": 62.1,
+     "gap": -6.3,
+     "gap_lo": -9.0,
+     "gap_hi": -3.2,
+     "poor": 0.426,
+     "poor_rest": 0.228,
+     "lead_over_snowpack": 15.7
+    },
+    "all_winters": {
+     "n": 145,
+     "pits": 79,
+     "n_rest": 730,
+     "share": 0.166,
+     "score": 59.8,
+     "score_rest": 65.3,
+     "gap": -5.5,
+     "gap_lo": -8.4,
+     "gap_hi": -2.1,
+     "poor": 0.345,
+     "poor_rest": 0.19
+    }
+   },
+   "warm": {
+    "held_out": {
+     "n": 56,
+     "pits": 34,
+     "n_rest": 448,
+     "share": 0.111,
+     "score": 53.4,
+     "score_rest": 61.5,
+     "gap": -8.1,
+     "gap_lo": -13.9,
+     "gap_hi": -2.2,
+     "poor": 0.446,
+     "poor_rest": 0.254,
+     "lead_over_snowpack": 15.5
+    },
+    "all_winters": {
+     "n": 78,
+     "pits": 46,
+     "n_rest": 797,
+     "share": 0.089,
+     "score": 55.6,
+     "score_rest": 65.2,
+     "gap": -9.6,
+     "gap_lo": -13.8,
+     "gap_hi": -5.4,
+     "poor": 0.423,
+     "poor_rest": 0.196
+    }
+   }
+  },
+  "pit": {
+   "tests": 504,
+   "winters": 14,
+   "tests_all": 875,
+   "any": {
+    "held_out": {
+     "n": 136,
+     "pits": 75,
+     "n_rest": 368,
+     "share": 0.27,
+     "score": 59.7,
+     "score_rest": 65.7,
+     "gap": -6.0,
+     "gap_lo": -8.8,
+     "gap_hi": -2.9,
+     "poor": 0.272,
+     "poor_rest": 0.174,
+     "lead_over_snowpack": 5.3
+    },
+    "all_winters": {
+     "n": 191,
+     "pits": 105,
+     "n_rest": 684,
+     "share": 0.218,
+     "score": 61.2,
+     "score_rest": 68.5,
+     "gap": -7.3,
+     "gap_lo": -10.1,
+     "gap_hi": -4.7,
+     "poor": 0.283,
+     "poor_rest": 0.148
+    }
+   },
+   "deep": {
+    "held_out": {
+     "n": 114,
+     "pits": 62,
+     "n_rest": 390,
+     "share": 0.226,
+     "score": 60.1,
+     "score_rest": 65.2,
+     "gap": -5.1,
+     "gap_lo": -8.3,
+     "gap_hi": -1.4,
+     "poor": 0.272,
+     "poor_rest": 0.179,
+     "lead_over_snowpack": 4.7
+    },
+    "all_winters": {
+     "n": 159,
+     "pits": 86,
+     "n_rest": 716,
+     "share": 0.182,
+     "score": 61.6,
+     "score_rest": 68.1,
+     "gap": -6.6,
+     "gap_lo": -9.2,
+     "gap_hi": -3.8,
+     "poor": 0.277,
+     "poor_rest": 0.155
+    }
+   },
+   "warm": {
+    "held_out": {
+     "n": 52,
+     "pits": 32,
+     "n_rest": 452,
+     "share": 0.103,
+     "score": 59.0,
+     "score_rest": 64.6,
+     "gap": -5.6,
+     "gap_lo": -9.5,
+     "gap_hi": -2.4,
+     "poor": 0.25,
+     "poor_rest": 0.195,
+     "lead_over_snowpack": 9.3
+    },
+    "all_winters": {
+     "n": 71,
+     "pits": 43,
+     "n_rest": 804,
+     "share": 0.081,
+     "score": 60.7,
+     "score_rest": 67.5,
+     "gap": -6.8,
+     "gap_lo": -11.9,
+     "gap_hi": -2.4,
+     "poor": 0.296,
+     "poor_rest": 0.167
+    }
+   }
+  }
+ },
+ "parker": {
+  "weather": {
+   "tests": 100,
+   "winters": 10,
+   "tests_all": 201,
+   "any": {
+    "held_out": {
+     "n": 23,
+     "pits": 13,
+     "n_rest": 77,
+     "share": 0.23,
+     "score": 62.6,
+     "score_rest": 60.6,
+     "gap": 1.9,
+     "gap_lo": -8.7,
+     "gap_hi": 13.1,
+     "poor": 0.261,
+     "poor_rest": 0.247,
+     "lead_over_snowpack": 16.4
+    },
+    "all_winters": {
+     "n": 64,
+     "pits": 35,
+     "n_rest": 137,
+     "share": 0.318,
+     "score": 59.8,
+     "score_rest": 68.2,
+     "gap": -8.4,
+     "gap_lo": -12.5,
+     "gap_hi": -3.9,
+     "poor": 0.328,
+     "poor_rest": 0.139
+    }
+   },
+   "deep": {
+    "held_out": {
+     "n": 22,
+     "pits": 12,
+     "n_rest": 78,
+     "share": 0.22,
+     "score": 63.9,
+     "score_rest": 60.3,
+     "gap": 3.6,
+     "gap_lo": -6.4,
+     "gap_hi": 15.4,
+     "poor": 0.227,
+     "poor_rest": 0.256,
+     "lead_over_snowpack": 16.6
+    },
+    "all_winters": {
+     "n": 60,
+     "pits": 32,
+     "n_rest": 141,
+     "share": 0.299,
+     "score": 61.6,
+     "score_rest": 67.2,
+     "gap": -5.6,
+     "gap_lo": -10.2,
+     "gap_hi": 0.1,
+     "poor": 0.283,
+     "poor_rest": 0.163
+    }
+   },
+   "warm": {
+    "held_out": {
+     "n": 3,
+     "pits": 2,
+     "n_rest": 97,
+     "share": 0.03,
+     "score": 55.4,
+     "score_rest": 61.2,
+     "gap": -5.8,
+     "gap_lo": -30.1,
+     "gap_hi": 7.5,
+     "poor": 0.333,
+     "poor_rest": 0.247,
+     "lead_over_snowpack": 6.7
+    },
+    "all_winters": {
+     "n": 14,
+     "pits": 8,
+     "n_rest": 187,
+     "share": 0.07,
+     "score": 37.7,
+     "score_rest": 67.6,
+     "gap": -29.9,
+     "gap_lo": -36.7,
+     "gap_hi": -21.3,
+     "poor": 0.857,
+     "poor_rest": 0.15
+    }
+   }
+  },
+  "pit": {
+   "tests": 100,
+   "winters": 10,
+   "tests_all": 201,
+   "any": {
+    "held_out": {
+     "n": 29,
+     "pits": 16,
+     "n_rest": 71,
+     "share": 0.29,
+     "score": 65.6,
+     "score_rest": 66.2,
+     "gap": -0.6,
+     "gap_lo": -5.1,
+     "gap_hi": 5.8,
+     "poor": 0.138,
+     "poor_rest": 0.141,
+     "lead_over_snowpack": 8.2
+    },
+    "all_winters": {
+     "n": 68,
+     "pits": 37,
+     "n_rest": 133,
+     "share": 0.338,
+     "score": 63.6,
+     "score_rest": 69.9,
+     "gap": -6.3,
+     "gap_lo": -11.7,
+     "gap_hi": -1.2,
+     "poor": 0.265,
+     "poor_rest": 0.12
+    }
+   },
+   "deep": {
+    "held_out": {
+     "n": 26,
+     "pits": 14,
+     "n_rest": 74,
+     "share": 0.26,
+     "score": 68.3,
+     "score_rest": 65.2,
+     "gap": 3.0,
+     "gap_lo": -1.8,
+     "gap_hi": 11.8,
+     "poor": 0.038,
+     "poor_rest": 0.176,
+     "lead_over_snowpack": 8.6
+    },
+    "all_winters": {
+     "n": 61,
+     "pits": 33,
+     "n_rest": 140,
+     "share": 0.303,
+     "score": 66.1,
+     "score_rest": 68.5,
+     "gap": -2.4,
+     "gap_lo": -7.4,
+     "gap_hi": 3.5,
+     "poor": 0.213,
+     "poor_rest": 0.15
+    }
+   },
+   "warm": {
+    "held_out": {
+     "n": 5,
+     "pits": 3,
+     "n_rest": 95,
+     "share": 0.05,
+     "score": 52.4,
+     "score_rest": 66.8,
+     "gap": -14.3,
+     "gap_lo": -28.5,
+     "gap_hi": 1.1,
+     "poor": 0.6,
+     "poor_rest": 0.116,
+     "lead_over_snowpack": 7.2
+    },
+    "all_winters": {
+     "n": 19,
+     "pits": 10,
+     "n_rest": 182,
+     "share": 0.095,
+     "score": 48.2,
+     "score_rest": 69.8,
+     "gap": -21.6,
+     "gap_lo": -32.6,
+     "gap_hi": -14.7,
+     "poor": 0.526,
+     "poor_rest": 0.132
+    }
+   }
+  }
+ }
+}
