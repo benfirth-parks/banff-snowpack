@@ -7123,6 +7123,20 @@ reported layers on the same page use one rule, not because it dates layers bette
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
 
+## ADR-482 — Reported surface hoar beside the model's facets on the weak layer page (owner list, 2026-12-23)
+**Context.** The weak layer page lists surface hoar people reported (ADR-276, ADR-437) and, in another table and in
+the season chart, the model's own weak layers. A reader had to match the two by depth by hand.
+**Decision.** The reported section draws both for the chosen day on one depth axis: reported layers on the left, the
+model's facets, depth hoar and surface hoar on the right, reported depths dotted across. The table says which model
+layer each reported layer lies in, or the model's grain there and the distance to the nearest weak layer. Crusts are
+left out. The logic is in `web/weak-beside.js`; the tracker files are unchanged, so there is no new daily step.
+**What it may claim.** The page states the share of the day's snow depth that the model's weak layers fill, because thick
+weak layers match many depths by chance (pit breaks fell in them no more often than random depths, ADR-194). It says that
+a match does not mean the model found the hoar, that the model's dates are rough after a pit, and that a run restarted
+from a pit carries that pit's own layers, so the two are then not independent.
+**Limits.** Display only: no skill was measured, and no layer, model or score changes. Reports can come from slopes up to
+15 km away.
+
 ## ADR-440: Past-pit reliability on the regional map (2026-12-23)
 **Question.** The map draws one answer per layer. How often is it right, and does that depend on the place?
 **Data.** The map's own column (setting since ADR-402) at 154 Parks field pits, December to April 2015-16 to 2022-23, 45 of
@@ -7142,6 +7156,37 @@ same everywhere. Height results are shown separately with ranges: below 1,900 m 
 pits; and the half-depth rule was added. All three runs are in the project's analysis folder; none changes a decision.
 **Limits.** The model was trained on the plots' pits of these winters. Most pits below 1,900 m are at one site. No pit north of
 52 N was used. This winter's map uses forecast weather. Rebuild (`scripts/build_map_reliability.py`) with the map.
+
+## ADR-474 — What to check when you dig: name the model's most doubtful layers (owner list, 2026-12-23)
+**Context.** The owner asked for a daily note per plot of what to look for when digging, listing the layers most likely
+wrong. The confidence bars (ADR-288) hold much of this, but a reader has to hover every layer to find it.
+
+**Decision.** `web/what-to-check.js` names up to three layers of the main model's profile whose chance of being wrong is
+at least 25%, from counts of past pits (`snowagent.web.what_to_check`). A drawn layer is wrong when the pit has no layer of
+its grain group centred within 15% of the pack and another group at its centre. The chance is counted by grain group,
+then thickness, third of the pack, run type and part of winter, each shrunk to the one before by 30 layers. Crusts and
+buried surface hoar the model leaves out are listed where at least 25% of pits had one. No layer, model or score changes.
+
+**Check.** Main model 7ab692eacb, 870 Banff and 201 Parker Ridge pits of the open winters, each winter named from the
+others. Pass marks were written before counting, for the three highest chances of each profile with 5 or more layers:
+
+| | Named three wrong | Rest wrong | Gap (90% range by winter) | Over the 3 thinnest | Over the 3 lowest bars |
+|---|---|---|---|---|---|
+| Banff, weather alone | 30% | 12% | 18.0 (14.8 to 21.4) | +9.6 (7.4 to 12.0) | +2.0 |
+| Banff, from a pit | 28% | 10% | 18.0 (15.2 to 20.9) | +9.3 (7.0 to 11.6) | +0.3 |
+| Parker Ridge, weather alone | 30% | 10% | 20.0 (13.0 to 28.4) | +11.1 | +0.8 |
+| Parker Ridge, from a pit | 26% | 11% | 15.1 (9.5 to 21.8) | +5.8 | -2.2 |
+
+All marks passed (gap 15 or more, clear of 0; 80% of winters; 3 or more over the thinnest; said within 7 points of seen).
+The 25% cut was added after that look, because always naming three named sound layers too. With it, named layers were wrong
+49% (weather alone) and 40% (from a pit) at Banff against 12% and 11%, and 53% and 39% at Parker Ridge against 10% and 11%;
+the said chances were 50%, 41%, 50% and 42%. 22% to 41% of profiles get no named layer.
+
+**Limits.** The ranking is hardly better than the ADR-288 bars; the gain is a plain list with a rate for the layer itself.
+The model learned from these winters, so live rates may be worse. About 6 in 10 wrong layers are not named. The counts are
+of the model before ADR-450 switched three small rules off. Tak Falls has no past test and the card says so. The left-out
+rates swing from 0% to over half from winter to winter. Another kind of snow is not a weaker layer.
+Files: `lab/analysis/what-to-check-2026-12-23/` in the project folder.
 
 ## ADR-470 — The regional map's daily numbers are kept as issued (2026-12-23)
 **Context.** The owner asked (23 December list, item 10) that the map's daily numbers be saved as they are issued, so spring
@@ -7271,6 +7316,31 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-466 — When each layer formed, and why, on the profiles page (owner list, 2026-12-23)
+**Context.** The owner's list asks to show when each layer formed and what weather caused it. The weak layer tracker already
+dates weak layers, but its dates had only been shown to be mixed (ADR-438), so they were checked before showing more.
+**Check.** Test card written first. Main model 7152a43151, as the site runs it, open winters, Banff plots: 139 layers dated to the day
+by observers, 80 pits, 18 winters. A pit layer's top is found at its share of the snow depth; its date is the last day the model's
+surface stood there. Compared with even snowfall since the first lasting snow, and with the model's date at that share and day of
+year in other winters.
+
+| Snow | Layers | Median miss | 80% within | Even snowfall, median | Other winters, median | Even snowfall minus model, mean (90% range) |
+|---|---|---|---|---|---|---|
+| Before the first pit | 20 | 1.5 d | 9 d | 11.5 d | 6.5 d | +7.5 d (2.7 to 12.5) |
+| Older than the last pit | 91 | 8 d | 17 d | 9.5 d | 8 d | +1.8 d (0.1 to 3.9) |
+| Newer than the last pit | 28 | 11 d | 17 d | 8.3 d | 3 d | -1.2 d (-3.5 to 1.7) |
+| Weather-only runs | 139 | 7 d | 14 d | 9.3 d | 7 d | +3.2 d (1.9 to 4.5) |
+
+Dated crusts: air above 0 degC or 1 mm of rain within a day on 31 of 36 days (86%), against 53% of all days.
+**Decision.** `web/layer-dates.js` lists the main model's layers with a burial date by those marks: "about" a day before the first
+pit (up to 20 December, the last tested date), a range of 14 days either side later on weather alone, 17 days either side for
+snow already there at the last pit (never later than that pit), and no date for newer snow. Each layer also gets the weather of the
+time its grains took their form: warmth and rain for crusts, the temperature gradient and air temperature for facets. Grains already in
+the pit are said to be so. No layer, model or score changes; no new daily step.
+**Limits.** After a pit the ranges are no better than the date that depth usually has in other winters, and the page says so. "Before
+the first pit" was not a group named on the card. Reasons for facets and rounds are the model's rules, not checked against pits.
+Parker Ridge and Tak Falls were not checked. Files: `lab/analysis/layer-dates-2026-12-23/` in the project folder.
 
 ## ADR-490 — A one-page plot summary to print (owner list, 2026-12-23)
 **Context.** The owner's list asked for a one-page plot summary that prints for the field. The Profiles page prints over
