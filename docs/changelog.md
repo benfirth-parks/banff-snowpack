@@ -6,6 +6,14 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
+- `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
+  and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
+  dropped (about 7 weeks kept).
+- Backfilled from the daily update's extracts: RDPS 18 Oct - 23 Dec 2026, HRDPS 22 Oct - 23 Dec, no missing days
+  (8 MB). Runs before 20 December mostly hold the first 24 h only.
+- The model and its verification numbers are unchanged. GFS is not copied: the public AWS archive keeps every run.
+
 ## 2026-12-23 main model: the hardness step under facets is kept (ADR-506)
 - The learned hardness fix flattened the step between a facet or depth hoar layer and the layer under it. Where the model
   drew at least one step, both layers now move half-way to bring it back (`proc_hardfix_step: split`). Hardness only.
