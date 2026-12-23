@@ -47,6 +47,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
+                "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
 DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts")  # the data files a season entry of sites.json lists (web/app.js)
