@@ -7356,6 +7356,23 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
+## ADR-514 — The regional map's raw weather is kept as issued (owner list, 2026-12-23)
+
+The map's RDPS and HRDPS extracts sat only in `data/interim`, and the Datamart drops runs after about 7 weeks (on
+23 December the oldest still served was early November). A later test of the winter could not use the weather the map
+had, and a fresh container silently filled the older days from GFS.
+
+- `update fetch` keeps each run once it reaches the hours asked of it (72 h for the newest three RDPS runs, 24 h
+  otherwise) in `archive/forecasts/region/<rdps|hrdps>/`, gzipped with its file provenance, never rewritten.
+- A kept run is copied back when the extract is missing. This changes the daily map only where it would otherwise
+  have lost the higher-resolution days.
+- Values are stored to 6 significant figures (relative difference at most 5e-6), which halves the size: about
+  0.2 MB a day, roughly 50 MB for a whole winter.
+- GFS is not kept (every run stays on the public AWS archive). Station readings are already in `archive/fts360`.
+  The numbers the map showed are kept separately (ADR-470).
+- A run is not rewritten when spots are added later. Runs before 2 November lack only the Big Bend station check
+  spot, added on 22 December.
+
 ## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
 
 The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms

@@ -161,6 +161,10 @@ Since ADR-205 the spots take RDPS 10 km (`data/interim/forecasts/region/rdps`, s
 the hour, GFS before that. The Datamart keeps ~7 weeks of RDPS: a container that misses more than that loses those
 days to GFS (a fresh container re-extracts what is still there in ~25 min).
 
+Every complete RDPS and HRDPS run is also copied once to `archive/forecasts/region/` (committed with `archive/` in
+step 5, about 0.2 MB a day) and copied back into a fresh container, so dropped Datamart runs are no longer lost
+(ADR-514).
+
 Season boundaries (ADR-054): the season in progress starts on 15 September (`season_start` in
 `config/plot_forcing.yaml`). From 1 July to 14 September the build rebuilds the season that just ended (its
 forcing stops at 30 June; its forecasts are the stored ones); the first build on or after 15 September starts the
