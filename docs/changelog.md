@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 daily check of the snow load against the Sunshine snow pillow (ADR-498)
+- `update build` step `pillow_check`: the main model's water and density at Goat's Eye beside the Sunshine Village pillow,
+  the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report
+  (`archive/pillow_check/<season>/report.md`). It says when the gap is outside what past winters showed.
+- Check only: no change to the model, the site or any score. Tests in `tests/unit/test_pillow_check.py`.
+
 ## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
 - Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
   wet (mean above -3 C, or any wet layer, in snow 60 cm or deeper). It gives how such profiles scored against the next

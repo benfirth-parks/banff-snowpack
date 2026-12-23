@@ -7516,3 +7516,29 @@ flagged tests where the model drops about 8, so most of the gap is the model's.
 reads temperature and wet snow from display layers (one decimal), the lab from model elements; moving the lines by
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
+
+## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
+**Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
+22 Dec study (`lab/analysis/snow-pillow-2026-12-22`) found the main model 7% light against the pillow from December to
+April over eight open winters, and the pillow usable. Since autumn 2024 it reports millimetres directly.
+**Decision.** `update build` gets a step `pillow_check` after `main_forecast_check` (`ops/pillow_check.py`), for every
+plot with a `swe_check` station (today only Goat's Eye, against `sunshine_village_ab_env`):
+1. Water, depth and density of the model beside the pillow and its depth sensor, at 00 UTC of each day and at the
+   latest hour both have. Percentages only with 30 mm and 30 cm or more on both sides.
+2. The gap is called "heavier" or "lighter" than usual outside the 5-95% range of days in the same month of seven past
+   open winters (2015-16 to 2022-23 without 2018-19, whose pillow zero drifted). About one day in ten falls outside by
+   construction, and days in a row are not independent: it is a prompt to look, not a test.
+3. Water added per day, 00 to 00 UTC, in the model and in the precipitation of the kept forecasts, against the pillow's
+   gain, on loading days (pillow up 5 mm or more) and on the days the model or forecast itself gave 5 mm (ADR-311).
+   Days with a mean plot temperature above 0 deg C or without 18 hours of it are left out (rain and melt drain through),
+   and so are days on which the model restarted from a pit.
+4. A pillow silent for over 24 hours, or whose readings fail the station QC, is reported as not reading.
+**Limits.** One pillow, 2 km from the plot. The model's depth there follows the sensor beside the pillow, so depth is not
+independent; water and density are. The usual range was made with main model 7ab692eacb on weather alone, before ADR-450
+switched three rules off, and the site also restarts from pits; it was not remade for 7152a43151.
+**Not done.** Nothing is tuned on it (2026-27 is the blind-test winter), nothing goes on the site.
+**First look, data to 22 Dec 2026** (published run, model 7ab692eacb): 167 against 160 mm (+4%), density 190 against 188
+kg/m3. From 17 Nov to the 11 Dec pit the model was 22-32 mm (31-50%) heavier than the pillow at the same depth, far
+outside the usual range; the restart from the pit cut the gap to 14% and it has narrowed since. About half of it was
+there by early November (46 against 30 mm): the model carried 10-15 mm through October while the pillow was bare. On 14
+loading days the model added 123 mm, the pillow 110.
