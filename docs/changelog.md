@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 deep-warm facet rounding: tested, not adopted (ADR-412)
+- `col_deep_round_hs`, `col_deep_round_c`, `col_deep_round_bury`, `col_deep_round_hours` (fixed genes, off by
+  default): held facets may finish rounding only in a deep pack, in warm, buried snow under a weak gradient.
+- Five versions on the open winters: tests with pits over 1.5 m score 0.2 to 0.7 lower at Banff weather-only (pass
+  mark +1.0), Parker ties, from a pit nothing changes. All three random-winter draws keep the main model.
+- The site main model is unchanged, so its verification numbers are unchanged. `max_genes` 108.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),

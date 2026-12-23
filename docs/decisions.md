@@ -7032,3 +7032,40 @@ batch is rerun. Caveat: the gain is largely more facets drawn, and the error the
 rounded grains) rose from 6.4% to 8.3% of the depth.
 
 Decision support only, not an avalanche forecast.
+
+## ADR-412 — Round held facets in deep, warm snow: tested, not adopted (owner list item, 2026-12-23)
+
+The Simpson gap study (22 Dec) found the main model about 7 points lower on pits deeper than 1.5 m at every plot,
+with more facets than deep pits show. ADR-213 had tried slower faceting in deep packs and warm rounding at any depth
+separately; both lost. This test combines them: a facet held just short of rounding (ADR-128, ADR-188) may finish
+rounding only while the snow depth is at least `col_deep_round_hs`, the element is at least `col_deep_round_c` warm
+and at least `col_deep_round_bury` under the surface, after `col_deep_round_hours` of such hours under a weak
+gradient. Progress is kept while conditions lapse. Fixed genes, off by default (`col_deep_round_hs` 0).
+
+Test card written first (`lab/analysis/deep-warm-rounding-2026-12-23/test-card.md`): open winters only, main measure
+the tests whose pit is deeper than 1.5 m, draws 9739 1923 5394, pass mark +1.0 on deep Banff tests weather-only.
+
+Step 1, diagnosis (main model 7ab692eacb, weather-only; the control reproduces stored scores exactly). In the 145
+Banff tests with deep pits the model has 94 cm of facets per test and the pit shows rounded grains over 18% of it.
+The facets the rule can touch (deep pack, warm, held) are 19 cm of that, and the pit shows facets or depth hoar
+over 91% of them (rounds 6%). The rounded-for-facets error sits in the upper half of the pack (41% rounds), within
+0.5 m of the surface (44%) and in snow colder than -4 degC (29%). At Parker Ridge (58 deep tests) the touched
+facets are rounds in the pit 35% of the time against 16% overall.
+
+Step 2, five versions (depth m / warmer than degC / buried m / hours), change against the main model, weather-only:
+
+| Version | Banff deep (145, main 58.98) | Banff all (877, main 64.39) | Parker deep (58, main 63.71) | Parker all (203, main 65.47) |
+|---|---|---|---|---|
+| b 1.5 / -4 / 0 / 240 | -0.59 (-1.02 to -0.20) | -0.12 | -0.25 | +0.02 |
+| d 1.2 / -4 / 0 / 240 | -0.68 (-1.12 to -0.29) | -0.19 | -0.29 | -0.01 |
+| f 1.5 / -2 / 0 / 960 | -0.22 | -0.04 | +0.06 | +0.04 |
+| g 1.5 / -4 / 0 / 960 | -0.22 | -0.04 | +0.06 | +0.04 |
+| h 1.2 / -4 / 0.5 / 960 | -0.20 | -0.04 | +0.06 | +0.04 |
+
+All three draws pick the main model. No version is ahead in more than 3 of 19 Banff winters with deep pits. Parker
+gains in April (+3.1, 16 tests) and loses in March (-1.1, 38 tests). From a pit the
+rule barely acts in a two-week forecast: Banff within 0.07 of the main model, Parker deep tests +0.38 (0.00 to
++1.01, one winter of eleven), and the versions the draws pick are worth 0.00 on their held-out winters.
+
+Decision: not adopted; the genes stay off and the site main model and its verification numbers are unchanged.
+Locked winters and 2026-27 pits were not used. `max_genes` 108.
