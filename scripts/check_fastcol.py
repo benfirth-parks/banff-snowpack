@@ -2,11 +2,11 @@
 
     python scripts/check_fastcol.py                          # 40 random genomes on 60 random open-winter cases
     python scripts/check_fastcol.py --genome FILE --all      # one genome on every open-winter case
-    ... --data-root data/lab_jasper --config config/lab_jasper.yaml   # Parker Ridge
+    ... --data-root data/lab_jasper    # Parker Ridge
 
 Each case runs weather-only and, when it has one, from its start pit. Every array of the final column, the grain
-classes and codes and the run notes must be equal. Reads visible cases only, never a pit's truth, and leaves the
-locked and blind winters out. Exits 1 on any difference, on a case the compiled version declined, and on a stale
+classes and codes, the second types and the run notes must be equal. Reads visible cases only, never a
+pit's truth, and leaves the locked and blind winters out. Exits 1 on any difference, on a case the compiled version declined, and on a stale
 ``REFERENCE_SHA`` (after printing the new one: set it only once every case agrees).
 """
 
@@ -74,9 +74,12 @@ def check_case(task: tuple) -> list[dict]:
             e = ext()
             fast = fastcol.run(cm.begin_run(wx, pit, g, e, plot), g, e, c.horizon_hours)
             t2 = time.perf_counter()
+            diff = "declined" if fast is None else fastcol.same((col, notes), fast)
+            if not diff and cm.element_second(col) != cm.element_second(fast[0]):
+                diff = "second-type marks"
             out.append({"case": Path(case_dir).name, "hide": hide, "genome": gen.agent_id, "python_s": t1 - t0,
                         "fast_s": t2 - t1,
-                        "diff": "declined" if fast is None else fastcol.same((col, notes), fast)})
+                        "diff": diff, "pit_second": any(col.code2), "second": any(cm.element_second(col))})
     return out
 
 
@@ -118,6 +121,8 @@ def main() -> int:
     py, fast = sum(r["python_s"] for r in rows), sum(r["fast_s"] for r in rows)
     print(f"{len(rows)} runs ({sum(r['hide'] for r in rows)} weather-only) of {len({r['genome'] for r in rows})} "
           f"genomes on {len(cases)} cases: {len(rows) - len(bad)} identical, {len(bad)} not")
+    print(f"runs whose final snowpack holds a pit's second grain type: {sum(r['pit_second'] for r in rows)}; "
+          f"with a second-type mark drawn: {sum(r['second'] for r in rows)}")
     if rows:
         print(f"python {1000 * py / len(rows):.0f} ms a run, compiled {1000 * fast / len(rows):.1f} ms: "
               f"{py / fast:.0f} times faster")

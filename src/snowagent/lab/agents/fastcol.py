@@ -43,7 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "e15e1c36a404dbcf"
+REFERENCE_SHA = "b799fe95bc850754"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
@@ -192,7 +192,7 @@ class _Library:
         self.run = lib.fastcol_run
         self.run.restype = ctypes.c_int
         self.run.argtypes = [dp, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, dp,
-                             ctypes.c_double, dp, ip, ip, ctypes.c_int, dp]
+                             ctypes.c_double, dp, ip, ip, ip, ctypes.c_int, dp]
         self.share = lib.fastcol_snow_share
         self.share.restype = None
         self.share.argtypes = [ctypes.c_int, dp, dp, dp, ctypes.c_double, ctypes.c_int, dp]
@@ -246,6 +246,8 @@ def same(a: tuple, b: tuple) -> str:
             return k
     if ca.cls != cb.cls or ca.code != cb.code:
         return "grain"
+    if ca.code2 != cb.code2:
+        return "second grain"
     return "" if na == nb else f"notes {na} / {nb}"
 
 
@@ -377,21 +379,25 @@ def run(st, g: dict, ext, horizon_h: float, lib: _Library | None = None):
     for c in col.code:
         if c not in names:
             names.append(c)
+    seconds = list(dict.fromkeys(c for c in col.code2 if c is not None))  # the pit's second types; -1 for none
     state = np.empty((len(ROWS), lib.cap))
     for k, name in enumerate(ROWS):
         state[k, :n] = getattr(col, name)
     cls, code = np.zeros(lib.cap, dtype=np.intc), np.zeros(lib.cap, dtype=np.intc)
     cls[:n] = [CLASSES.index(c) for c in col.cls]
     code[:n] = [names.index(c) for c in col.code]
+    code2 = np.full(lib.cap, -1, dtype=np.intc)
+    code2[:n] = [-1 if c is None else seconds.index(c) for c in col.code2]
     tot = np.zeros(5)
     m = lib.run(_d(_params(g, ext, process)), lib.exp, lib.exp_data, lib.gtsv, wx.shape[1], _d(wx),
-                float(st.hs_off), _d(state), _i(cls), _i(code), n, _d(tot))
+                float(st.hs_off), _d(state), _i(cls), _i(code), _i(code2), n, _d(tot))
     if m < 0:
         return None
     for k, name in enumerate(ROWS):
         setattr(col, name, state[k, :m].astype(bool) if name == "new" else state[k, :m].copy())
     col.cls = [CLASSES[k] for k in cls[:m]]
     col.code = [names[k] for k in code[:m]]
+    col.code2 = [None if k < 0 else seconds[k] for k in code2[:m]]
     # numpy and Python round halves of a printed digit differently: keep the type the Python loop ends up with
     sensor, melt = tot[0] if tot[0] else 0.0, tot[3] if tot[4] else 0.0
     st.notes |= {"hours": wx.shape[1], "sensor_snow_m": round(sensor, 3), "precip_snow_mm": round(float(tot[1]), 3),

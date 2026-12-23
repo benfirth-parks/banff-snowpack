@@ -42,9 +42,11 @@ def _wx(seed: int, hours: int = 700, sensor: bool = False) -> cm.Forcing:
 
 
 def _pit(t_rel_h: float = -600.0) -> VisiblePit:
-    rows = [(0.0, 0.2, "PP", 1.0), (0.2, 0.21, "SH", 1.0), (0.21, 0.5, "RG", 3.0), (0.5, 0.53, "MFcr", 4.5),
-            (0.53, 0.8, "FCxr", 2.5), (0.8, 0.9, "MF", 5.0), (0.9, 1.1, "DHch", 2.0)]
-    lays = [VisibleLayer(top_depth_m=a, bottom_depth_m=b, grain_primary=g, hardness_index=h) for a, b, g, h in rows]
+    rows = [(0.0, 0.2, "PP", "DF", 1.0), (0.2, 0.21, "SH", None, 1.0), (0.21, 0.5, "RG", "FCxr", 3.0),
+            (0.5, 0.53, "MFcr", None, 4.5), (0.53, 0.8, "FCxr", "DHcp", 2.5), (0.8, 0.9, "MF", None, 5.0),
+            (0.9, 1.1, "DHch", "FC", 2.0)]
+    lays = [VisibleLayer(top_depth_m=a, bottom_depth_m=b, grain_primary=g, grain_secondary=g2, hardness_index=h)
+            for a, b, g, g2, h in rows]
     return VisiblePit(pit_key="pit_01", t_rel_h=t_rel_h, day_of_year=20, season_offset=0, available_rel_h=t_rel_h,
                       availability_assumption="observed_at", snow_depth_m=1.1, layers=lays)
 
@@ -75,6 +77,8 @@ def test_the_main_model_is_identical(sensor, start):
     ref, fast = _both(genome, _wx(3, sensor=sensor), _pit() if start == "pit" else None)
     assert fast is not None and fastcol.same(ref, fast) == ""
     assert len(ref[0]) > 10  # there is a snowpack to compare
+    if start == "pit":  # and the observer's second types are still in it (ADR-504)
+        assert any(ref[0].code2) and cm.element_second(ref[0]) == cm.element_second(fast[0])
 
 
 @needs_library

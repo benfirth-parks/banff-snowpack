@@ -10,6 +10,16 @@
 - No rule, setting or score changes: the main model (genome 7152a43151) reproduces its stored scores exactly on all 1,080 open cases,
   weather-only and from a pit. Verification numbers are unchanged. Cached training predictions are made once more.
 
+## 2026-12-23 mixed layers on the profiles page (ADR-504)
+- Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
+  text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
+  model's comes in new flag bits of its layer rows (8 rounds, 16 facets, 32 depth hoar, 64 fragments).
+- Match with past pits, second types included, open winters: weather-only Banff +2.1, Parker Ridge +2.2; from a pit +0.8
+  and +0.4 (the last within chance). First types, weak-layer flags and both scores are unchanged by construction.
+- Lab: `col_mixed_draw` (second type in a forecast's `grain_form`), `col_pit_mix_fac` and `col_pit_mix_dhp` (a start pit's
+  second type as a head start), all off. `max_genes` 105 -> 108. Tests in `test_lab_mixed_start.py`,
+  `test_web_mixed_layers.py`.
+
 ## 2026-12-23 daily check of the snow load against the Sunshine snow pillow (ADR-498)
 - `update build` step `pillow_check`: the main model's water and density at Goat's Eye beside the Sunshine Village pillow,
   the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report

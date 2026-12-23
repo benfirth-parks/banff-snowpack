@@ -20,7 +20,7 @@ typedef struct {
     int n;
     double dz[CAP], ice[CAP], water[CAP], T[CAP], hard0[CAP], rho0[CAP], age[CAP], fac[CAP], dhp[CAP], rnd[CAP],
         wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP];
-    int cls[CAP], code[CAP];
+    int cls[CAP], code[CAP], code2[CAP]; /* code2: the start pit's second grain type (ADR-504), -1 none */
 } Col;
 
 typedef struct {
@@ -74,11 +74,12 @@ static double rho_of(const Col *c, int i) { return (c->ice[i] + c->water[i]) / M
 static void set_cls(Col *c, int i, int k) {
     c->cls[i] = k;
     c->code[i] = k;
+    c->code2[i] = -1;
     c->hard0[i] = NAN;
 }
 
 #define EACH_ARR(X) X(dz) X(ice) X(water) X(T) X(hard0) X(rho0) X(age) X(fac) X(dhp) X(rnd) X(wet_h) X(frz) X(nw) \
-    X(gbar) X(cls) X(code)
+    X(gbar) X(cls) X(code) X(code2)
 
 static void keep(Col *c, const char *mask) {
     int m = 0;
@@ -115,6 +116,7 @@ static void merge(Col *c, int i) { /* element i + 1 into i */
     if (c->dz[j] > c->dz[i]) {
         c->cls[i] = c->cls[j];
         c->code[i] = c->code[j];
+        c->code2[i] = c->code2[j];
     }
     if (c->nw[j] != 0.0) c->nw[i] = 1.0;
     c->dz[i] += c->dz[j];
@@ -134,6 +136,7 @@ static int append(Col *c, double dz, double ice, double T, int k) {
     c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = 0.0;
     c->nw[i] = 1.0;
     c->cls[i] = c->code[i] = k;
+    c->code2[i] = -1;
     c->n++;
     return 0;
 }
@@ -636,11 +639,11 @@ static double dew_point(double ta, double rh) {
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
- * new-snow density, scaled sensor depth (NaN: none), nh values each. state: 14 rows of CAP doubles; cls, code: CAP
- * ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
+ * new-snow density, scaled sensor depth (NaN: none), nh values each. state: 14 rows of CAP doubles; cls, code,
+ * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version). */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
-                double *state, int *cls, int *code, int n0, double *notes) {
+                double *state, int *cls, int *code, int *code2, int n0, double *notes) {
     Env env = {p, (uloop)exp_loop, exp_data, (gtsv_t)gtsv}, *e = &env;
     static _Thread_local Col col;
     Col *c = &col;
@@ -656,6 +659,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     for (int k = 0; k < 14; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
     memcpy(c->cls, cls, (size_t)n0 * sizeof(int));
     memcpy(c->code, code, (size_t)n0 * sizeof(int));
+    memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
     int process = G(process) != 0.0;
     double tg = G(col_ground_temp_c), ts = 0.0, since = 240.0, alb_h = 240.0, fresh = 0.0, ta_bar = 0.0;
     int have_bar = 0;
@@ -760,6 +764,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     for (int k = 0; k < 14; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
     memcpy(cls, c->cls, (size_t)c->n * sizeof(int));
     memcpy(code, c->code, (size_t)c->n * sizeof(int));
+    memcpy(code2, c->code2, (size_t)c->n * sizeof(int));
     return c->n;
 }
 
