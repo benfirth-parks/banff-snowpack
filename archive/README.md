@@ -15,3 +15,7 @@ Small derived extracts kept in git so they survive the ephemeral compute environ
 - `snowpackbc/<season>/<run>/<location>/<YYYYMMDDTHHMMZ>.json.gz`: SnowpackBC's flat-field profiles (last 3 days and
   its forecast) as its data service returned them, one snapshot a day; `index.jsonl` gives each file's URL, retrieval
   time, sha256 and time span (ADR-112). Blind-test comparison only.
+- `region_live/<season>/issued/<nowcast hour>.json.gz`: the regional map's numbers as each daily run issued them (per
+  spot the nowcast and the forecasts, with the run's settings), written once (ADR-470). Read with
+  `snowagent.ops.region_issued.load`; the first run of a UTC day is the one that counts. `region_live/<season>/*.json.gz`
+  are the older snapshots (ADR-262), `region_live/<season>/deep_slab/` the deep slab readings (ADR-263). Check only.

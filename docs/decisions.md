@@ -7123,6 +7123,20 @@ reported layers on the same page use one rule, not because it dates layers bette
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
 
+## ADR-482 — Reported surface hoar beside the model's facets on the weak layer page (owner list, 2026-12-23)
+**Context.** The weak layer page lists surface hoar people reported (ADR-276, ADR-437) and, in another table and in
+the season chart, the model's own weak layers. A reader had to match the two by depth by hand.
+**Decision.** The reported section draws both for the chosen day on one depth axis: reported layers on the left, the
+model's facets, depth hoar and surface hoar on the right, reported depths dotted across. The table says which model
+layer each reported layer lies in, or the model's grain there and the distance to the nearest weak layer. Crusts are
+left out. The logic is in `web/weak-beside.js`; the tracker files are unchanged, so there is no new daily step.
+**What it may claim.** The page states the share of the day's snow depth that the model's weak layers fill, because thick
+weak layers match many depths by chance (pit breaks fell in them no more often than random depths, ADR-194). It says that
+a match does not mean the model found the hoar, that the model's dates are rough after a pit, and that a run restarted
+from a pit carries that pit's own layers, so the two are then not independent.
+**Limits.** Display only: no skill was measured, and no layer, model or score changes. Reports can come from slopes up to
+15 km away.
+
 ## ADR-440: Past-pit reliability on the regional map (2026-12-23)
 **Question.** The map draws one answer per layer. How often is it right, and does that depend on the place?
 **Data.** The map's own column (setting since ADR-402) at 154 Parks field pits, December to April 2015-16 to 2022-23, 45 of
@@ -7173,6 +7187,30 @@ The model learned from these winters, so live rates may be worse. About 6 in 10 
 of the model before ADR-450 switched three small rules off. Tak Falls has no past test and the card says so. The left-out
 rates swing from 0% to over half from winter to winter. Another kind of snow is not a weaker layer.
 Files: `lab/analysis/what-to-check-2026-12-23/` in the project folder.
+
+## ADR-470 — The regional map's daily numbers are kept as issued (2026-12-23)
+**Context.** The owner asked (23 December list, item 10) that the map's daily numbers be saved as they are issued, so spring
+scoring is fair. Each daily run redoes the whole season with that day's station-matched snowfall (ADR-242), and the live files
+are git-ignored and overwritten. Kept so far: the current layers and depth of each spot (ADR-262, from 21 December, written by
+the region check, which is allowed to fail) and the deep slab reading (ADR-263). Lost each day: the forecasts, the
+instability and persistent-slab numbers, the day's snowfall factors, the station check and the day surfaces.
+**Decision.**
+- `update build` writes one record per full regional run, `archive/region_live/<season>/issued/<nowcast hour>.json.gz`
+  (`ops/region_issued.py`), never rewritten: the run header with its settings, and per spot the nowcast and every forecast
+  step. Layers are stored by column without rounding. A record that cannot be written is a warning; the map still publishes.
+  About 90 KB a day in December.
+- 19 runs published from 7 to 22 December were recovered from the replaced commits of the `site` branch, which GitHub
+  still served (`scripts/recover_region_issued.py`). They are the files the site showed, not reruns; each names its
+  commit. The two older snapshots (21 and 22 December) hold the same layers and depths and stay as they are. The map's
+  live run was first published on 7 December, so there is nothing earlier.
+- **Which record counts:** the first run of each UTC day. Later runs of a day are kept but not scored.
+- The region check (ADR-262) now takes both depth and layers from what the map showed. It used the depth of today's
+  rerun, and a weekly rerun profile could win over the one shown that day. A profile shown within 24 hours goes first;
+  a rerun is used only where nothing was kept, and is labelled.
+**Limits.** Records from 7 to 14 December carry no run id or hashes (added by ADR-232). Day surfaces start with the first
+build after ADR-341. The sheet of reported surface hoar is not kept: it follows from the day surfaces and the archived
+reports. The recovered deep slab file of 20 December is not added to the ADR-263 set, which starts on 21 December. Check only:
+no model, setting or page changes, and nothing trains on these records.
 
 ## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
 **Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
@@ -7318,6 +7356,38 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
+## ADR-405 — Forecast snowfall from a blend of weather models (owner list item 15, 2026-12-23)
+
+The main model's 3-day forecasts give too little snow on snow days because single forecast runs under-call storms
+(ADR-311); a storm boost (ADR-226), per-plot factors and lagged runs (ADR-311) did not pass. This tests blends of
+different models. Test card first (`lab/analysis/forecast-blend-2026-12-22/test-card.md`); truth is the despiked depth
+sensor at Bow Summit, Goat's Eye and Simpson; no pits; each winter scored with fits from the other winters.
+
+- GEFS 31-member average against one GFS run, 2021-26: miss 0.9 / 2.2 / 3.1 % lower on days 1 / 2 / 3, false
+  5 cm calls 29 -> 37. Fails the 3 % mark.
+- Nine models from the Open-Meteo Previous Runs archive (GFS, ECMWF, GDPS, RDPS, HRDPS, ICON, ARPEGE, UKMO, JMA), Jan
+  2024 to Apr 2026. "1 day back" is hours 24-48 of a forecast (the site's HRDPS day), "2 days back" hours 48-72 (the
+  site's GFS day); hours 0-24 are not in the archive. Plain average: 3.3 % lower miss than HRDPS at 24-48 h, 6.8 %
+  lower than GFS at 48-72 h, 3 of 3 winters each, fewer false calls. Median the same; top-3, fitted weights and the
+  four North American models alone are no better.
+- Stage 2 (`scripts/forecast_blend/stage2.py`): 1,308 issues through the main model with the water of hours 24-72
+  swapped; the average scaled per plot to the GFS total of the other winters. Hours 48-72: miss 3.08 -> 2.82 cm
+  (-8.3 %, 3 of 3 winters, all plots), false calls 25 -> 11, share of snow-day snow 0.29 -> 0.36: passes. Hours
+  24-48 in place of HRDPS: miss -10 % and false calls 35 -> 11, but snow-day share 0.52 -> 0.40: fails the card.
+
+Decision (owner, 2026-12-23, "Build it for day 3"): the main model's forecast at Bow Summit, Goat's Eye and Simpson
+takes the precipitation of hours 48-72 from the plain average of the nine models, scaled per plot to the GFS total of
+the three test winters (0.963, 1.072, 1.313; `config/forecast_blend.json`). HRDPS stays for 0-48 h; weather other
+than precipitation is unchanged; standard SNOWPACK forecasts are unchanged. `ops.model_blend.fetch_blend` stores the
+models' hourly precipitation once a day from the Open-Meteo forecast API (README section 6 source) under
+`archive/forecasts/model_blend`; with no file of the day, or fewer than five models covering the hours, the forecast
+keeps GFS water and says so. Each forecast records the models, the scale and the file hash under
+`weather.day3_snowfall`. Differences from the test to watch in the daily forecast check: the live fetch takes each
+model's newest run on the morning of the issue day, so the lead is 48-72 h, a little longer than the archive's
+48-54 h. Limits:
+under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
+missed (1 of 37).
+
 ## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
 **Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
 and the layer under it. Four ways to bring it back were tried on 20 December (ADR-250) and tied or lost by up to 0.1 on our
@@ -7342,7 +7412,7 @@ winters) with rebuilt models and hardness fixes that never saw them.
 | Open, Parker Ridge from a pit (201) | +9.4 (4.6 to 14.6) | -0.02 (-0.04 to 0.00) | |
 | Open, Parker Ridge weather-only (201) | +2.2 (-1.4 to 6.5) | -0.02 (-0.03 to 0.00) | |
 
-**Decision.** Split goes on in `config/site_main_model.json` when the owner merges this; the model before is in
+**Decision.** The owner chose to switch split on (card, 23 December): `config/site_main_model.json`; the model before is in
 `config/site_main_model_previous.json`.
 
 **Limits.** The gain is only on the new measure, made on the same day; our score and the published measure do not move. False
