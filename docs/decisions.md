@@ -7568,3 +7568,25 @@ Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.
 
 **Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
 with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
+
+## ADR-410 — Lab wind at Goat's Eye and Simpson: plot-level wind for past winters (owner's card pick, 2026-12-23)
+Context: the lab took wind at Goat's Eye from Lookout (a ridge 2.6 km away at 2640 m) and at Simpson from Simpson Upper
+(the ridge crest 205 m above the plot). They blow three to five times harder than the reanalysis wind at the plots. The
+live site uses the fill's plot-level wind for every plot. On the 287 open cases of 2014-23 the ridge wind cost the best
+SNOWPACK 5.8 points weather-only on our score and the main model 0.8, so it inflated the model's lead.
+Decision (owner): past winters use the fill's wind (ERA5) at both plots. `sites.<CODE>.wind_from` in `config/lab.yaml`
+gives the date a wind station starts to count, 2026-09-15, so the 2026-27 blind-test inputs stay as they were frozen.
+The date never reaches a case file. Bow Summit keeps its own sensor.
+Best standard SNOWPACK re-picked on the open cases, rule set beforehand (our score averaged over both modes; the
+incumbent stays unless beaten by more than 0.5): `snowpack-era5-fix-dh-base` 57.80, `snowpack-era5-fix` 57.26,
+`snowpack-new-snow-check` 56.92, `snowpack-snow-depth` 55.96, `snowpack-default` 53.57. The title moves, by 0.53.
+Locked winters, one look (Banff 2023-26, 68 cases a mode; 95% range over cases), the 16 Dec main model minus the new best:
+published +0.4 (-2.4 to +3.2) from a pit and +1.5 (-2.3 to +5.2) weather-only; ours +3.0 (-0.2 to +6.2) and +10.0 (+6.9
+to +13.5). It was +1.1 and +3.8, +5.4 and +12.7. Parker Ridge (24 cases, weather unchanged, new pick): published -7.8
+(-13.2 to -2.7) and 0.0 (-8.0 to +7.1). So on the published measure the model is not shown better than the best SNOWPACK in
+either mode. SNOWPACK crashed on one weather-only case (BOW_20240227T2000Z_NP) in both tables and scores 0 there on our
+score; without that case the weather-only lead on ours is +9.1.
+Consequences: lab scores from before this change are not comparable with later ones at Goat's Eye and Simpson. Every lab
+data root needs `snowagent lab import` and `snowagent lab build-cases` after the merge. The main model and the hardness
+fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE` and the `--standard` default still name
+`snowpack-era5-fix`: moving the promotion bar is a separate choice.

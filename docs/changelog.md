@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 plot-level wind in the lab at Goat's Eye and Simpson (ADR-410)
+- Past winters now take the reanalysis wind at these two plots instead of ridge-top stations, as the live site does.
+  New optional `wind_from` date per station in `config/lab.yaml`; the 2026-27 blind-test weather is unchanged.
+- Rerun `snowagent lab import` and `snowagent lab build-cases` in every lab data root. Older lab scores at these plots are not
+  comparable with new ones.
+- Verification, Banff check winters, main model minus the re-picked best SNOWPACK: published +0.4 from a pit and +1.5
+  weather-only (were +1.1 and +3.8), both within chance; our score +3.0 and +10.0 (were +5.4 and +12.7).
+
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
   text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
