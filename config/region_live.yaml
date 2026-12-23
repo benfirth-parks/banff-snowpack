@@ -9,6 +9,7 @@
 gfs_dir: data/interim/forecasts/region/gfs   # GFS 0.25 deg at the spots; not archived (AWS keeps every run)
 rdps_dir: data/interim/forecasts/region/rdps # RDPS 10 km at the spots (ADR-205); the Datamart keeps ~7 weeks
 hrdps_dir: data/interim/forecasts/region/hrdps # HRDPS 2.5 km day-1 at the spots (ADR-221); ~7 weeks kept
+weather_archive: archive/forecasts/region     # ADR-514: every complete RDPS / HRDPS run kept once and put back when missing
 out_dir: web/research-data/region/live
 forecast_hours: 72
 station_boost:            # ERA5 snowfall boost matching each station's depth sensor

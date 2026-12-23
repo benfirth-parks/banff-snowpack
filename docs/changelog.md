@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
+- `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
+  and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
+  dropped (about 7 weeks kept).
+- Backfilled from the daily update's extracts: RDPS 18 Oct - 23 Dec 2026, HRDPS 22 Oct - 23 Dec, no missing days
+  (8 MB). Runs before 20 December mostly hold the first 24 h only.
+- The model and its verification numbers are unchanged. GFS is not copied: the public AWS archive keeps every run.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test

@@ -183,6 +183,44 @@ def fetch_region_gfs(season_start: pd.Timestamp, now: pd.Timestamp | None = None
                           "next fetch"} for f in failed]}
 
 
+def _restore_weather(source: str, runs: list, out: Path, cfg: dict) -> tuple[list[str], list[str]]:
+    """ADR-514: copy kept runs back where an extract is missing (older runs are gone from the Datamart)."""
+    from snowagent.ops import region_weather as rw
+
+    done, errors = [], []
+    if not cfg.get("weather_archive"):
+        return done, errors
+    for run in runs:
+        try:
+            if rw.restore(source, run, out, Path(cfg["weather_archive"])):
+                done.append(f"{run:%Y-%m-%d}")
+        except Exception as exc:  # noqa: BLE001 - that run is fetched again, or left to the coarser source
+            errors.append(f"{run:%Y-%m-%d} not restored: {type(exc).__name__}: {str(exc)[:120]}")
+    return done, errors
+
+
+def _keep_weather(source: str, needed: dict, out: Path, pts: dict, cfg: dict, complete) -> tuple[list[str], list[str]]:
+    """ADR-514: keep every extract that reaches the lead asked of it (``needed``: run -> hours), once."""
+    from snowagent.ops import region_weather as rw
+
+    done, errors = [], []
+    if not cfg.get("weather_archive"):
+        return done, errors
+    for run, max_lead in needed.items():
+        path = out / f"{source}_{run:%Y%m%d%H}.csv"
+        try:
+            if complete(path, pts, max_lead) and rw.keep(source, run, out, Path(cfg["weather_archive"])):
+                done.append(f"{run:%Y-%m-%d}")
+        except Exception as exc:  # noqa: BLE001 - a warning; the map does not depend on the copy
+            errors.append(f"{run:%Y-%m-%d} not kept: {type(exc).__name__}: {str(exc)[:120]}")
+    return done, errors
+
+
+def _weather_warnings(source: str, errors: list[str]) -> list[dict]:
+    return [{"level": "warning", "source": f"region:{source}", "message": f"Region {source.upper()} weather {e}"}
+            for e in errors]
+
+
 def fetch_region_rdps(season_start: pd.Timestamp, now: pd.Timestamp | None = None, cfg: dict | None = None,
                       workers: int = 2, extract=None) -> dict:
     """Extract the missing RDPS runs (ADR-205) at the spots: leads 0-24 h every 3 h for each 00 UTC run still on the
@@ -195,7 +233,9 @@ def fetch_region_rdps(season_start: pd.Timestamp, now: pd.Timestamp | None = Non
     now = now or pd.Timestamp.now(tz="UTC")
     out = Path(cfg["rdps_dir"])
     pts = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in spots() + check_spots(cfg)}
-    runs = [r for r in _runs(season_start, now) if r >= now.floor("D") - pd.Timedelta(days=50)]
+    season = _runs(season_start, now)
+    restored, errors = _restore_weather("rdps", season, out, cfg)
+    runs = [r for r in season if r >= now.floor("D") - pd.Timedelta(days=50)]
     fc = int(cfg["forecast_hours"])
     jobs = []
     for i, run in enumerate(runs):
@@ -217,10 +257,12 @@ def fetch_region_rdps(season_start: pd.Timestamp, now: pd.Timestamp | None = Non
     with ThreadPoolExecutor(workers) as ex:
         res = list(ex.map(one, jobs))
     failed = [f"{d}: {e}" for d, e in res if e and e != "not published"]
+    needed = {r: fc if r in runs[-3:] else 24 for r in season}
+    kept, keep_errors = _keep_weather("rdps", needed, out, pts, cfg, rdps.run_complete)
     return {"runs_added": [d for d, e in res if not e], "failed": failed, "spots": len(pts),
-            "not_published": [d for d, e in res if e == "not published"],
+            "not_published": [d for d, e in res if e == "not published"], "kept": kept, "restored": restored,
             "warnings": [{"level": "info", "source": "region:rdps", "message": f"Region RDPS run {f}; retried at "
-                          "the next fetch"} for f in failed]}
+                          "the next fetch"} for f in failed] + _weather_warnings("rdps", errors + keep_errors)}
 
 
 def fetch_region_hrdps(season_start: pd.Timestamp, now: pd.Timestamp | None = None, cfg: dict | None = None,
@@ -239,7 +281,9 @@ def fetch_region_hrdps(season_start: pd.Timestamp, now: pd.Timestamp | None = No
     now = now or pd.Timestamp.now(tz="UTC")
     out = Path(cfg["hrdps_dir"])
     pts = {s["id"]: (float(s["lat"]), float(s["lon"])) for s in spots() + check_spots(cfg)}
-    runs = [r for r in _runs(season_start, now) if r >= now.floor("D") - pd.Timedelta(days=50)]
+    season = _runs(season_start, now)
+    restored, errors = _restore_weather("hrdps", season, out, cfg)
+    runs = [r for r in season if r >= now.floor("D") - pd.Timedelta(days=50)]
     leads = list(range(0, 25, 3))
     jobs = [r for r in runs if not hrdps.run_complete(out / f"hrdps_{r:%Y%m%d%H}.csv", pts, 24)]
 
@@ -256,10 +300,12 @@ def fetch_region_hrdps(season_start: pd.Timestamp, now: pd.Timestamp | None = No
     with ThreadPoolExecutor(workers) as ex:
         res = list(ex.map(one, jobs))
     failed = [f"{d}: {e}" for d, e in res if e and e != "not published"]
+    kept, keep_errors = _keep_weather("hrdps", dict.fromkeys(season, 24), out, pts, cfg, hrdps.run_complete)
+    weather = _weather_warnings("hrdps", errors + keep_errors)
     return {"runs_added": [d for d, e in res if not e], "failed": failed, "spots": len(pts),
-            "not_published": [d for d, e in res if e == "not published"],
-            "warnings": [{"level": "info", "source": "region:hrdps", "message": f"Region HRDPS run {f}; retried at "
-                          "the next fetch"} for f in failed]}
+            "not_published": [d for d, e in res if e == "not published"], "kept": kept, "restored": restored,
+            "warnings": weather + [{"level": "info", "source": "region:hrdps", "message": f"Region HRDPS run {f}; "
+                                    "retried at the next fetch"} for f in failed]}
 
 
 def _rdps_runs(rdps_dir: Path, prefix: str = "rdps") -> list[tuple[pd.Timestamp, Path]]:

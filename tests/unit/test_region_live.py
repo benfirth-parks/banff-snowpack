@@ -15,6 +15,7 @@ def _cfg(tmp_path) -> dict:
     cfg = rl.settings()
     return cfg | {"gfs_dir": str(tmp_path / "gfs"), "rdps_dir": str(tmp_path / "rdps"), "out_dir": str(tmp_path / "out"),
                   "min_dir": str(tmp_path / "min"), "transcriptions_dir": str(tmp_path / "tr"),
+                  "weather_archive": str(tmp_path / "weather"),
                   "min_profiles_dir": str(tmp_path / "mp"),
                   "hrdps_dir": str(tmp_path / "hrdps")}
 
@@ -164,6 +165,42 @@ def test_hrdps_first_then_rdps_then_gfs(tmp_path):
     assert rec["weather_hours"]["gfs"] > 0
     assert set(rec["boost_by_source"]) == {"gfs", "rdps", "hrdps"}
     assert rec["boost_by_source"]["hrdps"] == pytest.approx(rl.spot_boost(spot, cfg, "hrdps"), abs=1e-3)
+
+
+def test_weather_kept_once_and_restored_in_a_fresh_container(tmp_path):
+    """ADR-514: complete runs are archived once; a fresh container gets back runs the Datamart no longer has."""
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    published = _fake_rdps(pd.Timestamp("2026-09-17", tz="UTC"))
+    for fetch, source in ((rl.fetch_region_rdps, "rdps"), (rl.fetch_region_hrdps, "hrdps")):
+        r = fetch(start, now, cfg, workers=2, extract=published)
+        assert r["kept"] == ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-20"] and not r["restored"]
+        kept = tmp_path / "weather" / source / f"{source}_2026091700.csv.gz"
+        first = kept.read_bytes()
+        local = tmp_path / source / f"{source}_2026091700.csv"
+        before = pd.read_csv(local)
+        for f in (tmp_path / source).iterdir():  # fresh container
+            f.unlink()
+        r = fetch(start, now, cfg, workers=2, extract=_fake_rdps(pd.Timestamp("2026-09-30", tz="UTC")))  # all gone
+        assert r["restored"] == ["2026-09-17", "2026-09-18", "2026-09-19", "2026-09-20"]
+        assert not r["kept"] and not r["runs_added"] and kept.read_bytes() == first
+        pd.testing.assert_frame_equal(pd.read_csv(local), before, rtol=1e-5, check_dtype=False)
+        assert (tmp_path / "weather" / source / f"{source}_2026091700.provenance.json.gz").exists()
+        assert (tmp_path / source / f"{source}_2026091700.provenance.json").exists()
+
+
+def test_weather_not_kept_until_the_forecast_hours_are_complete(tmp_path):
+    cfg = _cfg(tmp_path)
+    now = pd.Timestamp("2026-09-20 12:00", tz="UTC")
+    start = pd.Timestamp("2026-09-15", tz="UTC")
+    full = _fake_rdps(pd.Timestamp("2026-09-19", tz="UTC"))
+
+    def day_one_only(run, leads, points):  # the newest runs still publishing: nothing past 24 h
+        return full(run, [x for x in leads if x <= 24], points)
+
+    assert rl.fetch_region_rdps(start, now, cfg, workers=2, extract=day_one_only)["kept"] == []
+    assert rl.fetch_region_rdps(start, now, cfg, workers=2, extract=full)["kept"] == ["2026-09-19", "2026-09-20"]
 
 
 def test_hrdps_factor_matched_half_way_to_station_sensor(tmp_path, monkeypatch):
