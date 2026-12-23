@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 Banff-only training test (no code change)
+- Rebuilt the model twice with Parker Ridge's pits left out of training (fresh hidden winters, sets B and C) and
+  compared with the usual rebuild: level on weather-only forecasts, 1.4 points worse from a pit at Banff. Not adopted;
+  Parker's pits stay in training. Pack in `lab-packs/banff-only/`, row in `docs/lab/experiments.md`.
+- No model behaviour changed, so verification numbers are unchanged.
+
 ## 2026-12-22 spring retrain tools and dress rehearsal (ADR-291)
 - `snowagent lab spring close / verify / blind-final`: fingerprint a winter's pits once, check nothing moved, and give
   the blind winter's one official ADR-271 verdict (refused before 1 July after the winter; written once).
