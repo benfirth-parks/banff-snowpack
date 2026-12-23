@@ -6,6 +6,14 @@
   0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
   ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
+## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
+- Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
+  facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
+- New card "Since the last pit" on the profiles page and one line on each Today card: snow depth, hardening, facets in new
+  snow and the pit's weak layers, each with how often it held at past pits (`web/since-pit.js`,
+  `web/research-data/since_pit.json`, `scripts/build_since_pit.py`).
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_since_pit.py`.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
