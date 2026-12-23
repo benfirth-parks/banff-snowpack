@@ -7123,6 +7123,36 @@ reported layers on the same page use one rule, not because it dates layers bette
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
 
+## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
+**Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
+repeat for about a month. The owner asked for them on the profiles, as an observation.
+**Decision.**
+- `web/pit-breaks.js` takes the last pit with a stability test on file and places each break (the lab's own rule for what
+  counts as one, `lab.services.stability.parse_test`) at its share of the pit's snow depth in the model's first profile
+  after the pit, then follows it by the water below it. Across a restart from a newer pit without a test it keeps its
+  share of the depth (ADR-437).
+- If that pit's tests did not break, nothing is marked. Marks stop 30 days after the pit.
+- The marks never appear without the past repeat rate, on the card and in the hover text. No layer, model or score
+  changes.
+
+**Check.** Past pit pairs of open winters (extracts of ADR-420), breaks up to 30 days old whose next pit recorded a break:
+372 breaks, 203 pits, 23 winters, four plots. Share with a break of the next pit within 10 cm; chance is the same spot
+against up to ten pits of the same plot in other winters, within 21 days of the season. Depths scaled by the snow depths.
+
+| Place looked at in the next pit | Hit | Chance |
+|---|---|---|
+| The mark as drawn, scaled by snow depth | 45% (90% range 41 to 51) | 31% |
+| The mark's depth, not scaled | 42% | 30% |
+| Height above the ground written in the first pit | 50% | 28% |
+
+The mark leads chance by 14 points (9 to 20, whole winters resampled). By plot: Bow Summit 56 v 33%, Parker Ridge 41 v
+30%, Simpson 38 v 28%, Goat's Eye 37 v 30%. The measured height does better than the mark by 5 points (2 to 8), so the
+card shows both; the mark stays with its snow, because the profile it is drawn on has settled.
+**Correction.** The 54% against 29% of 2026-12-22 is not like for like: the 54% allowed a further 10% of the height for
+settling and the 29% did not. With the same 10 cm for both it is 50% against 29%.
+**Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
+Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
+winters show no mark.
 ## ADR-450 — Main model: wind packing, the hoar growth rule and dry-on-wet faceting switched off (owner, 2026-12-23)
 **Context.** The main model's rules were adopted one at a time since November, each tested against the model of its day.
 Some could have stopped helping once later rules were on. The owner asked (list of 22 December, item 3) to switch each
