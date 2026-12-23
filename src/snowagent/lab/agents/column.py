@@ -553,6 +553,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    deep_round = float(g.get("col_deep_round_hs", 0.0)) > 0.0  # ADR-412: the process model holds facets itself
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -571,9 +572,9 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.frz[i] = 0.0
         if c == "MFcr":
             continue
-        if c == "FC" and old_facets and not col.new[i]:
+        if c == "FC" and old_facets and not col.new[i] and not deep_round:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
-        if c == "FC" and persist:
+        if c == "FC" and persist and not deep_round:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")

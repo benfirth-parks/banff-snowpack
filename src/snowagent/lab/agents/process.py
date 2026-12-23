@@ -184,6 +184,9 @@ def small_hoar_to_facets(col: Column, pit, min_mm: float) -> int:
     return n
 
 
+DEEP_ROUND_HOLD = 0.99  # rounding progress at which ADR-128/188 hold a facet (ADR-412)
+
+
 class ProcessExt(ColumnExt):
     def __init__(self, g: dict) -> None:
         self.on = {k[len("proc_sw_"):]: v == "on" for k, v in g.items() if k.startswith("proc_sw_")}
@@ -306,8 +309,21 @@ class ProcessExt(ColumnExt):
             col.fac = np.where(near, col.fac + np.abs(g_now) / g["proc_nsf_gradient_k_m"] / g["proc_nsf_hours"],
                                col.fac)
         weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0) if self.on["round"] else np.ones(n)
+        rnd0 = col.rnd.copy()
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
+        deep_hs = float(g.get("col_deep_round_hs", 0.0))
+        if deep_hs > 0.0:
+            # ADR-412: facets held just short of rounding (ADR-128/188) finish rounding only in a deep pack, in snow
+            # at least col_deep_round_c warm and col_deep_round_bury m under the surface, after about
+            # col_deep_round_hours of such hours under a weak gradient. Progress made is kept while conditions lapse.
+            fc = np.array([c == "FC" for c in col.cls], dtype=bool)
+            held = fc & ~strong & (rnd0 >= DEEP_ROUND_HOLD)
+            ok = (held & dry & (col.hs >= deep_hs) & (col.T >= float(g.get("col_deep_round_c", -2.0)))
+                  & (col.hs - z >= float(g.get("col_deep_round_bury", 0.0))))
+            step = (1.0 - DEEP_ROUND_HOLD) * tf_round * weak / float(g.get("col_deep_round_hours", 240.0))
+            col.rnd = np.where(held, rnd0 + np.where(ok, step, 0.0),
+                               np.where(fc, np.minimum(col.rnd, DEEP_ROUND_HOLD), col.rnd))
         col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
         if self.on["crustgate"]:
