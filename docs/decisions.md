@@ -255,6 +255,7 @@ Same test for the other plots (artifacts/baseline/precip_loso_*.json):
   4/5 seasons better -> adopted (psum_factor 1.15).
 - Goat's Eye (its own Sunshine gauge): factor 1.0 chosen in 5/5 folds -> no correction. Factors < 1 not tested.
 
+
 ## ADR-025 ERA5-only forcing for seasons without station records (1996-2021)
 Before 2021-05 there are no hourly station records at the plots (FTS360 starts then), so seasons 1996-97 to
 2020-21 are forced by ERA5 alone. Two constants per plot are taken from the 2021-26 seasons, where station and
@@ -496,6 +497,7 @@ acceptance (14 unattended days) is not yet claimed. Choices, simplest first:
   FTS360 credential (proxy), the Netlify connector and repository access, and it does the PDF transcription that
   needs a vision model; deterministic steps are `snowagent update fetch|build`. A cron/CI runner can run the same
   commands except transcription and deploy credentials.
+
 
 ## ADR-038 Observation steering: pits update the simulated depth in season (user request 2026-10-01)
 The user asked that observed pits both improve the model generally and inform the running season, with explicit
@@ -1094,6 +1096,7 @@ best ... accurately predict snowpack structure" and "redirect all work moving fo
   season lifecycle, pit availability times). Terrain-domain work (rolling domain checkpoints, domain uncertainty,
   daily terrain forecasts, terrain realism) is parked unless it feeds the agent.
 - CLAUDE.md's product goal and the site's opening section say so.
+
 
 ## ADR-059 Lab benchmark cases: one anonymous case per pit, split modes, assumed availability (2026-10-05)
 Milestone 2 of the lab (ADR-055) builds the cases an agent is evaluated on (`snowagent.lab.benchmark`,
@@ -1748,6 +1751,7 @@ month on a cloud machine and far longer at home. What the lab keeps is under 1 M
   (snowfall multipliers) are site-specific by design. Looking at the locked score of many runs and keeping the best
   slowly turns the locked winters into training data; the promotion check remains the decision gate.
 
+
 ## ADR-084 Experimental evolved agents on the public site, sent from the lab app (owner, 2026-10-06)
 - **Context.** Owner (2026-10-06): "take the best evolved agent and use them on the banff-snowpack.netlify.app site
   ... Or an option to choose the top 3 agents", then chose "Now, as experimental" on the decision card offered, then
@@ -1999,6 +2003,7 @@ principles:
   `lab/services/` and the CLI, outside the prediction code hash, so no cached prediction is invalidated. Results go
   to `outputs/group_checks/<id>/`; nothing reaches the site. A group view on the site would follow only if the check
   shows it helps, after the blind live test, and on Ben's decision.
+
 
 ## ADR-096 Depth hoar genes, and wider limits for roughness and crust faceting (owner, 2026-10-19)
 The third training run (19 rounds, stopped on its own) found 6% of the depth hoar layers in the locked winters'
@@ -2286,6 +2291,7 @@ scoring (ADR-090) treats it like any frozen agent: on pits dug after the freeze,
 format (`BlindEntry`, `SiteAgentSource`) is unchanged; the app lists such an entry as "standard model". No prediction
 module changes, so the lab's code hash is unchanged.
 
+
 ## ADR-106 Reanalysis precipitation takes its plot's own factor, not the gauge's (2026-10-25)
 
 Context: after the new-snow check (ADR-103) the next change was looked for where `snowpack-new-snow-check` still loses
@@ -2353,6 +2359,7 @@ new page such as `pit/` is published without changing the command. The connector
 person's own deploy; the next push to `site` replaces it. A `netlify.toml` at the root of the other branches
 cancels any Netlify build of them (`ignore = "exit 0"`), so linking the wrong branch by mistake, or a pull request,
 cannot publish the repository's own files in place of the site.
+
 
 ## ADR-108 New sites outside Banff: Parker Ridge (Jasper) and Fidelity (Rogers Pass) (owner, 2026-11-02)
 
@@ -2460,6 +2467,7 @@ Consequences: the word list has to be widened when observers say things it does 
 lines and `tests/unit/test_pit_voice.py` are where that shows. Dictation accuracy in wind is the phone's; the
 sheets give a typed route for every field. The satellite hand-off needs a field check on the owner's iPhone.
 
+
 ## ADR-110 CAAML v6 snow profiles are read exactly, including the Snowpack Translator's (owner, 2026-11-14)
 
 Context: the owner moved the Snowpack Translator out of this repository into its own (benfirth-parks/snowpack-translator,
@@ -2473,6 +2481,7 @@ the same record as the v5 parser, with provenance `structured:caaml_v6` and conf
 from the schema: test results directly under the test instead of under `failedOn`, and a `locRef` without an
 `ObsPoint`. Other CAAML versions stay kept and not read. No v6 file is in `profiles/` today, so the observed set and
 the verification numbers do not change until one arrives.
+
 
 ## ADR-111 Profile times from 2026-11-01 are Alberta Time, UTC-6 (owner, 2026-11-15)
 
@@ -4108,6 +4117,7 @@ publishes `heartbeat.json` as soon as the queue goes from busy to empty or back,
 instead of only once a day. The cloud task reads that, messages the owner and refills the queue. The page only
 reads; Stop and Resume stay on Jobs.
 
+
 ## ADR-151 The Mac queue runs on battery too (owner, 2026-11-23)
 
 Context: after the promotion check ended, two queued winter tests waited on the Mac with "waiting for mains power"
@@ -4161,6 +4171,7 @@ range; training = Banff winters before 2023-24, 877 cases; locked 2023-26, 68; P
 
 Consequences: no prediction, score or site change; the main model is unchanged. A lean-to-snow phase option is
 available for a training run or a site switch on the owner's call. Decision support only, not an avalanche forecast.
+
 
 ## ADR-153 Published new-snow density as a process-switch option (owner, 2026-11-24)
 
@@ -4495,6 +4506,7 @@ and a procedure could come to look good on them by luck or by repeated selection
   before), the winter-by-winter test (ADR-125, which already holds out every winter in turn). The draw is pure
   random with no memory of earlier checks' winters: simplest, and over several checks every winter gets its turn.
   Past results are not re-run; their held-out winters stay 2020-21 to 2022-23.
+
 
 ## ADR-167 Hard refrozen melt layers stay crusts: a `proc_sw_meltkeep` option (owner, 2026-11-27)
 Ben, 2026-11-27, on the site's Carver Daniels showing knife- and pencil-hard facets in the shallow Goat's Eye pack
@@ -5285,6 +5297,7 @@ grid columns (none of the 150 named spots are below 1800 m), springs 2017-23: 13
 stays). Daily spot runs carry the same rule (config/region_live.yaml `valley`), which changes no current spot.
 Not checked on the locked winters.
 
+
 ## ADR-214 Facet runs drawn as several layers (lab genes, off by default; 2026-12-08)
 **Context.** Pits draw more back-to-back facet layers than the model (2.5 vs 2.1 touching facet pairs per pit), so
 long model facet layers miss pit layers. **Genes** (reported profile only): `col_facet_max_m` (a facet or depth hoar
@@ -5765,6 +5778,8 @@ viewer with its controls first and the model and forecast day as two choices, th
 (3) the research page rebuilt around a one-screen "where things stand". No file under `data/` changes (the weather
 explorer reads them live, see reference notes), every page keeps its disclaimer, instability and deep slab work stay on
 this research site, and old anchors keep working.
+
+
 
 ## ADR-261 Second outside audit: honest wording, held-out deep slab ranges, a frozen-model guard, one spring result (2026-12-21)
 
@@ -7108,39 +7123,6 @@ reported layers on the same page use one rule, not because it dates layers bette
 **Limits.** Mostly one winter. Many layers change name near a restart. Seasons and plots without a restart are unchanged.
 No layer, model or score changes.
 
-## ADR-452 Spring 2027 pass rules: one list of every check on the 2026-27 pits, with the marks still missing (owner list pick, 2026-12-23)
-**Context.** The 21 December audits found about ten ideas "waiting for spring pits", two sets of blind scores and no
-single place saying what each planned check must show. ADR-261 and ADR-271 fixed the official blind result, ADR-239
-the Parker switch and ADR-263 the deep slab reading, but three later checks had no pass mark: Tak Falls' snowfall at
-1.30 (ADR-382 follow-up, which said "write the pass mark first"), the after-season retrain's one look at 2026-27
-(ADR-291) and the Tak Falls plot setup (ADR-353). Owner picked "write the spring blind-test pass rules now, before any
-2026-27 scores come in" (sixth list, item 9).
-**Decision.** `docs/lab/spring_pass_rules_2026-27.md` is the record. It copies the existing marks unchanged and adds:
-1. Scores as issued are official wherever a forecast was saved on its day. A check that must be rerun counts its
-   first complete run on the closed pit set, built under the lab's time rules; a rerun needs a proven fault and both
-   results are reported.
-2. Tak Falls snowfall, 1.30 against 0.956 on the site main model at the season close, at least 5 pits: weather-only
-   our score +2.0 or more with over half the forecasts better; weather-only published no worse than -1.0; from a pit
-   neither measure worse than -0.5; and the model's depth on pit days closer to the pits' depth. All four, else it
-   stays 0.956 and the question is closed.
-3. Retrain one look: the step-one winner against both the frozen 3 December model and the site main model at the
-   close, Banff plots, at least 15 forecasts from a pit. Pass: from a pit +1.0 or more on our score with over half the
-   differing forecasts better and published no worse than -1.0; weather-only no worse than -1.0. Fail: -1.0 or worse
-   on our score from a pit or -2.0 or worse published against either. Otherwise a tie; only a pass leads to the
-   promotion check and a merge ask.
-4. Tak Falls plot setup (main model against best standard SNOWPACK there): reported beside; only a published loss of
-   3.0 or more with over half the forecasts lost relabels the plot's page and reopens the setup.
-5. Tak Falls forecasts, live after the freeze, do not count in the official blind result.
-6. The parked ideas (ADR-229, 230, 233, 236, 238, 266, 267) run once as one batch at fixed values listed in the file,
-   for interest only; 3.0 or more ahead on both measures with at least 5 pits earns a new test card on past winters,
-   nothing more. The list shuts at the season close.
-7. Order: season close; official blind result first, on or after 1 July 2027; the fixed-rule checks; lab cases and
-   re-scores; the for-interest batch; baselines; step-one retrain and its look; promotion check; then 2026-27 joins
-   training.
-**Not changed.** No code, model, score or site data. The marks of ADR-239, 261, 263 and 271 stand as written. Two
-2026-27 plot pits (9 and 11 December) had been scored before this was written, as ADR-271 already records; no
-2026-27 pit or score file was read to write it.
-
 ## ADR-440: Past-pit reliability on the regional map (2026-12-23)
 **Question.** The map draws one answer per layer. How often is it right, and does that depend on the place?
 **Data.** The map's own column (setting since ADR-402) at 154 Parks field pits, December to April 2015-16 to 2022-23, 45 of
@@ -7265,3 +7247,36 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-452 Spring 2027 pass rules: one list of every check on the 2026-27 pits, with the marks still missing (owner list pick, 2026-12-23)
+**Context.** The 21 December audits found about ten ideas "waiting for spring pits", two sets of blind scores and no
+single place saying what each planned check must show. ADR-261 and ADR-271 fixed the official blind result, ADR-239
+the Parker switch and ADR-263 the deep slab reading, but three later checks had no pass mark: Tak Falls' snowfall at
+1.30 (ADR-382 follow-up, which said "write the pass mark first"), the after-season retrain's one look at 2026-27
+(ADR-291) and the Tak Falls plot setup (ADR-353). Owner picked "write the spring blind-test pass rules now, before any
+2026-27 scores come in" (sixth list, item 9).
+**Decision.** `docs/lab/spring_pass_rules_2026-27.md` is the record. It copies the existing marks unchanged and adds:
+1. Scores as issued are official wherever a forecast was saved on its day. A check that must be rerun counts its
+   first complete run on the closed pit set, built under the lab's time rules; a rerun needs a proven fault and both
+   results are reported.
+2. Tak Falls snowfall, 1.30 against 0.956 on the site main model at the season close, at least 5 pits: weather-only
+   our score +2.0 or more with over half the forecasts better; weather-only published no worse than -1.0; from a pit
+   neither measure worse than -0.5; and the model's depth on pit days closer to the pits' depth. All four, else it
+   stays 0.956 and the question is closed.
+3. Retrain one look: the step-one winner against both the frozen 3 December model and the site main model at the
+   close, Banff plots, at least 15 forecasts from a pit. Pass: from a pit +1.0 or more on our score with over half the
+   differing forecasts better and published no worse than -1.0; weather-only no worse than -1.0. Fail: -1.0 or worse
+   on our score from a pit or -2.0 or worse published against either. Otherwise a tie; only a pass leads to the
+   promotion check and a merge ask.
+4. Tak Falls plot setup (main model against best standard SNOWPACK there): reported beside; only a published loss of
+   3.0 or more with over half the forecasts lost relabels the plot's page and reopens the setup.
+5. Tak Falls forecasts, live after the freeze, do not count in the official blind result.
+6. The parked ideas (ADR-229, 230, 233, 236, 238, 266, 267) run once as one batch at fixed values listed in the file,
+   for interest only; 3.0 or more ahead on both measures with at least 5 pits earns a new test card on past winters,
+   nothing more. The list shuts at the season close.
+7. Order: season close; official blind result first, on or after 1 July 2027; the fixed-rule checks; lab cases and
+   re-scores; the for-interest batch; baselines; step-one retrain and its look; promotion check; then 2026-27 joins
+   training.
+**Not changed.** No code, model, score or site data. The marks of ADR-239, 261, 263 and 271 stand as written. Two
+2026-27 plot pits (9 and 11 December) had been scored before this was written, as ADR-271 already records; no
+2026-27 pit or score file was read to write it.
