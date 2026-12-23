@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 two tougher bars beside every score (ADR-456)
+- Competitions, promotion checks and winter tests also compare each agent with the usual pit of other winters and with a
+  real pit from the same plot up to two weeks earlier, in the terminal and in the lab app. `snowagent lab bars` adds
+  them, with the published measure, to an older competition.
+- Research page: "Every score beside its bars", on winters hidden from the rebuilt models, and two rows for the
+  earlier pit in "How large is the lead?".
+- Reporting only: no score, pass rule or model behaviour changed.
+
 ## 2026-12-23 research page: claims brought in line with the evidence
 - `web/research.html`: new table "How large is the lead?" with both measures, against the best SNOWPACK and a simple
   guess, and with the ridge-wind fault marked. Softened or corrected: "keep only what wins", level with a second

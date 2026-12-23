@@ -7153,3 +7153,35 @@ settling and the 29% did not. With the same 10 cm for both it is 50% against 29%
 **Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
 Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
 winters show no mark.
+
+## ADR-456 — Two tougher bars beside every score (owner list, 2026-12-23)
+**Context.** SNOWPACK is not the hardest thing to beat. A simple guess built from other winters' pits ties the model from
+weather alone on the published measure, and a real pit up to two weeks old scores about 60 (studies of 2026-12-22).
+The owner asked for both beside every score.
+**Decision.**
+- `lab/training/bars.py` scores two bars on the cases of every competition, promotion check and winter test: *the usual
+  pit* (most common grain and median hardness per tenth of the height and month, other winters of the same area; the
+  settings of the study, not tuned again) and *an earlier real pit* (the newest of the same plot, 1 to 14 days before,
+  layers certain, depth within 10 cm). Leads are paired case by case, on our score and on the published measure
+  (ADR-237) where R is installed, with 90% ranges from resampling whole winters.
+- Reporting only. No pass rule, pick, training round or score changes, and the module is outside the prediction-code hash,
+  so no cached prediction is lost. A failure is reported beside the check and never stops it.
+- The usual pit never learns from the scored winter, a locked winter or the blind winter. A check's kept-out winters are
+  not opened. Cases of the blind winter get no bars until its season is closed.
+- The research page shows the bars on the nine winters hidden from the rebuilt models. They were not run on the locked
+  winters: that would be a new result there, which is the owner's call.
+
+**Check.** The module gives the studies' averages on the open winters: usual pit 50.0 / 57.9 at Banff and 41.6 / 55.8 at
+Parker Ridge (our score / published), earlier pit 60.6 and 65.4 on our score (studies: 60.5 and 65.7, which also counted
+second-newest pits). New: the earlier pit scores 61.1 and 60.1 on the published measure.
+Rebuilt models on winters hidden from them, Banff, 118 forecasts with an earlier pit:
+
+| Lead over the earlier real pit | Our score | Published |
+|---|---|---|
+| From a pit | +5.7 (+2.5 to +9.1) | +1.7 (-0.1 to +4.0) |
+| Weather only | +3.0 (-0.3 to +5.9) | -1.5 (-6.7 to +3.7) |
+
+So the finding that the weather-only model is closer to the next pit than an earlier pit is (65.4 against 60.5) comes from
+winters it trained on; on hidden winters it is within chance.
+**Limits.** The earlier pit can be newer than the forecast's start, so it measures agreement between observers, not a
+forecast. Nine winters, Banff only; Parker Ridge has 6 such forecasts.

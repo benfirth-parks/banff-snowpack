@@ -32,8 +32,12 @@
   .rs table { font-size: 13px; }
   .rs td, .rs th { white-space: normal; vertical-align: top; padding: 5px 8px; }
   .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
-  @media (max-width: 560px) { #tb-lead { font-size: 12px; } #tb-lead td, #tb-lead th { white-space: normal; padding: 5px 4px; } }
-.steps { counter-reset: s; list-style: none; padding: 0; }
+  #tb-bars th.c { text-align: center; }
+  #tb-bars .grp td { font-weight: 600; background: color-mix(in srgb, var(--text-muted) 10%, transparent); }
+  #tb-bars { scroll-margin-top: 48px; }
+  @media (max-width: 560px) { #tb-lead, #tb-bars { font-size: 12px; }
+    #tb-lead td, #tb-lead th, #tb-bars td, #tb-bars th { white-space: normal; padding: 5px 4px; } }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
   .steps li { counter-increment: s; position: relative; padding-left: 34px; margin: 10px 0; }
   .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%;
     background: var(--accent); color: var(--surface-1); font-size: 13px; font-weight: 600; display: grid; place-items: center; }
@@ -135,7 +139,7 @@
     <div class="tile"><div class="k">Main model's score</div><div class="v">64.5</div>
       <div class="d">out of 100 on 3 Banff winters kept out of training, starting from the last pit (62.5 from weather
         alone). The best SNOWPACK set-up scores 59.7, plain SNOWPACK 56.1, and copying the last pit 51.9. Measured
-        on the 9 December version</div></div>
+        on the 9 December version. <a href="#tb-bars">Every score beside its bars</a></div></div>
     <div class="tile"><div class="k">A second observer, same plot, same day</div><div class="v">67 to 72</div>
       <div class="d">two pits dug side by side never fully agree; on our score this is a rough upper guide (67 or 72 depending on how the pit pairs are picked)</div></div>
     <div class="tile"><div class="k">On the research papers' yardstick</div><div class="v">+1.1</div>
@@ -170,18 +174,53 @@
         forecasts)</td>
         <td class="l">From a pit</td><td class="n">+13.1</td><td class="n">+2.6 (+0.9 to +4.2)</td></tr>
       <tr><td class="l">Weather only</td><td class="n">+10.1</td><td class="n">−1.3 (−2.7 to +0.1)</td></tr>
+      <tr><td class="l" rowspan="2">The same rebuilt models, against a real pit dug at the plot up to two weeks earlier (the 118 of
+        those forecasts that have one)</td>
+        <td class="l">From a pit</td><td class="n">+5.7</td><td class="n">+1.7 (−0.1 to +4.0)</td></tr>
+      <tr><td class="l">Weather only</td><td class="n">+3.0</td><td class="n">−1.5 (−6.7 to +3.7)</td></tr>
     </tbody>
   </table></div>
-  <p class="small">Ranges are 95% for the first four rows and 90% for the last four. The simple guess reads no weather:
+  <p class="small">Ranges are 95% for the first four rows and 90% for the rest. The simple guess reads no weather:
     it is the grain type and hardness that pits of other winters most often showed at each height and month.
+    In the last two rows whole winters are resampled, which gives wider ranges; on our score they are +2.5 to +9.1 from
+    a pit and −0.3 to +5.9 from weather alone.
     * Overstated: these runs gave Goat's Eye and Simpson the wind of ridge-top stations, three to five times stronger
     than the reanalysis wind at the plots. That costs SNOWPACK far more than our model. On the 2014 to 2023 winters,
     plot-level wind cuts the weather-only lead from 15.8 to 10.8 on our score and from 5.1 to 2.9 on the published
     measure; from a pit it changes by about 1 point or less. The starred figures have not been recalculated yet.</p>
+  <h3>Every score beside its bars</h3>
+  <p>A score means little on its own. These are the same past forecasts scored for the model, for SNOWPACK and for
+    three bars that need no snow model: copying the last pit, the simple guess, and a real pit dug at the same plot up
+    to two weeks before. The model here was rebuilt without the winters it is scored on. The best score in each column
+    is bold.</p>
+  <div class="table-wrap"><table id="tb-bars">
+    <thead>
+      <tr><th class="l" rowspan="2">Banff, scores out of 100</th><th class="c" colspan="2">From a pit</th><th class="c" colspan="2">Weather only</th></tr>
+      <tr><th class="n">Our score</th><th class="n">Published</th><th class="n">Our score</th><th class="n">Published</th></tr>
+    </thead>
+    <tbody>
+      <tr class="grp"><td class="l" colspan="5">All 321 forecasts, nine winters</td></tr>
+      <tr><td class="l">Our model, rebuilt</td><td class="n"><b>64.6</b></td><td class="n">57.8</td><td class="n"><b>61.6</b></td><td class="n">53.9</td></tr>
+      <tr><td class="l">Best SNOWPACK</td><td class="n">60.4</td><td class="n"><b>57.9</b></td><td class="n">49.3 *</td><td class="n">51.0 *</td></tr>
+      <tr><td class="l">Plain SNOWPACK</td><td class="n">54.7</td><td class="n">56.0</td><td class="n">43.0 *</td><td class="n">50.2 *</td></tr>
+      <tr><td class="l">Copying the last pit (310 with a pit to copy)</td><td class="n">57.7</td><td class="n">56.0</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td class="l">Simple guess</td><td class="n">51.5</td><td class="n">55.2</td><td class="n">51.5</td><td class="n"><b>55.2</b></td></tr>
+      <tr class="grp"><td class="l" colspan="5">The 118 with a real pit up to two weeks earlier</td></tr>
+      <tr><td class="l">Our model, rebuilt</td><td class="n"><b>67.5</b></td><td class="n">60.9</td><td class="n"><b>64.8</b></td><td class="n">57.7</td></tr>
+      <tr><td class="l">Best SNOWPACK</td><td class="n">62.6</td><td class="n"><b>61.1</b></td><td class="n">52.1 *</td><td class="n">54.7 *</td></tr>
+      <tr><td class="l">The real earlier pit</td><td class="n">61.8</td><td class="n">59.2</td><td class="n">61.8</td><td class="n"><b>59.2</b></td></tr>
+      <tr><td class="l">Simple guess</td><td class="n">51.2</td><td class="n">57.6</td><td class="n">51.2</td><td class="n">57.6</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">The simple guess and the earlier pit are the same in both runs, because neither uses a forecast. The
+    earlier pit may be newer than the forecast it is compared with, so it shows how closely two observers agree, not
+    what could have been known. * Too low: ridge-top wind, as explained above. Parker Ridge has only 29 such
+    forecasts, too few to judge. These bars are now worked out in every new lab comparison.</p>
   <p><strong>What this supports.</strong> At Banff, on our own score, the model clearly beats both SNOWPACK and the
     simple guess. On the published measure it beats the simple guess when it starts from a pit, but it ties with the
     best SNOWPACK there. From weather alone it is slightly ahead of SNOWPACK and is <em>not</em> shown to be better than
-    the simple guess. At Parker Ridge SNOWPACK does better from a pit.</p>
+    the simple guess. At Parker Ridge SNOWPACK does better from a pit. Against a real pit dug up to two weeks earlier,
+    the model is ahead on our score when it starts from a pit; the other three comparisons are within chance.</p>
   <p><strong>Recent changes.</strong> Since 22 December, runs from a pit also take a second opinion from the
     weather-only run. On the three check winters that added 0.4 points on our score; the gain on the published measure
     was within chance. The scores above are from before that change. Most other ideas tried since 9 December
@@ -304,7 +343,8 @@
     <li><strong>A second yardstick.</strong> Since 16 December every check also prints the published profile-similarity
       measure (Herla and others, 2021) beside our own score. The model on the site was not trained on it.</li>
     <li><strong>More than one opponent.</strong> Plain SNOWPACK is the easiest one to beat. Comparisons now include the
-      best SNOWPACK set-up, copying the last pit, and, for the newest tests, a simple guess from other winters' pits.</li>
+      best SNOWPACK set-up, copying the last pit, a simple guess from other winters' pits, and a real pit from the same
+      plot up to two weeks earlier (<a href="#tb-bars">the scores side by side</a>).</li>
     <li><strong>A test with a known answer.</strong> We made fake pits from a known model plus realistic observer
       noise, and asked training to find that model again. It closed 84 to 92% of the gap. Training can recover a known model, but a single run's settings can drift, and most retrain comparisons so far used one run a side.</li>
   </ol>

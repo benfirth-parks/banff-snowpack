@@ -8,7 +8,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _builder():
-    spec = importlib.util.spec_from_file_location("build_research_genome", ROOT / "scripts" / "build_research_genome.py")
+    spec = importlib.util.spec_from_file_location(
+        "build_research_genome", ROOT / "scripts" / "build_research_genome.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -40,3 +42,17 @@ def test_every_gene_has_a_place_in_the_genome_picture():
         assert g.get("p") in panels, f"{g['k']}: picture panel {g.get('p')!r} is not a gene group"
     html = (ROOT / "web" / "research.html").read_text()
     assert 'id="g-map"' in html and 'id="gm-legend"' in html and 'id="g-list"' in html
+
+
+def test_scores_are_shown_beside_the_tougher_bars():
+    html = (ROOT / "web" / "research.html").read_text()
+    table = html.split('id="tb-bars"', 1)[1].split("</table>", 1)[0]
+    for row in (
+        "Our model, rebuilt",
+        "Best SNOWPACK",
+        "Copying the last pit",
+        "Simple guess",
+        "The real earlier pit",
+    ):
+        assert row in table
+    assert 'href="#tb-bars"' in html
