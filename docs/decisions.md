@@ -7388,27 +7388,6 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
-## ADR-530 — Scores before and after each main model change, on the research page (owner list, 2026-12-23)
-**Context.** The owner's list asked for a log of model and site changes with scores before and after. "Latest updates"
-(ADR-340) lists the changes each day, but the scores were only in the changelog, the ADRs and the lab reports.
-
-**Decision.** `web/research-data/model_changes.json` holds one entry per change of the site's main model since it became the
-main model (ADR-137): 20 changes, newest first, each with the scores of the version before and after on the same
-forecasts. Our score and the published measure, past and check winters, from a pit and weather-only are kept apart. The
-page shows them in a table below "Latest updates" and, for a day whose entry records a new main model, under that day.
-`snowagent.web.research_updates` checks the file: the change must match the two scores, no internal identifiers in the
-text, and the newest entry must be the current main model, so a pull request that changes the model has to bring its scores.
-
-**Where the numbers come from.** Each change's own report or its stored per-forecast scores in `lab/analysis/` (`source` in
-the file). Nothing was rerun. What was not measured is shown as "not measured"; ADR-167's report gives only the difference.
-ADR-506 was adopted for the strict slab
-score, which is not a column here: its text gives that gain and its cost. For ADR-200 the earlier scores are the later ones minus the change measured in its site rescore. For ADR-183 the check
-winters use the records cleaned under ADR-182.
-
-**Limits.** The past winters were used to develop the model. The rows do not chain exactly, because weather and pit records
-were corrected in between and a few changes were scored before the final hardness refit. Changes to the site itself have no
-score and stay in "Latest updates" only.
-
 ## ADR-514 — The regional map's raw weather is kept as issued (owner list, 2026-12-23)
 
 The map's RDPS and HRDPS extracts sat only in `data/interim`, and the Datamart drops runs after about 7 weeks (on
@@ -7537,6 +7516,45 @@ flagged tests where the model drops about 8, so most of the gap is the model's.
 reads temperature and wet snow from display layers (one decimal), the lab from model elements; moving the lines by
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
+
+## ADR-530 — Scores before and after each main model change, on the research page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a log of model and site changes with scores before and after. "Latest updates"
+(ADR-340) lists the changes each day, but the scores were only in the changelog, the ADRs and the lab reports.
+
+**Decision.** `web/research-data/model_changes.json` holds one entry per change of the site's main model since it became the
+main model (ADR-137): 20 changes, newest first, each with the scores of the version before and after on the same
+forecasts. Our score and the published measure, past and check winters, from a pit and weather-only are kept apart. The
+page shows them in a table below "Latest updates" and, for a day whose entry records a new main model, under that day.
+`snowagent.web.research_updates` checks the file: the change must match the two scores, no internal identifiers in the
+text, and the newest entry must be the current main model, so a pull request that changes the model has to bring its scores.
+
+**Where the numbers come from.** Each change's own report or its stored per-forecast scores in `lab/analysis/` (`source` in
+the file). Nothing was rerun. What was not measured is shown as "not measured"; ADR-167's report gives only the difference.
+ADR-506 was adopted for the strict slab
+score, which is not a column here: its text gives that gain and its cost. For ADR-200 the earlier scores are the later ones minus the change measured in its site rescore. For ADR-183 the check
+winters use the records cleaned under ADR-182.
+
+**Limits.** The past winters were used to develop the model. The rows do not chain exactly, because weather and pit records
+were corrected in between and a few changes were scored before the final hardness refit. Changes to the site itself have no
+score and stay in "Latest updates" only.
+
+## ADR-522 — The day in plain sentences on the Today page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a plain-language daily summary per plot ("buried facets 60 cm down, slowly
+rounding"). The site had the pieces on several pages, in short labels.
+
+**Decision.** `web/plain-summary.js` writes three to six sentences per plot in the browser, by fixed rules and with no
+language model, from the main model's latest profile, the weak layer tracker, `since-pit.js` and `trust-less.js`. Bands
+thinner than 5 cm or a tenth of the pack are folded into the thicker neighbour, and at most four are named. The weak layer
+is the one the Today page already put first; the tracker is a day behind, so its depth is moved to the latest profile by the
+water below it. The sentences replace the card's weak layer and last pit lines.
+
+**Left out on purpose.** Burial dates (after a pit no better than the usual date at that depth, ADR-466), a weak layer's
+hardness (the model drew facets too hard; the step rule that corrects it doubles the false ones, ADR-506), a weak layer healing (the model dropped 1 of 495 past pit weak layers, ADR-420),
+and facets growing or rounding over time (within chance for the pit's own snow on hidden winters). So "slowly rounding" is
+never written; "rounding facets" appears only where the profile itself carries that label (ADR-278).
+
+**Limits.** Display only: no layer, number or rate is new, and the wording was read on past days, not scored. A thin crust
+is not mentioned. On the first update after a pit the tracker has no day after the restart, and the text says so.
 
 ## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
 **Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
