@@ -50,6 +50,16 @@
   `web/research-data/since_pit.json`, `scripts/build_since_pit.py`).
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_since_pit.py`.
 
+## 2026-12-23 research page: claims brought in line with the evidence
+- `web/research.html`: new table "How large is the lead?" with both measures, against the best SNOWPACK and a simple
+  guess, and with the ridge-wind fault marked. Softened or corrected: "keep only what wins", level with a second
+  observer, false weak layers, the value of a start pit, the pit ceiling, "blind" instability numbers, the deep slab
+  0.81, the regional map against a simple guess, and how the locked winters are used.
+- `web/research.js`: the 9 December milestone uses the measured scores (64.5 against 56.1, lead +8.4) instead of an
+  estimate against an older SNOWPACK figure (+9.2).
+- `web/deep-slab.html`: the regional share is marked as picked on past winters.
+- Wording and reported numbers only: no model behaviour or verification run changed.
+
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on
   open slopes. At 183 past Parks pits the map's layer-type match rises from 65.7% to 72.6% (better in 8 of 8 winters),
