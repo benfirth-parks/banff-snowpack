@@ -144,6 +144,17 @@
     </article>
   </section>
 
+  <section class="card" id="dates-card" hidden>
+    <h2>When each layer formed, and why <span class="h2-sub" id="dates-when"></span></h2>
+    <p class="meta" id="dates-meta"></p>
+    <ul class="pub-list" id="dates-list"></ul>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary>
+      <p>Heights are above the ground, top layer first. "Buried" is the day new snow last covered the top of the layer in the model, the way bulletins name layers. The reason is the weather the model had while the layer's grains took their present form: for crusts, when the snow got wet and froze; for facets, how fast the temperature changed through the snow around it.</p>
+      <p>The dates were checked on 139 layers that observers had dated ("Nov 5 crust") in 80 past pits at Bow Summit, Goat's Eye and Simpson, over 18 winters. Before a winter's first pit, half the dates were within 2 days (20 layers, none after 19 December). For snow already there at the last pit, half were within 8 days, a little better than assuming snow fell evenly through the winter, but no better than the date that depth usually has in other winters. For snow newer than the last pit the dates were no better than either, so none is shown.</p>
+      <p>Crusts: on 31 of the 36 days that observers dated a crust, the plot's weather had air above freezing or rain within a day, against about half of all days. The reasons given for facets and rounds are how the model works, and have not been checked against pits. The model can also draw a layer the snow does not have. If your pit or a bulletin has a date, use that one. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
   <section class="card" id="scores-card">
     <h2>Simulated vs observed</h2>
     <div class="tiles" id="scores"></div>
@@ -228,6 +239,7 @@
 <script src="reported-hoar.js"></script>
 <script src="pit-breaks.js"></script>
 <script src="mixed-layers.js"></script>
+<script src="layer-dates.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
 </body>

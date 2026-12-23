@@ -1,5 +1,6 @@
 # Changelog
 
+<<<<<<< HEAD
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
   text and in the table, "FC (RG)". Pits show the second type their observer wrote (`g2` in the pit record). The main
@@ -9,6 +10,14 @@
 - Lab: `col_mixed_draw` (second type in a forecast's `grain_form`), `col_pit_mix_fac` and `col_pit_mix_dhp` (a start pit's
   second type as a head start), all off. `max_genes` 104 -> 107. Tests in `test_lab_mixed_start.py`,
   `test_web_mixed_layers.py`.
+=======
+## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
+- Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
+  (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
+  already there at the last pit, none for snow newer than it.
+- Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
+>>>>>>> origin/main
 
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
@@ -50,6 +59,12 @@
 - The rate shown is 45% within 10 cm at the next pit, against 31% by chance, measured for the mark as drawn. The 54%
   against 29% found on 22 December compared a wider tolerance with a narrower chance.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_pit_breaks.py`.
+
+## 2026-12-23 reported surface hoar beside the model's facets (ADR-482)
+- Weak layer page: reported surface hoar and the model's own facets, depth hoar and surface hoar are drawn side by side
+  on one depth axis for the chosen day, and the table names the model layer at each reported depth (`web/weak-beside.js`).
+- The page gives the share of the snow the model's weak layers fill, and says a match is not proof the model found the hoar.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_weak_beside.py`.
 
 ## 2026-12-23 weak layer page: a pit restart no longer reads as a storm (ADR-438)
 - Fix: after the model restarted from a pit, the weak layer page counted the pit's extra or missing water as new snow. In the
