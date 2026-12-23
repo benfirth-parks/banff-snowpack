@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 daily depth correction of the regional map from sensors: tested, not adopted
+- `scripts/region_terrain/depth_correct_test.py` carries each station's leftover depth gap (after the ADR-242 daily
+  re-match) to nearby map spots and checks it on 193 Parks pits of 2015-23 and with each station left out. Away from
+  the stations nothing improves (depth miss -0.2 to +0.8 cm against a pass mark of -1.0), so the map is unchanged.
+- Exploratory script and a row in `docs/lab/experiments.md` only: no model behaviour or verification number changed.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
