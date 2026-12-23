@@ -97,9 +97,8 @@ def pick_north(repeats: int = 2, seed: int = 20261222) -> None:
     points and their horizons come from the taller north box (build_region_terrain.py --north) and the same
     classes are drawn between 51.95 and 52.24 N. Snowfall, forest share and wetness as for the other columns."""
     import rasterio
-    from pyproj import Transformer
-
     import slope_unit as su
+    from pyproj import Transformer
     from region_rules import wetness
     from snow_rule_loso import NEED
     from spot_combined_rule import tree_share
@@ -184,6 +183,9 @@ VARIANTS = {  # name: (snowfall rule, gene overrides)
     # + valley floors (region_rules.valley_cut, 2026-12-07): 0.20 off the boost per 100 m below 1800 m, within 40 km
     # of the station; GHCN valley-floor depth (Banff, Castle, Lake Louise, Field) held out one site at a time 35 -> 13 cm
     "combined_v4": ("station x CaSR wetness + height above it - valley", "open only + albedo 5"),
+    # open slopes facet like forest spots (ADR-402, 2026-12-22): combined_v4 without the 2.5x slow-down. Differs from
+    # combined_v4 only on open columns, so run it with --open-only and lay it over the combined_v4 archives.
+    "combined_v5": ("station x CaSR wetness + height above it - valley", {"col_albedo_refresh_mm": 5.0}),
 }
 OPEN_EXTRA = {"heal": {"col_facet_persist": "off", "col_old_facets": "off"},
               "wind": {"new_snow_density_wind_coeff": 12.0},
