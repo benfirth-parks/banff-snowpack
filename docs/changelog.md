@@ -9,7 +9,14 @@
 - Test on open winters, list and pass mark fixed first: the combination is ahead of the main model by 0.53 at Banff
   weather-only (nested leave-one-winter-out, 90% range +0.25 to +0.81; published measure +1.22) and passes its card,
   two lines narrowly. Parker from a pit is 0.28 behind on our score.
-- Nothing is switched on, so the site's verification numbers are unchanged.
+- One locked look (owner's card, 23 Dec), pass mark written first: mean of the four sets +0.31 ours, +0.71 published;
+  Banff weather-only +0.49 ours, +2.15 published. It passes; most ranges span zero at this sample size.
+- Site main model: the five settings are on (`config/site_main_model.json`, genome 78584ce27c; the model it replaces is
+  in `site_main_model_previous.json`), hardness fix refitted. Verification against the model it replaces, open
+  winters, weather-only / from a pit: Banff +0.56 / +0.30, Parker Ridge +0.17 / -0.25; locked +0.51 / +0.41 and
+  +0.37 / -0.14.
+- `ops.main_model.step_season` gives the model the date of the run's first hour, so the late-winter ground rule acts
+  in the site's run as it does in the lab. Research page labels for the nine new settings.
 
 ## 2026-12-22 regional map: open slopes facet like forest spots (ADR-402)
 - `config/region_live.yaml`: `open_slope_genes` is empty, so the live regional map no longer slows faceting 2.5x on

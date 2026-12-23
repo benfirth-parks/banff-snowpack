@@ -255,7 +255,10 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
         if pit is not None:
             used.append({"id": rec["profile_id"], "t": pd.Timestamp(rec["obs_time_utc"]).strftime("%Y-%m-%dT%H:%M")})
         end = horizon if (second and pit is None) else min(horizon, stop + 1.0)
-        for col, _notes, i in run_hours(wx, pit, g, new_ext(), site_code, end):
+        ext = new_ext()
+        if hasattr(ext, "doy"):  # ADR-403: the calendar rules (ADR-297) need the date of hour 0, as the lab agent sets it
+            ext.plot, ext.doy = str(site_code), float(min(times[0].dayofyear, 365))
+        for col, _notes, i in run_hours(wx, pit, g, ext, site_code, end):
             if i < 0:
                 continue
             if wx.t[i] >= stop - 1e-6:  # the next pit starts its own run from this hour

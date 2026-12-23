@@ -51,7 +51,8 @@
   "proc_nsf_max_density": "proc_sw_surface",
   "proc_pit_second_frac": "proc_pit_second",
   "proc_pit_second_prob": "proc_pit_second",
-  "proc_pit_second_keep": "proc_pit_second"
+  "proc_pit_second_keep": "proc_pit_second",
+  "col_weak_conf_p": "col_weak_conf_below"
  },
  "genes": [
   {
@@ -1397,6 +1398,138 @@
     "on"
    ],
    "nov": "off"
+  },
+  {
+   "k": "col_weak_conf_below",
+   "g": "report",
+   "l": "Doubt facets that sit on rounded snow",
+   "s": "Doubt isolated facets",
+   "p": "report",
+   "x": "Without a pit, a facet layer lying on rounded or new snow is given a lower chance of being a weak layer (December 2026).",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "on"
+   ],
+   "nov": "off"
+  },
+  {
+   "k": "col_weak_conf_p",
+   "g": "report",
+   "l": "Chance given to a doubted facet layer",
+   "s": "Doubted facet chance",
+   "p": "report",
+   "x": "The chance of being a weak layer given to a facet layer that sits on rounded or new snow.",
+   "min": 0.05,
+   "max": 0.95,
+   "d": 0.45,
+   "u": "1",
+   "ch": null,
+   "nov": 0.45
+  },
+  {
+   "k": "col_dh_size_fac",
+   "g": "dh",
+   "l": "Long-faceted grains become depth hoar",
+   "s": "Depth hoar by age",
+   "p": "dh",
+   "x": "Facets that have kept faceting this many times longer than it takes to form become depth hoar near the ground (0 = off).",
+   "min": 0.0,
+   "max": 20.0,
+   "d": 0.0,
+   "u": "1",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "col_slow_dh_frac",
+   "g": "dh",
+   "l": "Gentle temperature difference that still grows depth hoar slowly",
+   "s": "Slow depth hoar threshold",
+   "p": "dh",
+   "x": "Below the depth hoar threshold, down to this share of it, facets still turn to depth hoar slowly (1 = off).",
+   "min": 0.2,
+   "max": 1.0,
+   "d": 1.0,
+   "u": "1",
+   "ch": null,
+   "nov": 1.0
+  },
+  {
+   "k": "col_slow_dh_mult",
+   "g": "dh",
+   "l": "How slow slow depth hoar is",
+   "s": "Slow depth hoar speed",
+   "p": "dh",
+   "x": "How many times slower depth hoar grows under the gentle temperature difference.",
+   "min": 1.0,
+   "max": 20.0,
+   "d": 3.0,
+   "u": "1",
+   "ch": null,
+   "nov": 3.0
+  },
+  {
+   "k": "col_slow_dh_hours",
+   "g": "dh",
+   "l": "Hours depth hoar takes with the slow rule",
+   "s": "Slow depth hoar hours",
+   "p": "dh",
+   "x": "Hours under a strong temperature difference that turn facets into depth hoar where the slow rule acts (0 = the usual hours).",
+   "min": 0.0,
+   "max": 1500.0,
+   "d": 0.0,
+   "u": "h",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "col_slow_dh_scope",
+   "g": "dh",
+   "l": "Runs where slow depth hoar acts",
+   "s": "Where slow depth hoar",
+   "p": "dh",
+   "x": "All runs, or only runs without a start pit.",
+   "min": null,
+   "max": null,
+   "d": "all",
+   "u": "-",
+   "ch": [
+    "all",
+    "nopit"
+   ],
+   "nov": "all"
+  },
+  {
+   "k": "proc_ground_late_k",
+   "g": "dh",
+   "l": "Ground temperature shift from 1 February",
+   "s": "Late-winter ground",
+   "p": "dh",
+   "x": "The ground is this much colder (negative) or warmer from 1 February.",
+   "min": -3.0,
+   "max": 3.0,
+   "d": 0.0,
+   "u": "K",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "col_pit_density_mult",
+   "g": "settle",
+   "l": "Density of snow from the last pit",
+   "s": "Pit snow density",
+   "p": "settle",
+   "x": "Multiplies the density the last pit's layers start with when the pit has no measured density (December 2026).",
+   "min": 0.8,
+   "max": 1.3,
+   "d": 1.0,
+   "u": "1",
+   "ch": null,
+   "nov": 1.0
   }
  ]
 }

@@ -7082,3 +7082,38 @@ through the second-opinion run (ADR-278); the card assumed it did not.
 
 Decision: nothing changes on the site. All switches stay off by default (`max_genes` 140). A locked look and any
 site change are the owner's call.
+
+### ADR-403 addendum — one locked look, and the site change (2026-12-23)
+
+The owner chose "Yes, one locked look" on a card (2026-12-23 03:39 UTC). Pass mark written first
+(`test-card-locked.md`): our score at Banff weather-only not below 0; mean of the four sets above 0 with no set more
+than 1.0 behind; published mean of the four sets not below 0. Locked winters 2023-24 to 2025-26, 68 Banff and 24
+Parker forecasts, scored once, all five rules against main:
+
+| Set | Ours | Published |
+|---|---|---|
+| Banff weather-only | +0.49 [-0.28, +1.16] | +2.15 [+0.69, +3.66] |
+| Banff from a pit | +0.32 [-0.27, +0.94] | +0.21 [-0.93, +1.32] |
+| Parker weather-only | +0.51 [-0.20, +1.30] | +0.57 [-1.76, +2.88] |
+| Parker from a pit | -0.06 [-0.75, +0.81] | -0.09 [-1.82, +1.63] |
+| Mean of the four | +0.31 | +0.71 |
+
+It passes. The sizes match the open winters; with this few forecasts every range but one spans zero, and the Banff
+weather-only gain comes from 2024-25 (+2.6; 2023-24 -0.95, 2025-26 -0.36). These winters have been looked at more
+than 35 times, so this is a strict check, not an untouched test; 2026-27 is.
+
+Hardness fix refitted on the combination's layers (`scripts/fit_hardness_fix.py`, locked winters never read) and
+the combination rescored: open Banff +0.56 / +0.30, Parker +0.17 / -0.25 (weather-only / from a pit); locked +0.51 /
++0.41 and +0.37 / -0.14, mean +0.29. The refit moves nothing by more than 0.15.
+
+Site change (takes effect only when the owner merges): `config/site_main_model.json` carries the five settings
+(genome 78584ce27c; the model it replaces, 7ab692eacb, is in `site_main_model_previous.json`, one file away),
+`config/hardness_fix.json` is the refit. Two points about the site:
+- The site's own run did not tell the model the date, so the late-winter ground rule would have done nothing
+  there; `ops.main_model.step_season` now sets it, as the lab agent does.
+- The doubt on isolated facets changes a layer's stated chance of being a weak layer, which the lab scores. The
+  site's profile rows carry no such chance, so that rule shows nothing on the profile pages yet; the other four
+  change the drawn profile.
+
+Open point: the "drop rules" test (22 Dec) suggests wind packing, grown surface hoar and fast faceting on wet snow
+could go. If the owner drops them, this combination is rescored on that base first.

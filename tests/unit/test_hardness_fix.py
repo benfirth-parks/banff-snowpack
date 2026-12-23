@@ -105,6 +105,7 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
     from snowagent.lab.schemas.genome import AgentGenome
 
     raw = json.loads((REPO / "config/site_main_model.json").read_text())["genome"]
+    raw = raw | {"genes": raw["genes"] | {"col_dh_base_m": 0.5}}  # ADR-403 moved it to 0.2
     off = AgentGenome.model_validate(raw | {"genes": {k: v for k, v in raw["genes"].items()
                                                                 if k not in ("proc_sw_hardfix", "snow_mult_park", "col_facet_visc_scope",
                                                                              "col_facet_visc_mult", "col_pit_visc_mult",
@@ -116,7 +117,10 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
                                                                              "proc_crust_facet_where", "col_base_merge_frac",
                                                                              "col_df_facet_frac", "col_young_facet_prob", "col_facet_max_m", "proc_pit_second",
                                                                              "proc_pit_second_frac", "proc_pit_second_prob",
-                                                                             "proc_pit_second_keep")}})
+                                                                             "proc_pit_second_keep", "col_weak_conf_below", "col_weak_conf_p",
+                                                                             "col_dh_size_fac", "col_slow_dh_frac", "col_slow_dh_mult",
+                                                                             "col_slow_dh_hours", "col_slow_dh_scope", "proc_ground_late_k",
+                                                                             "col_pit_density_mult")}})
     assert off.genome_hash.startswith("8cd5c6f3b1")  # the pits-hidden Carver of ADR-174, unchanged
     assert genes_of(off)["proc_sw_hardfix"] == "off" and not hf.is_on(genes_of(off))
     on = AgentGenome.model_validate(raw | {"genes": raw["genes"] | {"proc_sw_hardfix": "on"}})

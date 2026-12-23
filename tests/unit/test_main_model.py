@@ -53,13 +53,17 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert 0.8 < g.genes["col_young_facet_prob"] < 0.85
     # and from a pit, layers the weather-only run has faceted are drawn as rounding facets (ADR-278)
     assert g.genes["proc_pit_second"] == "rgdfmf" and g.genes["proc_pit_second_keep"] == "on"
-    assert g.genome_hash.startswith("7ab692eacb")  # ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the five small rules switched on together (ADR-403)
+    assert g.genes["col_weak_conf_below"] == "on" and g.genes["col_dh_size_fac"] == 10.0 and g.genes["col_dh_base_m"] == 0.2
+    assert g.genes["col_slow_dh_scope"] == "nopit" and g.genes["proc_ground_late_k"] == -0.5
+    assert g.genes["col_pit_density_mult"] == 0.9
+    assert g.genome_hash.startswith("78584ce27c")  # 7ab692eacb before ADR-403, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-278 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("ce78241e6f")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-403 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("7ab692eacb")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -178,6 +182,21 @@ def test_the_snow_free_run_carries_on_as_the_second_opinion_only_when_the_rule_i
     assert all(w == p for p, w in seen) and any(p for p, _w in seen)  # every from-a-pit profile has its second opinion
     assert [p["t"] for p in on] == [p["t"] for p in off] and [p["hs"] for p in on] == [p["hs"] for p in off]
     assert hs_on.equals(hs_off)
+
+
+def test_the_site_run_tells_the_model_the_date_for_its_calendar_rules():
+    """ADR-403: the late-winter ground rule (ADR-297) reads the day of year of hour 0, which the site run now sets."""
+    times = pd.date_range("2027-01-30", periods=96, freq="h", tz="UTC")
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    made = []
+
+    def spy():
+        made.append(new_ext())
+        return made[-1]
+
+    mm.step_season(_wx(psum=0.5), times, [], g, spy, "GOAT", lambda ts: ts.hour % 24 == 0)
+    assert made and all(e.doy == 30.0 and e.plot == "GOAT" for e in made)
 
 
 def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(tmp_path, monkeypatch):
