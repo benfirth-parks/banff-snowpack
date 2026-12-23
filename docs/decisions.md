@@ -7153,6 +7153,7 @@ settling and the 29% did not. With the same 10 cm for both it is 50% against 29%
 **Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
 Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
 winters show no mark.
+
 ## ADR-450 — Main model: wind packing, the hoar growth rule and dry-on-wet faceting switched off (owner, 2026-12-23)
 **Context.** The main model's rules were adopted one at a time since November, each tested against the model of its day.
 Some could have stopped helping once later rules were on. The owner asked (list of 22 December, item 3) to switch each
