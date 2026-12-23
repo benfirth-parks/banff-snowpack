@@ -1,12 +1,14 @@
 # Changelog
 
-## 2026-12-23 plot-level wind in the lab at Goat's Eye and Simpson (ADR-410)
-- Past winters now take the reanalysis wind at these two plots instead of ridge-top stations, as the live site does.
-  New optional `wind_from` date per station in `config/lab.yaml`; the 2026-27 blind-test weather is unchanged.
-- Rerun `snowagent lab import` and `snowagent lab build-cases` in every lab data root. Older lab scores at these plots are not
-  comparable with new ones.
-- Verification, Banff check winters, main model minus the re-picked best SNOWPACK: published +0.4 from a pit and +1.5
-  weather-only (were +1.1 and +3.8), both within chance; our score +3.0 and +10.0 (were +5.4 and +12.7).
+## 2026-12-23 the lab's column model runs about 90 times faster, with identical numbers (ADR-545)
+- `lab/agents/fastcol.c`, `fastcol.py`: the hourly loop compiled with the computer's own C compiler on first use. The
+  Python code stays the reference and runs by itself whenever a rule differs from the compiled copy, another model
+  family runs, or there is no compiler.
+- Case files load about twice as fast; the tougher bars read only the day of weather they use; the second opinion builds
+  its weather once per case.
+- `scripts/check_fastcol.py`: bit-for-bit check against Python on built cases. Tests in `tests/unit/test_fastcol.py`.
+- No rule, setting or score changes: the main model (genome 7152a43151) reproduces its stored scores exactly on all 1,080 open cases,
+  weather-only and from a pit. Verification numbers are unchanged. Cached training predictions are made once more.
 
 ## 2026-12-23 the day in plain sentences on the Today page (ADR-522)
 - Each plot's card on the Today page now says in a few plain sentences what the pack is made of from the top down, the weak
@@ -14,6 +16,14 @@
   on the weak layer and the last pit.
 - Written by fixed rules (`web/plain-summary.js`) from files the site already publishes: no new daily step, and the model
   and its verification numbers are unchanged. Tests in `tests/unit/test_web_plain_summary.py`.
+
+## 2026-12-23 plot-level wind in the lab at Goat's Eye and Simpson (ADR-410)
+- Past winters now take the reanalysis wind at these two plots instead of ridge-top stations, as the live site does.
+  New optional `wind_from` date per station in `config/lab.yaml`; the 2026-27 blind-test weather is unchanged.
+- Rerun `snowagent lab import` and `snowagent lab build-cases` in every lab data root. Older lab scores at these plots are not
+  comparable with new ones.
+- Verification, Banff check winters, main model minus the re-picked best SNOWPACK: published +0.4 from a pit and +1.5
+  weather-only (were +1.1 and +3.8), both within chance; our score +3.0 and +10.0 (were +5.4 and +12.7).
 
 ## 2026-12-23 mixed layers on the profiles page (ADR-504)
 - Profiles page: a layer that is part-way between two grain types shows its second type as a narrow strip, in the hover
@@ -39,6 +49,7 @@
   flagged Banff profiles scored 7.7 points lower from weather alone and 6.0 lower from a pit.
 - Parker Ridge is flagged for warm or wet snow only; deep snow did not lower its scores.
 - Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_trust_less.py`.
+
 ## 2026-12-23 the regional map's raw weather is kept as issued (ADR-514)
 - `update fetch` copies every complete RDPS and HRDPS run at the map's spots once to `archive/forecasts/region/`
   and puts kept runs back when the extract is missing, so a fresh container no longer loses days the Datamart has
@@ -97,6 +108,7 @@
 - Verification, all three off against the model before, open winters: Banff weather-only +0.34 on our score
   (95% range +0.19 to +0.49) and +0.08 on the published measure; Banff from a pit +0.13 and +0.01; Parker Ridge
   unchanged in every case. Main model id 7152a43151 (was 7ab692eacb). No retrain, no locked-winter look.
+
 ## 2026-12-23 what to check when you dig, on the profiles and front pages (ADR-474)
 - Profiles page: a card names up to three layers of the main model's profile most likely to be another kind of snow in the
   pit, with how often past pits had something else there, and the crusts or buried hoar the model tends to leave out. The
@@ -227,6 +239,7 @@
   31 GEFS runs (`ingest/gefs.py`, `ops/storm_chance.py`, `config/storm_chance.json`). Held-out skill 0.19 / 0.17 / 0.11
   on days 1 / 2 / 3; the ensemble ties with one GFS run. The 3-day 30 cm chance failed its check and is not shown.
 - Model behaviour and its verification numbers are unchanged. Tests in `tests/unit/test_storm_chance.py`.
+
 ## 2026-12-22 research page: "Latest updates", written each day (ADR-340)
 - New section near the top of the research notes page, read from `web/research-data/updates.json` (in the deploy
   list): one entry a day with what changed in the main model and on the site, every lab test of the day and how it

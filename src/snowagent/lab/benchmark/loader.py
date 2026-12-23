@@ -118,6 +118,32 @@ def hour_from_row(row: dict) -> VisibleWeatherHour:
     return VisibleWeatherHour(**d, sources=sources, qc=qc, **{v: _clean(row.get(v)) for v in WEATHER_VARIABLES})
 
 
+def hours_from_table(df: pd.DataFrame) -> list[VisibleWeatherHour]:
+    """``hour_from_row`` of every row, a column at a time (a case has thousands of hours): the same records, each
+    still validated (ADR-545)."""
+    if not len(df):
+        return []
+    n = len(df)
+
+    def col(name: str) -> list:
+        if name not in df:
+            return [None] * n
+        return [None if v is None or v is pd.NaT or (isinstance(v, float) and v != v) else v
+                for v in df[name].tolist()]
+
+    heads = ("t_rel_h", "day_of_year", "kind", "source_id", "issued_rel_h", "available_rel_h",
+             "availability_assumption", "quality_flag", *WEATHER_VARIABLES)
+    values = list(zip(*(col(k) for k in heads), strict=True))
+    sources = list(zip(*(col(f"{v}_source") for v in WEATHER_VARIABLES), strict=True))
+    flags = list(zip(*(col(f"{v}_qc") for v in WEATHER_VARIABLES), strict=True))
+    missing = QualityFlag.missing.value
+    return [VisibleWeatherHour(
+        **dict(zip(heads, vals, strict=True)),
+        sources={v: s for v, s in zip(WEATHER_VARIABLES, src, strict=True) if s is not None},
+        qc={v: f for v, f in zip(WEATHER_VARIABLES, qc, strict=True) if f is not None and f != missing})
+        for vals, src, qc in zip(values, sources, flags, strict=True)]
+
+
 def pits_from_tables(pits: pd.DataFrame, layers: pd.DataFrame) -> list[VisiblePit]:
     by: dict[str, list[VisibleLayer]] = {}
     for r in layers.sort_values(["pit_key", "layer_index"]).to_dict("records") if len(layers) else []:
@@ -136,9 +162,16 @@ def pits_from_tables(pits: pd.DataFrame, layers: pd.DataFrame) -> list[VisiblePi
 # --------------------------------------------------------------------------------------------- the two doors
 
 
-def load_visible_case(case_dir: Path) -> VisibleBenchmarkCase:
-    """The agent-facing loader: reads ``visible/`` only and returns the validated, anonymous case."""
+def load_visible_case(case_dir: Path, weather_since_h: float | None = None) -> VisibleBenchmarkCase:
+    """The agent-facing loader: reads ``visible/`` only and returns the validated, anonymous case.
+    ``weather_since_h``: only the weather hours from this one on (hours after as-of), for a caller that reads no
+    more than the last day of a season-long record; no agent gets such a case."""
     vis = Path(case_dir) / pkg.VISIBLE
+
+    def hours(name: str) -> list[VisibleWeatherHour]:
+        df = read_table(vis / name)
+        return hours_from_table(df if weather_since_h is None or not len(df) else df[df["t_rel_h"] >= weather_since_h])
+
     head = json.loads((vis / pkg.CASE).read_text())
     return VisibleBenchmarkCase(
         case_key=head["case_key"], case_type=head["case_type"], site_code=head["site_code"],
@@ -146,8 +179,8 @@ def load_visible_case(case_dir: Path) -> VisibleBenchmarkCase:
         forecast_source=head["forecast_source"],
         scenario=ReferenceScenario.model_validate_json((vis / pkg.TERRAIN).read_text()),
         site=Site.model_validate_json((vis / pkg.SITE).read_text()),
-        weather_observed=[hour_from_row(r) for r in read_table(vis / pkg.WEATHER_OBSERVED).to_dict("records")],
-        weather_forecasts=[hour_from_row(r) for r in read_table(vis / pkg.WEATHER_FORECASTS).to_dict("records")],
+        weather_observed=hours(pkg.WEATHER_OBSERVED),
+        weather_forecasts=hours(pkg.WEATHER_FORECASTS),
         forecast_runs=[VisibleForecastRun(**r) for r in json.loads((vis / pkg.FORECAST_RUNS).read_text())],
         permitted_pits=pits_from_tables(read_table(vis / pkg.PITS), read_table(vis / pkg.LAYERS)),
         permitted_observations=[

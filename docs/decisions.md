@@ -7437,6 +7437,40 @@ model's newest run on the morning of the issue day, so the lead is 48-72 h, a li
 under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
 missed (1 of 37).
 
+## ADR-545 — The column model's hourly loop runs compiled, with identical numbers (owner's eighth list, item 11, 2026-12-23)
+
+Training, checks and rule tests spend nearly all their time stepping the lab's column model in Python (about a second a
+winter). Test card first (`lab/analysis/fast-column-2026-12-23/test-card.md`); open winters only.
+
+- `lab/agents/fastcol.c` repeats `column.run_hours` with `ColumnExt` or `process.ProcessExt`, every switch included.
+  `column.simulate` uses it; the site's and the regional map's runs (`run_hours`, read hour by hour) stay in Python.
+- Same numbers to the last bit, not nearly: the C code keeps numpy's order of operations and pairwise sums, calls
+  numpy's own `exp` loop and scipy's own `dgtsv` through their function pointers (a C library's `exp` differs in the
+  last bit for about 1 value in 20), and is built without fused multiply-adds.
+- Python stays the reference and the fallback. The compiled copy is used only while the hash of the live reference
+  functions equals `fastcol.REFERENCE_SHA`, so a rule changed on a branch, or replaced by an experiment script at run
+  time, runs in Python by itself with the right answer. Also Python: story and scorecard, no C compiler, a failed
+  self-test, a computer where a first made-up run is not identical, `SNOWAGENT_FASTCOL=off`.
+- No new dependency: compiled with the computer's own C compiler on first use, kept in `~/.cache/snowagent`. numba would
+  have added a large package and could not promise numpy's `exp`.
+- Two slow steps around it: a case's hours are read a column at a time (`hours_from_table`, same validated records), and
+  the tougher bars (ADR-456) read only the last day of weather, the only part they use. The second opinion (ADR-278)
+  builds its weather once per case instead of once per genome.
+
+Changing a rule: edit the Python, match `fastcol.c`, run `scripts/check_fastcol.py`, then set `REFERENCE_SHA`.
+
+Results (cloud, 4 cores):
+
+- Main model on every open-winter case (877 Banff, 203 Parker; weather-only, and from the pit where there is one):
+  2,083 of 2,083 runs identical in every element, grain and note. 90 random genomes over all switches and ranges of the
+  process and column families: 639 of 639 identical.
+- The main model scored again (genome 7152a43151) reproduces the scores stored on 23 Dec: 1,080 cases, both modes, all 48 score columns.
+- One simulated winter 1.0-1.4 s -> 11-15 ms (about 90 times). A whole scoring run on 48 Banff cases: one genome 64 ->
+  15 s weather-only and 68 -> 19 s from a pit; twelve genomes at once, as a training round, 334 -> 17 s.
+- Repeated after main gained the start pit's second grain type (ADR-504, `Column.code2`), on that day's main model
+  (ADR-506): 2,083 of 2,083 and 696 of 696 random runs identical, second types and their marks included; stored scores
+  reproduced exactly again.
+
 ## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
 **Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
 and the layer under it. Four ways to bring it back were tried on 20 December (ADR-250) and tied or lost by up to 0.1 on our
