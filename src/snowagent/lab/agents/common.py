@@ -255,7 +255,7 @@ def predicted_layer(i: int, ly: Lyr, spread: float, confidence: float) -> Predic
     b90 = max(b50 + spread, t90 + eps)
     cls = ly.critical
     forms = [ly.grain] if ly.grain and ly.grain != UNKNOWN_GRAIN else []
-    second = ly.extra.get("second") if ly.extra else None  # ADR-452: listed after the first type, never scored
+    second = ly.extra.get("second") if ly.extra else None  # ADR-504: listed after the first type, never scored
     if forms and second and second[:2] != forms[0][:2]:
         forms.append(second)
     return PredictedLayer(

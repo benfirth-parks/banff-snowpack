@@ -52,7 +52,7 @@ Pencil. Presence ``presence_confidence``; facets, depth hoar and surface hoar in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -161,6 +161,7 @@ class Column:
     new: np.ndarray  # fell during the run (after the start pit)
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
+    code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -184,7 +185,7 @@ class Column:
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
-               new: bool = True) -> None:
+               new: bool = True, code2: str | None = None) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
                 "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
         for k in self._ARR:
@@ -193,6 +194,7 @@ class Column:
             self.hist = np.vstack([self.hist, np.zeros((1, self.hist.shape[1]))])
         self.cls.append(cls_)
         self.code.append(code)
+        self.code2.append(code2)
 
     def keep(self, mask: np.ndarray) -> None:
         for k in self._ARR:
@@ -201,6 +203,7 @@ class Column:
             self.hist = self.hist[mask]
         self.cls = [c for c, m in zip(self.cls, mask, strict=True) if m]
         self.code = [c for c, m in zip(self.code, mask, strict=True) if m]
+        self.code2 = [c for c, m in zip(self.code2, mask, strict=True) if m]
 
     def merge(self, i: int) -> None:
         """Element i+1 into i (mass-weighted state; the thicker one's grain form)."""
@@ -216,7 +219,7 @@ class Column:
             a = getattr(self, k)
             a[i] = a[i] if self.dz[i] >= self.dz[j] else a[j]
         if self.dz[j] > self.dz[i]:
-            self.cls[i], self.code[i] = self.cls[j], self.code[j]
+            self.cls[i], self.code[i], self.code2[i] = self.cls[j], self.code[j], self.code2[j]
         self.new[i] = self.new[i] or self.new[j]
         for k in ("dz", "ice", "water", "frz"):
             a = getattr(self, k)
@@ -332,7 +335,7 @@ def dew_point_ice_c(ta_c: float, rh: float) -> float:
 
 def _start_from_pit(col: Column, pit, t_air: float, tg: float, g: dict | None = None) -> None:
     """Elements from the pit's layers (bottom first), split to element size; gaps take the layer below. ``g``
-    carries the mixed-layer start settings (ADR-452); without it a layer starts from its first grain type alone."""
+    carries the mixed-layer start settings (ADR-504); without it a layer starts from its first grain type alone."""
     mix = (float(g.get("col_pit_mix_fac", 0.0)), float(g.get("col_pit_mix_dhp", 0.0))) if g else (0.0, 0.0)
     hs = pit_snow_depth(pit) or 0.0
     lays = sorted((ly for ly in pit.layers if ly.bottom_depth_m > ly.top_depth_m), key=lambda x: -x.bottom_depth_m)
@@ -362,7 +365,7 @@ def _start_from_pit(col: Column, pit, t_air: float, tg: float, g: dict | None = 
 
 
 def mixed_start(ly, c: str, mix: tuple[float, float]) -> tuple[float, float]:
-    """ADR-452: (faceting progress, depth-hoar progress) a start-pit layer of class ``c`` begins with. A layer of
+    """ADR-504: (faceting progress, depth-hoar progress) a start-pit layer of class ``c`` begins with. A layer of
     rounded grains the observer wrote with facets as the second type (or as RGxf) starts part-way to facets
     (``mix[0]``); a facet layer with depth hoar as the second type starts part-way to depth hoar (``mix[1]``). At
     (0, 0), the default, the second type is ignored as before."""
@@ -397,7 +400,8 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
             T = tg + (min(t_air, 0.0) - tg) * (a + b) / 2 / max(hs, 1e-3)
         col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
-                   fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False)
+                   fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False,
+                   code2=getattr(ly, "grain_secondary", None))
 
 
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
@@ -628,6 +632,7 @@ def dh_allowed(g: dict, col: Column) -> np.ndarray:
 def _set(col: Column, i: int, c: str) -> None:
     col.cls[i] = c
     col.code[i] = _BASE[c]
+    col.code2[i] = None
     col.hard0[i] = math.nan  # the observer's hardness no longer describes this snow
 
 
@@ -938,26 +943,33 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
         out.append(lyr)
     if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
         mark_young_facets(col, out)
-    if g.get("col_mixed_draw", "off") == "on":  # ADR-452: a second grain type where the layer is part-way
+    if g.get("col_mixed_draw", "off") == "on":  # ADR-504: a second grain type where the layer is part-way
         mark_mixed(col, out)
     return out
 
 
-# ADR-452: progress at which a layer is drawn with a second grain type (picked leave-one-winter-out on open winters)
+# ADR-504: progress at which a layer is drawn with a second grain type (picked leave-one-winter-out on open winters)
 MIX_RG_FAC = 0.5  # rounds or fragments at least this far toward facets: second type facets
 MIX_FC_FAC = 2.0  # facets with less faceting progress than this (only just turned): second type rounds
 MIX_FC_DHP = 0.5  # facets at least this far toward depth hoar: second type depth hoar
 MIX_FC_RND = 0.6  # facets that have rounded at least this far: second type rounds
+MIX_PIT_PAIRS = {("PP", "DF"), ("DF", "RG"), ("DF", "FC"), ("RG", "DF"), ("RG", "FC"), ("FC", "RG"), ("FC", "DH"),
+                 ("DH", "FC")}  # (first, second) an observer's mixed layer may keep
 MIX_DH_DHP = 1.5  # depth hoar with less progress than this (only just turned): second type facets
 
 
 def element_second(col: Column) -> list[str | None]:
-    """ADR-452: the second grain type of each element from its progress counters, None where it is plainly one
-    type. Never changes the element's own (first) type."""
+    """ADR-504: the second grain type of each element, None where it is plainly one type. Snow that fell in the run
+    takes it from its progress counters. Snow already in the start pit keeps what the observer wrote until the model
+    changes its first type: the counters know nothing of its past. Never changes the element's own (first) type."""
     out: list[str | None] = []
     for i in range(len(col)):
         c, fac, dhp, rnd = col.cls[i], col.fac[i], col.dhp[i], col.rnd[i]
         sec = None
+        if not col.new[i]:
+            sec = (col.code2[i] or "")[:2]
+            out.append(sec if (c, sec) in MIX_PIT_PAIRS else None)
+            continue
         if c in ("RG", "DF") and fac >= MIX_RG_FAC:
             sec = "FC"
         elif c == "FC" and dhp >= MIX_FC_DHP:
@@ -971,7 +983,7 @@ def element_second(col: Column) -> list[str | None]:
 
 
 def mark_mixed(col: Column, layers: list[Lyr]) -> None:
-    """ADR-452: a reported layer at least half of whose thickness is elements of its own grain class carrying the
+    """ADR-504: a reported layer at least half of whose thickness is elements of its own grain class carrying the
     same second type gets ``extra["second"]``; the prediction lists it after the first type. Layer boundaries, first
     types, hardness and presence are untouched, so neither score (both read the first type only) can change."""
     sec = element_second(col)

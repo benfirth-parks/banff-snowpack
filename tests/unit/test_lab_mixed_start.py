@@ -1,4 +1,4 @@
-"""ADR-452: a start pit's second grain type can give a layer a head start; off by default."""
+"""ADR-504: a start pit's second grain type can give a layer a head start; off by default."""
 
 from types import SimpleNamespace
 
@@ -61,3 +61,14 @@ def test_a_layer_takes_a_second_type_only_when_half_of_it_has_one():
     assert layers[0].extra.get("second") == "FC" and "second" not in layers[1].extra  # one third of the facets only
     assert predicted_layer(0, layers[0], 0.02, 0.5).grain_form == ["RG", "FC"]
     assert predicted_layer(1, layers[1], 0.02, 0.5).grain_form == ["FC"]
+
+
+def test_start_pit_layers_keep_what_the_observer_wrote_until_the_model_changes_them():
+    col = cm.Column.empty()
+    for c, sec in (("DH", "FC"), ("FC", "DHcp"), ("FC", None), ("FC", "MF")):
+        col.append(0.05, 12.5, -5.0, c, c, 2.0, 250.0, fac=1.0, dhp=0.0, new=False, code2=sec)
+    assert cm.element_second(col) == ["FC", "DH", None, None]  # no mark from the counters, no odd pairs
+    cm._set(col, 1, "DH")
+    assert cm.element_second(col)[1] is None
+    col.merge(0)
+    assert len(col.code2) == len(col) == 3
