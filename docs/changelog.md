@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
+- Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
+  (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
+  already there at the last pit, none for snow newer than it.
+- Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.

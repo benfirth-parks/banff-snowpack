@@ -7195,3 +7195,28 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-466 — When each layer formed, and why, on the profiles page (owner list, 2026-12-23)
+**Context.** The owner's list asks to show when each layer formed and what weather caused it. The weak layer tracker already
+dates weak layers, but its dates had only been shown to be mixed (ADR-438), so they were checked before showing more.
+**Check.** Test card written first. Main model 7152a43151, as the site runs it, open winters, Banff plots: 139 layers dated to the day
+by observers, 80 pits, 18 winters. A pit layer's top is found at its share of the snow depth; its date is the last day the model's
+surface stood there. Compared with even snowfall since the first lasting snow, and with the model's date at that share and day of
+year in other winters.
+
+| Snow | Layers | Median miss | 80% within | Even snowfall, median | Other winters, median | Even snowfall minus model, mean (90% range) |
+|---|---|---|---|---|---|---|
+| Before the first pit | 20 | 1.5 d | 9 d | 11.5 d | 6.5 d | +7.5 d (2.7 to 12.5) |
+| Older than the last pit | 91 | 8 d | 17 d | 9.5 d | 8 d | +1.8 d (0.1 to 3.9) |
+| Newer than the last pit | 28 | 11 d | 17 d | 8.3 d | 3 d | -1.2 d (-3.5 to 1.7) |
+| Weather-only runs | 139 | 7 d | 14 d | 9.3 d | 7 d | +3.2 d (1.9 to 4.5) |
+
+Dated crusts: air above 0 degC or 1 mm of rain within a day on 31 of 36 days (86%), against 53% of all days.
+**Decision.** `web/layer-dates.js` lists the main model's layers with a burial date by those marks: "about" a day before the first
+pit (up to 20 December, the last tested date), a range of 14 days either side later on weather alone, 17 days either side for
+snow already there at the last pit (never later than that pit), and no date for newer snow. Each layer also gets the weather of the
+time its grains took their form: warmth and rain for crusts, the temperature gradient and air temperature for facets. Grains already in
+the pit are said to be so. No layer, model or score changes; no new daily step.
+**Limits.** After a pit the ranges are no better than the date that depth usually has in other winters, and the page says so. "Before
+the first pit" was not a group named on the card. Reasons for facets and rounds are the model's rules, not checked against pits.
+Parker Ridge and Tak Falls were not checked. Files: `lab/analysis/layer-dates-2026-12-23/` in the project folder.
