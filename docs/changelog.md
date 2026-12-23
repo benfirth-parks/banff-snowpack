@@ -7,6 +7,7 @@
   on average and crusts fall from 2.1 to 0.5 a profile.
 - The instability and persistent-slab colours for the new setting use constants fitted on older settings and are not
   rechecked. Map data grows from 55 to 77 MB. Main model and plots unchanged.
+
 ## 2026-12-23 what changed since the last pit (ADR-420), and a fix for the profiles page
 - Fix: the profiles page stopped loading for a main model run started from a pit when it drew second-opinion rounding
   facets (Bow Summit and Goat's Eye since the 22 December update). `unlikelyCount` in `web/app.js`; test added.
