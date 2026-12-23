@@ -7419,3 +7419,21 @@ winters) with rebuilt models and hardness fixes that never saw them.
 weak layers on the strict count about double (0.11 to 0.23 per hidden test from a pit, 0.12 to 0.28 weather-only). Which
 layers the model finds does not change. Parker Ridge has too few hidden tests to judge. The frozen blind-test model is
 unchanged. Files: `lab/analysis/slab-weak-layers-2026-12-23/` and `slab-strict-hardness-2026-12-23/` in the project folder.
+
+## ADR-538 Training on station and reanalysis weather together: not run; evaporation and shade switches stay off (2026-12-23)
+**Context.** The site runs on station weather; 17 of the 26 open winters have reanalysis only. Marks were written before scoring.
+Open winters only; locked winters and 2026-27 not used.
+
+**Look-back (the gate for training).** The 48 best versions of the 21 December rebuild were re-scored on their 90 Banff station
+training tests with every station reading removed. Ranking with each such test as the mean of its two runs moves the top five's
+hidden-winter score by +0.07 (90% range -0.07 to +0.22; needed +0.5), 0.48 behind counting station tests double.
+
+**Bow Summit, gauge thermometer first** (main model, 115 tests): +0.22 weather-only (-0.23 to +0.68; needed +0.5), +0.37
+from a pit. The recipe order stays.
+
+**Switches** (fixed, off; main model, 280 station tests, weather-only; +0.3 needed). `col_latent_heat`: latent heat flux in the
+surface balance with the sensible-heat exchange coefficient, -0.79 (-1.45 to -0.20). `col_sw_shade` 0.7 / 0.4: -0.05 / -0.15;
+with `col_shade_lw` (trees' longwave) -0.63 / -0.35. Reanalysis and from-a-pit runs were not made: the verdict was settled.
+
+**Decision.** Nothing adopted and no training run requested. `max_genes` 108. Limit: a look-back does not show how training on
+both weathers would steer the search. Files: `lab/analysis/both-weathers-2026-12-23/` in the project folder.

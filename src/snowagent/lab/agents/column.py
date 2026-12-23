@@ -79,6 +79,8 @@ from snowagent.lab.schemas.profile import CriticalClass
 
 AGENT_VERSION = "column-1"
 LF = 334000.0  # latent heat of fusion, J kg-1
+LATENT_K_HPA = 2.83e6 / 1005.0 * 0.622 / 790.0  # K per hPa: sublimation heat over air's heat, at the plots' ~790 hPa
+SHADE_PLOTS = ("BOW", "GOAT", "SIMP")  # col_sw_shade acts here (ADR-538); Parker's shade was ADR-229
 C_ICE = 2100.0  # heat capacity of ice, J kg-1 K-1
 RHO_ICE = 917.0
 G = 9.81
@@ -382,14 +384,17 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
                    rnd=1.0 if c == "RG" else 0.0, new=False)
 
 
-def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
-                         ) -> tuple[float, float]:
-    """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
+def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float,
+                         rh: float | None = None) -> tuple[float, float]:
+    """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance. With
+    ``col_latent_heat`` on and ``rh`` given, the balance also holds the latent heat flux (ADR-538)."""
     k_top = float(element_conductivity(g, col, slice(-1, None))[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
     h = g["col_turb_base"] + g["col_turb_wind"] * vw
     q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
     ts = min(ta, 0.0)
+    if rh is not None and str(g.get("col_latent_heat", "off")) == "on":
+        return _surface_temperature_latent(q_in, h, cond, float(col.T[-1]), ta, rh, ts)
     for _ in range(3):
         tk = ts + 273.15
         f = q_in - EPS_SNOW * SIGMA * tk**4 + h * (ta - ts) + cond * (col.T[-1] - ts)
@@ -398,6 +403,24 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
     if ts >= 0.0:
         tk = 273.15
         surplus = q_in - EPS_SNOW * SIGMA * tk**4 + h * ta + cond * col.T[-1]
+        return 0.0, max(surplus, 0.0) * DT
+    return max(ts, -60.0), 0.0
+
+
+def _surface_temperature_latent(q_in: float, h: float, cond: float, t_top: float, ta: float, rh: float, ts: float
+                                ) -> tuple[float, float]:
+    """The same balance with the latent heat flux ``h x LATENT_K_HPA x (e_air - e_snow)`` (ADR-538): the bulk
+    formula with the heat exchange coefficient ``h`` used for vapour too. Dry air over the snow cools it."""
+    e_air = max(rh, 0.05) * 6.112 * math.exp(17.62 * ta / (243.12 + ta))  # over water (station humidity)
+    le = h * LATENT_K_HPA
+    for _ in range(6):
+        tk = ts + 273.15
+        e_s = 6.112 * math.exp(22.46 * ts / (272.62 + ts))
+        f = q_in - EPS_SNOW * SIGMA * tk**4 + h * (ta - ts) + cond * (t_top - ts) + le * (e_air - e_s)
+        df = -4.0 * EPS_SNOW * SIGMA * tk**3 - h - cond - le * e_s * 22.46 * 272.62 / (272.62 + ts) ** 2
+        ts = ts - f / df
+    if ts >= 0.0:
+        surplus = q_in - EPS_SNOW * SIGMA * 273.15**4 + h * ta + cond * t_top + le * (e_air - 6.112)
         return 0.0, max(surplus, 0.0) * DT
     return max(ts, -60.0), 0.0
 
@@ -725,6 +748,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg)
+    shade = float(g.get("col_sw_shade", 1.0)) if plot in SHADE_PLOTS else 1.0
+    if shade != 1.0:  # ADR-538: trees around the Banff plots
+        wx = replace(wx, sw=wx.sw * shade)
+        if str(g.get("col_shade_lw", "off")) == "on":
+            wx = replace(wx, lw=shade * wx.lw + (1.0 - shade) * SIGMA * (wx.ta + 273.15) ** 4)
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     ts = 0.0
@@ -801,7 +829,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo, rh)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt

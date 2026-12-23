@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 evaporation and tree shade as lab switches, tested and left off (ADR-538)
+- Lab genes `col_latent_heat`, `col_sw_shade`, `col_shade_lw` (fixed, off). Evaporation -0.79 and shade -0.05 to -0.63 on 280
+  open Banff station tests, weather-only. Training on station and reanalysis weather together failed its look-back (+0.07).
+- No model, score, site or verification change.
+
 ## 2026-12-23 main model: the hardness step under facets is kept (ADR-506)
 - The learned hardness fix flattened the step between a facet or depth hoar layer and the layer under it. Where the model
   drew at least one step, both layers now move half-way to bring it back (`proc_hardfix_step: split`). Hardness only.
