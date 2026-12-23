@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 when each layer formed, and why, on the profiles page (ADR-466)
+- Profiles page: a list under the main model's profile gives each layer's burial date and the weather behind its grains
+  (`web/layer-dates.js`). Dates are only as exact as past pits allow: a day before the winter's first pit, a range for snow
+  already there at the last pit, none for snow newer than it.
+- Checked on 139 layers dated by observers in 80 past pits: half within 1.5, 8 and 11 days in those three cases.
+- Display only: the model and its verification numbers are unchanged. Tests in `tests/unit/test_web_layer_dates.py`.
+
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked
   weak layers, what changed since the last pit (with the past hit rates), reported surface hoar, the last pit's test
