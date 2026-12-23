@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 which plot to dig next: no rule found (measurement only)
+- Tested nine ways of suggesting the next plot to dig (pit age, new snow since the pit, the Profiles page's
+  confidence bars, the from-a-pit and weather-only runs disagreeing, plot history, combinations) on stored
+  open-winter results: 145 Banff rounds over 24 winters. None met the pass mark written beforehand, so no site note
+  was built. No code, model or verification numbers changed. Row in `docs/lab/experiments.md`; report in
+  `lab/analysis/dig-next-2026-12-23/`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.
