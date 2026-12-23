@@ -7727,3 +7727,17 @@ Consequences: lab scores from before this change are not comparable with later o
 data root needs `snowagent lab import` and `snowagent lab build-cases` after the merge. The main model and the hardness
 fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE` and the `--standard` default still name
 `snowpack-era5-fix`: moving the promotion bar is a separate choice.
+
+## ADR-590 Forecasters judge profiles blind (2026-12-23)
+
+- **What.** `web/judge.html` shows a real past pit beside three unlabelled predictions of it and asks which is closest:
+  the site's main model, the best standard SNOWPACK (`snowpack-era5-fix-dh-base`, ADR-410) and the previous pit carried
+  forward. All three start from the plot's previous pit and see the weather up to the day of the pit (measured, standing
+  in for a forecast: the lab's `next_pit` cases).
+- **Pits.** Open winters only, at Bow Summit, Goat's Eye and Simpson; no locked winter, no 2026-27 pit; previous pit at
+  least 5 days older, so it is not nearly the answer itself. Only grain type, hand hardness, depths and the plot and
+  date are published.
+- **Answers.** Netlify form `blind-judge` (forms are already on for the site; no new service). Option ids are opaque;
+  which id is which model is in `config/blind_judge_key.json`, not on the site.
+- **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
+  model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.

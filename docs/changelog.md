@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
+- `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
+  previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
+  `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
+  setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
 ## 2026-12-23 a daily check for stuck, jumping, silent or drifting sensors (ADR-521)
 - `update build` checks the 26 sensors the site's plots read, October to May, and lists faults in the site's data notes
   and in the daily report (`sensor_health.summary_line`). It changes no data, forcing, model or score.
