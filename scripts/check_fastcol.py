@@ -5,9 +5,9 @@
     ... --data-root data/lab_jasper    # Parker Ridge
 
 Each case runs weather-only and, when it has one, from its start pit. Every array of the final column, the grain
-classes and codes, the second types and the run notes must be equal. Reads visible cases only, never a
-pit's truth, and leaves the locked and blind winters out. Exits 1 on any difference, on a case the compiled version declined, and on a stale
-``REFERENCE_SHA`` (after printing the new one: set it only once every case agrees).
+classes and codes, the second types and the run notes must be equal. Reads visible cases only, never a pit's truth,
+and leaves the locked and blind winters out. Exits 1 on any difference, on a case the compiled version declined, and
+on a stale ``REFERENCE_SHA`` (after printing the new one: set it only once every case agrees).
 """
 
 from __future__ import annotations

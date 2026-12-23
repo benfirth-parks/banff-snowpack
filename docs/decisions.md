@@ -7467,6 +7467,9 @@ Results (cloud, 4 cores):
 - The main model scored again (genome 7152a43151) reproduces the scores stored on 23 Dec: 1,080 cases, both modes, all 48 score columns.
 - One simulated winter 1.0-1.4 s -> 11-15 ms (about 90 times). A whole scoring run on 48 Banff cases: one genome 64 ->
   15 s weather-only and 68 -> 19 s from a pit; twelve genomes at once, as a training round, 334 -> 17 s.
+- Repeated after main gained the start pit's second grain type (ADR-504, `Column.code2`), on that day's main model
+  (ADR-506): 2,083 of 2,083 and 696 of 696 random runs identical, second types and their marks included; stored scores
+  reproduced exactly again.
 
 ## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
 **Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
@@ -7547,6 +7550,24 @@ flagged tests where the model drops about 8, so most of the gap is the model's.
 reads temperature and wet snow from display layers (one decimal), the lab from model elements; moving the lines by
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
+
+## ADR-522 — The day in plain sentences on the Today page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a plain-language daily summary per plot ("buried facets 60 cm down, slowly
+rounding"). The site had the pieces on several pages, in short labels.
+
+**Decision.** `web/plain-summary.js` writes three to six sentences per plot in the browser, by fixed rules and with no
+language model, from the main model's latest profile, the weak layer tracker, `since-pit.js` and `trust-less.js`. Bands
+thinner than 5 cm or a tenth of the pack are folded into the thicker neighbour, and at most four are named. The weak layer
+is the one the Today page already put first; the tracker is a day behind, so its depth is moved to the latest profile by the
+water below it. The sentences replace the card's weak layer and last pit lines.
+
+**Left out on purpose.** Burial dates (after a pit no better than the usual date at that depth, ADR-466), a weak layer's
+hardness (the model drew facets too hard; the step rule that corrects it doubles the false ones, ADR-506), a weak layer healing (the model dropped 1 of 495 past pit weak layers, ADR-420),
+and facets growing or rounding over time (within chance for the pit's own snow on hidden winters). So "slowly rounding" is
+never written; "rounding facets" appears only where the profile itself carries that label (ADR-278).
+
+**Limits.** Display only: no layer, number or rate is new, and the wording was read on past days, not scored. A thin crust
+is not mentioned. On the first update after a pit the tracker has no day after the restart, and the text says so.
 
 ## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
 **Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
