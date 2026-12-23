@@ -26,3 +26,6 @@ class Site(LabModel):
     timezone: str  # display only; data are UTC
     reference_scenario: ReferenceScenario
     wind_stations: list[str] = Field(default_factory=list)
+    # ADR-410: a wind station counts only from this date on (station key -> "YYYY-MM-DD"); before it the fill.
+    # Import-time only: left out of every dump, so a case's visible site.json stays free of dates.
+    wind_from: dict[str, str] = Field(default_factory=dict, exclude=True)

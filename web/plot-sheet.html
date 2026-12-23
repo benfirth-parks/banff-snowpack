@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Plot sheets to print</title>
+<meta name="description" content="One printable page per study plot: today's simulated profile, the weak layers and what changed since the last pit. Experimental.">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="plot-sheet.css">
+<script defer src="https://banff-app-portal.netlify.app/t.js" data-app="banff-snowpack"></script>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+</nav>
+<form class="controls" id="sheet-controls" onsubmit="return false">
+  <label>Plot <select id="sheet-site"><option value="">All plots, one page each</option></select></label>
+  <button type="button" class="btn" id="sheet-print" disabled>Print</button>
+</form>
+<p class="status" id="sheet-status" role="status">Loading…</p>
+<main id="sheets" aria-busy="true"></main>
+<script src="since-pit.js"></script>
+<script src="reported-hoar.js"></script>
+<script src="pit-breaks.js"></script>
+<script src="plot-sheet.js"></script>
+<script src="site.js" defer></script>
+</body>
+</html>

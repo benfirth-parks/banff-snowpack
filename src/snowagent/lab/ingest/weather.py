@@ -2,7 +2,8 @@
 the lab's canonical hourly weather per site (ADR-056).
 
 Each variable takes its stations in the order the plot's forcing recipe lists them (config/plot_forcing.yaml:
-``ta``, ``rh``, ``psum``, ``hs_check``, ``swe_check``; wind from config/lab.yaml). Per hour the first station whose
+``ta``, ``rh``, ``psum``, ``hs_check``, ``swe_check``; wind from config/lab.yaml, where ``wind_from`` can make a
+station count only from a date on, ADR-410). Per hour the first station whose
 value is QC "ok" supplies it; with none ok, the first "suspect" value is kept with its flag; a "bad" value is not
 used (null, flagged bad, the station named; the raw file keeps it); otherwise null and "missing". Apart from the
 optional ERA5 backfill below no source fills a gap, and no value is moved to the plot elevation: values are as
@@ -153,7 +154,8 @@ def site_weather(site: Site, plot: dict, load: StationLoader, provenance_id: str
         source = pd.Series(None, index=idx, dtype=object)
         qc = pd.Series(QualityFlag.missing.value, index=idx, dtype=object)
         recipe_key, col, conv = RECIPES.get(var, (None, None, None))
-        since = plot.get(f"{recipe_key}_from") or {}  # stand-in stations that count from a date on (ADR-371)
+        # stations that count from a date on: stand-ins (ADR-371, the plot recipe) and ridge wind stations (ADR-410)
+        since = (site.wind_from if recipe_key == "wind" else plot.get(f"{recipe_key}_from")) or {}
         for flag in ("ok", "suspect", "bad") if var in RECIPES else ():
             for key in recipes[var]:
                 d = data.get(key)

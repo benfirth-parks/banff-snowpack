@@ -421,11 +421,12 @@ def _issued_store(plot: str, season: str, rec: dict, run_id: str, base: Path = I
 def _pit_record(o: dict) -> dict:
     lay = [[ly.get("top_cm"), ly.get("bottom_cm"), ly.get("grain_form"), ly.get("hardness_index"),
             ly.get("density_kg_m3")] for ly in o.get("layers", [])]
+    second = [ly.get("grain_form_2") for ly in o.get("layers", [])]  # ADR-504
     tests = [{k: t.get(k) for k in ("type", "result", "score", "fracture_character", "height_cm")}
              for t in o.get("tests", [])]
     temps = [[t.get("height_cm"), t.get("t_c")] for t in o.get("temperatures", []) if isinstance(t, dict)]
     return {"id": o["profile_id"], "t": pd.Timestamp(o["obs_time_utc"]).strftime("%Y-%m-%dT%H:%M"),
-            "hs": o.get("hs_cm"), "L": lay, "tests": tests, "temps": temps,
+            "hs": o.get("hs_cm"), "L": lay, **({"g2": second} if any(second) else {}), "tests": tests, "temps": temps,
             "source": "exact" if not o["provenance"].get("method", "").startswith("transcription") else "transcribed"}
 
 
@@ -660,7 +661,8 @@ def write_index(out_dir: Path, now: pd.Timestamp | None = None) -> dict:
         p = cfgs[_cfg_path(plot)]["plots"][plot]
         seasons = []
         for f in sorted((Path(out_dir) / plot).glob("*.json")):
-            if f.name.endswith(("_forecasts.json", "_public.json", "_agents.json", "_main.json")):  # incl. _main_forecasts
+            if f.name.endswith(("_forecasts.json", "_public.json", "_agents.json", "_main.json",
+                                "_main_spread.json")):  # incl. _main_forecasts
                 continue
             meta = json.loads(f.read_text())
             ss = meta["season"]
@@ -674,6 +676,8 @@ def write_index(out_dir: Path, now: pd.Timestamp | None = None) -> dict:
                 seasons[-1]["main"] = f"data/{plot}/{ss}_main.json"
             if (f.parent / f"{ss}_main_forecasts.json").exists():  # ADR-222: the main model's 72 h forecasts
                 seasons[-1]["main_forecasts"] = f"data/{plot}/{ss}_main_forecasts.json"
+            if (f.parent / f"{ss}_main_spread.json").exists() and "main" in seasons[-1]:  # ADR-580: weather copies
+                seasons[-1]["main_spread"] = f"data/{plot}/{ss}_main_spread.json"
         if not seasons and plot in NEW_SITE_PLOTS:  # a new site before its first build is not listed yet
             continue
         idx["sites"].append({"id": plot, "name": name, "lat": p["lat"], "lon": p["lon"],

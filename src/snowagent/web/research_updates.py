@@ -10,6 +10,10 @@ entry, and keeps the file newest first. The page (web/research.js) only displays
 The file is written by the daily run alone. Re-running a day replaces that day's entry; earlier days are never
 rewritten. Items carry no internal identifiers: no decision numbers, run ids, gene keys or file names
 (``UpdateItem``).
+
+``web/research-data/model_changes.json`` (ADR-530) holds the scores measured before and after each change of the site's
+main model, on our score and on the published measure. The change that swaps the main model adds its entry, with
+numbers from that change's own report; nothing is calculated here.
 """
 
 from __future__ import annotations
@@ -22,11 +26,13 @@ from datetime import date as Date
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 VERSION = "research-updates-1"
 DECISION = "ADR-340"
 UPDATES = Path("web/research-data/updates.json")
+CHANGES = Path("web/research-data/model_changes.json")
+CHANGES_DECISION = "ADR-530"
 MAIN = Path("config/site_main_model.json")
 PREVIOUS = Path("config/site_main_model_previous.json")
 LABELS = Path("docs/lab/genome_labels.json")
@@ -115,6 +121,94 @@ class UpdatesFile(BaseModel):
         if dates != sorted(set(dates), reverse=True):
             raise ValueError("days must be newest first, one entry per date")
         return v
+
+
+Plot = Literal["Banff", "Parker Ridge"]
+Run = Literal["pit", "weather"]
+ROUNDING = 0.016  # two scores and their difference, each rounded to two decimals
+
+
+class ScorePair(BaseModel):
+    """One score before and after a change, out of 100, on the same forecasts."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plot: Plot
+    run: Run  # started from the last pit, or from weather alone
+    winters: Literal["past", "check", "all"]  # up to 2022-23, the three check winters 2023-26, or both together
+    measure: Literal["ours", "published"]  # the project composite, or the similarity of Herla et al. (2021)
+    n: int = Field(gt=0)  # forecasts scored
+    before: float | None = Field(default=None, ge=0, le=100)  # None when the report gives only the difference
+    after: float | None = Field(default=None, ge=0, le=100)
+    change: float
+
+    @model_validator(mode="after")
+    def _agrees(self) -> ScorePair:
+        if (self.before is None) != (self.after is None):
+            raise ValueError("give both scores or neither")
+        if self.before is not None and abs(self.after - self.before - self.change) > ROUNDING:
+            raise ValueError(f"change {self.change} does not match {self.before} to {self.after}")
+        return self
+
+
+class UnchangedRun(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plot: Plot
+    run: Run
+
+
+class ModelChange(BaseModel):
+    """One change of the site's main model, with the scores measured for it at the time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: Date
+    title: str = Field(min_length=10, max_length=90)
+    text: str = Field(min_length=10, max_length=300)
+    genome_id: str = Field(pattern=r"^[0-9a-f]{10}$")  # the main model after the change
+    before_label: str = "Previous version"
+    scores: list[ScorePair] = Field(min_length=1)
+    unchanged: list[UnchangedRun] = Field(default_factory=list)  # runs the change cannot affect
+    note: str | None = Field(default=None, max_length=200)
+    source: str = Field(max_length=120)  # the lab report folder the numbers came from (not shown)
+
+    @field_validator("title", "text", "note")
+    @classmethod
+    def _plain(cls, v: str | None) -> str | None:
+        return None if v is None else UpdateItem._plain(v)
+
+    @model_validator(mode="after")
+    def _one_value_each(self) -> ModelChange:
+        cells = [(s.plot, s.run, s.winters, s.measure) for s in self.scores]
+        if len(cells) != len(set(cells)):
+            raise ValueError("a score is given twice")
+        if {(u.plot, u.run) for u in self.unchanged} & {c[:2] for c in cells}:
+            raise ValueError("a run is both scored and listed as unchanged")
+        return self
+
+
+class ModelChangesFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: Literal["model-changes-1"]
+    decision: str = CHANGES_DECISION
+    label: str = LABEL
+    changes: list[ModelChange] = Field(min_length=1)
+
+    @field_validator("changes")
+    @classmethod
+    def _newest_first(cls, v: list[ModelChange]) -> list[ModelChange]:
+        dates = [c.date for c in v]
+        if dates != sorted(dates, reverse=True):
+            raise ValueError("changes must be newest first")
+        if len({c.genome_id for c in v}) != len(v):
+            raise ValueError("a main model appears twice")
+        return v
+
+
+def load_changes(path: Path = CHANGES) -> ModelChangesFile:
+    return ModelChangesFile.model_validate_json(Path(path).read_text())
 
 
 def settings_fingerprint(genes: dict) -> str:

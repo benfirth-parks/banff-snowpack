@@ -27,10 +27,10 @@
    "presence_confidence": 0.551528123857962,
    "proc_sw_kinetics": "off",
    "proc_sw_crust": "on",
-   "proc_sw_wet": "on",
+   "proc_sw_wet": "off",
    "proc_sw_surface": "off",
-   "proc_sw_hoar": "on",
-   "proc_sw_wind": "on",
+   "proc_sw_hoar": "off",
+   "proc_sw_wind": "off",
    "proc_sw_ground": "on",
    "proc_sw_round": "on",
    "proc_sw_crustgate": "on",
@@ -89,16 +89,20 @@
    "col_base_merge_frac": 0.15,
    "col_df_facet_frac": 0.8863838381805431,
    "col_young_facet_prob": 0.8294527581937096,
-   "col_facet_max_m": 0.2
+   "col_facet_max_m": 0.2,
+   "proc_pit_second": "rgdfmf",
+   "proc_pit_second_frac": 0.5,
+   "proc_pit_second_prob": 0.0,
+   "proc_pit_second_keep": "on"
   },
   "label": "carver-pits-hidden-s72"
  },
  "source": {
   "run_id": "retrain-fragsplit-s101-2026-12-09",
-  "label": "s72 + hardness fix + facet rules + fragments/split retrain",
+  "label": "s72 + hardfix + facet rules + 2nd opinion, 3 idle rules off",
   "genome_name": "Carver Daniels",
-  "evidence": "Weather-only Carver (ADR-173) with hardness fix (ADR-177), pit settling (ADR-180), facet rules (ADR-188); retrained 9 Dec with fragments rule and 20 cm facet split (ADR-217): open Banff +0.07/+0.08, Parker +1.11/+1.67; locked Banff +0.39/+0.64, Parker +0.79/0.00; random-winter check PASS."
+  "evidence": "Weather-only Carver retrained 9 Dec (ADR-173/177/188/217) with the pit second opinion (ADR-278). 23 Dec (ADR-450, no retrain): of 27 rules switched off in turn, wind packing, hoar growth and dry-on-wet faceting no longer help. All three off, open winters: Banff weather-only +0.34 ours / +0.08 published, from a pit +0.13 / +0.01; Parker unchanged; random draws level or ahead."
  },
- "chosen_utc": "2026-12-09T19:30:00+00:00",
- "decision": "ADR-137, 173, 177, 188, 217"
+ "chosen_utc": "2026-12-23T04:10:00+00:00",
+ "decision": "ADR-137, 173, 177, 188, 217, 278, 450"
 }
