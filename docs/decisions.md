@@ -7009,4 +7009,5 @@ Decision support only, not an avalanche forecast.
 - The new pits need reanalysis for April 2008, April 2009, February to April 2010 and 2015-18 (`snowagent ingest era5
   --region north_west`), and the seasons 2015-16 to 2017-18 in a run copy of `config/lab_jasper.yaml`. The committed
   config is unchanged.
-- Test: the fresh-hidden-winters recipe with only these pits added. Result in `docs/lab/experiments.md`.
+- Test: the fresh-hidden-winters recipe with only these pits added. Result: fails its pass mark (Banff weather-only
+  +1.0 but from a pit -0.3; Parker weather-only -2.0 ours, -4.7 published). Not adopted; the transcriptions stay.
