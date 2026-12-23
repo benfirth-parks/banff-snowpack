@@ -7186,3 +7186,45 @@ settling and the 29% did not. With the same 10 cm for both it is 50% against 29%
 **Limits.** Rates count only next pits that recorded a break. Carrying a mark across a newer pit was not tested on breaks.
 Tak Falls was not tested, and the card says so. Older SnowPro files have no test result in the site's data, so those
 winters show no mark.
+
+## ADR-450 — Main model: wind packing, the hoar growth rule and dry-on-wet faceting switched off (owner, 2026-12-23)
+**Context.** The main model's rules were adopted one at a time since November, each tested against the model of its day.
+Some could have stopped helping once later rules were on. The owner asked (list of 22 December, item 3) to switch each
+rule off in turn and drop any that no longer help.
+
+**Test.** Design and pass marks were written before scoring (`DESIGN.md` in the analysis folder). Main model 7ab692eacb
+and 27 versions, each with one rule at its off or neutral value and nothing retrained. Past open winters only; the locked
+winters 2023-26 and the 2026-27 pits were not used. Banff and Parker Ridge, on weather alone and from a pit, our composite
+x100. Stage 1: all 27 on a fixed random half of the Banff cases (441 of 877) and all 203 Parker Ridge cases; a rule is a
+candidate when switching it off does not lose on the mean of its cells and no cell's 95% range is wholly below zero.
+Stage 2: the candidates together on every open case, the published (Herla) measure, and random-winter picking with draws
+2545, 2085 and 4620 fixed beforehand.
+
+**Result, stage 1 (off minus main, mean of cells).** Three candidates: wind packing +0.08 (Banff weather-only +0.21, from a
+pit +0.10, no Parker Ridge case changes), hoar growth rule 0.00 (6 of 1,288 scored forecasts move), dry-on-wet faceting 0.00
+(10 move). Every other rule loses when off: facets by hours -4.7, Parker Ridge snowfall -3.5, Parker Ridge sensor scale
+-0.8, hardness fix -0.8, small pit hoar -0.5, facet split -0.4, pit-start settling -0.4, rain or snow phase -0.3, second
+opinion -0.2, warm-pack switch-off -0.2, crust breakdown -0.2, fragments rule -0.2, slow faceting -0.2, base merge -0.2,
+young-facet confidence -0.1, facets persist -0.1, crust gate -0.1, rounding -0.1, and melt merge, depth hoar at the base,
+pit facets, ground cooling, crust-side boost and melt-forms-stay-crusts between -0.02 and -0.05.
+
+**Result, stage 2 (three off, all open cases).**
+
+| Test | Our score | Published measure |
+|---|---|---|
+| Banff, weather alone (877) | +0.34 (+0.19..+0.49), ahead in 8 winters, behind in 1 | +0.08 (-0.11..+0.28) |
+| Banff, from a pit (877) | +0.13 (+0.04..+0.23) | +0.01 (-0.12..+0.12) |
+| Parker Ridge, both (203) | 0.00 | 0.00 |
+
+Held-out winters of the three draws, Banff, our score: weather-only 0.00, +0.32, +0.45; from a pit -0.02, +0.08, +0.28.
+Adding the crust-side faceting boost to the three fails: Parker Ridge weather-only -0.62 on the published measure.
+
+**Decision.** The owner chose to drop the three (card, 23 December). `config/site_main_model.json` sets `proc_sw_wind`,
+`proc_sw_hoar` and `proc_sw_wet` to off; id 7152a43151, was 7ab692eacb, kept in `config/site_main_model_previous.json`. The
+rules' code and genes stay in the lab. With `proc_sw_hoar` off, surface hoar growth follows the column model's own rule.
+The hardness fix file is not refitted.
+
+**Limits.** A small gain on our own score and a tie on the published measure; the main effect is a simpler model. The other
+settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
+open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
+Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
