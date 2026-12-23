@@ -7096,3 +7096,23 @@ to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summ
 down, and the model's 7 December layer is now 49 cm down that day (33 before).
 **Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
 may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.
+
+## ADR-440: Past-pit reliability on the regional map (2026-12-23)
+**Question.** The map draws one answer per layer. How often is it right, and does that depend on the place?
+**Data.** The map's own column (setting since ADR-402) at 154 Parks field pits, December to April 2015-16 to 2022-23, 45 of
+them away from the study plots. Copies of a pit, and pits with grain types on under half their depth, are left out. No
+locked winter and nothing from this winter.
+**Decision.** Beside each layer the page shows how often past pits had the same layer type where the map drew it: a count
+by layer type and third of the pack, each cell weighed by its pits and borrowing 3 pits from its parent. Crusts are
+counted as right when the pit had one nearby. The map can be coloured by the depth-weighted value, and "Past pit checks"
+shows where the pits were and how each did. Display only: no layer, depth or model setting changes.
+**Held out by winter.** Squared error of the stated chance 0.1765 against 0.1997 for one overall number, better in 8 of 8
+winters. Away from the plots alone the gain (0.011) has a 90% range from -0.004 to +0.022. Stated against seen: 70% and
+68% away, 71% and 75% at the plots. Pits in the lowest, middle and highest third of the stated value matched 64%, 77%, 77%.
+**Not by place.** Adding height, tree cover, aspect or part of the winter gave no gain (ranges span zero), so the number is the
+same everywhere. Height results are shown separately with ranges: below 1,900 m 65% (17 pits), 1,900 to 2,250 m 79% (11),
+2,250 m and up 63% (17), where the table states about 10 points too much.
+**Changed after the first scores.** Cells were first weighed by depth, which hid that wet surface snow was right at 0 of 24
+pits; and the half-depth rule was added. All three runs are in the project's analysis folder; none changes a decision.
+**Limits.** The model was trained on the plots' pits of these winters. Most pits below 1,900 m are at one site. No pit north of
+52 N was used. This winter's map uses forecast weather. Rebuild (`scripts/build_map_reliability.py`) with the map.

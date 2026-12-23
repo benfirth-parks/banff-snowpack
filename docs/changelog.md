@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 how reliable the regional map's layers are (ADR-440)
+- Regional map: each layer in a spot's profile shows how often past Parks pits agreed with that kind of layer; new colour
+  "How sure the layers are", a "Past pit checks" switch with every past pit's result, and a table by height
+  (`web/region-reliability.js`, `web/research-data/region/reliability.json`, `scripts/build_map_reliability.py`).
+- Corrected the page's note on facets, which still described the open-slope rule removed by ADR-402.
+- Display only: the model, the map's layers and their verification numbers are unchanged. Tests in
+  `tests/unit/test_map_reliability.py`.
+
 ## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
 - Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
   burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.
