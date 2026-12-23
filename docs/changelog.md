@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 the regional map's daily numbers are kept as issued (ADR-470)
+- Each daily build keeps the whole regional run as it was issued: per spot the current layers, depth and instability and
+  the forecasts to 72 hours, with the run's settings (`archive/region_live/<season>/issued/`, write-once).
+- The 19 runs published from 7 to 22 December were recovered from the published site and added.
+- The region check compares pits and reports with what the map showed that day, depth included, instead of with today's
+  rerun where a kept day exists.
+- The model, the map and their numbers are unchanged. Tests in `tests/unit/test_region_live.py` and `test_region_check.py`.
+
 ## 2026-12-23 main model: three rules that no longer help are switched off (ADR-450)
 - Each of the 27 rules of the site's main model was switched off in turn and scored on past open winters (Banff and
   Parker Ridge, on weather alone and from a pit). 24 still help.

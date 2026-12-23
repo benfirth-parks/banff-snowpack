@@ -761,6 +761,7 @@ def obs_region_check(
 
     from snowagent.ingest import min as min_feed
     from snowagent.obs import region_check as rc
+    from snowagent.ops import region_issued
     from snowagent.web.build import current_season_year
 
     y = season if season is not None else current_season_year()
@@ -781,7 +782,8 @@ def obs_region_check(
         from snowagent.obs import min_profiles as mp
 
         typer.echo(f"MIN profile photos: {mp.update(min_dir, name, min_profiles)}")
-    res = rc.check_season(name, live_dir, snap_dir, min_dir, transcriptions, min_profiles)
+    res = rc.check_season(name, live_dir, snap_dir, min_dir, transcriptions, min_profiles,
+                          region_issued.load(snap_dir, name))
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{name}.json").write_text(json.dumps(res, indent=1))
     (out_dir / f"{name}.md").write_text(rc.season_summary(res))

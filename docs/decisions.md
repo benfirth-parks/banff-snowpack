@@ -7215,3 +7215,27 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-470 — The regional map's daily numbers are kept as issued (2026-12-23)
+**Context.** The owner asked (23 December list, item 10) that the map's daily numbers be saved as they are issued, so spring
+scoring is fair. Each daily run redoes the whole season with that day's station-matched snowfall (ADR-242), and the live files
+are git-ignored and overwritten. Kept so far: the current layers and depth of each spot (ADR-262, from 21 December, written by
+the region check, which is allowed to fail) and the deep slab reading (ADR-263). Lost each day: the forecasts, the
+instability and persistent-slab numbers, the day's snowfall factors, the station check and the day surfaces.
+**Decision.**
+- `update build` writes one record per full regional run, `archive/region_live/<season>/issued/<nowcast hour>.json.gz`
+  (`ops/region_issued.py`), never rewritten: the run header with its settings, and per spot the nowcast and every forecast
+  step. Layers are stored by column without rounding. A record that cannot be written is a warning; the map still publishes.
+  About 90 KB a day in December.
+- 19 runs published from 7 to 22 December were recovered from the replaced commits of the `site` branch, which GitHub
+  still served (`scripts/recover_region_issued.py`). They are the files the site showed, not reruns; each names its
+  commit. The two older snapshots (21 and 22 December) hold the same layers and depths and stay as they are. The map's
+  live run was first published on 7 December, so there is nothing earlier.
+- **Which record counts:** the first run of each UTC day. Later runs of a day are kept but not scored.
+- The region check (ADR-262) now takes both depth and layers from what the map showed. It used the depth of today's
+  rerun, and a weekly rerun profile could win over the one shown that day. A profile shown within 24 hours goes first;
+  a rerun is used only where nothing was kept, and is labelled.
+**Limits.** Records from 7 to 14 December carry no run id or hashes (added by ADR-232). Day surfaces start with the first
+build after ADR-341. The sheet of reported surface hoar is not kept: it follows from the day surfaces and the archived
+reports. The recovered deep slab file of 20 December is not added to the ADR-263 set, which starts on 21 December. Check only:
+no model, setting or page changes, and nothing trains on these records.

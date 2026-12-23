@@ -42,7 +42,7 @@ LABEL = ("This winter's forecast run, not checked (the set-up was checked once o
          "a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.")
 FORMAT = "region-live-1"
 DEEP_SLAB_FILE = "deep_slab.json"  # the regional deep slab reading for the deep slab page (ADR-255)
-ARCHIVE = Path("archive/region_live")  # write-once daily records, one folder per season (ADR-262, ADR-263)
+ARCHIVE = Path("archive/region_live")  # write-once daily records, one folder per season (ADR-262, ADR-263, ADR-470)
 NOWCAST_LEADS = list(range(0, 25, 3))
 
 
@@ -588,6 +588,7 @@ def archive_deep_slab(slab: dict, archive: Path = ARCHIVE, extra: dict | None = 
 def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None = None, workers: int = 4,
                       only: list[str] | None = None) -> dict:
     """Run every spot and write ``index.json`` and ``spots.json.gz`` to the configured ``out_dir``."""
+    from snowagent.ops import region_issued
     from snowagent.ops.main_model import code_version, load_main
 
     cfg = cfg or settings()
@@ -667,11 +668,20 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
         hoar = {"error": f"{type(e).__name__}: {e}"}
     kept = archive_deep_slab(slab, Path(cfg.get("archive_dir", ARCHIVE)),
                              {"weather": index["weather"], "settings": index["settings"]})
+    issued, issued_error = None, None
+    if only is None:  # ADR-470: keep the full run as issued (a partial run is a test, not an issue)
+        try:
+            issued = region_issued.keep(index, ok, Path(cfg.get("archive_dir", ARCHIVE)))
+        except Exception as e:  # noqa: BLE001 - the map still publishes; the warning says the day was not kept
+            issued_error = f"{type(e).__name__}: {e}"
     return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"], "archived": kept and str(kept),
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
             "reported_hoar": hoar,
+            "issued": issued and str(issued),
             "warnings": [{"level": "warning", "source": f"region:{r['id']}", "message": f"Region spot {r['id']} "
                           f"not run: {r['error']}"} for r in bad]
+            + ([{"level": "warning", "source": "region:issued", "message": "The map's numbers as issued were not "
+                 f"kept: {issued_error}"}] if issued_error else [])
             + ([{"level": "info", "source": "region:reported_hoar", "message": "Reported surface hoar file not "
                  f"written: {hoar['error']}"}] if "error" in hoar else [])}
