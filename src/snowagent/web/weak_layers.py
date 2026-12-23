@@ -17,12 +17,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from snowagent.lab.services.column_stability import sk38
 
 LABEL = ("Research and decision support only. Not an avalanche forecast, danger rating or likelihood. "
          "Model layers at one flat study plot; check them in the field.")
-VERSION = "weak-layers-2"
+VERSION = "weak-layers-3"
 PERSISTENT = ("FC", "DH", "SH")
 GRAIN_WORDS = {"FC": "facets", "DH": "depth hoar", "SH": "surface hoar", "CR": "crust"}
 TRACK_CRUSTS = "separate"  # each crust followed and named on its own (ADR-194 held-out check: names match more often)
@@ -82,6 +83,72 @@ def parse_rows(L: list[list]) -> list[Row]:
         m += r.rho * r.dz_cm / 100.0  # kg m-2 = mm w.e.
         r.m_top = m
     return rows
+
+
+@dataclass
+class Restart:
+    """The model's column replaced by a pit's: ``k`` is the first day index after it. ``before`` and ``after`` are
+    the mass heights of the same shares of the snow depth in the last profile before and the first one after."""
+    k: int
+    t: str  # the first profile after the restart (nowcast key)
+    before: np.ndarray
+    after: np.ndarray
+
+
+@dataclass
+class SeasonMass:
+    """A season's daily profiles, and how to carry a mass height from one day's column to another's (ADR-437)."""
+    dates: list[str]
+    days: list[list[Row]]
+    surface: list[float]  # each day's surface mass height, in that day's own column
+    restarts: list[Restart]
+
+    def carry(self, m: float, k_from: int, k_to: int) -> float:
+        """Mass height ``m`` in the column of day ``k_from``, as the mass height of the same layer on day ``k_to``."""
+        for r in self.restarts:
+            if k_from < r.k <= k_to:
+                m = float(np.interp(m, r.before, r.after))
+        for r in reversed(self.restarts):
+            if k_to < r.k <= k_from:
+                m = float(np.interp(m, r.after, r.before))
+        return m
+
+    def last_surface(self, m: float, k: int, first: int = 0) -> int | None:
+        """The last day in [first, k] on which the surface stood at or below mass height ``m`` of day ``k``."""
+        return max((i for i in range(first, k + 1) if self.surface[i] <= self.carry(m, k, i) + 0.5), default=None)
+
+
+def mass_at_height(rows: list[Row], h_cm: float) -> float:
+    for r in reversed(rows):  # from the ground up
+        if r.bot_cm <= h_cm <= r.top_cm:
+            f = (h_cm - r.bot_cm) / r.dz_cm if r.dz_cm > 0 else 1.0
+            return r.m_bot + f * (r.m_top - r.m_bot)
+    return rows[0].m_top if rows and h_cm > rows[0].top_cm else 0.0
+
+
+def _utc(t: str) -> pd.Timestamp:
+    t = str(t)
+    return pd.Timestamp(f"{t}:00" if len(t) == 13 else t.rstrip("Z"), tz="UTC")
+
+
+def season_mass(nowcast: list[dict], restarts: list[dict]) -> SeasonMass:
+    daily = [p for p in nowcast if p["t"].endswith(f"T{DAY_HOUR:02d}")]
+    dates = [p["t"][:10] for p in daily]
+    days = [parse_rows(p.get("L") or []) for p in daily]
+    out = []
+    times = [_utc(p["t"]) for p in nowcast]
+    for pit in sorted(restarts, key=lambda x: x["t"]):
+        j = next((i for i, t in enumerate(times) if t >= _utc(pit["t"])), None)  # as since-pit.js startOf
+        if not j:
+            continue
+        a, b = parse_rows(nowcast[j - 1].get("L") or []), parse_rows(nowcast[j].get("L") or [])
+        k = next((i for i, p in enumerate(daily) if p["t"] >= nowcast[j]["t"]), None)
+        if not a or not b or k is None:
+            continue
+        share = sorted({0.0, 1.0} | {r.top_cm / x[0].top_cm for x in (a, b) for r in x if x[0].top_cm > 0})
+        out.append(Restart(k, nowcast[j]["t"], np.array([mass_at_height(a, z * a[0].top_cm) for z in share]),
+                           np.array([mass_at_height(b, z * b[0].top_cm) for z in share])))
+    return SeasonMass(dates, days, [r[0].m_top if r else 0.0 for r in days], out)
 
 
 def weak_units(rows: list[Row], crusts: bool | str = False) -> list[list[int]]:
@@ -147,17 +214,20 @@ def _overlap(a0: float, a1: float, b0: float, b1: float) -> float:
     return max(0.0, min(a1, b1) - max(a0, b0))
 
 
-def track_season(nowcast: list[dict], crusts: bool | str = TRACK_CRUSTS) -> dict:
-    """Follow the weak layers through one season's daily profiles. Returns days (one summary per day) and tracks."""
+def track_season(nowcast: list[dict], crusts: bool | str = TRACK_CRUSTS, restarts: list[dict] | None = None) -> dict:
+    """Follow the weak layers through one season's daily profiles. Returns days (one summary per day) and tracks.
+    ``restarts``: the pits the model restarted from (the main file's ``restarts.pits``); without them a restart is
+    read as a change of the snow itself."""
     daily = [p for p in nowcast if p["t"].endswith(f"T{DAY_HOUR:02d}")]
-    dates = [p["t"][:10] for p in daily]
+    sm = season_mass(nowcast, restarts or [])
+    dates = sm.dates
     tracks: list[Track] = []
-    surface_mass: list[float] = []
     out_days: list[dict] = []
     for d, prof in enumerate(daily):
-        rows = parse_rows(prof.get("L") or [])
-        total = rows[0].m_top if rows else 0.0
-        surface_mass.append(total)
+        rows, total = sm.days[d], sm.surface[d]
+        if any(r.k == d for r in sm.restarts):  # the column was replaced: find each layer again by its share of the depth
+            for t in tracks:
+                t.m_bot, t.m_top = sm.carry(t.m_bot, d - 1, d), sm.carry(t.m_top, d - 1, d)
         sk = column_sk38(rows)
         hs = float(prof.get("hs") or 0.0)
         seen: set[int] = set()
@@ -202,8 +272,8 @@ def track_season(nowcast: list[dict], crusts: bool | str = TRACK_CRUSTS) -> dict
                 t.missing += 1
                 if t.missing >= GAP_DAYS:
                     t.gone_day = d
-        out_days.append(_day_summary(d, dates[d], hs, rows, total, surface_mass, tracks))
-    named = [_track_out(t, dates, surface_mass) for t in tracks if t.buried_day is not None or t.basal]
+        out_days.append(_day_summary(d, dates[d], hs, rows, total, sm, tracks))
+    named = [_track_out(t, dates, sm) for t in tracks if t.buried_day is not None or t.basal]
     keep = {t["id"] for t in named}
     for day in out_days:
         day["layers"] = [x for x in day["layers"] if x["id"] in keep]
@@ -212,14 +282,15 @@ def track_season(nowcast: list[dict], crusts: bool | str = TRACK_CRUSTS) -> dict
     return {"version": VERSION, "label": LABEL, "dates": dates, "days": out_days, "tracks": named}
 
 
-def _burial_date(t: Track, dates: list[str], surface_mass: list[float]) -> str:
+def _burial_date(t: Track, dates: list[str], sm: SeasonMass) -> str:
     """The last day the snow surface stood at (or below) the layer's top: the date bulletins name it by."""
     if t.basal:
         return dates[t.first_day]
     end = t.buried_day if t.buried_day is not None else t.first_day
     v = t.days[end]
-    m_top = surface_mass[end] - (v["crust_above_mm"] if v.get("crust_above_mm") is not None else v["above_mm"])
-    k = next((k for k in range(end, -1, -1) if surface_mass[k] <= m_top + 0.5), t.first_day)
+    m_top = sm.surface[end] - (v["crust_above_mm"] if v.get("crust_above_mm") is not None else v["above_mm"])
+    k = sm.last_surface(m_top, end)
+    k = t.first_day if k is None else k
     return dates[k]
 
 
@@ -238,8 +309,8 @@ def _name(kind: str, buried: str, basal: bool, crust: str | None) -> str:
     return f"{when} {word}" + (" on a crust" if crust == "on" else (" under a crust" if crust == "under" else ""))
 
 
-def _track_out(t: Track, dates: list[str], surface_mass: list[float]) -> dict:
-    buried = _burial_date(t, dates, surface_mass)
+def _track_out(t: Track, dates: list[str], sm: SeasonMass) -> dict:
+    buried = _burial_date(t, dates, sm)
     crusts = [v["crust"] for v in t.days.values() if v["crust"]]
     crust = max(set(crusts), key=crusts.count) if crusts else None
     complex_ = sum(v["complex"] for v in t.days.values()) * 2 > len(t.days)
@@ -265,9 +336,11 @@ def _status(v: dict, age_days: int | None, load3: float | None) -> str:
     return "dormant"
 
 
-def _day_summary(d: int, date: str, hs: float, rows: list[Row], total: float, surface_mass: list[float],
+def _day_summary(d: int, date: str, hs: float, rows: list[Row], total: float, sm: SeasonMass,
                  tracks: list[Track]) -> dict:
-    swe3 = total - surface_mass[d - 3] if d >= 3 else None
+    # new snow in 3 days: the snow above the surface of 3 days ago, found again in today's column after a restart
+    swe3 = total - sm.carry(sm.surface[d - 3], d - 3, d) if d >= 3 else None
+    restarted = any(d - 3 < r.k <= d for r in sm.restarts)
     top20 = [r for r in rows if r.top_cm >= hs - 20.0]
     wet = max((r.lwc for r in top20), default=0.0)
     layers = []
@@ -276,7 +349,8 @@ def _day_summary(d: int, date: str, hs: float, rows: list[Row], total: float, su
         if v is None:
             continue
         prev = t.days.get(d - 3)
-        load3 = v["above_mm"] - prev["above_mm"] if prev else None
+        # a restart redraws the slab too, so the load since then is the new snow, not the change in the slab's water
+        load3 = None if not prev else swe3 if restarted else v["above_mm"] - prev["above_mm"]
         age = d - t.buried_day if t.buried_day is not None else None
         layers.append({"id": t.id, **v, "load3_mm": None if load3 is None else round(load3, 1),
                        "ddepth3": None if prev is None else round(v["depth"] - prev["depth"], 1),
@@ -303,7 +377,7 @@ def _hints(day: dict, tracks: dict[int, dict]) -> list[dict]:
 def season_tracker(main_file: dict) -> dict:
     """The tracker for one site ``*_main.json`` file, with the run's traceability."""
     m = main_file["main"]
-    out = track_season(m["nowcast"])
+    out = track_season(m["nowcast"], restarts=(m.get("restarts") or {}).get("pits", []))
     out.update({"site": main_file["site"], "season": main_file["season"], "model": m.get("name"),
                 "run_id": m.get("run_id"), "forcing_hash": m.get("forcing_hash"),
                 "engine": (m.get("engine") or {}).get("version"), "generated_utc": main_file.get("generated_utc"),

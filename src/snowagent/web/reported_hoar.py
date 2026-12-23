@@ -18,7 +18,7 @@ layers (by "mass height", the water equivalent below it, which does not change a
 - each day after, the layer's depth is the model's snow above that mass height, and the model's own grain there is
   shown beside it;
 - when the model restarts from a pit its whole column is replaced, so mass heights before and after are not the same
-  snow: a layer keeps its share of the snow depth across the restart (``Restart``, ADR-437).
+  snow: a layer keeps its share of the snow depth across the restart (``weak_layers.Restart``, ADR-437).
 
 A report of buried hoar that cannot be placed is listed on its own. Decision support only.
 """
@@ -31,10 +31,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-from snowagent.web.weak_layers import BURIED_MIN_CM, DAY_HOUR, Row, parse_rows
+from snowagent.web.weak_layers import BURIED_MIN_CM, Row, SeasonMass, mass_at_height, season_mass
 
 VERSION = "reported-hoar-2"
 RADIUS_KM = 15.0  # the same MIN radius as the site's report lists (web.build.PUBLIC_RADIUS_KM)
@@ -80,38 +79,6 @@ class _Placed:
 @dataclass
 class _Layer:
     members: list[_Placed] = field(default_factory=list)
-
-
-@dataclass
-class Restart:
-    """The model's column replaced by a pit's: ``k`` is the first day index after it. ``before`` and ``after`` are
-    the mass heights of the same shares of the snow depth in the last profile before and the first one after."""
-    k: int
-    t: str  # the first profile after the restart (nowcast key)
-    before: np.ndarray
-    after: np.ndarray
-
-
-@dataclass
-class _Season:
-    dates: list[str]
-    days: list[list[Row]]
-    surface: list[float]  # each day's surface mass height, in that day's own column
-    restarts: list[Restart]
-
-    def carry(self, m: float, k_from: int, k_to: int) -> float:
-        """Mass height ``m`` in the column of day ``k_from``, as the mass height of the same layer on day ``k_to``."""
-        for r in self.restarts:
-            if k_from < r.k <= k_to:
-                m = float(np.interp(m, r.before, r.after))
-        for r in reversed(self.restarts):
-            if k_to < r.k <= k_from:
-                m = float(np.interp(m, r.after, r.before))
-        return m
-
-    def last_surface(self, m: float, k: int, first: int = 0) -> int | None:
-        """The last day in [first, k] on which the surface stood at or below mass height ``m`` of day ``k``."""
-        return max((i for i in range(first, k + 1) if self.surface[i] <= self.carry(m, k, i) + 0.5), default=None)
 
 
 def _iso(t) -> str:
@@ -188,14 +155,6 @@ def pit_sightings(pits: list[dict]) -> list[Sighting]:
     return out
 
 
-def _mass_at_height(rows: list[Row], h_cm: float) -> float:
-    for r in reversed(rows):  # from the ground up
-        if r.bot_cm <= h_cm <= r.top_cm:
-            f = (h_cm - r.bot_cm) / r.dz_cm if r.dz_cm > 0 else 1.0
-            return r.m_bot + f * (r.m_top - r.m_bot)
-    return rows[0].m_top if rows and h_cm > rows[0].top_cm else 0.0
-
-
 def _at_mass(rows: list[Row], m: float) -> tuple[float, str] | None:
     """(depth below the surface cm, the model's grain) at mass height ``m``; None when the snow there is gone."""
     if not rows or m > rows[0].m_top + 0.5:
@@ -209,32 +168,7 @@ def _at_mass(rows: list[Row], m: float) -> tuple[float, str] | None:
     return None
 
 
-def _utc(t: str) -> pd.Timestamp:
-    t = str(t)
-    return pd.Timestamp(f"{t}:00" if len(t) == 13 else t.rstrip("Z"), tz="UTC")
-
-
-def _season(nowcast: list[dict], restarts: list[dict]) -> _Season:
-    daily = [p for p in nowcast if p["t"].endswith(f"T{DAY_HOUR:02d}")]
-    dates = [p["t"][:10] for p in daily]
-    days = [parse_rows(p.get("L") or []) for p in daily]
-    out = []
-    times = [_utc(p["t"]) for p in nowcast]
-    for pit in sorted(restarts, key=lambda x: x["t"]):
-        j = next((i for i, t in enumerate(times) if t >= _utc(pit["t"])), None)  # as since-pit.js startOf
-        if not j:
-            continue
-        a, b = parse_rows(nowcast[j - 1].get("L") or []), parse_rows(nowcast[j].get("L") or [])
-        k = next((i for i, p in enumerate(daily) if p["t"] >= nowcast[j]["t"]), None)
-        if not a or not b or k is None:
-            continue
-        share = sorted({0.0, 1.0} | {r.top_cm / x[0].top_cm for x in (a, b) for r in x if x[0].top_cm > 0})
-        out.append(Restart(k, nowcast[j]["t"], np.array([_mass_at_height(a, z * a[0].top_cm) for z in share]),
-                           np.array([_mass_at_height(b, z * b[0].top_cm) for z in share])))
-    return _Season(dates, days, [r[0].m_top if r else 0.0 for r in days], out)
-
-
-def _place(s: Sighting, sn: _Season) -> _Placed | None:
+def _place(s: Sighting, sn: SeasonMass) -> _Placed | None:
     dates, days = sn.dates, sn.days
     k = max((i for i, d in enumerate(dates) if d <= s.t[:10]), default=None)
     if k is None or not days[k]:
@@ -243,9 +177,9 @@ def _place(s: Sighting, sn: _Season) -> _Placed | None:
     if s.where in ("surface", "unknown"):
         m = sn.surface[k]
     elif s.frac is not None:
-        m = _mass_at_height(rows, s.frac * rows[0].top_cm)
+        m = mass_at_height(rows, s.frac * rows[0].top_cm)
     elif s.depth_cm is not None:
-        m = _mass_at_height(rows, rows[0].top_cm - s.depth_cm)
+        m = mass_at_height(rows, rows[0].top_cm - s.depth_cm)
     else:
         return None
     named = None
@@ -278,7 +212,7 @@ def _is_dated(p: _Placed) -> bool:
     return p.s.where in ("surface", "unknown") or p.s.dated is not None
 
 
-def _snap(s: Sighting, placed: list[_Placed], sn: _Season) -> _Placed | None:
+def _snap(s: Sighting, placed: list[_Placed], sn: SeasonMass) -> _Placed | None:
     """A public report's depth, without its own snow depth: on the layer seen on the surface (and buried by then) or
     dated in a pit, whose depth that day is closest to it, or None when none is close."""
     k = max((i for i, d in enumerate(sn.dates) if d <= s.t[:10]), default=None)
@@ -299,7 +233,7 @@ def reported_layers(nowcast: list[dict], sightings: list[Sighting], restarts: li
     ``restarts``: the pits the model restarted from (the main file's ``restarts.pits``). Each layer's ``mass`` lists
     its mass height from each time on (``[time, mm]``, one entry per restart), so the page can find it in any
     profile."""
-    sn = _season(nowcast, restarts or [])
+    sn = season_mass(nowcast, restarts or [])
     dates, days = sn.dates, sn.days
     placed, unplaced, loose = [], [], []
     for s in sorted(sightings, key=lambda x: x.t):
