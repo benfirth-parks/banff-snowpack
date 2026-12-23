@@ -147,6 +147,9 @@ at the spots (fetched by `update fetch` into `data/interim/forecasts/region/gfs`
 re-extracts the season in ~10-20 min), ~2 min for 155 spots, written to `web/research-data/region/live/`
 (git-ignored, published with the site). Its `station_check` compares model depth with the 5 snow-depth stations;
 it is a running check only: nothing is tuned on the live (blind-test) season.
+The same step keeps the whole run as issued in `archive/region_live/<season>/issued/` (ADR-470; committed in step 5 with
+the rest of `archive/`; never edit or delete one). A `region:issued` warning means the day was not kept: after the
+publish, recover it from the `site` branch with `scripts/recover_region_issued.py`.
 Since ADR-205 the spots take RDPS 10 km (`data/interim/forecasts/region/rdps`, step `region:rdps`) where it has
 the hour, GFS before that. The Datamart keeps ~7 weeks of RDPS: a container that misses more than that loses those
 days to GFS (a fresh container re-extracts what is still there in ~25 min).
