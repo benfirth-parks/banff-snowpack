@@ -7296,4 +7296,4 @@ rules. All five rules were chosen in 22 of 26 folds.
 Decision: not adopted, the site model does not change, the switches stay off. The pass mark was not moved after the
 result. The weather-only gain on the published measure (+1.3 at Banff) held on the new base, so the four weather-only
 rules remain candidates for a future retrain or for judging on the 2026-27 pits. ADR-506, merged during this test,
-moves our score by 0.02 and does not affect the outcome.
+moves our score by 0.02, less than the 0.05 missing at Banff; not scored again on top of it.
