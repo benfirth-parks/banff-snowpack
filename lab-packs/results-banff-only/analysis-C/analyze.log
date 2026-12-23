@@ -1,0 +1,130 @@
+herla pairs 1510 to align 0
+C banff hide composite {'bo_winner': np.float64(0.632), 'bo_winner_usual_fix': np.float64(0.6319), 'control': np.float64(0.6349), 'main': np.float64(0.6623), 'snowpack-default': np.float64(0.4483), 'snowpack-era5-fix': np.float64(0.505), 'winner': np.float64(0.6349)}
+C banff hide herla {'bo_winner': np.float64(0.5863), 'bo_winner_usual_fix': np.float64(0.586), 'control': np.float64(0.5827), 'main': np.float64(0.5918), 'snowpack-default': np.float64(0.4879), 'snowpack-era5-fix': np.float64(0.5094), 'winner': np.float64(0.5827)}
+C banff pits composite {'bo_winner': np.float64(0.6336), 'bo_winner_usual_fix': np.float64(0.6332), 'control': np.float64(0.656), 'copy_last_pit': np.float64(0.479), 'main': np.float64(0.6759), 'snowpack-default': np.float64(0.5538), 'snowpack-era5-fix': np.float64(0.6123), 'winner': np.float64(0.656), 'winner_rule_on': np.float64(0.6625)}
+C banff pits herla {'bo_winner': np.float64(0.5885), 'bo_winner_usual_fix': np.float64(0.5885), 'control': np.float64(0.5938), 'copy_last_pit': np.float64(0.2483), 'main': np.float64(0.5997), 'snowpack-default': np.float64(0.5711), 'snowpack-era5-fix': np.float64(0.5958), 'winner': np.float64(0.5938), 'winner_rule_on': np.float64(0.6013)}
+C parker hide composite {'bo_winner': np.float64(0.748), 'bo_winner_usual_fix': np.float64(0.748), 'control': np.float64(0.697), 'main': np.float64(0.6119), 'snowpack-default': np.float64(0.6843), 'snowpack-era5-fix': np.float64(0.6639), 'winner': np.float64(0.697)}
+C parker hide herla {'bo_winner': np.float64(0.6398), 'bo_winner_usual_fix': np.float64(0.6283), 'control': np.float64(0.6418), 'main': np.float64(0.4651), 'snowpack-default': np.float64(0.4448), 'snowpack-era5-fix': np.float64(0.4501), 'winner': np.float64(0.6418)}
+C parker pits composite {'bo_winner': np.float64(0.748), 'bo_winner_usual_fix': np.float64(0.748), 'control': np.float64(0.697), 'copy_last_pit': np.float64(0.0), 'main': np.float64(0.6119), 'snowpack-default': np.float64(0.6843), 'snowpack-era5-fix': np.float64(0.6639), 'winner': np.float64(0.697), 'winner_rule_on': np.float64(0.697)}
+C parker pits herla {'bo_winner': np.float64(0.6398), 'bo_winner_usual_fix': np.float64(0.6283), 'control': np.float64(0.6418), 'main': np.float64(0.4651), 'snowpack-default': np.float64(0.4448), 'snowpack-era5-fix': np.float64(0.4501), 'winner': np.float64(0.6418), 'winner_rule_on': np.float64(0.6418)}
+    set    area  mode    measure                model                 vs   n    diff    lo90    hi90
+0     C   banff  hide  composite               winner  snowpack-era5-fix  96  0.1299  0.1060  0.1546
+1     C   banff  hide  composite            bo_winner  snowpack-era5-fix  96  0.1270  0.1043  0.1499
+2     C   banff  hide  composite  bo_winner_usual_fix  snowpack-era5-fix  96  0.1269  0.1044  0.1497
+3     C   banff  hide  composite               winner               main  96 -0.0273 -0.0442 -0.0111
+4     C   banff  hide  composite            bo_winner               main  96 -0.0302 -0.0505 -0.0098
+5     C   banff  hide  composite  bo_winner_usual_fix               main  96 -0.0304 -0.0503 -0.0106
+6     C   banff  hide  composite               winner            control  96  0.0000  0.0000  0.0000
+7     C   banff  hide  composite            bo_winner            control  96 -0.0029 -0.0162  0.0099
+8     C   banff  hide  composite  bo_winner_usual_fix            control  96 -0.0030 -0.0163  0.0096
+9     C   banff  hide  composite            bo_winner             winner  96 -0.0029 -0.0158  0.0099
+10    C   banff  hide  composite  bo_winner_usual_fix             winner  96 -0.0030 -0.0163  0.0091
+11    C   banff  hide      herla               winner  snowpack-era5-fix  94  0.0733  0.0503  0.0961
+12    C   banff  hide      herla            bo_winner  snowpack-era5-fix  94  0.0769  0.0534  0.1010
+13    C   banff  hide      herla  bo_winner_usual_fix  snowpack-era5-fix  94  0.0766  0.0522  0.1017
+14    C   banff  hide      herla               winner               main  94 -0.0092 -0.0249  0.0065
+15    C   banff  hide      herla            bo_winner               main  94 -0.0056 -0.0229  0.0124
+16    C   banff  hide      herla  bo_winner_usual_fix               main  94 -0.0059 -0.0236  0.0112
+17    C   banff  hide      herla               winner            control  94  0.0000  0.0000  0.0000
+18    C   banff  hide      herla            bo_winner            control  94  0.0036 -0.0087  0.0154
+19    C   banff  hide      herla  bo_winner_usual_fix            control  94  0.0033 -0.0093  0.0151
+20    C   banff  hide      herla            bo_winner             winner  94  0.0036 -0.0091  0.0156
+21    C   banff  hide      herla  bo_winner_usual_fix             winner  94  0.0033 -0.0090  0.0154
+22    C   banff  pits  composite               winner  snowpack-era5-fix  96  0.0437  0.0221  0.0655
+23    C   banff  pits  composite       winner_rule_on  snowpack-era5-fix  96  0.0502  0.0292  0.0702
+24    C   banff  pits  composite            bo_winner  snowpack-era5-fix  96  0.0213 -0.0017  0.0442
+25    C   banff  pits  composite  bo_winner_usual_fix  snowpack-era5-fix  96  0.0209 -0.0018  0.0446
+26    C   banff  pits  composite               winner               main  96 -0.0199 -0.0383 -0.0016
+27    C   banff  pits  composite       winner_rule_on               main  96 -0.0134 -0.0308  0.0041
+28    C   banff  pits  composite            bo_winner               main  96 -0.0422 -0.0612 -0.0244
+29    C   banff  pits  composite  bo_winner_usual_fix               main  96 -0.0427 -0.0614 -0.0243
+30    C   banff  pits  composite               winner            control  96  0.0000  0.0000  0.0000
+31    C   banff  pits  composite       winner_rule_on            control  96  0.0065  0.0029  0.0106
+32    C   banff  pits  composite            bo_winner            control  96 -0.0223 -0.0346 -0.0106
+33    C   banff  pits  composite  bo_winner_usual_fix            control  96 -0.0228 -0.0350 -0.0106
+34    C   banff  pits  composite       winner_rule_on             winner  96  0.0065  0.0028  0.0105
+35    C   banff  pits  composite            bo_winner             winner  96 -0.0223 -0.0345 -0.0103
+36    C   banff  pits  composite  bo_winner_usual_fix             winner  96 -0.0228 -0.0341 -0.0108
+37    C   banff  pits      herla               winner  snowpack-era5-fix  94 -0.0019 -0.0170  0.0131
+38    C   banff  pits      herla       winner_rule_on  snowpack-era5-fix  94  0.0055 -0.0085  0.0197
+39    C   banff  pits      herla            bo_winner  snowpack-era5-fix  94 -0.0072 -0.0231  0.0082
+40    C   banff  pits      herla  bo_winner_usual_fix  snowpack-era5-fix  94 -0.0073 -0.0223  0.0078
+41    C   banff  pits      herla               winner               main  94 -0.0059 -0.0154  0.0033
+42    C   banff  pits      herla       winner_rule_on               main  94  0.0015 -0.0073  0.0107
+43    C   banff  pits      herla            bo_winner               main  94 -0.0112 -0.0230  0.0004
+44    C   banff  pits      herla  bo_winner_usual_fix               main  94 -0.0113 -0.0227  0.0005
+45    C   banff  pits      herla               winner            control  94  0.0000  0.0000  0.0000
+46    C   banff  pits      herla       winner_rule_on            control  94  0.0074  0.0025  0.0129
+47    C   banff  pits      herla            bo_winner            control  94 -0.0053 -0.0142  0.0039
+48    C   banff  pits      herla  bo_winner_usual_fix            control  94 -0.0053 -0.0144  0.0037
+49    C   banff  pits      herla       winner_rule_on             winner  94  0.0074  0.0025  0.0128
+50    C   banff  pits      herla            bo_winner             winner  94 -0.0053 -0.0140  0.0040
+51    C   banff  pits      herla  bo_winner_usual_fix             winner  94 -0.0053 -0.0144  0.0033
+52    C  parker  hide  composite               winner  snowpack-era5-fix   1  0.0331     NaN     NaN
+53    C  parker  hide  composite            bo_winner  snowpack-era5-fix   1  0.0841     NaN     NaN
+54    C  parker  hide  composite  bo_winner_usual_fix  snowpack-era5-fix   1  0.0841     NaN     NaN
+55    C  parker  hide  composite               winner               main   1  0.0851     NaN     NaN
+56    C  parker  hide  composite            bo_winner               main   1  0.1361     NaN     NaN
+57    C  parker  hide  composite  bo_winner_usual_fix               main   1  0.1361     NaN     NaN
+58    C  parker  hide  composite               winner            control   1  0.0000     NaN     NaN
+59    C  parker  hide  composite            bo_winner            control   1  0.0510     NaN     NaN
+60    C  parker  hide  composite  bo_winner_usual_fix            control   1  0.0510     NaN     NaN
+61    C  parker  hide  composite            bo_winner             winner   1  0.0510     NaN     NaN
+62    C  parker  hide  composite  bo_winner_usual_fix             winner   1  0.0510     NaN     NaN
+63    C  parker  hide      herla               winner  snowpack-era5-fix   1  0.1917     NaN     NaN
+64    C  parker  hide      herla            bo_winner  snowpack-era5-fix   1  0.1897     NaN     NaN
+65    C  parker  hide      herla  bo_winner_usual_fix  snowpack-era5-fix   1  0.1782     NaN     NaN
+66    C  parker  hide      herla               winner               main   1  0.1767     NaN     NaN
+67    C  parker  hide      herla            bo_winner               main   1  0.1747     NaN     NaN
+68    C  parker  hide      herla  bo_winner_usual_fix               main   1  0.1632     NaN     NaN
+69    C  parker  hide      herla               winner            control   1  0.0000     NaN     NaN
+70    C  parker  hide      herla            bo_winner            control   1 -0.0020     NaN     NaN
+71    C  parker  hide      herla  bo_winner_usual_fix            control   1 -0.0135     NaN     NaN
+72    C  parker  hide      herla            bo_winner             winner   1 -0.0020     NaN     NaN
+73    C  parker  hide      herla  bo_winner_usual_fix             winner   1 -0.0135     NaN     NaN
+74    C  parker  pits  composite               winner  snowpack-era5-fix   1  0.0331     NaN     NaN
+75    C  parker  pits  composite       winner_rule_on  snowpack-era5-fix   1  0.0331     NaN     NaN
+76    C  parker  pits  composite            bo_winner  snowpack-era5-fix   1  0.0841     NaN     NaN
+77    C  parker  pits  composite  bo_winner_usual_fix  snowpack-era5-fix   1  0.0841     NaN     NaN
+78    C  parker  pits  composite               winner               main   1  0.0851     NaN     NaN
+79    C  parker  pits  composite       winner_rule_on               main   1  0.0851     NaN     NaN
+80    C  parker  pits  composite            bo_winner               main   1  0.1361     NaN     NaN
+81    C  parker  pits  composite  bo_winner_usual_fix               main   1  0.1361     NaN     NaN
+82    C  parker  pits  composite               winner            control   1  0.0000     NaN     NaN
+83    C  parker  pits  composite       winner_rule_on            control   1  0.0000     NaN     NaN
+84    C  parker  pits  composite            bo_winner            control   1  0.0510     NaN     NaN
+85    C  parker  pits  composite  bo_winner_usual_fix            control   1  0.0510     NaN     NaN
+86    C  parker  pits  composite       winner_rule_on             winner   1  0.0000     NaN     NaN
+87    C  parker  pits  composite            bo_winner             winner   1  0.0510     NaN     NaN
+88    C  parker  pits  composite  bo_winner_usual_fix             winner   1  0.0510     NaN     NaN
+89    C  parker  pits      herla               winner  snowpack-era5-fix   1  0.1917     NaN     NaN
+90    C  parker  pits      herla       winner_rule_on  snowpack-era5-fix   1  0.1917     NaN     NaN
+91    C  parker  pits      herla            bo_winner  snowpack-era5-fix   1  0.1897     NaN     NaN
+92    C  parker  pits      herla  bo_winner_usual_fix  snowpack-era5-fix   1  0.1782     NaN     NaN
+93    C  parker  pits      herla               winner               main   1  0.1767     NaN     NaN
+94    C  parker  pits      herla       winner_rule_on               main   1  0.1767     NaN     NaN
+95    C  parker  pits      herla            bo_winner               main   1  0.1747     NaN     NaN
+96    C  parker  pits      herla  bo_winner_usual_fix               main   1  0.1632     NaN     NaN
+97    C  parker  pits      herla               winner            control   1  0.0000     NaN     NaN
+98    C  parker  pits      herla       winner_rule_on            control   1  0.0000     NaN     NaN
+99    C  parker  pits      herla            bo_winner            control   1 -0.0020     NaN     NaN
+100   C  parker  pits      herla  bo_winner_usual_fix            control   1 -0.0135     NaN     NaN
+101   C  parker  pits      herla       winner_rule_on             winner   1  0.0000     NaN     NaN
+102   C  parker  pits      herla            bo_winner             winner   1 -0.0020     NaN     NaN
+103   C  parker  pits      herla  bo_winner_usual_fix             winner   1 -0.0135     NaN     NaN
+model               bo_winner  bo_winner_usual_fix  control  copy_last_pit   main  snowpack-default  snowpack-era5-fix  winner  winner_rule_on
+set mode season                                                                                                                               
+C   hide 2013-2014      0.674                0.674    0.644            NaN  0.679             0.474              0.500   0.644             NaN
+         2016-2017      0.578                0.578    0.629            NaN  0.638             0.409              0.487   0.629             NaN
+         2018-2019      0.641                0.641    0.630            NaN  0.670             0.463              0.534   0.630             NaN
+    pits 2013-2014      0.665                0.665    0.671          0.567  0.673             0.582              0.643   0.671           0.674
+         2016-2017      0.629                0.628    0.677          0.467  0.698             0.524              0.575   0.677           0.681
+         2018-2019      0.598                0.597    0.610          0.376  0.653             0.553              0.617   0.610           0.624
+model               bo_winner  bo_winner_usual_fix  control  copy_last_pit   main  snowpack-default  snowpack-era5-fix  winner  winner_rule_on
+set mode season                                                                                                                               
+C   hide 2013-2014      0.696                0.696    0.704            NaN  0.683             0.504              0.558   0.704             NaN
+         2016-2017      0.476                0.473    0.470            NaN  0.513             0.466              0.481   0.470             NaN
+         2018-2019      0.570                0.572    0.555            NaN  0.562             0.493              0.476   0.555             NaN
+    pits 2013-2014      0.651                0.648    0.650          0.277  0.662             0.607              0.646   0.650           0.656
+         2016-2017      0.544                0.548    0.554          0.253  0.552             0.566              0.573   0.554           0.557
+         2018-2019      0.558                0.556    0.565          0.205  0.572             0.528              0.555   0.565           0.580
