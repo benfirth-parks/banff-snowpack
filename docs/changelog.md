@@ -1,10 +1,15 @@
 # Changelog
 
-## 2026-12-23 forecast snowfall from a blend of weather models: test only (ADR-405)
+## 2026-12-23 day 3 of the main model's forecast takes its snowfall from nine weather models (ADR-405)
 - `scripts/forecast_blend/`: fetch of nine models' past forecasts (Open-Meteo Previous Runs), leave-one-winter-out
   scoring against the depth sensors, and `stage2.py`, which reruns past forecasts through the main model with the
-  water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11) and
-  fails for hours 24-48 against HRDPS. No model or site change, so verification numbers are unchanged.
+  water swapped. A nine-model average passes for hours 48-72 (miss 3.08 -> 2.82 cm, false 5 cm calls 25 -> 11, each
+  of three winters held out) and fails for hours 24-48 against HRDPS.
+- `ops/model_blend.py`, `config/forecast_blend.json`: `update fetch` stores the nine models' hourly precipitation at
+  Bow Summit, Goat's Eye and Simpson once a day; `ops.main_model.main_forecasts` uses their scaled average for hours
+  48-72. Without the day's file the forecast keeps GFS water. The page names the source on each forecast.
+- The snowpack model, its nowcast and the standard SNOWPACK forecasts are unchanged, so pit verification numbers
+  are unchanged. Forecast verification: the numbers above; the daily forecast check keeps scoring day 3.
 
 ## 2026-12-23 a one-page plot summary to print (ADR-490)
 - New page `web/plot-sheet.html`: one Letter or A4 page per study plot with the main model's latest profile, the tracked

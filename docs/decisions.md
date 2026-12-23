@@ -7281,7 +7281,15 @@ sensor at Bow Summit, Goat's Eye and Simpson; no pits; each winter scored with f
   (-8.3 %, 3 of 3 winters, all plots), false calls 25 -> 11, share of snow-day snow 0.29 -> 0.36: passes. Hours
   24-48 in place of HRDPS: miss -10 % and false calls 35 -> 11, but snow-day share 0.52 -> 0.40: fails the card.
 
-Decision: nothing changes on the site in this ADR. The passing option (nine-model average for hours 48-72 of the
-main model's forecast, HRDPS kept for 0-48 h) needs a new daily fetch from Open-Meteo and is the owner's call. Limits:
+Decision (owner, 2026-12-23, "Build it for day 3"): the main model's forecast at Bow Summit, Goat's Eye and Simpson
+takes the precipitation of hours 48-72 from the plain average of the nine models, scaled per plot to the GFS total of
+the three test winters (0.963, 1.072, 1.313; `config/forecast_blend.json`). HRDPS stays for 0-48 h; weather other
+than precipitation is unchanged; standard SNOWPACK forecasts are unchanged. `ops.model_blend.fetch_blend` stores the
+models' hourly precipitation once a day from the Open-Meteo forecast API (README section 6 source) under
+`archive/forecasts/model_blend`; with no file of the day, or fewer than five models covering the hours, the forecast
+keeps GFS water and says so. Each forecast records the models, the scale and the file hash under
+`weather.day3_snowfall`. Differences from the test to watch in the daily forecast check: the live fetch takes each
+model's newest run on the morning of the issue day, so the lead is 48-72 h, a little longer than the archive's
+48-54 h. Limits:
 under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
 missed (1 of 37).
