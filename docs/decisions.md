@@ -7175,6 +7175,37 @@ pits; and the half-depth rule was added. All three runs are in the project's ana
 **Limits.** The model was trained on the plots' pits of these winters. Most pits below 1,900 m are at one site. No pit north of
 52 N was used. This winter's map uses forecast weather. Rebuild (`scripts/build_map_reliability.py`) with the map.
 
+## ADR-474 — What to check when you dig: name the model's most doubtful layers (owner list, 2026-12-23)
+**Context.** The owner asked for a daily note per plot of what to look for when digging, listing the layers most likely
+wrong. The confidence bars (ADR-288) hold much of this, but a reader has to hover every layer to find it.
+
+**Decision.** `web/what-to-check.js` names up to three layers of the main model's profile whose chance of being wrong is
+at least 25%, from counts of past pits (`snowagent.web.what_to_check`). A drawn layer is wrong when the pit has no layer of
+its grain group centred within 15% of the pack and another group at its centre. The chance is counted by grain group,
+then thickness, third of the pack, run type and part of winter, each shrunk to the one before by 30 layers. Crusts and
+buried surface hoar the model leaves out are listed where at least 25% of pits had one. No layer, model or score changes.
+
+**Check.** Main model 7ab692eacb, 870 Banff and 201 Parker Ridge pits of the open winters, each winter named from the
+others. Pass marks were written before counting, for the three highest chances of each profile with 5 or more layers:
+
+| | Named three wrong | Rest wrong | Gap (90% range by winter) | Over the 3 thinnest | Over the 3 lowest bars |
+|---|---|---|---|---|---|
+| Banff, weather alone | 30% | 12% | 18.0 (14.8 to 21.4) | +9.6 (7.4 to 12.0) | +2.0 |
+| Banff, from a pit | 28% | 10% | 18.0 (15.2 to 20.9) | +9.3 (7.0 to 11.6) | +0.3 |
+| Parker Ridge, weather alone | 30% | 10% | 20.0 (13.0 to 28.4) | +11.1 | +0.8 |
+| Parker Ridge, from a pit | 26% | 11% | 15.1 (9.5 to 21.8) | +5.8 | -2.2 |
+
+All marks passed (gap 15 or more, clear of 0; 80% of winters; 3 or more over the thinnest; said within 7 points of seen).
+The 25% cut was added after that look, because always naming three named sound layers too. With it, named layers were wrong
+49% (weather alone) and 40% (from a pit) at Banff against 12% and 11%, and 53% and 39% at Parker Ridge against 10% and 11%;
+the said chances were 50%, 41%, 50% and 42%. 22% to 41% of profiles get no named layer.
+
+**Limits.** The ranking is hardly better than the ADR-288 bars; the gain is a plain list with a rate for the layer itself.
+The model learned from these winters, so live rates may be worse. About 6 in 10 wrong layers are not named. The counts are
+of the model before ADR-450 switched three small rules off. Tak Falls has no past test and the card says so. The left-out
+rates swing from 0% to over half from winter to winter. Another kind of snow is not a weaker layer.
+Files: `lab/analysis/what-to-check-2026-12-23/` in the project folder.
+
 ## ADR-444 — Mark where the last pit's stability tests broke on the profiles page (owner list, 2026-12-23)
 **Context.** Building pit test breaks into the model did not raise its score (2026-12-22), but break locations do
 repeat for about a month. The owner asked for them on the profiles, as an observation.
@@ -7279,3 +7310,17 @@ The hardness fix file is not refitted.
 settings were trained with all rules on, which favours keeping a rule, so the near-zero rules above may still be idle. The
 open winters were used to build the rules; the 2026-27 pits are the clean check. The frozen blind-test model is unchanged.
 Files: `lab/analysis/rule-switch-off-2026-12-22/` in the project folder.
+
+## ADR-490 — A one-page plot summary to print (owner list, 2026-12-23)
+**Context.** The owner's list asked for a one-page plot summary that prints for the field. The Profiles page prints over
+many pages, relies on hover text, and loses its meaning without colour.
+
+**Decision.** `web/plot-sheet.html` draws one page per plot (`?site=` for one) in the browser, from the files and the rule
+modules the Today, Profiles and Weak layers pages already use (`since-pit.js`, `reported-hoar.js`, `pit-breaks.js`). It
+always shows the main model's latest profile, not a chosen date. Every layer is written out beside its bar, so a black and
+white print is readable. Hit rates are printed beside the lines they belong to, with the rate elsewhere. The sheet prints
+the experimental label, the run, genome, code and forcing ids and the pit used, and a boxed warning when the numbers are
+over 36 h old or the site has data warnings. No layer, number, rate or claim is new.
+
+**Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
+date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.

@@ -669,6 +669,7 @@ function render() {
     }
     box.append(p); $("obs-table").replaceChildren();
   }
+  renderCheck(sim);
   renderSince(sim);
   renderBreaks(sim);
   renderHoar(sim);
@@ -722,6 +723,34 @@ function traceLine(sim) {
       ` · initial state from run ${S.data.run_id || "–"}${chk}`;
   }
   return `${ver} · run ${S.data.run_id || "–"} · config ${h(eng.config_hash)} · forcing ${h(S.data.forcing_hash)}${chk}`;
+}
+// ------------------------------------------------------------------ what to check when you dig (ADR-474)
+// The layers of the main model's profile most likely to be wrong and what it tends to leave out (what-to-check.js), with
+// how such notes held up at past pits. Main model and its forecasts only; the model is unchanged.
+function renderCheck(sim) {
+  const card = $("check-card"), m = sim.p && sim.main;
+  const o = m ? WhatToCheck.note(sim.p, S.check, S.site, mainFromPit(m, sim.kind === "forecast" ? sim.issue : S.t), S.t) : null;
+  card.hidden = !o;
+  if (!o) return;
+  const site = S.sites.sites.find((s) => s.id === S.site).name, P = o.past, list = $("check-list");
+  $("check-when").textContent = `${site}, ${fmtLocal(S.t)}`;
+  $("check-meta").textContent = o.layers.length ? "The layers in the model's profile most likely to be a different kind of snow in the pit, most doubtful first. Heights are above the ground." :
+    "No layer in this profile stands out as doubtful: each is of a kind that past pits mostly agreed with.";
+  const span = (x) => (x.top - x.bottom < 2 ? `${x.bottom.toFixed(1)} to ${x.top.toFixed(1)}` : `${Math.round(x.bottom)} to ${Math.round(x.top)}`);
+  list.replaceChildren(...o.layers.map((x) => {
+    const li = el("li", {});
+    li.append(el("b", {}, `${span(x)} cm, ${Math.round(x.down)} cm down: `),
+      document.createTextNode(`the model draws ${x.drawn}. Past pits had something else there about ${inTen(x.chance)} times${x.instead.length ? `, mostly ${x.instead.join(" or ")}` : ""}.`));
+    return li;
+  }), ...o.leftOut.map((x) => {
+    const li = el("li", {}), hoar = x.kind === "hoar";
+    li.append(el("b", {}, hoar ? "Buried surface hoar: " : "Crusts the model missed: "),
+      document.createTextNode(`${Math.round(100 * x.rate)}% of past pits at this time of winter had ${hoar ? "buried surface hoar" : "a crust"} where the model drew none (${Math.round(100 * x.winter_range[0])}% to ${Math.round(100 * x.winter_range[1])}% from winter to winter).`));
+    return li;
+  }));
+  $("check-rate").textContent = (o.layers.length ? `In past winters, layers named this way were wrong ${Math.round(100 * P.named_wrong)}% of the time, and the other layers ${Math.round(100 * P.rest_wrong)}%. ` : "") +
+    `Most of the model's wrong layers (about ${inTen(1 - P.wrong_layers_named)}) are not named by a note like this, so still look at the whole pit.` +
+    (o.tested ? "" : ` These numbers come from the Banff plots: this has not been tested at ${site}.`);
 }
 // ------------------------------------------------------------------ since the last pit (ADR-420)
 // What the main model says has changed since the pit it started from (since-pit.js), each line with how often it held at
@@ -1446,6 +1475,7 @@ async function selectSite(site, season, target) {
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
   history.replaceState(null, "", `?${q}`);
+  $("sheet-link").href = `plot-sheet.html?site=${encodeURIComponent(S.site)}`;  // ADR-490
 }
 
 async function init() {
@@ -1456,6 +1486,7 @@ async function init() {
   try { S.agentIndex = await getJSON("data/agents.json"); } catch (e) { S.agentIndex = null; }
   try { S.mainInfo = await getJSON("data/main_model.json"); } catch (e) { S.mainInfo = null; }
   try { S.conf = await getJSON("research-data/layer_confidence.json"); } catch (e) { S.conf = null; }  // ADR-288
+  try { S.check = await getJSON("research-data/what_to_check.json"); } catch (e) { S.check = null; }  // ADR-474
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
   try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   renderMainBrief();
