@@ -203,6 +203,11 @@ page; when it is finished the page shows the cases.
 
 ### 4.3 Run a competition (Competitions and checks › Banff trials, minutes)
 
+Under the leaderboard, **Beside two tougher bars than SNOWPACK** compares every agent with the usual pit of other winters
+and with a real pit from the same plot up to two weeks earlier. "Ahead" and "behind" mean the 90% range is clear of
+zero; anything else could be chance. The promotion check and the winter-by-winter test show the same table. For a run
+made before this was added, press **Work out the bars**.
+
 A competition runs every chosen agent on every case and scores it. Open **Banff trials (leaderboard)**, then **Run
 a competition**:
 
