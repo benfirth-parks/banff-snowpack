@@ -41,11 +41,17 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "research.html", "research.js", "research-genome.js",  # the research notes page
                 "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
+                "weak-beside.js",  # reported surface hoar beside the model's facets on that page (ADR-482)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
+                "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
                 "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
+                "what-to-check.js", "research-data/what_to_check.json",  # the most doubtful layers (ADR-474)
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
+                "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
+                "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
+                "plot-sheet.html", "plot-sheet.js", "plot-sheet.css",  # the one-page plot summary to print (ADR-490)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
 DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts")  # the data files a season entry of sites.json lists (web/app.js)
