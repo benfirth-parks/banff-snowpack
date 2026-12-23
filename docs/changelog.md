@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 deep-pack settling tested, off (ADR-461)
+- Neutral column genes `col_deep_visc_mult`, `col_deep_visc_from_m`, `col_deep_visc_scope`. They cut the main model's
+  deep-snow depth drift from 7.0 to 2.3 cm but missed the score mark, so no model or verification number changes.
+
 ## 2026-12-23 reported surface hoar on the profiles page (ADR-437)
 - Profiles page: surface hoar people reported near the plot is drawn on the main model's profile as dashed lines, by
   burial date and depth, with a card listing the reports (`web/reported-hoar.js`). Covers Tak Falls once it is live.

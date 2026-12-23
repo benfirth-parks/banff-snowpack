@@ -7096,3 +7096,14 @@ to 4.0). This winter, looked at once and not used to choose: a pit on a Bow Summ
 down, and the model's 7 December layer is now 49 cm down that day (33 before).
 **Limits.** 24 layers from 6 winters, crusts and facets included, few of them surface hoar. A report from another slope
 may not describe the plot. The tracker's own model layers (ADR-194) are still matched by water across a restart.
+
+## ADR-461 — Older snow settles more easily under a deep pack: tested, off (owner list, 2026-12-23)
+
+**Why.** Between two pits the main model ends 7.0 cm too deep at Banff where the first pit was over 130 cm (100 pairs, 90%
+range 4.7 to 9.3; 0.7 cm in shallower packs). Sorting by the weather-only run's depth instead gives 6.8 cm. The earlier
+"5 cm off in quiet spells" was mostly from choosing pairs by the pits' own small change: chosen by snowfall, 0.8 cm.
+**Change.** Three fixed column genes, neutral by default: `col_deep_visc_mult` (viscosity of snow other than PP and DF,
+ramped in over 0.5 m), `col_deep_visc_from_m` (1.3) and `col_deep_visc_scope` (all | pit). `max_genes` 104 -> 108.
+**Result.** Open winters, five versions, main 7ab692eacb. Best (0.25, pit snow only): deep drift 7.0 -> 2.3 cm, score from
+a pit +0.18 at Banff (mark +0.3) and +0.01 at Parker, structure -0.01 / -0.15. The version picked on the other winters
+lost on average in all three held-out draws. **Not adopted**; the genes stay at their neutral defaults.
