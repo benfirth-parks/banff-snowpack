@@ -143,7 +143,7 @@ static int append(Col *c, double dz, double ice, double T, int k) {
 
 static void tidy(const Env *e, Col *c) {
     char m[CAP];
-    while (G(tidy_keep) != 0.0 && c->n > 1) { /* ADR-610: a vanishing element hands its water and ice over */
+    while (G(tidy_keep) != 0.0 && c->n > 1) { /* ADR-620: a vanishing element hands its water and ice over */
         int i = c->n - 1;
         while (i >= 0 && ((c->dz[i] > G(MIN_DZ) && c->ice[i] > 1e-4) || c->cls[i] == SH)) i--;
         if (i < 0) break;
@@ -261,7 +261,7 @@ static int conduct(const Env *e, Col *c, double ts, double tg) {
 }
 
 static int surface_joint(const Env *e, const Col *c, double ta, double vw, double sw, double lw, double albedo,
-                         double tg, double *ts_out, double *q_out) { /* ADR-610 */
+                         double tg, double *ts_out, double *q_out) { /* ADR-620 */
     int m = c->n - 1;
     double diag[CAP], off[CAP], x[CAP], u[CAP];
     double kt = heat_system(e, c, tg, diag, off, x);

@@ -458,7 +458,7 @@ def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
 
 def _surface_joint(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float, tg: float
                    ) -> tuple[float, float]:
-    """ADR-610 (``col_surface_joint``): as ``_surface_temperature``, but the surface is balanced against the top
+    """ADR-620 (``col_surface_joint``): as ``_surface_temperature``, but the surface is balanced against the top
     element's temperature at the end of the hour, not the start. The implicit heat step is linear in the surface
     temperature, so the top element ends at a + b x surface; the balance is solved with that. Then the heat the
     surface gives is the heat the snow gains, and the answer does not depend on how thin the top element is."""
@@ -669,7 +669,7 @@ def _set(col: Column, i: int, c: str) -> None:
 
 
 def _tidy(col: Column, hand_over: bool = False) -> None:
-    """Drop elements too thin to keep and hold the count to ``MAX_ELEMENTS``. ``hand_over`` (ADR-610,
+    """Drop elements too thin to keep and hold the count to ``MAX_ELEMENTS``. ``hand_over`` (ADR-620,
     ``col_tidy_keep``): a vanishing element (not surface hoar) first gives its ice, water and thickness to the element
     below it, or above it at the ground, so that no water is lost."""
     while hand_over and len(col) > 1:
@@ -842,7 +842,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
-    joint = g.get("col_surface_joint", "off") == "on"  # ADR-610 switches
+    joint = g.get("col_surface_joint", "off") == "on"  # ADR-620 switches
     hand_over = g.get("col_tidy_keep", "off") == "on"
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:

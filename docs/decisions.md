@@ -7778,7 +7778,7 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
-## ADR-610: known-answer tests of the column model's physics; surface and water switches, off (2026-12-24)
+## ADR-620: known-answer tests of the column model's physics; surface and water switches, off (2026-12-24)
 Ninth list items 1 and 2. The column model was run on textbook cases. Heat conduction, melt amount, settling,
 refreezing and water entering cold snow match. Three faults were found: (1) `_surface_temperature` balances the
 surface against the top element's temperature at the start of the hour while `_conduct` uses the one at the end, so a

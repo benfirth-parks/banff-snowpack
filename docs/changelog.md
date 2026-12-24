@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-24 the column model's physics tested against known answers (ADR-610)
+## 2026-12-24 the column model's physics tested against known answers (ADR-620)
 - `tests/unit/test_lab_known_answers.py`: heat conduction, a cooling surface, melt, settling and water entering cold
   snow against textbook answers. One bug on record: the surface temperature lags behind a thin top element.
 - Two lab switches, off by default: `col_surface_joint` (surface solved with the snow below) and `col_tidy_keep` (a

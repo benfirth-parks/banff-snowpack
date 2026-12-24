@@ -1,4 +1,4 @@
-"""The column model's physics against known answers (ADR-610; ninth list item 1): heat conduction, a cooling surface,
+"""The column model's physics against known answers (ADR-620; ninth list item 1): heat conduction, a cooling surface,
 closed heat and water books, melt, settling and water entering cold snow. No pit, no score."""
 
 from __future__ import annotations
