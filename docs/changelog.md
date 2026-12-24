@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 lab: clean draw-5296 check of the seed-117 winner; seed-120 retrain
+- The hardness fix refit without draw 5296's winters (`hardfix-refit-draw5296-2026-12-22`) feeds the clean draw check of the seed-117 winner: **PASS** against SNOWPACK (pooled +0.147, 3 wins of 3 on 58 held-out cases). Level with the main model (+0.0009; that comparison is in-sample for the main model).
+- Seed-120 early-season retrain finished; its reduced promotion check is queued. Seed-119 full check re-queued after the runner stopped it.
+- Lab records only. No model, score, site or config change, so verification numbers are unchanged.
+
 ## 2026-12-24 main model: eight small rules switched on together (ADR-680)
 - The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
   gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,
