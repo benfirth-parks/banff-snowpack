@@ -199,8 +199,10 @@ class ProcessExt(ColumnExt):
         self.catch_k = 1.0
         self.ta_bar: float | None = None
         self.spell = Spell()
+        self.nopit = True
 
     def start(self, g: dict, col: Column, pit) -> None:
+        self.nopit = pit is None or not cm.pit_snow_depth(pit)
         if self.pit_sh == "facets" and pit is not None:
             small_hoar_to_facets(col, pit, self.pit_sh_min)
         if not self.melt_crust:
@@ -237,9 +239,23 @@ class ProcessExt(ColumnExt):
 
     def ground_temp(self, g: dict, col: Column, tg: float, hr: Hour) -> float:
         self.ta_bar = hr.ta if self.ta_bar is None else self.ta_bar + (hr.ta - self.ta_bar) / GROUND_AVG_H
+        tg = tg + self.ground_shift(g, hr.t)
         if not self.on["ground"]:
             return tg
         return tg + g["proc_ground_cool_frac"] * min(self.ta_bar, 0.0) * math.exp(-col.hs / GROUND_E_FOLD_M)
+
+    def ground_shift(self, g: dict, t: float) -> float:
+        """ADR-297: ``proc_ground_late_k`` added to the ground's temperature from 1 February to 30 June (ground
+        cooled through the winter). ``t``: hours after the as-of time, whose day of the year is ``doy``."""
+        late = float(g.get("proc_ground_late_k", 0.0))
+        if late == 0.0 or self.doy is None:
+            return 0.0
+        since_oct = ((self.doy + t / 24.0 - 1.0) % 365.0 + 1.0 - 274.0) % 365.0  # days since 1 October
+        return late if 123.0 <= since_oct < 273.0 else 0.0
+
+    def slow_dh(self, g: dict) -> bool:
+        """ADR-212: whether the slow depth hoar rule acts in this run."""
+        return self.nopit or str(g.get("col_slow_dh_scope", "all")) == "all"
 
     def metamorphism(self, g: dict, col: Column, ts: float, tg: float, hr: Hour) -> bool:
         n = len(col)
@@ -315,7 +331,14 @@ class ProcessExt(ColumnExt):
             weak = np.where(release, weak * g["proc_st_round_mult"], weak)
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
-        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
+        dh_h, scoped = g["col_dh_hours"], self.slow_dh(g)
+        if scoped and float(g.get("col_slow_dh_hours", 0.0)) > 0.0:  # ADR-212
+            dh_h = float(g["col_slow_dh_hours"])
+        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / dh_h, col.dhp)
+        slow_d = float(g.get("col_slow_dh_frac", 1.0))
+        if slow_d < 1.0 and scoped:  # ADR-212: facets keep turning to depth hoar, slower, under a moderate gradient
+            mid_dh = dry & (grad >= slow_d * gdh) & (grad < gdh) & (col.fac >= 1.0)
+            col.dhp = np.where(mid_dh, col.dhp + tf * room / (dh_h * g.get("col_slow_dh_mult", 3.0)), col.dhp)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
         if self.on["crustgate"]:
             self.spell.update(g, hr)
@@ -353,6 +376,10 @@ class ProcessExt(ColumnExt):
         go = now & was & (col.fac >= mult) & (col.water <= 1e-6) & (col.T < -0.1)
         if str(g.get("proc_crust_facet_where", "all")) == "lower":
             go &= z <= 0.5 * col.hs
+        base_mult = float(g.get("proc_crust_base_mult", 0.0))
+        if base_mult > 0.0:  # ADR-449: crusts near the ground break down sooner; the base dries just below 0 degC
+            base = z <= float(g.get("proc_crust_base_frac", 0.15)) * col.hs
+            go |= base & now & was & (col.fac >= base_mult) & (col.water <= 1e-6) & (col.T < 0.0)
         for i in np.flatnonzero(go):
             cm._set(col, i, "FC")
             col.fac[i], col.rnd[i] = 1.0, 0.0

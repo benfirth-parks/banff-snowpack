@@ -363,6 +363,12 @@ static void settle(const Env *e, Col *c) {
     double c0 = G(col_viscosity_mult) * 7.62237e6, fmult = G(col_facet_visc_mult), fcold = G(col_facet_visc_cold);
     double pv = G(col_pit_visc_mult), pd = G(col_pit_destructive_mult), dt = G(DT);
     int pit_only = G(facet_visc_pit) != 0.0;
+    double dv = G(col_deep_visc_mult), deep_w = 0.0, deep_f = 1.0; /* ADR-461 */
+    if (dv != 1.0) {
+        deep_w = (depth_of(c) - G(col_deep_visc_from_m)) / 0.5;
+        deep_w = MIN2(MAX2(deep_w, 0.0), 1.0);
+        if (deep_w > 0.0) deep_f = pow(dv, deep_w);
+    }
     for (int i = n - 1; i >= 0; i--) {
         mass[i] = c->ice[i] + c->water[i];
         s = i == n - 1 ? mass[i] : s + mass[i];
@@ -389,6 +395,7 @@ static void settle(const Env *e, Col *c) {
         double eta = c0 * (young ? 1.0 : G(OLD_SNOW_F2)) / (1.0 + 60.0 * theta) * (r / 250.0) * e1[i];
         if (facet[i]) eta = eta * (fmult * ef[i]);
         if (pv != 1.0 && pit) eta = eta * pv;
+        if (deep_w > 0.0 && !young && (pit || G(deep_visc_pit) == 0.0)) eta = eta * deep_f;
         double cr = sigma / eta, dm = 0.0;
         if (young) {
             dm = 2.778e-6 * (rho[i] > 150.0 ? e3[i] : 1.0) * (c->water[i] > 1e-6 ? 2.0 : 1.0) * e4[i]
@@ -407,6 +414,16 @@ static void settle(const Env *e, Col *c) {
 
 /* ------------------------------------------------------------------------------------------------ grains */
 
+/* the pack's mass-weighted mean temperature, as np.average gives it */
+static double pack_mean_t(const Col *c) {
+    double w[CAP], tw[CAP];
+    for (int i = 0; i < c->n; i++) {
+        w[i] = MAX2(c->ice[i], 1e-9);
+        tw[i] = c->T[i] * w[i];
+    }
+    return pairwise(tw, c->n) / pairwise(w, c->n);
+}
+
 static void grain_changes(const Env *e, Col *c, const char *dry, const double *tf, const char *release) {
     int n = c->n, base = G(dh_base_on) != 0.0, old_facets = G(old_facets_on) != 0.0, persist = G(persist_on) != 0.0;
     double df_frac = G(col_df_facet_frac), df_old_h = 24.0 * G(col_df_max_days), df_old_fac = G(col_df_old_fac);
@@ -415,6 +432,8 @@ static void grain_changes(const Env *e, Col *c, const char *dry, const double *t
         double t = G(col_dh_base_frac) * depth_of(c);
         top = MIN2(G(col_dh_base_m), t);
     }
+    double size_fac = G(col_dh_size_fac), mf_mult = G(col_mf_facet_mult); /* ADR-235, ADR-236 */
+    if (mf_mult != 1.0 && G(col_mf_resist_tmin_c) > -99.0 && n && pack_mean_t(c) < G(col_mf_resist_tmin_c)) mf_mult = 1.0;
     for (int i = 0; i < n; i++) {
         int k = c->cls[i];
         cum = i ? cum + c->dz[i] : c->dz[i];
@@ -433,10 +452,10 @@ static void grain_changes(const Env *e, Col *c, const char *dry, const double *t
         if (k == CR) continue;
         if (k == FC && !(release && release[i]) && ((old_facets && c->nw[i] == 0.0) || persist)) c->rnd[i] = MIN2(c->rnd[i], 0.99);
         int young = k == PP || k == DF;
-        if ((young || k == RG || k == MF) && c->fac[i] >= (young ? df_frac : 1.0)) {
+        if ((young || k == RG || k == MF) && c->fac[i] >= (young ? df_frac : k == MF ? mf_mult : 1.0)) {
             set_cls(c, i, FC);
             c->rnd[i] = 0.0;
-        } else if (k == FC && c->dhp[i] >= 1.0 && dh_ok) {
+        } else if (k == FC && dh_ok && (c->dhp[i] >= 1.0 || (size_fac > 0.0 && c->fac[i] >= size_fac))) {
             set_cls(c, i, DH);
         } else if (k == FC && c->rnd[i] >= 1.0) {
             set_cls(c, i, RG);
@@ -566,7 +585,8 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
     double droom = MAX2(dmax - 150.0, 1.0), hs = depth_of(c), slow_f = G(col_slow_facet_frac);
     int kin = G(on_kinetics) != 0.0, slow_where = (int)G(slow_where), boosts;
     char dry[CAP], crust[CAP], release[CAP];
-    int warm = 0;
+    int warm = 0, scoped = G(slow_dh_on) != 0.0, slow_d = scoped && G(col_slow_dh_frac) < 1.0;
+    double dh_h = scoped && G(col_slow_dh_hours) > 0.0 ? G(col_slow_dh_hours) : G(col_dh_hours);
     gradients(e, c, ts, tg, z, gn);
     for (int i = 0; i < n; i++) {
         grad[i] = fabs(c->gbar[i]);
@@ -639,7 +659,11 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
         } else if (dry[i]) {
             c->rnd[i] = c->rnd[i] + tfr[i] * weak / G(col_round_hours);
         }
-        if (dry[i] && grad[i] >= gdh && c->fac[i] >= 1.0) c->dhp[i] = c->dhp[i] + tf * room / G(col_dh_hours);
+        if (dry[i] && c->fac[i] >= 1.0) { /* ADR-212: slower under a moderate gradient */
+            if (grad[i] >= gdh) c->dhp[i] = c->dhp[i] + tf * room / dh_h;
+            else if (slow_d && grad[i] >= G(col_slow_dh_frac) * gdh)
+                c->dhp[i] = c->dhp[i] + tf * room / (dh_h * G(col_slow_dh_mult));
+        }
         c->wet_h[i] = dry[i] ? 0.0 : c->wet_h[i] + 1.0;
     }
     if (G(on_crustgate) != 0.0) {
@@ -661,8 +685,10 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
             if (c->cls[i] != CR) continue;
             if (!crust[i]) {
                 c->fac[i] = 0.0;
-            } else if (c->fac[i] >= mult && c->water[i] <= 1e-6 && c->T[i] < -0.1
-                       && (G(crust_facet_lower) == 0.0 || z[i] <= 0.5 * hs)) {
+            } else if (c->water[i] <= 1e-6
+                       && ((c->fac[i] >= mult && c->T[i] < -0.1 && (G(crust_facet_lower) == 0.0 || z[i] <= 0.5 * hs))
+                           || (G(proc_crust_base_mult) > 0.0 && c->fac[i] >= G(proc_crust_base_mult) && c->T[i] < 0.0
+                               && z[i] <= G(proc_crust_base_frac) * hs))) {
                 set_cls(c, i, FC);
                 c->fac[i] = 1.0;
                 c->rnd[i] = 0.0;
@@ -723,7 +749,7 @@ static double ground_temp(const Env *e, const Col *c, int process, double tg, do
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
- * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), nh values each. state: 14 rows of CAP doubles; cls, code,
+ * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), ground temperature shift, nh values each. state: 14 rows of CAP doubles; cls, code,
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version). */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
@@ -735,7 +761,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     memset(&sp, 0, sizeof sp);
     sp.tmax = -99.0;
     const double *Ta = wx, *Vw = wx + nh, *Rh = wx + 2 * nh, *Sw = wx + 3 * nh, *Lw = wx + 4 * nh, *Pr = wx + 5 * nh,
-                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *St = wx + 9 * nh;
+                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *St = wx + 9 * nh, *Gs = wx + 10 * nh;
     if (n0 > CAP) return -1;
     c->n = n0;
     double *rows[14] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
@@ -798,7 +824,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         double q_melt, melt = 0.0;
         double tg_h = tg;
         if (joint) {
-            tg_h = ground_temp(e, c, process, tg, ta, &ta_bar, &have_bar);
+            tg_h = ground_temp(e, c, process, process ? tg + Gs[i] : tg, ta, &ta_bar, &have_bar);
             if (surface_joint(e, c, ta, vw, Sw[i], Lw[i], albedo, tg_h, &ts, &q_melt)) return -1;
         } else {
             surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, station ? G(proc_st_turb_b) : 0.0, &ts, &q_melt);
@@ -812,7 +838,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         tidy(e, c);
         if (!c->n) continue;
         /* 3 conduction and phase change */
-        if (!joint) tg_h = ground_temp(e, c, process, tg, ta, &ta_bar, &have_bar);
+        if (!joint) tg_h = ground_temp(e, c, process, process ? tg + Gs[i] : tg, ta, &ta_bar, &have_bar);
         if (conduct(e, c, ts, tg_h)) return -1;
         phase(e, c);
         /* 4 water */

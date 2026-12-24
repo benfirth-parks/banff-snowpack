@@ -113,7 +113,7 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
                                                                              "col_slow_facet_frac", "col_slow_facet_mult",
                                                                              "col_slow_facet_where", "proc_boost_pack_tmax_c",
                                                                              "col_melt_merge_m", "proc_crust_facet_mult",
-                                                                             "proc_crust_facet_where", "col_base_merge_frac",
+                                                                             "proc_crust_facet_where", "proc_crust_base_mult", "proc_crust_base_frac", "col_base_merge_frac",
                                                                              "col_df_facet_frac", "col_young_facet_prob", "col_facet_max_m", "proc_pit_second",
                                                                              "proc_pit_second_frac", "proc_pit_second_prob",
                                                                              "proc_pit_second_keep", "proc_hardfix_step")}

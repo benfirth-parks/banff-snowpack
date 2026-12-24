@@ -60,7 +60,11 @@ GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_vi
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,
                  "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0, "proc_st_albedo_old": 0.0,
-                 "proc_st_turb_b": 0.0, "proc_st_warm_c": 1.0, "proc_st_facet_mult": 1.0, "proc_st_round_mult": 0.0}
+                 "proc_st_turb_b": 0.0, "proc_st_warm_c": 1.0, "proc_st_facet_mult": 1.0, "proc_st_round_mult": 0.0,
+                 "col_deep_visc_mult": 1.0, "col_deep_visc_from_m": 1.3, "col_dh_size_fac": 0.0,
+                 "col_mf_facet_mult": 1.0, "col_mf_resist_tmin_c": -99.0, "col_slow_dh_frac": 1.0,
+                 "col_slow_dh_mult": 3.0, "col_slow_dh_hours": 0.0, "proc_crust_base_mult": 0.0,
+                 "proc_crust_base_frac": 0.15}
 PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_density_max", "proc_crust_boost_below",
                  "proc_crust_boost_above", "proc_wet_facet_mult", "proc_nsf_depth_m", "proc_nsf_gradient_k_m",
                  "proc_nsf_hours", "proc_nsf_max_density", "proc_sh_best_wind_ms", "proc_sh_calm_frac",
@@ -72,7 +76,7 @@ PROCESS_CONSTANTS = ("PACK_DEPTH_M", "GROUND_E_FOLD_M", "GROUND_AVG_H", "HARD_ME
 SWITCHES = ("process", "on_kinetics", "on_crust", "on_wet", "on_surface", "on_hoar", "on_wind", "on_ground",
             "on_round", "on_crustgate", "on_duration", "melt_brake", "melt_refreeze", "dh_base_on", "old_facets_on",
             "persist_on", "facet_visc_pit", "slow_where", "crust_facet_lower", "st_warm_all", "sum_compensated",
-            "surface_joint", "tidy_keep")
+            "surface_joint", "tidy_keep", "deep_visc_pit", "slow_dh_on")
 BASE_LIMITS = ("col_dh_base_m", "col_dh_base_frac")
 PARAMS = (*GENES, *GENE_DEFAULTS, *PROCESS_GENES, *COLUMN_CONSTANTS, *PROCESS_CONSTANTS, *SWITCHES, *BASE_LIMITS)
 SLOW_WHERE = {"rounded": 1, "lower": 2, "lower_or_new": 3}  # anything else: everywhere
@@ -93,7 +97,7 @@ def reference_functions() -> tuple:
             cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
             e.precip, e.snow_share, e.weather, e.ground_temp, e.before_snowfall, e.metamorphism, e.after_step,
-            e.hoar_growth, p.__init__, p.precip, p.snow_share, p.weather, p.ground_temp, p.before_snowfall,
+            e.hoar_growth, p.__init__, p.precip, p.snow_share, p.weather, p.ground_temp, p.ground_shift, p.slow_dh, p.start, p.before_snowfall,
             p.metamorphism, p.warm_upper, p.crust_facets, p.hard_refreeze, p.gate, p.after_step, p.hoar_growth,
             pr.jennings_snow_share, s.__init__, s.update, s.opens)
 
@@ -324,6 +328,8 @@ def _params(g: dict, ext, process: bool) -> np.ndarray:
           "facet_visc_pit": g.get("col_facet_visc_scope", "all") == "pit",
           "slow_where": SLOW_WHERE.get(str(g.get("col_slow_facet_where", "all")), 0),
           "crust_facet_lower": str(g.get("proc_crust_facet_where", "all")) == "lower",
+          "deep_visc_pit": g.get("col_deep_visc_scope", "all") == "pit",
+          "slow_dh_on": process and ext.slow_dh(g),
           "surface_joint": g.get("col_surface_joint", "off") == "on",
           "tidy_keep": g.get("col_tidy_keep", "off") == "on",
           "st_warm_all": str(g.get("proc_st_warm_scope", "station")) == "all",
@@ -334,7 +340,7 @@ def _params(g: dict, ext, process: bool) -> np.ndarray:
 
 
 def _hours(lib: _Library, g: dict, ext, process: bool, st, horizon_h: float) -> np.ndarray | None:
-    """The ten hourly inputs of ``fastcol_run`` from the run's first hour, or None when one has a gap."""
+    """The eleven hourly inputs of ``fastcol_run`` from the run's first hour, or None when one has a gap."""
     from snowagent.lab.agents import column as cm
     from snowagent.lab.agents import process as pr
 
@@ -354,7 +360,10 @@ def _hours(lib: _Library, g: dict, ext, process: bool, st, horizon_h: float) -> 
     rho = np.asarray(cm.new_snow_density(ta, vw, g), dtype=float)
     hs = wx.hs[sl] * st.hs_scale if wx.hs is not None else np.full(len(ta), math.nan)
     station = wx.station[sl].astype(float) if wx.station is not None else np.zeros(len(ta))
-    out = np.vstack([ta, vw, rh, sw, lw, p, share, rho, hs, station])
+    shift = np.zeros(len(ta))
+    if process and float(g.get("proc_ground_late_k", 0.0)) != 0.0:  # ADR-297
+        shift = np.array([ext.ground_shift(g, float(x)) for x in wx.t[sl]], dtype=float)
+    out = np.vstack([ta, vw, rh, sw, lw, p, share, rho, hs, station, shift])
     return out if np.isfinite(out[:8]).all() else None
 
 

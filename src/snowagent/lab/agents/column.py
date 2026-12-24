@@ -587,6 +587,16 @@ def _settle(g: dict, col: Column) -> None:
     pv, pd_ = g.get("col_pit_visc_mult", 1.0), g.get("col_pit_destructive_mult", 1.0)
     if pv != 1.0:
         eta = eta * np.where(pit, pv, 1.0)
+    # ADR-461: older snow (not PP, DF) settles more easily under a deep pack: its viscosity is multiplied by
+    # ``col_deep_visc_mult`` ramped in over the 0.5 m above ``col_deep_visc_from_m``; neutral at the default 1
+    dv = g.get("col_deep_visc_mult", 1.0)
+    if dv != 1.0:
+        w = min(max((float(col.dz.sum()) - g.get("col_deep_visc_from_m", 1.3)) / 0.5, 0.0), 1.0)
+        if w > 0.0:
+            deep = ~np.isin(col.cls, ["PP", "DF"])
+            if g.get("col_deep_visc_scope", "all") == "pit":
+                deep = deep & pit
+            eta = eta * np.where(deep, dv ** w, 1.0)
     cr = sigma / eta
     c3 = np.where(rho > 150.0, np.exp(-0.046 * (rho - 150.0)), 1.0)
     c4 = np.where(col.water > 1e-6, 2.0, 1.0)
@@ -629,6 +639,12 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray, release
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    size_fac = float(g.get("col_dh_size_fac", 0.0))  # ADR-235: 0 = off
+    mf_mult = float(g.get("col_mf_facet_mult", 1.0))  # ADR-236: 1 = melt forms facet like rounded grains
+    mf_tmin = float(g.get("col_mf_resist_tmin_c", -99.0))  # ADR-236: the melt-form rule acts only in a pack this warm
+    if mf_mult != 1.0 and mf_tmin > -99.0 and len(col):
+        if float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) < mf_tmin:
+            mf_mult = 1.0
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -652,10 +668,12 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray, release
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist and not free:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (
+                df_frac if c in ("PP", "DF") else mf_mult if c == "MF" else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
-        elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
+        elif c == "FC" and dh_ok[i] and (col.dhp[i] >= 1.0 or (size_fac > 0.0 and col.fac[i] >= size_fac)):
+            # ADR-235: also once the faceting progress, a stand-in for grain size, reaches col_dh_size_fac
             _set(col, i, "DH")
         elif c == "FC" and col.rnd[i] >= 1.0:
             _set(col, i, "RG")
@@ -737,6 +755,7 @@ class Hour:
     ts: float = 0.0  # snow surface temperature, degC
     q_melt: float = 0.0
     since_snow: float = 0.0  # hours since snow last fell
+    t: float = 0.0  # hours after the as-of time (end of hour), as on the forcing's clock
     station: bool = False  # the air temperature is a plot station's (ADR-605)
 
     @property
@@ -750,6 +769,7 @@ class ColumnExt:
     nothing: ``simulate`` without an extension is the column model of ADR-118, unchanged."""
 
     n_hist = 0  # history features kept per element
+    doy: float | None = None  # day of the year at the forcing clock's hour 0 (ADR-297), set by the caller
 
     def start(self, g: dict, col: Column, pit) -> None:
         """After the start pit's elements are in place."""
@@ -799,6 +819,8 @@ def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) 
     plot = str(getattr(case.site_code, "value", case.site_code))
     from snowagent.lab.agents import fastcol
 
+    if ext is not None:
+        ext.doy = float(case.as_of_day_of_year)  # ADR-297: the calendar genes count from the as-of day
     if fastcol.handles(ext or _NO_EXT):  # ADR-545: the compiled copy of the loop, same numbers to the last bit
         done = fastcol.run(begin_run(wx, pit, g, ext, plot), g, ext or _NO_EXT, case.horizon_hours)
         if done is not None:
@@ -893,7 +915,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             notes["precip_snow_mm"] += p * sf
         station = wx.station is not None and bool(wx.station[i])
         hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
-                  since_snow=since_snow, station=station)
+                  since_snow=since_snow, station=station, t=float(t[i]))
         # 1 snowfall
         if dz_new > 0.0:
             if len(col):
@@ -989,11 +1011,14 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
 
 def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]:
     """Elements -> layers (surface first), merged by grain form and hardness as SNOWPACK's are."""
-    return layers_from_column(col, g, latest_season_pit(case))
+    doy = (case.as_of_day_of_year + case.horizon_hours / 24.0 - 1.0) % 365.25 + 1.0  # the valid day of the year
+    return layers_from_column(col, g, latest_season_pit(case), doy, str(getattr(case.site_code, "value", case.site_code)))
 
 
-def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
-    """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way."""
+def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot: str = "") -> list[Lyr]:
+    """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way.
+    ``doy``: the valid day of the year, for output rules that act only late in the winter (ADR-441); None: unknown,
+    those rules then go by snow depth alone. ``plot``: the plot code, for a rule kept to one area (ADR-630)."""
     from snowagent.lab.agents.snowpack import EngineLayer, merge_engine_layers
 
     hs = col.hs
@@ -1040,7 +1065,13 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
         merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
                                    hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
+    if late_merge_on(g, hs, doy, plot) and (nopit or g.get("col_late_merge_scope", "nopit") == "all"):  # ADR-441
+        if g.get("col_late_merge_thin_m", 0.0) > 0.0:
+            merged = merge_thin_layers(merged, g["col_late_merge_thin_m"])
+        if g.get("col_late_merge_cap", 0.0) >= 1.0:
+            merged = merge_to_cap(merged, int(round(g["col_late_merge_cap"])))
     prob = g["presence_confidence"]
+    low = weak_conf_low(merged, g) if nopit else set()
     floor = None
     if pit is not None and pit_snow_depth(pit):
         from snowagent.lab.agents.snowpack import NEW_SNOW_FRAC
@@ -1052,12 +1083,24 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
                   hardness_index=ly.hardness_index, density=ly.density_kg_m3, prob=prob, source="column")
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
             lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
+        if len(out) in low:
+            lyr.prob, lyr.extra = g.get("col_weak_conf_p", 0.45), lyr.extra | {"low_weak_confidence": True}
         out.append(lyr)
     if float(g.get("col_young_facet_prob", 1.0)) < 1.0:  # ADR-216: mark facets still young (made from new snow)
         mark_young_facets(col, out)
     if g.get("col_mixed_draw", "off") == "on":  # ADR-504: a second grain type where the layer is part-way
         mark_mixed(col, out)
     return out
+
+
+def weak_conf_low(layers: list, g: dict) -> set[int]:
+    """ADR-204 (runs without a start pit): with ``col_weak_conf_below`` on, the indices of reported facet and depth
+    hoar layers (surface first) lying on rounded, decomposed or new snow. Their presence as a weak layer is given
+    ``col_weak_conf_p``: faceting confined to one layer, not a faceted lower pack, was mostly a false alarm."""
+    if g.get("col_weak_conf_below", "off") != "on":
+        return set()
+    cls = [(ly.grain or "")[:2] for ly in layers]
+    return {k for k in range(len(cls) - 1) if cls[k] in ("FC", "DH") and cls[k + 1] in ("RG", "DF", "PP")}
 
 
 # ADR-504: progress at which a layer is drawn with a second grain type (picked leave-one-winter-out on open winters)
@@ -1205,6 +1248,55 @@ def merge_thin_layers(layers: list, max_m: float, keep_crust: bool = False, belo
         joined = _join(out[a], out[b], nb.grain)
         out[a:b + 1] = [joined.model_copy(update={"hardness_index": nb.hardness_index})
                         if nb.hardness_index is not None else joined]
+    return out
+
+
+LATE_MERGE_END_DOY = 244.0  # ADR-441: the late-winter window closes on 1 September
+
+
+def late_merge_on(g: dict, hs: float, doy: float | None, plot: str = "") -> bool:
+    """ADR-441: do the late-winter / deep-snow drawing rules act on this profile? ``col_late_merge_doy`` opens a
+    window from that day of the year to 31 August (0: no date test); ``col_late_merge_hs_m`` asks for at least that
+    much snow on the ground (0: no depth test); ``col_late_merge_join`` says whether either test or both must hold.
+    With both tests off the rules are off. An unknown day (``doy`` None) fails the date test.
+    ``col_late_merge_where`` banff leaves Parker Ridge out, where observers draw as many layers in deep snow as the
+    model does (ADR-630)."""
+    if plot == "PARK" and g.get("col_late_merge_where", "all") == "banff":
+        return False
+    d0, h0 = g.get("col_late_merge_doy", 0.0), g.get("col_late_merge_hs_m", 0.0)
+    if d0 <= 0.0 and h0 <= 0.0:
+        return False
+    late = d0 > 0.0 and doy is not None and d0 <= doy < LATE_MERGE_END_DOY
+    deep = h0 > 0.0 and hs >= h0
+    if d0 > 0.0 and h0 > 0.0 and g.get("col_late_merge_join", "either") == "both":
+        return late and deep
+    return late or deep
+
+
+def merge_to_cap(layers: list, cap: int, pen: float = 1.5) -> list:
+    """While the reported profile has more than ``cap`` layers, the most alike touching pair is drawn as one layer
+    (the thicker one's grain; thickness-weighted hardness and density), as an observer draws about ten layers in a
+    pit however deep the snow (first tried over the whole winter in ADR-258; here under the ADR-441 gate). How alike
+    a pair is: their hand hardness step, plus ``pen`` if their grain class (first two letters) differs, plus the
+    thinner layer's thickness in tenths of a metre, so thin slivers go first. Surface hoar is never joined."""
+    out = list(layers)
+    while len(out) > max(cap, 1):
+        best = None
+        for k in range(len(out) - 1):
+            a, b = out[k], out[k + 1]
+            ga, gb = (a.grain or "")[:2], (b.grain or "")[:2]
+            if "SH" in (ga, gb):
+                continue
+            cost = (abs((a.hardness_index or 0.0) - (b.hardness_index or 0.0)) + (pen if ga != gb else 0.0)
+                    + min(a.bottom_depth_m - a.top_depth_m, b.bottom_depth_m - b.top_depth_m) / 0.1)
+            if best is None or cost < best[0]:
+                best = (cost, k)
+        if best is None:
+            return out
+        k = best[1]
+        a, b = out[k], out[k + 1]
+        ta, tb = a.bottom_depth_m - a.top_depth_m, b.bottom_depth_m - b.top_depth_m
+        out[k:k + 2] = [_join(a, b, a.grain if ta >= tb else b.grain)]
     return out
 
 
