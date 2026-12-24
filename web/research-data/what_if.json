@@ -1,0 +1,53 @@
+{
+ "decision": "ADR-695",
+ "checked": "2026-12-24",
+ "model": "1cbb9e3acc",
+ "trust": [
+  {
+   "part": "Snow depth and settling",
+   "verdict": "Yes, to about 3 cm",
+   "for": [
+    "storm"
+   ],
+   "why": "136 past storms of 20 to 45 cm in a day, at all five plots, given to the model the same way. Two days after the storm its depth change was typically 3 cm off the snow depth sensor (4 cm at Tak Falls). Leaving the new snow unsettled was 9 cm off."
+  },
+  {
+   "part": "The profile as a whole",
+   "verdict": "Yes, but few pits",
+   "for": [
+    "storm"
+   ],
+   "why": "12 past pits dug 1 to 3 days after such a storm. This run scored about 9 to 11 points closer to the pit than the run without the storm, and as well as the run on the real weather."
+  },
+  {
+   "part": "Weight of the new snow",
+   "verdict": "Partly",
+   "for": [
+    "storm"
+   ],
+   "why": "The model tends to make storm snow too heavy, by about a fifth in past pits. Read the added weight as an upper guess."
+  },
+  {
+   "part": "Hardness near the surface",
+   "verdict": "No",
+   "for": [
+    "storm"
+   ],
+   "why": "In the same 12 pits the top 40 cm was about 0.6 of a hand hardness step off, with or without the storm. Adding the storm did not make it better."
+  },
+  {
+   "part": "Weak layers under the storm",
+   "verdict": "No",
+   "for": [
+    "storm"
+   ],
+   "why": "The model moves them deeper and little else. It can't say whether the new load will make one fail, and past checks found no skill in saying when a weak layer gains strength."
+  }
+ ],
+ "how": [
+  "This starts from the main model's newest 72 hour forecast: the same pit, the same measured weather up to the forecast's start, then changed weather. The site's own forecast is not touched.",
+  "30 cm of new snow: a storm in the first 24 hours takes the place of whatever snow the forecast has there. It is sized so the snowpack stands 30 cm higher at the end of the day than with no snow. The storm day is between -9 and -3 °C, like past storms, damp and overcast, with the forecast's wind. The forecast's own weather follows.",
+  "The checks used past winters up to 2022-23. The three newest winters and this one were left out. The model itself had learned from those winters' pits, so expect it to do a little worse now. The settling check covers all five plots. The pit checks cover the three Banff plots and Parker Ridge, not Tak Falls.",
+  "Research and decision support only, not an avalanche forecast."
+ ]
+}

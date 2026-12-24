@@ -751,9 +751,13 @@ int fastcol_cap(void) { return CAP; }
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
  * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), ground temperature shift, nh values each. state: 14 rows of CAP doubles; cls, code,
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
- * outside what this file handles (the caller then runs the Python version). */
+ * outside what this file handles (the caller then runs the Python version).
+ * hs: NULL, or nh doubles for the snow depth after each hour. at: ``nat`` hours in increasing order at which a copy
+ * of the column is wanted (the regional map); copy k goes to snap (14 x CAP doubles), snap_int (cls, code, code2:
+ * 3 x CAP ints) and snap_n (its element count). Neither changes the run. */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
-                double *state, int *cls, int *code, int *code2, int n0, double *notes) {
+                double *state, int *cls, int *code, int *code2, int n0, double *notes, double *hs, const int *at,
+                int nat, double *snap, int *snap_int, int *snap_n) {
     Env env = {p, (uloop)exp_loop, exp_data, (gtsv_t)gtsv}, *e = &env;
     static _Thread_local Col col;
     Col *c = &col;
@@ -772,7 +776,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
     int process = G(process) != 0.0;
     double tg = G(col_ground_temp_c), ts = 0.0, since = 240.0, alb_h = 240.0, fresh = 0.0, ta_bar = 0.0;
-    int have_bar = 0, joint = G(surface_joint) != 0.0;
+    int have_bar = 0, joint = G(surface_joint) != 0.0, k_at = 0;
     for (int i = 0; i < nh; i++) {
         double ta = Ta[i], vw = Vw[i], pr = Pr[i], sf = Sf[i], rain = pr * (1.0 - sf), rn = Rn[i], add = 0.0;
         if (isfinite(Hs[i])) {
@@ -812,7 +816,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             since += 1.0;
             alb_h += 1.0;
         }
-        if (!c->n) continue;
+        if (!c->n) goto hour_done;
         /* 2 surface energy balance and melt */
         int station = St[i] != 0.0;
         double old = G(col_albedo_old);
@@ -836,7 +840,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         notes[3] += melt;
         notes[2] += rain;
         tidy(e, c);
-        if (!c->n) continue;
+        if (!c->n) goto hour_done;
         /* 3 conduction and phase change */
         if (!joint) tg_h = ground_temp(e, c, process, process ? tg + Gs[i] : tg, ta, &ta_bar, &have_bar);
         if (conduct(e, c, ts, tg_h)) return -1;
@@ -875,6 +879,17 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             }
         }
         tidy(e, c);
+    hour_done:
+        if (hs) hs[i] = depth_of(c);
+        if (k_at < nat && at[k_at] == i) {
+            double *to = snap + (size_t)k_at * 14 * CAP;
+            int *ti = snap_int + (size_t)k_at * 3 * CAP;
+            for (int k = 0; k < 14; k++) memcpy(to + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+            memcpy(ti, c->cls, (size_t)c->n * sizeof(int));
+            memcpy(ti + CAP, c->code, (size_t)c->n * sizeof(int));
+            memcpy(ti + 2 * CAP, c->code2, (size_t)c->n * sizeof(int));
+            snap_n[k_at++] = c->n;
+        }
     }
     for (int k = 0; k < 14; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
     memcpy(cls, c->cls, (size_t)c->n * sizeof(int));
