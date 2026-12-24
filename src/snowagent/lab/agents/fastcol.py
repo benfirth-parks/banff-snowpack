@@ -43,7 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "fb341106708e028e"
+REFERENCE_SHA = "e5319820ae7687c9"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
