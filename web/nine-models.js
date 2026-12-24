@@ -44,6 +44,7 @@
       : `${n} weather models put the depth in 3 days between <b>${s.lo} and ${s.hi} cm</b>.`;
     return `<div class="nm"><p>${head}</p>${strip(s)}
   <p class="nm-key"><span class="nm-k-dot"></span>one model${s.site == null ? "" : `<span class="nm-k-line"></span>the forecast used here, ${cm(s.site)} cm`}</p>
+  <p class="nm-key">On past winters at the Banff plots, the real depth ended outside the nine models' range about half the time.</p>
   <details><summary>Each model</summary><table><thead><tr><th>Depth, cm</th>${s.leads.map((h) => `<th>${h} h</th>`).join("")}</tr></thead>
   <tbody>${s.runs.map((r) => `<tr><th scope="row">${esc(r.label)}<span>${esc(r.from)}</span></th>${r.hs.map((v) => `<td>${cm(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></details></div>`;
   }

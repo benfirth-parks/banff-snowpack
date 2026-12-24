@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
+- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
+  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
+  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
+- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
+  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
+  `tests/unit/test_web_nine_models.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

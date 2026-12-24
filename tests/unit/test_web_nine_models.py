@@ -29,7 +29,7 @@ def _html(issue):
 def test_range_dots_and_table():
     h = _html(_issue([95.2, 95.4, 96, 97, 98, 99, 100, 104, 108.6]))
     assert "Nine weather models put the depth in 3 days between <b>95 and 109 cm</b>." in h
-    assert h.count('class="nm-dot"') == 9 and h.count("<tr>") == 10 and "the forecast used here, 97 cm" in h
+    assert h.count('class="nm-dot"') == 9 and h.count("<tr>") == 10 and "outside the nine models' range about half" in h and "the forecast used here, 97 cm" in h
     assert "x &lt;y&gt;" in h and "x <y>" not in h
 
 
