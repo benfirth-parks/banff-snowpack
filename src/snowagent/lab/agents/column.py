@@ -90,6 +90,11 @@ MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
+ALB_TOP_M = 0.03  # ADR-620: the snow whose grains set the surface albedo
+# ADR-620: optical grain size (mm) of each grain class. New snow to 0.4 mm: Crocus' range for dendritic snow and dry old
+# snow (Vionnet et al. 2012, table 4); melt forms and crusts about 1 mm, ice above it.
+ALB_OPT_MM = {"PP": 0.1, "DF": 0.2, "RG": 0.3, "FC": 0.4, "DH": 0.6, "SH": 0.4, "MF": 1.0, "MFcr": 1.0, "IF": 1.5}
+ALB_DARK = ("MF", "MFcr", "IF")  # the classes that take ``col_albedo_melt`` in the table version
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
@@ -402,6 +407,51 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
                    fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False,
                    code2=getattr(ly, "grain_secondary", None))
+
+
+def optical_albedo(d_mm: float, age_h: float) -> float:
+    """Crocus' snow albedo (Vionnet et al. 2012, table 4) from the optical grain size and the surface snow's age: three
+    spectral bands (0.3-0.8, 0.8-1.5, 1.5-2.8 um) weighted 0.71, 0.21 and 0.08; dirt darkens the first with age."""
+    d = d_mm * 1e-3
+    r = math.sqrt(d)
+    a1 = min(0.92, 0.96 - 1.58 * r)
+    a1 = max(0.6, a1 - 0.9 * 0.2 * (age_h / 24.0) / 60.0)  # 0.9: air pressure at the plots over that at Col de Porte
+    a2 = max(0.3, 0.9 - 15.4 * r)
+    dp = min(d, 0.0023)
+    a3 = 346.3 * dp - 32.31 * math.sqrt(dp) + 0.88
+    return 0.71 * a1 + 0.21 * a2 + 0.08 * a3
+
+
+def surface_albedo(g: dict, col: Column, alb_h: float) -> float:
+    """Albedo of the snow surface (``alb_h``: hours since snowfall last refreshed it). ``col_albedo_mode`` days: fresh
+    to old with those hours alone (ADR-118). ADR-620, from the snow in the top ``ALB_TOP_M``: optical: Crocus' albedo of
+    its grains; table: fresh to an old value that is ``col_albedo_dry`` for dry grain types and ``col_albedo_melt`` for
+    melt forms, crusts and ice. In both, wet snow is darker by ``col_albedo_wet_drop``."""
+    mode = g.get("col_albedo_mode", "days")
+    if mode == "days":
+        return g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
+            -alb_h / 24.0 / g["col_albedo_decay_days"])
+    left, tot, alb, wet = ALB_TOP_M, 0.0, 0.0, 0.0
+    for i in range(len(col) - 1, -1, -1):
+        d = min(float(col.dz[i]), left)
+        c = col.cls[i]
+        if mode == "optical":
+            a = optical_albedo(ALB_OPT_MM[c], float(col.age[i]))
+        else:
+            a = g.get("col_albedo_melt", 0.6) if c in ALB_DARK else g.get("col_albedo_dry", 0.78)
+        alb += d * a
+        if col.water[i] > 1e-6:
+            wet += d
+        tot += d
+        left -= d
+        if left <= 1e-9:
+            break
+    tot = max(tot, 1e-9)
+    alb = alb / tot
+    if mode != "optical":
+        alb = alb + (g["col_albedo_fresh"] - alb) * math.exp(-alb_h / 24.0 / g["col_albedo_decay_days"])
+    alb = alb + g.get("col_albedo_shift", 0.0) - g.get("col_albedo_wet_drop", 0.0) * (wet / tot)
+    return min(max(alb, 0.3), 0.95)
 
 
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
@@ -852,8 +902,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
+        albedo = surface_albedo(g, col, alb_h)
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0

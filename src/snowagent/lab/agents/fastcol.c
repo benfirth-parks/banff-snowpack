@@ -179,6 +179,44 @@ static double cond_of(const Env *e, const Col *c, int i) {
     return k;
 }
 
+static double optical_albedo(double d_mm, double age_h) {
+    double d = d_mm * 1e-3, r = sqrt(d);
+    double a1 = 0.96 - 1.58 * r;
+    a1 = MIN2(0.92, a1);
+    a1 = a1 - 0.9 * 0.2 * (age_h / 24.0) / 60.0;
+    a1 = MAX2(0.6, a1);
+    double a2 = 0.9 - 15.4 * r;
+    a2 = MAX2(0.3, a2);
+    double dp = MIN2(d, 0.0023), a3 = 346.3 * dp - 32.31 * sqrt(dp) + 0.88;
+    return 0.71 * a1 + 0.21 * a2 + 0.08 * a3;
+}
+
+static double surface_albedo(const Env *e, const Col *c, double alb_h) {
+    static const double OPT_MM[9] = {0.1, 0.2, 0.3, 0.4, 0.6, 0.4, 1.0, 1.0, 1.5}; /* column.ALB_OPT_MM */
+    int mode = (int)G(albedo_mode);
+    if (mode == 0)
+        return G(col_albedo_old)
+               + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+    double left = G(ALB_TOP_M), tot = 0.0, alb = 0.0, wet = 0.0;
+    for (int i = c->n - 1; i >= 0; i--) {
+        double d = MIN2(c->dz[i], left), a;
+        int k = c->cls[i];
+        if (mode == 1) a = optical_albedo(OPT_MM[k], c->age[i]);
+        else a = k == MF || k == CR || k == IFC ? G(col_albedo_melt) : G(col_albedo_dry);
+        alb += d * a;
+        if (c->water[i] > 1e-6) wet += d;
+        tot += d;
+        left -= d;
+        if (left <= 1e-9) break;
+    }
+    tot = MAX2(tot, 1e-9);
+    alb = alb / tot;
+    if (mode != 1) alb = alb + (G(col_albedo_fresh) - alb) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+    alb = alb + G(col_albedo_shift) - G(col_albedo_wet_drop) * (wet / tot);
+    alb = MAX2(alb, 0.3);
+    return MIN2(alb, 0.95);
+}
+
 static void surface_temperature(const Env *e, const Col *c, double ta, double vw, double sw, double lw,
                                 double albedo, double *ts_out, double *q_out) {
     int m = c->n - 1;
@@ -704,8 +742,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         }
         if (!c->n) continue;
         /* 2 surface energy balance and melt */
-        double albedo = G(col_albedo_old)
-                        + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+        double albedo = surface_albedo(e, c, alb_h);
         double q_melt, melt = 0.0;
         surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
         if (q_melt > 0) {
