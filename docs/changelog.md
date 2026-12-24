@@ -13,6 +13,16 @@
   its card, never the update. Display only: no model, forecast, score or existing file changes.
 - Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
 
+## 2026-12-24 season outlook test, and a hidden outlook for 1 February 2027 (docs only)
+- `docs/lab/experiments.md`: the season outlook (a past date's snowpack run on through other winters' weather) misses
+  its marks from a 24 December start; nothing is shown on the site.
+- `docs/lab/spring_pass_rules_2026-27.md`: dated line for one hidden outlook saved on 1 February 2027 and scored once
+  after the season. No model, setting or score changes.
+
+## 2026-12-24 Stop reaches a lab job whose step is just starting
+- `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
+  ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
+
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
   station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
@@ -28,6 +38,15 @@
 - Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
 - Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
   weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
+
+## 2026-12-24 the regional map builds on the compiled column model, with identical numbers (ADR-750)
+- `fastcol.run_at` reads a compiled run on the way: the depth every hour and the column at chosen hours. The daily
+  regional build (`ops/region_live.py`) and the past-winters columns (`scripts/region_terrain/carver_at_point.py`) use
+  it; Python still runs by itself whenever the compiled copy cannot be vouched for.
+- The daily station check reads each station's weather once for its 17 snowfall factors instead of 17 times.
+- 24 December's build: 289 s before, 160 s now (4-core cloud), the spot file identical byte for byte. Past winters: 48 columns
+  46 s before, 11 s now, every file identical. No rule, setting, schedule or published number changes; verification
+  numbers are unchanged. Tests in `tests/unit/test_fastcol.py` and `tests/unit/test_region_live.py`.
 
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
