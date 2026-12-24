@@ -57,6 +57,11 @@ Weather switches (ADR-152, fixed, off unless a run or a check turns them on), pu
 - ``proc_sw_pitsh`` (ADR-171): ``facets`` starts surface hoar of the start pit whose grains are smaller than
   ``proc_pitsh_min_mm`` as facets. In the pits, small buried hoar is usually gone by the next pit (mostly facets at
   that depth), while large hoar is found again; Carver kept every pit hoar layer as hoar, its main false alarm.
+
+Ground cover (ADR-645, fixed, off at ``proc_cover_m`` 0): the snow below ``proc_cover_m`` sits among heather, moss or
+grass. There faceting and depth hoar go ``proc_cover_facet`` times faster (Gouttevin et al. 2018: 5 in flattened grass),
+settling is ``proc_cover_settle`` of the usual, ``proc_cover_r`` (m2 K W-1) of dead plants lies between ground and snow,
+and with ``proc_cover_dark`` the plants still showing through thin snow absorb sunlight.
 """
 
 from __future__ import annotations
@@ -279,6 +284,11 @@ class ProcessExt(ColumnExt):
                 melt = np.array([c == "MF" for c in col.cls], dtype=bool)
                 dmax = g["proc_facet_density_max"]
                 room = np.where(melt, np.clip((dmax - rho) / max(dmax - 150.0, 1.0), 0.0, 1.0), room)
+        dh_rate = np.ones(n)
+        share = cm.cover_share(g, col)
+        if share is not None:  # ADR-645: snow among the ground cover facets faster
+            dh_rate = 1.0 + share * (g.get("proc_cover_facet", 1.0) - 1.0)
+            rate = rate * dh_rate
         g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
         col.age += 1.0
         strong = dry & (grad >= g0)
@@ -308,7 +318,8 @@ class ProcessExt(ColumnExt):
         weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0) if self.on["round"] else np.ones(n)
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
-        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
+        col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0),
+                           col.dhp + tf * room * dh_rate / g["col_dh_hours"], col.dhp)
         col.wet_h = np.where(dry, 0.0, col.wet_h + 1.0)
         if self.on["crustgate"]:
             self.spell.update(g, hr)

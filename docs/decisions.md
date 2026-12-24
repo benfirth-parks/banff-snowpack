@@ -7777,3 +7777,12 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-645: heather, moss or grass under the first snow, switches, off by default (2026-12-24)
+Ninth list, item 11. The column lays the first snow on bare, smooth ground. The owner's plot sheet (2026-11-18) says
+heather or moss at the three Banff plots and soil and grass at Parker Ridge, bumps under 10 cm, sparse shrubs under
+20 cm and no rocks anywhere. Five fixed genes give the snow below `proc_cover_m` its own rules: `proc_cover_facet`
+(faceting and depth hoar this many times faster; 5 in flattened grass, Gouttevin et al. 2018), `proc_cover_settle`
+(share of the usual settling, held up by stems), `proc_cover_r` (thermal resistance between ground and snow, m2 K W-1)
+and `proc_cover_dark` (plants showing through thin snow absorb sunlight, albedo 0.2). One height for all plots, as the
+sheet gives no reason to differ. At `proc_cover_m` 0 nothing changes. In Python and `fastcol.c`; `max_genes` 113.

@@ -179,6 +179,25 @@ static double cond_of(const Env *e, const Col *c, int i) {
     return k;
 }
 
+/* ADR-645: share of each element among the ground cover; 0 when there is none */
+static int cover_share(const Env *e, const Col *c, double *share) {
+    double top = G(proc_cover_m), cum = 0.0;
+    if (top <= 0.0) return 0;
+    for (int i = 0; i < c->n; i++) {
+        cum = i ? cum + c->dz[i] : c->dz[i];
+        share[i] = clip((top - (cum - c->dz[i])) / MAX2(c->dz[i], 1e-6), 0.0, 1.0);
+    }
+    return 1;
+}
+
+static double covered_albedo(const Env *e, const Col *c, double albedo) {
+    double top = G(proc_cover_m);
+    if (top <= 0.0 || G(cover_dark) == 0.0) return albedo;
+    double showing = 1.0 - depth_of(c) / top;
+    showing = MAX2(showing, 0.0);
+    return albedo + (G(COVER_ALBEDO) - albedo) * showing;
+}
+
 static void surface_temperature(const Env *e, const Col *c, double ta, double vw, double sw, double lw,
                                 double albedo, double *ts_out, double *q_out) {
     int m = c->n - 1;
@@ -202,7 +221,7 @@ static void surface_temperature(const Env *e, const Col *c, double ta, double vw
     *q_out = 0.0;
 }
 
-static int conduct(const Env *e, Col *c, double ts, double tg) {
+static int conduct(const Env *e, Col *c, double ts, double *tg_io) {
     int n = c->n;
     double r[CAP], ki[CAP], diag[CAP], up[CAP], lo[CAP], x[CAP];
     for (int i = 0; i < n; i++) {
@@ -212,7 +231,8 @@ static int conduct(const Env *e, Col *c, double ts, double tg) {
         x[i] = cap * c->T[i];
     }
     for (int i = 0; i < n - 1; i++) ki[i] = 1.0 / (r[i] + r[i + 1]);
-    double kb = 1.0 / r[0], kt = 1.0 / r[n - 1];
+    double tg = *tg_io, r_cover = G(proc_cover_m) > 0.0 ? G(proc_cover_r) : 0.0, r0 = r[0];
+    double kb = 1.0 / (r0 + r_cover), kt = 1.0 / r[n - 1];
     diag[0] += kb;
     x[0] += kb * tg;
     diag[n - 1] += kt;
@@ -232,6 +252,7 @@ static int conduct(const Env *e, Col *c, double ts, double tg) {
         if (info != 0) return -1;
     }
     memcpy(c->T, x, (size_t)n * sizeof(double));
+    if (r_cover > 0.0) *tg_io = c->T[0] + (tg - c->T[0]) * kb * r0; /* the base of the snow */
     return 0;
 }
 
@@ -297,6 +318,8 @@ static void settle(const Env *e, Col *c) {
     double rho[CAP], mass[CAP], above[CAP], cold[CAP], x1[CAP], x3[CAP], x4[CAP], xf[CAP], e1[CAP], e3[CAP], e4[CAP],
         ef[CAP], xr[CAP], er[CAP], s = 0.0;
     char facet[CAP];
+    double share[CAP];
+    int cover = cover_share(e, c, share);
     double c0 = G(col_viscosity_mult) * 7.62237e6, fmult = G(col_facet_visc_mult), fcold = G(col_facet_visc_cold);
     double pv = G(col_pit_visc_mult), pd = G(col_pit_destructive_mult), dt = G(DT);
     int pit_only = G(facet_visc_pit) != 0.0;
@@ -332,7 +355,9 @@ static void settle(const Env *e, Col *c) {
                  * G(col_destructive_mult);
             if (pd != 1.0 && pit) dm = dm * pd;
         }
-        xr[i] = -clip((cr + dm) * dt, 0.0, 0.5);
+        double rt = (cr + dm) * dt;
+        if (cover) rt = rt * (1.0 - share[i] * (1.0 - G(proc_cover_settle)));
+        xr[i] = -clip(rt, 0.0, 0.5);
     }
     vexp(e, xr, er, n);
     for (int i = 0; i < n; i++) {
@@ -532,6 +557,12 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
                 grad[i] = MAX2(grad[i], a);
                 rate[i] = rate[i] * G(proc_wet_facet_mult);
             }
+    double share[CAP], dh_rate[CAP];
+    int cover = cover_share(e, c, share);
+    for (int i = 0; i < n; i++) {
+        dh_rate[i] = cover ? 1.0 + share[i] * (G(proc_cover_facet) - 1.0) : 1.0;
+        rate[i] = rate[i] * dh_rate[i];
+    }
     for (int i = 0; i < n; i++) x[i] = G(col_temp_coeff) * MIN2(c->T[i], 0.0);
     vexp(e, x, tfr, n);
     for (int i = 0; i < n; i++) {
@@ -563,7 +594,7 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
         } else if (dry[i]) {
             c->rnd[i] = c->rnd[i] + tfr[i] * weak / G(col_round_hours);
         }
-        if (dry[i] && grad[i] >= gdh && c->fac[i] >= 1.0) c->dhp[i] = c->dhp[i] + tf * room / G(col_dh_hours);
+        if (dry[i] && grad[i] >= gdh && c->fac[i] >= 1.0) c->dhp[i] = c->dhp[i] + tf * room * dh_rate[i] / G(col_dh_hours);
         c->wet_h[i] = dry[i] ? 0.0 : c->wet_h[i] + 1.0;
     }
     if (G(on_crustgate) != 0.0) {
@@ -707,6 +738,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         double albedo = G(col_albedo_old)
                         + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
         double q_melt, melt = 0.0;
+        albedo = covered_albedo(e, c, albedo);
         surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
         if (q_melt > 0) {
             melt = melt_top(c, q_melt / G(LF));
@@ -724,7 +756,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             if (G(on_ground) != 0.0)
                 tg_h = tg + G(proc_ground_cool_frac) * MIN2(ta_bar, 0.0) * exp(-depth_of(c) / G(GROUND_E_FOLD_M));
         }
-        if (conduct(e, c, ts, tg_h)) return -1;
+        if (conduct(e, c, ts, &tg_h)) return -1;
         phase(e, c);
         /* 4 water */
         int wet = melt + rain > 0;

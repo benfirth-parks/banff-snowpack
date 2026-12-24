@@ -90,6 +90,7 @@ MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
+COVER_ALBEDO = 0.2  # ADR-645: plants showing through thin snow
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
@@ -404,6 +405,26 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
                    code2=getattr(ly, "grain_secondary", None))
 
 
+def cover_share(g: dict, col: Column) -> np.ndarray | None:
+    """ADR-645: the share of each element's thickness that lies among the ground cover (below ``proc_cover_m``), or
+    None without ground cover."""
+    top = g.get("proc_cover_m", 0.0)
+    if top <= 0.0:
+        return None
+    bottom = np.cumsum(col.dz) - col.dz
+    return np.clip((top - bottom) / np.maximum(col.dz, 1e-6), 0.0, 1.0)
+
+
+def covered_albedo(g: dict, col: Column, albedo: float) -> float:
+    """ADR-645: ``proc_cover_dark``: while the snow is thinner than the ground cover, the share still showing
+    absorbs sunlight as plants do."""
+    top = g.get("proc_cover_m", 0.0)
+    if top <= 0.0 or g.get("proc_cover_dark", "off") != "on":
+        return albedo
+    showing = max(1.0 - col.hs / top, 0.0)
+    return albedo + (COVER_ALBEDO - albedo) * showing
+
+
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
                          ) -> tuple[float, float]:
     """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
@@ -424,13 +445,16 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
     return max(ts, -60.0), 0.0
 
 
-def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
+def _conduct(g: dict, col: Column, ts: float, tg: float) -> float:
+    """One hour of heat flow; returns the temperature at the base of the snow: the ground's, or with a resistance
+    under the snow (``proc_cover_r``, ADR-645) the one that passes the same heat through both."""
     n = len(col)
     k = element_conductivity(g, col)
     cap = np.maximum(col.ice * C_ICE, 50.0) / DT  # J m-2 K-1 per second
     r = np.maximum(col.dz, 1e-4) / (2.0 * k)
     k_int = 1.0 / (r[:-1] + r[1:]) if n > 1 else np.zeros(0)  # between i and i+1
-    k_bot = 1.0 / r[0]
+    r_cover = g.get("proc_cover_r", 0.0) if g.get("proc_cover_m", 0.0) > 0.0 else 0.0
+    k_bot = 1.0 / (r[0] + r_cover)
     k_top = 1.0 / r[-1]
     lower = np.zeros(n)
     upper = np.zeros(n)
@@ -447,6 +471,9 @@ def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
         lower[:-1] = -k_int  # ab[2, j] = A[j+1, j]
     ab = np.vstack([upper, diag, lower])
     col.T = solve_banded((1, 1), ab, rhs)
+    if r_cover > 0.0:
+        return float(col.T[0] + (tg - col.T[0]) * k_bot * r[0])
+    return tg
 
 
 def _phase(col: Column) -> None:
@@ -542,6 +569,9 @@ def _settle(g: dict, col: Column) -> None:
     if pd_ != 1.0:
         dm = dm * np.where(pit, pd_, 1.0)
     rate = (cr + dm) * DT
+    share = cover_share(g, col)
+    if share is not None:  # ADR-645: stems hold up the snow among them
+        rate = rate * (1.0 - share * (1.0 - g.get("proc_cover_settle", 1.0)))
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)
     col.dz = np.maximum(new_dz, np.minimum(col.dz, mass / g["col_max_density_kg_m3"]))
@@ -854,6 +884,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
+        albedo = covered_albedo(g, col, albedo)
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
@@ -865,7 +896,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             continue
         # 3 conduction and phase change
         tg_h = ext.ground_temp(g, col, tg, hr)
-        _conduct(g, col, ts, tg_h)
+        tg_h = _conduct(g, col, ts, tg_h)
         _phase(col)
         # 4 water
         if melt + rain > 0 or (col.water > 0).any():
