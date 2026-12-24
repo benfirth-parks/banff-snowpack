@@ -231,6 +231,10 @@ model's id and the scores from the change's own report (our score and the publis
 from a pit and weather-only). Leave out what was not measured; never estimate it. `python scripts/research_updates.py
 check` and the unit tests fail while the current main model has no entry.
 
+"For the date" on the Today page (ADR-747) needs no daily step either. After a main model change, and once a winter is
+finished, run `python scripts/build_past_winters.py` (about 4 minutes, needs `snowagent lab prepare` once) and commit
+`web/research-data/past_winters.json`; until then the page leaves its ground-layer line out.
+
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.
 1. Store new pit files with `snowagent obs pits-save` (they print observer names and never go to git, ADR-165).

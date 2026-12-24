@@ -7803,3 +7803,20 @@ similar heights. At those 17 pits the gain is not clear (1.3%, -2.4 to +6.7; who
 read 67% to 82%. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
 weather this winter's map uses. The model learned from the plots' pits of these winters.
 **Rebuild** the fit with the past-pit table whenever the map's rules or the main model's grain rules change.
+
+## ADR-747: how unusual today is against past winters (2026-12-24)
+Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with
+station measurements, the value before every pit was ranked among the plot's other winters on the same date and compared
+with the pit's own rank among other winters' pits within 21 days. Marks set beforehand: calls beyond 80% of winters on
+the pit's side of the usual pit at least 80% of the time, and a rank correlation of 0.4 or more, clearly above 0.
+- Banff, 111 to 118 pits, 8 winters: sensor depth 97% and 0.89; model ground-layer hardness 81% (70 to 91) and 0.63
+  (81% and 0.59 as shown, a 48 h median that cuts day-to-day flips by a third);
+  share of weak grains 69% and 0.37; share of crusts 75% and 0.47. The first two are shown, the others are not. The
+  hardness result is not depth in disguise: ranking by depth instead gives 49%. It is weakest at Simpson (72%) and Goat's Eye (76%). Snow
+  weight could not be tested (too few pits with densities). Parker Ridge has too few open winters to test at the set rule.
+- Depth comes from the sensor on both sides, not from the model, so it is a like-for-like measurement. Winters with
+  reanalysis weather only are left out: their modelled packs are too thin and would make today look deep.
+- The table holds finished winters, the locked ones included: they are measurements and one finished model's runs, and
+  nothing is chosen on them. The test used open winters only.
+- `scripts/build_past_winters.py` is run by hand: once a year, and when `config/site_main_model.json` changes. Until then the
+  page drops the hardness line, because the table names the model it was made with. No new daily step.
