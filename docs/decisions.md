@@ -7755,6 +7755,26 @@ Consequences: a change to the main model, a rule, the scoring or a past pit make
 - **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
   model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
 
+## ADR-690: ten-day range of snow depth and a typical day-ten profile (owner's ninth list, item 35, 2026-12-24)
+Today's main-model snowpack is run on for ten days through GEFS ensemble weather. Test card and report:
+`lab/analysis/ten-day-range-2026-12-24`; log row of 24 Dec. Past forecasts: the GEFSv12 reforecast (5 runs, 2000-2019)
+and the operational archive (11 runs, Sep 2020-Apr 2023). Each winter was run by a rebuilt model that never saw it, with
+the weather correction, the range and the chances fitted on other winters. No locked winter and no 2026-27 pit was used.
+- **Depth range passes at Banff** (1,027 forecasts, 8 sensor winters): range error 4.69 cm against 6.45 for the sensor's
+  usual change and 6.45 for other winters' weather (27% better, 8 of 8 winters each); one run alone 4.95; the 8-in-10
+  range held 80%. Parker Ridge: 11% better than usual, range touches zero (-0.1 to +1.5 cm): fails, not shown.
+- **Day-ten profile passes at Banff** (408 pits, 23 winters): against today's profile left as it is +2.9 on our score (1.5
+  to 4.3) and +1.8 on the published measure (0.8 to 2.8). Against one run: +1.1 and +0.2 (the second is chance). On the
+  published measure other winters' weather does as well (-0.3), so much of the gain there is the snow ageing.
+- **Chances fail**: a crust in the top 30 cm (worse than the usual rate), facets or hoar there (+4 to 5%, not clear).
+- Built: `ingest.gefs.extract_ten_day` (control and 10 runs, the number tested; seven variables, 6-hourly; about 40 s and
+  85 kB a day in `archive/forecasts/gefs_ten_day`), `ops/ten_day.py`, `config/ten_day_range.json`
+  (`scripts/ten_day/fit.py`), new file `web/data/ten_day_range.json`, `web/ten-day.js` on the Today cards of the three
+  plots, issues 1 November to 5 April. No existing file, profile, forecast or score changes.
+- The live main model is not one of the seven rebuilds, and the second-opinion rule (ADR-278) is off in these runs, as in the test.
+  The range counts on depth sensor changes, which include wind and settling. Refit when the main model's settling or
+  snowfall settings change.
+
 ## ADR-610: nine models' average temperature in the main model's forecast: not adopted (owner's eighth list, 2026-12-24)
 Test card first (`lab/analysis/forecast-blend-temperature-2026-12-23/test-card.md`), same archive, plots and winters as
 ADR-405 (January 2024 to April 2026, each winter held out where anything is fitted; no pits; hours 0-24 not testable).

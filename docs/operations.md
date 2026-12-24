@@ -99,6 +99,8 @@ summer) are one `info` entry, never a failed step.
 The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/forecasts/gefs`, November to April,
 10-30 s a run; commit them with the other archives), and `update build` turns the newest into
 `web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-352).
+It also keeps the newest run's ten-day weather of 11 members (`archive/forecasts/gefs_ten_day`, about 40 s and 85 kB a
+day, 1 November to 5 April; commit it too); the main-model step turns it into `web/data/ten_day_range.json` (ADR-690).
 
 The fetch also stores, once a day after 06 UTC from November to April, nine weather models' hourly precipitation
 at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small

@@ -180,6 +180,7 @@ STEP_EFFECT = {
              "(45 days)",
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
     "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
+    "gefs_ten_day": "no new ten-day ensemble run archived; the ten-day range is not shown without a recent run",
     "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses GFS snowfall",
     "model_runs": "the nine weather models were not fetched; the Today page shows no spread for today's forecast",
     "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
@@ -724,6 +725,9 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-352)
 
     res["gefs"] = step("gefs", fetch_gefs, now)
+    from snowagent.ops.ten_day import fetch_ten_day  # the ensemble's weather for ten days (ADR-690)
+
+    res["gefs_ten_day"] = step("gefs_ten_day", fetch_ten_day, now)
     from snowagent.ops.model_blend import fetch_blend  # several models' snowfall for forecast day 3 (ADR-405)
 
     res["model_blend"] = step("model_blend", fetch_blend, now)
