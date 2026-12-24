@@ -60,3 +60,4 @@ About 20 minutes a training, so about 2 to 2.5 Mac hours alone, longer because a
 
 ## Log
 - 24 Dec 2026, 03:34 UTC: training started on the Mac, no score opened. Count corrected: 23 hidden winters, 12 in block 1 and 11 in block 2 (the list in blocks.json never changed; the text above says 22). Leak check of run 1-71: 248 Banff and 102 Parker training cases, 0 from hidden, locked or current winters. Results are pushed to branch claude/project-thread-zbvrxc.
+- 24 Dec 2026, 05:05 UTC: all six finished, every leak check at zero, scores opened once, together. Mark 1 not met: no pass. See report.md. 2002-03 has no Banff scores, so Banff is judged on 22 winters.
