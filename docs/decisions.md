@@ -7777,3 +7777,15 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-748: Crocus is not used as an opponent or a second source (2026-12-24)
+Crocus 3.0.2 (SURFEX, doi 10.5281/zenodo.20493693, CeCILL-C) was run with its makers' reference settings on the exact
+hourly weather, snowfall and rain of `snowpack-era5-fix-dh-base`, weather-only, on 1,076 open-winter forecasts. Pass
+marks were written first; locked winters and 2026-27 were neither run nor read. Our score, drawing step refitted on
+other winters: Banff Crocus 58.9, SNOWPACK 61.6, main model rebuilt without the scored winters 62.1; Parker Ridge 56.1,
+55.6, 59.8. Where the rebuilt model has the wrong grain family at Banff, Crocus is right 25.4% of the time and SNOWPACK
+23.7% (+1.7, mark +5). SNOWPACK stays the incumbent (principle 3).
+- Checks after the scores, which cannot change the verdict: another reading of its layer names +0.5 / +0.9; wind packing
+  off +0.2 / +0.1; ground starting at 0 C instead of 6 C 0.0 at Banff, +2.5 at Parker Ridge (29 forecasts).
+- Limits: snowfall came through SNOWPACK's settling; Crocus makes no surface hoar; its physics was not tuned.
+- Its code is not copied here. Report, build steps and profiles: `lab/analysis/crocus-compare-2026-12-24`.

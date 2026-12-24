@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 the Crocus snow model compared, not adopted (ADR-748)
+- Records only: Crocus 3.0.2 scores below the rebuilt main model at both places and below SNOWPACK at Banff. No code,
+  model or setting changes; no Crocus code is in this repository.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
