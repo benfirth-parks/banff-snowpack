@@ -23,6 +23,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import logging
 import math
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -34,6 +35,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
+log = logging.getLogger(__name__)
 CONFIG = Path("config/region_live.yaml")
 SPOTS = Path("config/region_named_columns.json")
 LABEL = ("This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research "
@@ -547,6 +549,22 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
     daily = d[:end].resample("D").mean()
     from snowagent.web import ps_signal  # persistent-slab signal, treeline and alpine (ADR-206, experimental)
 
+    unsure, nk = None, end.strftime("%Y-%m-%dT%H")
+    if nk in profiles:  # ADR-743: where ten runs on slightly different weather draw other layers, for "now" only
+        from snowagent.web import map_copies
+
+        def fresh():
+            g2, ext2, _ = model_parts(genome)
+            g2.update(spot_genes(spot, cfg))
+            return g2, ext2()
+
+        try:
+            d_ = map_copies.spot(wx, fresh, f"{spot['id']}-{y}", "VIRT", float(wx.t[idx.get_loc(end)]),
+                                 profiles[nk])
+            unsure = d_ and {"t": nk, "d": d_}
+        except Exception as e:  # noqa: BLE001 - a display extra: the spot still publishes without it
+            log.warning("%s: no weather runs (%s: %s)", spot["id"], type(e).__name__, e)
+
     ps = {}
     if ps_signal.applies(elev):
         hsd = {str(k.date()): float(v) * 100 for k, v in d.resample("D").mean().dropna().items()}
@@ -571,7 +589,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
                   "profiles": profiles, "pmax": pmax, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
                   "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
-                  "deep_slab": slab}
+                  "deep_slab": slab, "unsure": unsure}
 
 
 def _hs_at(args) -> list[tuple[str, float, dict]]:
@@ -699,6 +717,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     slabs = [{k: r.get(k) for k in ("id", "name", "park", "aspect", "elev_m", "deep_slab")} for r in ok]
     for r in ok:  # the day-by-day flags go in their own small file, not in the map's spot file
         r.pop("deep_slab", None)
+    unsure = {r["id"]: r.pop("unsure", None) for r in ok}  # ADR-743: also its own small file
     (out / "spots.json.gz").write_bytes(gzip.compress(json.dumps(ok, separators=(",", ":")).encode(), mtime=0))
     model = load_main()
     genome = model.checked_genome().genome_hash
@@ -727,8 +746,9 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
              "nowcast_end": max((r["nowcast_end"] for r in ok), default=None),
              "forecast_issue": max((r["forecast_issue"] for r in ok), default=None)}
     (out / "index.json").write_text(json.dumps(index, indent=1))
-    from snowagent.web import deep_slab, region_groups
+    from snowagent.web import deep_slab, map_copies, region_groups
 
+    (out / map_copies.LIVE_FILE).write_text(json.dumps(map_copies.live_file(unsure, index), separators=(",", ":")))
     groups = region_groups.live_groups(ok)  # ADR-365: spots whose profiles look alike, for the map's group view
     groups["run_id"] = index["run_id"]
     (out / region_groups.LIVE_FILE).write_text(json.dumps(groups, separators=(",", ":")))
@@ -756,6 +776,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
             issued_error = f"{type(e).__name__}: {e}"
     return {"deep_slab": {"spots": slab["spots_counted"], "latest": slab["latest"], "archived": kept and str(kept),
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
+            "unsure_spots": sum(v is not None for v in unsure.values()),
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
             "reported_hoar": hoar,
             "issued": issued and str(issued),

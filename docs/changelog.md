@@ -39,6 +39,15 @@
 - `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
   ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
 
+## 2026-12-24 the regional map shows where it is unsure (ADR-743)
+- The daily run steps every spot of the regional map ten more times on slightly different weather and saves how many of
+  the ten draw another layer type (`research-data/region/live/unsure.json`). For the current snowpack, the page folds that
+  into the number beside each layer and the "How sure the layers are" colour. At past Parks pits the map was right on 82% of
+  the snow where the runs agreed and 48% where three or more differed. The page warns that high ground reads too sure.
+- Display only: the map's layers, the main model and all verification numbers are unchanged.
+- New: `src/snowagent/web/map_copies.py`, `scripts/build_map_copies_fit.py`, `web/research-data/region/weather_copies.json`.
+  Tests in `tests/unit/test_map_copies.py`.
+
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
   station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.

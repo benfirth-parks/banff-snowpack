@@ -7868,6 +7868,32 @@ key; no existing file or key changes). The Profiles page shows a what-if beside 
   -0.4 [-0.9 to -0.05] from a pit against the same run made 3 C colder. Mark missed: left out.
 - The main model was trained on these winters, so the levels are somewhat flattering.
 
+## ADR-743: ten weather runs show where the regional map is unsure (2026-12-24)
+**Question.** The regional map draws one snowpack per spot from one set of weather. Do ten more runs on slightly different
+weather (the drifts of ADR-580, unchanged) mark the layers and the spots the map gets wrong, beyond the past-pit table
+(ADR-440)? Test card written first: `lab/analysis/map-unsure-copies-2026-12-24` (project files).
+**Data.** The 154 Parks pits of ADR-440, 45 away from the plots, 2015-16 to 2022-23. No locked winter, nothing from this
+winter. The plain run equals the stored ADR-440 run at all 193 pits run.
+**Result, each winter judged by the others.** Snow where at most 1 run in 10 differed matched the pit 82% of the time, where 3
+or more differed 48% (gap 34 points, 28 to 41; away pits 34, 21 to 44); a quarter of the snow is in the second class.
+Squared error 6.4% below the table's (3.8 to 9.8), 8 of 8 winters; away pits 7.7%. Distance to a layer boundary alone, which
+needs no runs, gives 5.8%; the runs add 2.1% on top of it (1.2 to 3.4), 8 of 8. Whole pits: error 9.2% lower, but only just
+clear of zero (0.2 to 22.9); the third with most disagreement matched 62%, the least 82%. All four marks met. Ten other
+runs gave the same answer (6.9%, whole pits 10.5%).
+**Fails.** A snow depth range from the runs' spread is no better than a fixed percentage (+0.6%, -2.6 to +4.9): not built.
+**Decision.** The daily regional run steps each spot ten more times to "now" on the compiled column (ADR-545) and writes
+`region/live/unsure.json` (a new optional file; `spots.json.gz` and `index.json` are unchanged). The page moves the past-pit
+number beside each layer, and the "How sure the layers are" colour, with the fit in `region/weather_copies.json`
+(`scripts/build_map_copies_fit.py`). Crusts keep their own past-pit count. Display only (principle 1): no layer changes and no
+other run is shown. Without a C compiler, or if the compiled plain run is not the shown profile, a spot keeps the table.
+**Limits, stated on the page.** High ground: at the 17 away pits from 2,250 m up the runs disagree least, yet the map was
+right on 63% against 76% said. Within each height band disagreement still sorts the pits, so spots are to be compared at
+similar heights. At those 17 pits the gain is not clear (1.3%, -2.4 to +6.7; whole pits slightly worse), and the number moves from
+73% to 76%, away from what pits showed. In a trial run for 24 December, 120 of the 156 live spots were that high, and the spots
+read 67% to 82%. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
+weather this winter's map uses. The model learned from the plots' pits of these winters.
+**Rebuild** the fit with the past-pit table whenever the map's rules or the main model's grain rules change.
+
 ## ADR-747: how unusual today is against past winters (2026-12-24)
 Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with
 station measurements, the value before every pit was ranked among the plot's other winters on the same date and compared
