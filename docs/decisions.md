@@ -7813,3 +7813,21 @@ station tests, nested leave-one-winter-out: weather-only +0.24 (-0.46 to +0.98) 
 costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hour: nested +0.05 against a mark of +0.3.
 Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
 2026-27 spring pits.
+
+## ADR-630: the eight shelved rules on one branch, off; tried together in the stored rebuilds (2026-12-24)
+Context: ninth list, item 6. Eight rules that each gained too little to pass alone sat on separate branches: depth hoar by
+age (ADR-235), slow depth hoar (ADR-212), late or deep layer joining (ADR-441), melt grains that resist faceting in a warm
+pack (ADR-236), faster settling of deep old snow (ADR-461), less trust in facets on rounded snow (ADR-204), near-ground
+crust breakdown (ADR-449) and a colder ground from 1 February (ADR-297). `past-experiments-2026-12-24` shortlisted them.
+Decision: all are genes in `column.py`, `process.py` and `fastcol.c`, fixed and off by default (main genome hash 1cbb9e3acc and
+its stored scores unchanged). New scope genes: `col_deep_visc_scope` and `col_slow_dh_scope` (with or without a start pit) and
+`col_late_merge_where` (Banff only: Parker's observers draw as many layers in deep snow as the model). The date rules
+need the forcing's day of year; `ops/main_model.py` now passes it, which ADR-297 lacked on the site. `max_genes` 160,
+`max_bytes` 8192.
+First result, test card written before any score: the eight switched on together, at their old settings, in the seven rebuilds
+that never saw the winters they are judged on. Ours, Banff weather-only / from a pit / Parker weather-only / from a pit:
++1.33 (+0.74 to +1.95) / +0.38 / +1.93 (+0.86 to +2.99) / +0.13, mean +0.94; published +1.10 / -0.03 / +2.95 / +0.21. **All
+marks met.** Caveat: the rules were designed on these same winters. The ADR-620 surface fix alone ties (-0.07), and the
+ADR-605 pair adds +0.03 at Banff weather-only on top of the eight, so it is not retrained.
+Next: a retrain from scratch with the eight on and their numbers free, and one with the surface fix on, six random starts
+each, against the stored trainings without them. Report: retrain-shelved-2026-12-24.
