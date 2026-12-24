@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 heather, moss or grass under the first snow (ADR-645), off by default
+- Lab switches that give the lowest few centimetres of snow their own faceting, settling, insulation and sun absorption.
+  Tested on past open winters: no gain, so nothing on the site changes. Tests in `tests/unit/test_lab_ground_cover.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

@@ -7786,3 +7786,5 @@ heather or moss at the three Banff plots and soil and grass at Parker Ridge, bum
 (share of the usual settling, held up by stems), `proc_cover_r` (thermal resistance between ground and snow, m2 K W-1)
 and `proc_cover_dark` (plants showing through thin snow absorb sunlight, albedo 0.2). One height for all plots, as the
 sheet gives no reason to differ. At `proc_cover_m` 0 nothing changes. In Python and `fastcol.c`; `max_genes` 113.
+Result: not adopted. On open winters the best of eight versions is -0.02 over the four sets (mark +0.3) and no draw gains;
+the published grass rule makes depth hoar too early (63 % of the lowest 10 cm in Nov-Dec at Banff, pits 29 %). Switches stay off.
