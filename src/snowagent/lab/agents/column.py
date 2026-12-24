@@ -88,6 +88,7 @@ MAX_DZ_TOP, MAX_DZ = 0.03, 0.06  # element size: new snow and the top 30 cm; dee
 MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
+TURB_Z_M = 2.0  # ADR-605: measurement height for the stable-layer Richardson number
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
@@ -246,6 +247,7 @@ class Forcing:
     dw: np.ndarray | None = None  # wind direction, degrees the wind blows from (0 where the record has none)
     gauge: np.ndarray | None = None  # True: the hour's precipitation is the plot's gauge (not reanalysis or GFS)
     gauge_factor: float = 1.0  # the plot's adopted gauge factor, already in ``psum`` on gauge hours
+    station: np.ndarray | None = None  # True: the hour's air temperature is a plot station's (not reanalysis, not GFS)
 
 
 _FORCING_CACHE: dict[tuple, tuple[VisibleBenchmarkCase, Forcing]] = {}
@@ -281,6 +283,8 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     h = h[~h.index.duplicated(keep="first")].reindex(f.index)
     gfs = h["gfs"].eq(True).to_numpy()
     era5_h = h["psum_src"].astype(str).str.startswith("era5").to_numpy()
+    ta_src = h["ta_src"].astype(object)
+    station = (ta_src.notna() & ~ta_src.astype(str).str.startswith("era5")).to_numpy() & ~gfs
     fac = np.where(gfs, 1.0, np.where(era5_h, era5, gauge))
     t = ((f.index - ref) / pd.Timedelta(hours=1)).to_numpy(dtype=float)
     start = ref + pd.Timedelta(hours=float(start_rel_h)) if math.isfinite(start_rel_h) else f.index[0]
@@ -292,7 +296,7 @@ def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     out = Forcing(t=t, ta=f["ta"].to_numpy() - 273.15, rh=f["rh"].to_numpy(), vw=f["vw"].to_numpy(),
                   sw=f["iswr"].to_numpy(), lw=f["ilwr"].to_numpy(), psum=f["psum"].to_numpy() * fac,
                   measured=~gfs, hs=hs, dw=f["dw"].to_numpy() if "dw" in f else None, gauge=~gfs & ~era5_h,
-                  gauge_factor=gauge)
+                  gauge_factor=gauge, station=station)
     if len(_FORCING_CACHE) >= 8:
         _FORCING_CACHE.pop(next(iter(_FORCING_CACHE)))
     _FORCING_CACHE[key] = (case, out)
@@ -404,21 +408,38 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
                    code2=getattr(ly, "grain_secondary", None))
 
 
-def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
-                         ) -> tuple[float, float]:
-    """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance."""
+def stable_factor(ta: float, ts: float, vw: float, b: float) -> float:
+    """Turbulent exchange damped in a stable surface layer (air warmer than the snow surface), as 1 / (1 + b Ri) with
+    the bulk Richardson number Ri = g z (Ta - Ts) / (T u^2) at z = 2 m (wind at least 0.5 m/s); 1 when the air is not
+    warmer (tried on every hour as ADR-233)."""
+    if ta <= ts:
+        return 1.0
+    u = max(vw, 0.5)
+    ri = G * TURB_Z_M * (ta - ts) / ((ta + 273.15) * u * u)
+    return 1.0 / (1.0 + b * ri)
+
+
+def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float,
+                         stable_b: float = 0.0) -> tuple[float, float]:
+    """(surface temperature degC, melt energy J m-2 over the hour) from the linearised balance; ``stable_b`` above 0
+    damps the turbulent exchange under warm air (``stable_factor``)."""
     k_top = float(element_conductivity(g, col, slice(-1, None))[0])
     cond = 2.0 * k_top / max(col.dz[-1], 1e-3)
-    h = g["col_turb_base"] + g["col_turb_wind"] * vw
+    h0 = g["col_turb_base"] + g["col_turb_wind"] * vw
+    h = h0
     q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
     ts = min(ta, 0.0)
     for _ in range(3):
+        if stable_b > 0.0:
+            h = h0 * stable_factor(ta, ts, vw, stable_b)
         tk = ts + 273.15
         f = q_in - EPS_SNOW * SIGMA * tk**4 + h * (ta - ts) + cond * (col.T[-1] - ts)
         df = -4.0 * EPS_SNOW * SIGMA * tk**3 - h - cond
         ts = ts - f / df
     if ts >= 0.0:
         tk = 273.15
+        if stable_b > 0.0:
+            h = h0 * stable_factor(ta, 0.0, vw, stable_b)
         surplus = q_in - EPS_SNOW * SIGMA * tk**4 + h * ta + cond * col.T[-1]
         return 0.0, max(surplus, 0.0) * DT
     return max(ts, -60.0), 0.0
@@ -567,8 +588,9 @@ def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     grain_changes(g, col, dry, tf)
 
 
-def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None:
-    """Each element's grain form from its progress counters (crusts and melt forms from its water history)."""
+def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray, release: np.ndarray | None = None) -> None:
+    """Each element's grain form from its progress counters (crusts and melt forms from its water history). Facets
+    marked in ``release`` (ADR-605) may round back this hour whatever holds them otherwise."""
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
     df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
@@ -593,9 +615,10 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.frz[i] = 0.0
         if c == "MFcr":
             continue
-        if c == "FC" and old_facets and not col.new[i]:
+        free = release is not None and release[i]
+        if c == "FC" and old_facets and not col.new[i] and not free:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
-        if c == "FC" and persist:
+        if c == "FC" and persist and not free:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
         if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
@@ -668,6 +691,7 @@ class Hour:
     ts: float = 0.0  # snow surface temperature, degC
     q_melt: float = 0.0
     since_snow: float = 0.0  # hours since snow last fell
+    station: bool = False  # the air temperature is a plot station's (ADR-605)
 
     @property
     def clear(self) -> bool:
@@ -796,6 +820,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    st_alb, st_turb = float(g.get("proc_st_albedo_old", 0.0)), float(g.get("proc_st_turb_b", 0.0))  # ADR-605
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -818,8 +843,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         else:
             dz_new = p * sf / rho_new
             notes["precip_snow_mm"] += p * sf
+        station = wx.station is not None and bool(wx.station[i])
         hr = Hour(ta=ta, vw=vw, rh=rh, sw=float(wx.sw[i]), lw=float(wx.lw[i]), p=p, rain=rain, dz_new=dz_new, ts=ts,
-                  since_snow=since_snow)
+                  since_snow=since_snow, station=station)
         # 1 snowfall
         if dz_new > 0.0:
             if len(col):
@@ -852,9 +878,12 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        alb_old = g["col_albedo_old"]
+        if station and st_alb > 0.0:
+            alb_old = min(max(st_alb, alb_old), g["col_albedo_fresh"])  # ADR-605
+        albedo = alb_old + (g["col_albedo_fresh"] - alb_old) * math.exp(-alb_h / 24.0 / g["col_albedo_decay_days"])
+        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo,
+                                          st_turb if station else 0.0)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 April's melt and facet errors fixed together, tested, not adopted (ADR-605)
+- Six fixed genes, off by default (`proc_st_albedo_old`, `proc_st_turb_b`, `proc_st_warm_c`, `proc_st_warm_scope`,
+  `proc_st_facet_mult`, `proc_st_round_mult`), in the reference code and the compiled copy; `Forcing.station` marks hours
+  whose air temperature is a plot station's. `max_genes` 114. Lab only: the main model, the site and the regional map
+  are unchanged (320 of 320 Banff tests identical), so verification numbers are unchanged.
+- Nested pick on open station winters +0.24 at Banff weather-only (-0.46 to +0.98) against a mark of +0.5: fails.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

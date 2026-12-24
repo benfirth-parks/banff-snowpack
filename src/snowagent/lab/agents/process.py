@@ -267,6 +267,9 @@ class ProcessExt(ColumnExt):
             on_wet &= dry
             grad = np.where(on_wet, np.maximum(grad, np.abs(g_now)), grad)
             rate = np.where(on_wet, rate * g["proc_wet_facet_mult"], rate)
+        upper = self.warm_upper(g, col, z, hr)  # ADR-605
+        if upper is not None:
+            rate = np.where(upper, rate * g.get("proc_st_facet_mult", 1.0), rate)
         t_snow = np.minimum(col.T, 0.0)
         tf_round = np.exp(g["col_temp_coeff"] * t_snow)
         if self.on["kinetics"]:
@@ -306,6 +309,10 @@ class ProcessExt(ColumnExt):
             col.fac = np.where(near, col.fac + np.abs(g_now) / g["proc_nsf_gradient_k_m"] / g["proc_nsf_hours"],
                                col.fac)
         weak = 2.0 * np.clip(1.0 - grad / g0, 0.0, 1.0) if self.on["round"] else np.ones(n)
+        release = None
+        if upper is not None and g.get("proc_st_round_mult", 0.0) > 0.0:
+            release = upper & dry & ~strong & np.array([c == "FC" for c in col.cls], dtype=bool)
+            weak = np.where(release, weak * g["proc_st_round_mult"], weak)
         col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                            np.where(dry, col.rnd + tf_round * weak / g["col_round_hours"], col.rnd))
         col.dhp = np.where(dry & (grad >= gdh) & (col.fac >= 1.0), col.dhp + tf * room / g["col_dh_hours"], col.dhp)
@@ -315,9 +322,24 @@ class ProcessExt(ColumnExt):
             self.gate(g, col, dry)
         if self.melt_refreeze:
             self.hard_refreeze(col, dry, rho)
-        cm.grain_changes(g, col, dry, tf_round)
+        cm.grain_changes(g, col, dry, tf_round, release)
         self.crust_facets(g, col, crust, z)
         return True
+
+    @staticmethod
+    def warm_upper(g: dict, col: Column, z: np.ndarray, hr: Hour) -> np.ndarray | None:
+        """ADR-605: the elements in the upper half of the snowpack in an hour with plot-station weather (any hour
+        with ``proc_st_warm_scope`` all) and a pack
+        whose mass-weighted mean temperature is at least ``proc_st_warm_c``; None when that is off (1 degC, the
+        default) or the hour does not count. There new faceting runs at ``proc_st_facet_mult`` times its rate, and
+        with ``proc_st_round_mult`` above 0 dry facets under a weak gradient round back that many times faster than
+        usual, whatever holds them otherwise (``col_facet_persist``, ``col_old_facets``)."""
+        tmin = float(g.get("proc_st_warm_c", 1.0))
+        if tmin > 0.5 or not (hr.station or str(g.get("proc_st_warm_scope", "station")) == "all"):
+            return None
+        if float(np.average(col.T, weights=np.maximum(col.ice, 1e-9))) < tmin:
+            return None
+        return z > 0.5 * col.hs
 
     @staticmethod
     def crust_facets(g: dict, col: Column, was: np.ndarray, z: np.ndarray) -> None:
