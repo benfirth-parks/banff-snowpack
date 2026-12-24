@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 clean hardness-fix check of the seed-118 winner (docs and lab only, no model change)
+- The hardness fix was refitted without the three fixed held-out winters (ADR-246), and the seed-118 full check was run again on
+  it. It was not clean before. Against SNOWPACK: pooled 0.6504 against 0.4334, 3 wins 0 losses (PASS). Against the main model:
+  -0.0106, 0 wins 3 losses (FAIL). The earlier unclean check had -0.0031 against the main model.
+- Seed-119 clean full check queued on the Mac (approved, dashboard `snowpack-104-p27`). No model, site or score change.
+
 ## 2026-12-23 lab: clean draw-5296 check of the seed-117 winner; seed-120 retrain
 - The hardness fix refit without draw 5296's winters (`hardfix-refit-draw5296-2026-12-22`) feeds the clean draw check of the seed-117 winner: **PASS** against SNOWPACK (pooled +0.147, 3 wins of 3 on 58 held-out cases). Level with the main model (+0.0009; that comparison is in-sample for the main model).
 - Seed-120 early-season retrain finished; its reduced promotion check is queued. Seed-119 full check re-queued after the runner stopped it.
