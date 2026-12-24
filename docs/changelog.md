@@ -13,6 +13,16 @@
   its card, never the update. Display only: no model, forecast, score or existing file changes.
 - Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
 
+## 2026-12-24 season outlook test, and a hidden outlook for 1 February 2027 (docs only)
+- `docs/lab/experiments.md`: the season outlook (a past date's snowpack run on through other winters' weather) misses
+  its marks from a 24 December start; nothing is shown on the site.
+- `docs/lab/spring_pass_rules_2026-27.md`: dated line for one hidden outlook saved on 1 February 2027 and scored once
+  after the season. No model, setting or score changes.
+
+## 2026-12-24 Stop reaches a lab job whose step is just starting
+- `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
+  ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
+
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
   station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
