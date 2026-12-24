@@ -1,13 +1,10 @@
 # Changelog
 
-## 2026-12-24 pit reading errors fixed (ADR-775)
-- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
-  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
-- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
-  No record from the check winters or this winter changes.
-- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
-- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
-  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
 
 ## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
 - The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
@@ -22,6 +19,15 @@
   `web/unusual.js`, `web/research-data/past_winters.json`, `scripts/build_past_winters.py`. Display only: no model or score
   changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
   Tests in `tests/unit/test_web_unusual.py`.
+
+## 2026-12-24 pit reading errors fixed (ADR-775)
+- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
+  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
+- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
+  No record from the check winters or this winter changes.
+- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
+- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
+  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
 
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the

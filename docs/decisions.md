@@ -7778,6 +7778,18 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
+## ADR-740 — The sensor check reports a depth sensor that reads its own height (2026-12-24)
+**Context.** An ultrasonic depth sensor without an echo reports one fixed number, its height above the ground. ADR-521 sees
+that only as a jump of 50 cm or more. Bosworth Lower read exactly 2.771 m for 230 hours in winter 2021-22 over about 2.4 m of
+snow, and nothing flagged it (found while testing ninth list item 40).
+**Decision.** `sensor_health.own_height`, asked after silent, stuck and jump: the highest reading of the last 30 days came at
+least 6 times in the last 24 h to within 2 mm, and at most one reading for every five at that top lies in the 10 cm below it
+(new snow climbs through those depths and then settles). A warning for a plot's first-choice sensor, as a jump is.
+**Evidence.** Card first, rule unchanged since. Every morning October to May: 2016-23, 8 new spells, 0 false; then one check on the
+sensor readings of 2023-26 (no pits, no scores), 5 new, 0 false. Report `lab/analysis/own-height-check-2026-12-24`.
+**Limits.** Spells under 6 hours, and snow within 10 cm of the sensor's height, are missed. Report only: the readings still
+reach the models unless station QC or despiking drops them; removing them would change lab weather and needs its own test.
+
 ## ADR-695: a what-if for 30 cm of new snow on the Profiles page (owner list, 2026-12-24)
 Ninth list item 39: "30 cm of new snow, or 3 degrees warmer, and what the profile does."
 
