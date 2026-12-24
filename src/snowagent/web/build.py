@@ -662,7 +662,7 @@ def write_index(out_dir: Path, now: pd.Timestamp | None = None) -> dict:
         seasons = []
         for f in sorted((Path(out_dir) / plot).glob("*.json")):
             if f.name.endswith(("_forecasts.json", "_public.json", "_agents.json", "_main.json",
-                                "_main_spread.json")):  # incl. _main_forecasts
+                                "_main_spread.json", "_main_whatif.json")):  # incl. _main_forecasts
                 continue
             meta = json.loads(f.read_text())
             ss = meta["season"]
@@ -678,6 +678,8 @@ def write_index(out_dir: Path, now: pd.Timestamp | None = None) -> dict:
                 seasons[-1]["main_forecasts"] = f"data/{plot}/{ss}_main_forecasts.json"
             if (f.parent / f"{ss}_main_spread.json").exists() and "main" in seasons[-1]:  # ADR-580: weather copies
                 seasons[-1]["main_spread"] = f"data/{plot}/{ss}_main_spread.json"
+            if (f.parent / f"{ss}_main_whatif.json").exists() and "main" in seasons[-1]:  # ADR-695: what-if runs
+                seasons[-1]["main_whatif"] = f"data/{plot}/{ss}_main_whatif.json"
         if not seasons and plot in NEW_SITE_PLOTS:  # a new site before its first build is not listed yet
             continue
         idx["sites"].append({"id": plot, "name": name, "lat": p["lat"], "lon": p["lon"],

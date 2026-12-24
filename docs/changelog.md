@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 What-if buttons on the Profiles page (ADR-695)
+- "30 cm of new snow" and "3 °C warmer": the main model's newest forecast run again on that weather, beside the forecast
+  as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
+- New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
+  `sites.json` as `main_whatif` (a new optional key). It takes about 20 s per plot in December. A plot that fails loses
+  its card, never the update. Display only: no model, forecast, score or existing file changes.
+- Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
