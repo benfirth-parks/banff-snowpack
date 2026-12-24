@@ -717,6 +717,7 @@ function render() {
   renderBreaks(sim);
   renderHoar(sim);
   renderDates(sim);
+  renderWhatIf();
   renderScores(sim, near);
   renderPublic();
   renderInputs(sim);
@@ -1325,6 +1326,58 @@ function renderCompare() {
   }
 }
 
+// ------------------------------------------------------------------ what-if buttons (what-if.js, ADR-695)
+// The latest forecast of the main model beside the same forecast on made-up weather. It stands apart from the date and
+// model picked above: it always starts from the newest forecast of the live season.
+const WHATIF = { what: "storm", lead: 72 };
+const WHATIF_NAME = { storm: (r) => `${r.storm_cm} cm of new snow` };
+function whatIfButtons(box, items, key) {
+  box.replaceChildren(...items.map(([v, label]) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(WHATIF[key] === v) }, label);
+    b.addEventListener("click", () => {
+      WHATIF[key] = v; renderWhatIf();
+      const again = [...box.children].find((x) => x.textContent === label); if (again) again.focus();
+    });
+    return b;
+  }));
+}
+function renderWhatIf() {
+  const card = $("whatif-card"), f = S.whatIf;
+  const p = WhatIf.usable(f, S.mainData && S.mainData.main) && S.whatIfChecks ? WhatIf.pair(f, WHATIF.what, WHATIF.lead) : null;
+  card.hidden = !p;
+  if (!p) return;
+  const r = f.recipe, issue = fromKey(f.issue), t = fromKey(p.key), name = WHATIF_NAME[WHATIF.what](r);
+  $("whatif-title").textContent = `What if ${name} fell?`;
+  $("whatif-when").textContent = `${S.sites.sites.find((s) => s.id === S.site).name}, from ${fmtLocal(issue)}`;
+  $("whatif-meta").textContent = "The main model's newest forecast, run again on made-up weather. Pick how far ahead to look." +
+    " This shows how the model responds. It does not say the weather will happen, and it is not a stability rating.";
+  const known = f.runs.filter((x) => WHATIF_NAME[x.id]);  // the choice of what-if shows once there is more than one
+  $("whatif-what").hidden = known.length < 2;
+  whatIfButtons($("whatif-what"), known.map((x) => [x.id, WHATIF_NAME[x.id](r)]), "what");
+  whatIfButtons($("whatif-lead"), f.leads.map((h) => [h, `after ${h / 24} day${h === 24 ? "" : "s"}`]), "lead");
+  const hsMax = Math.ceil((Math.max(p.base.hs, p.what.hs) + 10) / 10) * 10;
+  const opt = { hsMax, H: 380, group: ["whatif-base", "whatif-run"], kind: "model" };
+  const draw = (id, q, what) => drawProfile($(id), q.L, { ...opt, temps: q.L.map((l) => [(l[0] + l[1]) / 2, l[5]]), aria: `${what}, ${S.site}, ${fmtLocal(t)}` });
+  draw("whatif-base", p.base, "Forecast as it stands");
+  draw("whatif-run", p.what, `What if: ${name}`);
+  $("whatif-base-sub").textContent = `${fmtLocal(t)} · HS ${p.base.hs} cm`;
+  $("whatif-run-title").textContent = `What if: ${name}`;
+  $("whatif-run-sub").textContent = `${fmtLocal(t)} · HS ${p.what.hs} cm`;
+  $("whatif-say").replaceChildren(...WhatIf.say(p.base, p.what).map((x) => el("li", {}, x)));
+  const c = S.whatIfChecks, tb = el("table"), head = el("tr"), body = el("tbody"), thead = el("thead");
+  for (const h of ["Part of the answer", "Trust it?", "What past winters showed"]) head.append(el("th", {}, h));
+  for (const x of c.trust.filter((q) => q.for.includes(WHATIF.what))) {
+    const tr = el("tr"), v = el("td");
+    v.append(el("strong", {}, x.verdict));
+    tr.append(el("td", {}, x.part), v, el("td", {}, x.why));
+    body.append(tr);
+  }
+  thead.append(head); tb.append(thead, body);
+  $("whatif-trust").replaceChildren(tb);
+  $("whatif-how").replaceChildren(...c.how.map((x) => el("p", {}, x)));
+  $("whatif-trace").textContent = `main model genome ${f.model.genome_hash.slice(0, 8)} · code ${f.model.code_version.slice(0, 8)} · forecast ${f.issue}Z, forcing ${f.forecast.forcing_hash.slice(0, 8)} · what-if forcing ${p.run.forcing_hash.slice(0, 8)} · initial state from run ${f.initial_state_run_id}${f.restart_pit ? ` · restarted from pit ${f.restart_pit}` : ""}`;
+}
+
 // ------------------------------------------------------------------ public reports (Avalanche Canada MIN)
 const PUB_DAYS = 3;
 async function ensurePublic() {
@@ -1565,8 +1618,10 @@ async function loadSeason(seasonName, target, site = S.site) {
   const hoar = mainData ? await loadHoar(site, seasonName) : null;
   let spread = null;  // ADR-580: where the main model's weather copies disagree; the page works without it
   if (mainData && meta.main_spread) { try { spread = await getJSON(meta.main_spread); } catch (e) { spread = null; } }
+  let whatIf = null;  // ADR-695: the latest forecast on made-up weather, live season only
+  if (mainData && meta.main_whatif) { try { whatIf = await getJSON(meta.main_whatif); } catch (e) { whatIf = null; } }
   S.site = site; $("site").value = site; fillSeasons(site, seasonName);
-  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData; S.hoar = hoar; S.spread = spread;
+  S.seasonMeta = meta; S.data = data; S.agentData = agentData; S.mainData = mainData; S.hoar = hoar; S.spread = spread; S.whatIf = whatIf;
   S.fc = null; buildIndexes();
   timeOptions(); modeOptions(); pitOptions();
   const first = fromKey(S.data.nowcast[0].t), last = fromKey(S.data.nowcast[S.data.nowcast.length - 1].t);
@@ -1626,6 +1681,7 @@ async function init() {
   try { S.since = await getJSON("research-data/since_pit.json"); } catch (e) { S.since = null; }  // ADR-420
   try { S.trust = await getJSON("research-data/trust_less.json"); } catch (e) { S.trust = null; }  // ADR-458
   try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
+  try { S.whatIfChecks = await getJSON("research-data/what_if.json"); } catch (e) { S.whatIfChecks = null; }  // ADR-695
   renderMainBrief();
   const gl = $("grain-legend");
   for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }

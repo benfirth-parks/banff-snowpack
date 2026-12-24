@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
+- The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
+- New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
+  `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
+  its card, never the update. Display only: no model, forecast, score or existing file changes.
+- Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
 ## 2026-12-24 season outlook test, and a hidden outlook for 1 February 2027 (docs only)
 - `docs/lab/experiments.md`: the season outlook (a past date's snowpack run on through other winters' weather) misses
   its marks from a 24 December start; nothing is shown on the site.
