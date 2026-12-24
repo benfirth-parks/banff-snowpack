@@ -7742,6 +7742,38 @@ fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE`
 - **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
   model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
 
+## ADR-610: nine models' average temperature in the main model's forecast: not adopted (owner's eighth list, 2026-12-24)
+Test card first (`lab/analysis/forecast-blend-temperature-2026-12-23/test-card.md`), same archive, plots and winters as
+ADR-405 (January 2024 to April 2026, each winter held out where anything is fitted; no pits; hours 0-24 not testable).
+- Thermometers. Hours 24-48: the plain average misses by 2.48 K against 2.30 for HRDPS, worse; with an offset per plot
+  fitted on the other winters 1.78 K, a pass, though HRDPS with the same offset gets 1.85. Hours 48-72: 2.59 K against
+  3.73 for GFS, a pass in every winter and at every plot. All nine but ARPEGE run cold at the plots.
+- Through the main model, 1,308 forecasts, snowfall as the site has it. Average on day 3: depth-change miss 2.830 ->
+  2.832 cm (+0.1 %, luck range -1.2 to +1.3), fails. Offset average on day 2: 2.894 -> 2.855 cm (-1.4 %, -3.6 to +0.7)
+  but the share of snow-day snow falls 0.49 -> 0.41, fails. Layers in the top 40 cm agree with the measured-weather run
+  as often as before (0.838 / 0.837 on day 3). The blind winter's side look agrees (day 2 +4.8 %, day 3 +1.2 %).
+- Reading: warmer forecasts lay down denser, thinner new snow, and the forecasts already have too little snow. A better
+  temperature therefore does not make a better forecast of depth or layers until the snowfall is right.
+Decision: the forecast keeps its temperatures (HRDPS, then GFS). No model, score or site output changes.
+
+## ADR-611: the 3-day forecast on each of nine weather models, on the Today page (owner's eighth list, 2026-12-24)
+Owner asked for the forecast run on each of the nine models with the spread shown. Display only.
+- `ops.model_runs.fetch_runs` keeps the nine models' temperature, humidity, wind, sun and precipitation at the five
+  plots once a day (November to April) in `archive/forecasts/model_runs`; its own request, so that a failure cannot
+  touch ADR-405's. Open-Meteo gives each model's newest run at the time of the fetch, so the hours can come from
+  different start times. HRDPS ends after two days and goes on as GFS. A variable a model lacks, and always the
+  longwave, is the site forecast's. Precipitation is each model's own, not scaled.
+- `ops.main_model.main_forecasts` steps the newest issue on each model from the same measured state and stores the snow
+  depths as `models` in that issue of `<season>_main_forecasts.json` (a new optional key; nothing existing changes).
+  Copies only; the forecast shown, its layers and every score are made without them. The compiled column (ADR-545)
+  gives the same numbers as the season run to the printed digit; without it Python does.
+- How far to trust it, measured on ADR-610's 1,308 past forecasts (each model's temperature and precipitation, days 2 and
+  3 together, half a centimetre allowed): the sensor ended inside the range 54 % of the time, 23 % above and 23 % below;
+  on the 282 cases with 5 cm or more, 35 % inside and the rest above. The range is therefore too narrow to be read as
+  limits, and the page says so. Its width does carry information: the forecast's average miss was 2.8 cm where the
+  models were under 5 cm apart and 7.1 cm where they were 10 cm or more apart. Parker Ridge, Tak Falls and the first
+  day are not tested.
+
 ## ADR-566: mark weak layers that have just appeared "new, less certain" (2026-12-23)
 Owner chose "Mark them" after the layer flicker check. Weak layers that first appear at least 10 cm under the surface
 were in the next pit much less often (66% and 58%, against 92% and 93%), though they are mostly thin, and at the same
@@ -7835,6 +7867,32 @@ key; no existing file or key changes). The Profiles page shows a what-if beside 
 - Warmer, 254 tests on 185 pits after 72 h at least 3 C warmer than the 72 h before: -0.3 [-0.8 to 0.3] weather-only and
   -0.4 [-0.9 to -0.05] from a pit against the same run made 3 C colder. Mark missed: left out.
 - The main model was trained on these winters, so the levels are somewhat flattering.
+
+## ADR-743: ten weather runs show where the regional map is unsure (2026-12-24)
+**Question.** The regional map draws one snowpack per spot from one set of weather. Do ten more runs on slightly different
+weather (the drifts of ADR-580, unchanged) mark the layers and the spots the map gets wrong, beyond the past-pit table
+(ADR-440)? Test card written first: `lab/analysis/map-unsure-copies-2026-12-24` (project files).
+**Data.** The 154 Parks pits of ADR-440, 45 away from the plots, 2015-16 to 2022-23. No locked winter, nothing from this
+winter. The plain run equals the stored ADR-440 run at all 193 pits run.
+**Result, each winter judged by the others.** Snow where at most 1 run in 10 differed matched the pit 82% of the time, where 3
+or more differed 48% (gap 34 points, 28 to 41; away pits 34, 21 to 44); a quarter of the snow is in the second class.
+Squared error 6.4% below the table's (3.8 to 9.8), 8 of 8 winters; away pits 7.7%. Distance to a layer boundary alone, which
+needs no runs, gives 5.8%; the runs add 2.1% on top of it (1.2 to 3.4), 8 of 8. Whole pits: error 9.2% lower, but only just
+clear of zero (0.2 to 22.9); the third with most disagreement matched 62%, the least 82%. All four marks met. Ten other
+runs gave the same answer (6.9%, whole pits 10.5%).
+**Fails.** A snow depth range from the runs' spread is no better than a fixed percentage (+0.6%, -2.6 to +4.9): not built.
+**Decision.** The daily regional run steps each spot ten more times to "now" on the compiled column (ADR-545) and writes
+`region/live/unsure.json` (a new optional file; `spots.json.gz` and `index.json` are unchanged). The page moves the past-pit
+number beside each layer, and the "How sure the layers are" colour, with the fit in `region/weather_copies.json`
+(`scripts/build_map_copies_fit.py`). Crusts keep their own past-pit count. Display only (principle 1): no layer changes and no
+other run is shown. Without a C compiler, or if the compiled plain run is not the shown profile, a spot keeps the table.
+**Limits, stated on the page.** High ground: at the 17 away pits from 2,250 m up the runs disagree least, yet the map was
+right on 63% against 76% said. Within each height band disagreement still sorts the pits, so spots are to be compared at
+similar heights. At those 17 pits the gain is not clear (1.3%, -2.4 to +6.7; whole pits slightly worse), and the number moves from
+73% to 76%, away from what pits showed. In a trial run for 24 December, 120 of the 156 live spots were that high, and the spots
+read 67% to 82%. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
+weather this winter's map uses. The model learned from the plots' pits of these winters.
+**Rebuild** the fit with the past-pit table whenever the map's rules or the main model's grain rules change.
 
 ## ADR-747: how unusual today is against past winters (2026-12-24)
 Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with

@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from snowagent.lab.agents import fastcol
 from snowagent.ops import region_live as rl
 
 
@@ -93,7 +94,12 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert [r["id"] for r in recs] == ids
     slab = json.loads((tmp_path / "out" / rl.DEEP_SLAB_FILE).read_text())  # ADR-255
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
-    assert all("deep_slab" not in r for r in recs)  # the map's spot file is unchanged
+    assert all("deep_slab" not in r and "unsure" not in r for r in recs)  # the map's spot file is unchanged
+    un = json.loads((tmp_path / "out" / "unsure.json").read_text())  # ADR-743: ten weather runs, "now" only
+    assert un["run_id"] == idx["run_id"] and un["copies"] == 10 and res["unsure_spots"] == len(un["spots"])
+    if fastcol.library() is not None:  # needs a C compiler
+        assert set(un["spots"]) == set(ids)
+        assert all(v["t"] == "2026-09-18T06" and len(v["d"]) == 50 for v in un["spots"].values())
     assert res["issued"] is None and not (tmp_path / "archive").exists()  # ADR-470: a partial run is not an issue
     assert res["deep_slab"]["latest"] is None  # two spots: under the 20 needed for a regional reading
     hoar = json.loads((tmp_path / "out" / "reported_hoar.json").read_text())  # ADR-341: no reports here

@@ -6,6 +6,11 @@
   -0.0106, 0 wins 3 losses (FAIL). The earlier unclean check had -0.0031 against the main model.
 - Seed-119 clean full check queued on the Mac (approved, dashboard `snowpack-104-p27`). No model, site or score change.
 
+## 2026-12-23 lab: clean draw-5296 check of the seed-117 winner; seed-120 retrain
+- The hardness fix refit without draw 5296's winters (`hardfix-refit-draw5296-2026-12-22`) feeds the clean draw check of the seed-117 winner: **PASS** against SNOWPACK (pooled +0.147, 3 wins of 3 on 58 held-out cases). Level with the main model (+0.0009; that comparison is in-sample for the main model).
+- Seed-120 early-season retrain finished; its reduced promotion check is queued. Seed-119 full check re-queued after the runner stopped it.
+- Lab records only. No model, score, site or config change, so verification numbers are unchanged.
+
 ## 2026-12-24 main model: eight small rules switched on together (ADR-680)
 - The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
   gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,
@@ -39,6 +44,15 @@
 ## 2026-12-24 Stop reaches a lab job whose step is just starting
 - `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
   ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
+
+## 2026-12-24 the regional map shows where it is unsure (ADR-743)
+- The daily run steps every spot of the regional map ten more times on slightly different weather and saves how many of
+  the ten draw another layer type (`research-data/region/live/unsure.json`). For the current snowpack, the page folds that
+  into the number beside each layer and the "How sure the layers are" colour. At past Parks pits the map was right on 82% of
+  the snow where the runs agreed and 48% where three or more differed. The page warns that high ground reads too sure.
+- Display only: the map's layers, the main model and all verification numbers are unchanged.
+- New: `src/snowagent/web/map_copies.py`, `scripts/build_map_copies_fit.py`, `web/research-data/region/weather_copies.json`.
+  Tests in `tests/unit/test_map_copies.py`.
 
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
@@ -83,6 +97,14 @@
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
+## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
+- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
+  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
+  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
+- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
+  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
+  `tests/unit/test_web_nine_models.py`.
 
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
