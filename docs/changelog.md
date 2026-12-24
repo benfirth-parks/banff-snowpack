@@ -5,6 +5,13 @@
   before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
 - Built and tested on invented files only. No model, score, site or forecast change.
 
+## 2026-12-24 clean hardness-fix check of the seed-119 winner (docs and lab only, no model change)
+- The seed-119 full check was run again on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out
+  the three fixed held-out winters; ADR-246). Against SNOWPACK: pooled 0.6569 against 0.4334, 3 wins 0 losses (PASS). Against
+  the main model: 2 wins 1 loss, PASS on the check's rule, with a very small pooled margin (in-sample incumbent). The earlier
+  unclean full check had 0 wins 3 losses against the main model.
+- No promotion is claimed. The start-genome caveat in the check log still applies. No model, site or score change.
+
 ## 2026-12-24 clean hardness-fix check of the seed-118 winner (docs and lab only, no model change)
 - The hardness fix was refitted without the three fixed held-out winters (ADR-246), and the seed-118 full check was run again on
   it. It was not clean before. Against SNOWPACK: pooled 0.6504 against 0.4334, 3 wins 0 losses (PASS). Against the main model:
