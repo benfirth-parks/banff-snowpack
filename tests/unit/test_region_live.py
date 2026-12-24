@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -255,7 +256,7 @@ def test_hrdps_factor_matched_half_way_to_station_sensor(tmp_path, monkeypatch):
     truth = {}
     for s in rl.check_spots(cfg):
         st, f = s["station"], 1.5 if s["station"] == "bow_summit" else 0.5
-        truth[st] = rl._hs_at((s, 2026, now.isoformat(), cfg, f))[2]
+        truth[st] = rl._hs_at((s, 2026, now.isoformat(), cfg, [f]))[0][2]
     res = rl.anchor_hrdps(2026, now, cfg, workers=1, obs_fn=lambda st, a, b: truth[st])
     assert res["bow_summit"]["fit"] == 1.5 and res["bow_summit"]["used"] == pytest.approx(1.25)
     assert res["simpson_lower"]["fit"] == 0.5 and res["simpson_lower"]["used"] == pytest.approx(0.75)
@@ -287,3 +288,15 @@ def test_north_end_spots_follow_big_bend_scaled_to_plot_depth():
     assert rl.depth_scale("big_bend", cfg) == 1.3 and rl.depth_scale("bow_summit", cfg) == 1.0
     assert rl.scaled_depth({"2026-12-01": 50.0}, "big_bend", cfg) == {"2026-12-01": 65.0}
     assert "station-big_bend" in {c["id"] for c in rl.check_spots(cfg)}
+
+
+def test_the_map_keeps_the_main_model_without_the_plot_only_rules():
+    """ADR-680: the eight small rules were tested at the plots only, so the map pins them as they were before."""
+    from snowagent.lab.schemas.genome import default_spec
+    from snowagent.ops.main_model import load_main
+
+    now, before = (load_main(Path("config") / f).genome["genes"]
+                   for f in ("site_main_model.json", "site_main_model_previous.json"))
+    spec, pins = default_spec().family_genes("process_settle"), rl.settings()["genes"]
+    changed = {k for k, v in now.items() if before.get(k) != v}
+    assert changed and {k: pins.get(k) for k in changed} == {k: before.get(k, spec[k][1].default) for k in changed}

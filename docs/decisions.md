@@ -7749,6 +7749,25 @@ depth and thickness the gap is +11 to +23 points. The Profiles page marks them f
 measured-weather profiles. Display only. Forecasts and other models are not marked, because neither was checked.
 The count of days uses the daily 18 UTC profiles, as the check did.
 
+## ADR-750: the regional map builds on the compiled column model (2026-12-24)
+Owner's ninth list, item 46. ADR-545 compiled the column model for the lab, which needs only a run's final state. The
+regional map also reads the snow depth every hour and the profile at chosen hours, so it had stayed on the Python loop.
+- `fastcol_run` can copy the column at a list of hours and the depth after each hour; neither changes the run.
+  `fastcol.run_at` gives both, compiled where ADR-545's checks allow it and from `column.run_hours` otherwise. It lives
+  in `fastcol.py` so the main model's `code_version` stays the same: nothing that makes a profile changed.
+- Users: `ops.region_live.run_spot` and `scripts/region_terrain/carver_at_point.py` (its hour-by-hour `trace` option
+  still steps in Python). The plots' daily main model (`ops.main_model`) stays on Python; it was not part of this item.
+- With the model fast, reading the weather files is most of the time. The station check (ADR-242) ran each station 17
+  times on the same weather and now reads it once (`spot_weather`). Reading the forecast files per spot is what is left.
+
+Results (cloud, 4 cores; the 24 December 06 UTC build, 150 map spots and 6 station checks, same weather files):
+- Whole build 289 s -> 160 s. `spots.json.gz` identical byte for byte; the other six files identical except the build
+  time and the run id.
+- Before rounding: 156 of 156 spots identical to the last bit, in the depth of all 385,788 hours and in every number of
+  the 382,694 layers read.
+- Past-winters map: 48 of its columns (every eighth), 2021-22 with weekly profiles and instability: 45.6 s -> 11.2 s, all
+  48 files identical.
+
 ## ADR-580: the confidence bar uses ten runs on slightly different weather (2026-12-23)
 Owner chose "Build it with the 10 copies" after the weather disagreement test (test card and report in
 `lab/analysis/weather-disagreement-2026-12-23`; experiment log row of 23 Dec). The main model, unchanged, was run with
@@ -7833,3 +7852,93 @@ the pit's side of the usual pit at least 80% of the time, and a rank correlation
   nothing is chosen on them. The test used open winters only.
 - `scripts/build_past_winters.py` is run by hand: once a year, and when `config/site_main_model.json` changes. Until then the
   page drops the hardness line, because the table names the model it was made with. No new daily step.
+
+## ADR-775: three pit reading errors fixed (2026-12-24)
+The 50 worst-scoring open-winter pits were read against their original files (test card, findings and report in
+`lab/analysis/worst-pits-reread-2026-12-24`, project files). Owner decision the same day: "Fix our own mistakes". What was
+wrong on our side:
+- **SnowPro 3.x `LayerDown=1` was ignored.** In these files the observer entered depths from the surface: layers are listed
+  from the top and each carries its bottom depth, and temperatures and tests are depths too. Two files in the archive have
+  it, both Parker Ridge: 2007-04-19 was stored upside down and 2009-03-05 lost all its layers. Both are now turned into
+  heights above the ground and flagged `snowpro_3_layerdown_heights_from_depths`. Without a snow depth, depths cannot be
+  placed, so the layers are left out with a flag rather than guessed. Evidence for the reading: the coldest snow
+  temperature then lies at the surface and the new snow on top.
+- **Grain sizes without a leading zero** (".5") were read as 5 mm, ".25" as 25 mm. Grain size is not scored.
+- **Chart symbols left blank.** An asterisk over an open triangle is graupel (PPgp) and a V with a crossbar is rime (PPrm):
+  the niViz symbol font lists both between irregular particles and machine-made snow, in the order of the international
+  classification. A thin dash is a sun crust (IFsc) only where the observer's note says so. The Simpson page of 2019-01-02
+  was saved without its symbol font; its letters were read with the same font from another chart (e FC, d RG, C FCxr, S IFrc).
+  The symbol as seen stays in each transcription, the comment names this ADR, and the transcription guide has the symbols.
+- Not changed: slips in the original files (a 150 cm snow depth over 55 cm of layers, two deep bases entered as surface hoar),
+  pits with no grain types, and symbols whose meaning was not confirmed. Charts from the check winters (2023-26) and this
+  winter still have the same symbols blank, so those test sets stay as they were; no record from them changes.
+- Effect on the main model, all 2,160 open-winter forecasts rerun on the corrected pits: Banff +0.08 weather-only and +0.08
+  from a pit, Parker Ridge +0.04 and -0.04. 58 forecasts change: those judged on, or started from, a corrected pit.
+
+## ADR-620: known-answer tests of the column model's physics; surface and water switches, off (2026-12-24)
+Ninth list items 1 and 2. The column model was run on textbook cases. Heat conduction, melt amount, settling,
+refreezing and water entering cold snow match. Three faults were found: (1) `_surface_temperature` balances the
+surface against the top element's temperature at the start of the hour while `_conduct` uses the one at the end, so a
+thin top element holds the surface near its old value (top element under 1 cm in 41 % of hours; under 0.5 cm the
+surface misses by 2.3 K on average) and the heat books do not close; (2) water held by a melting element is lost when
+the element vanishes (0.1 % of a winter's water); (3) snowfall of about 0.02 mm an hour or less on bare ground is
+dropped (0.2 %). Halving elements and time steps leaves depth unchanged and changes 3 to 5 % of the grain forms.
+
+Two fixed switches, off by default (an off genome keeps its hash and its numbers): `col_surface_joint` solves the
+surface together with the implicit heat step; `col_tidy_keep` hands a vanishing element's ice and water to its
+neighbour. On the open winters without retraining both tie (-0.35 to +0.03) and miss the pass mark, so the main model
+is unchanged. They are meant for the next retrain, compared with the same retrain without them. Fault 3 is left as is.
+`max_genes` 108 -> 110. Tests: `tests/unit/test_lab_known_answers.py`. Report: known-answers-2026-12-24.
+
+## ADR-605: April's melt and facet errors fixed together (2026-12-24, tested, not adopted)
+Context: ninth list, item 5. On plot-station weather the main model melts too much of the upper snowpack in March and
+April. Brighter old snow on station hours (ADR-495, branch `claude/project-thread-gjblod`) halved the false melt, but the
+unmelted snow became false facets; letting facets round back in a warm pack (ADR-268) tied. The pair was untested.
+Decision: fixed genes, off by default (main genome hash 1cbb9e3acc unchanged; `max_genes` 114), in `column.py`,
+`process.py` and `fastcol.c`. `Forcing.station` marks hours whose air temperature is a plot station's; the site's and the
+regional map's forcing leave it unset, so the station-only genes are inert there.
+- `proc_st_albedo_old`: old-snow albedo on station hours (0 = off). `proc_st_turb_b`: ADR-233's stable-layer damping on
+  station hours (0 = off).
+- `proc_st_warm_c`: while the pack's mass-weighted mean temperature is at or above it, in the upper half of the pack,
+  new faceting runs at `proc_st_facet_mult` and dry facets under a weak gradient round back `proc_st_round_mult` times
+  faster, lifting `col_facet_persist` and `col_old_facets`. `proc_st_warm_scope`: station hours or every hour.
+Result (`lab/analysis/april-pair-2026-12-24`, test card first, open winters only): 3 melt x 5 facet versions on 280 Banff
+station tests, nested leave-one-winter-out: weather-only +0.24 (-0.46 to +0.98) against a mark of +0.5, from a pit -0.08.
+**Fails, not adopted.** The best pair (albedo 0.84; -5 degC, rounding x10, faceting x0.25) is +0.87 looked up afterwards,
++0.82 (+0.24 to +1.40) more than its halves add up to, but not clearly so in March-April (+1.32, -0.27 to +3.05). April
++11 on 6 pits comes from the facet side alone. In March the facet side also removes facets the pits show. Damping
+costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hour: nested +0.05 against a mark of +0.3.
+Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
+2026-27 spring pits.
+
+## ADR-680: main model: eight small rules switched on together (2026-12-24)
+Context: ninth list, item 6. Eight rules that each gained too little to pass alone sat on separate branches: depth hoar by
+age (ADR-235), slow depth hoar (ADR-212), late or deep layer joining (ADR-441), melt grains that resist faceting in a warm
+pack (ADR-236), faster settling of deep old snow (ADR-461), less trust in facets on rounded snow (ADR-204), near-ground
+crust breakdown (ADR-449) and a colder ground from 1 February (ADR-297). `past-experiments-2026-12-24` shortlisted them.
+Code: all are genes in `column.py`, `process.py` and `fastcol.c`, fixed and off by default (the genome 1cbb9e3acc and
+its stored scores unchanged). New scope genes: `col_deep_visc_scope` and `col_slow_dh_scope` (with or without a start pit) and
+`col_late_merge_where` (Banff only: Parker's observers draw as many layers in deep snow as the model). The date rules
+need the forcing's day of year; `ops/main_model.py` now passes it, which ADR-297 lacked on the site. `max_genes` 160,
+`max_bytes` 8192.
+First result, test card written before any score: the eight switched on together, at their old settings, in the seven rebuilds
+that never saw the winters they are judged on. Ours, Banff weather-only / from a pit / Parker weather-only / from a pit:
++1.33 (+0.74 to +1.95) / +0.38 / +1.93 (+0.86 to +2.99) / +0.13, mean +0.94; published +1.10 / -0.03 / +2.95 / +0.21. **All
+marks met.** Caveat: the rules were designed on these same winters. The ADR-620 surface fix alone ties (-0.07), and the
+ADR-605 pair adds +0.03 at Banff weather-only on top of the eight, so it is not retrained.
+Second result, retrained from scratch (12 rounds of 12, two blocks of hidden winters, starts 41-46, against the stored outside-pick
+trainings, one of which reproduced exactly): with the eight on and 15 of their numbers free, the mean of the four scores is
+**-0.84** (Banff weather-only +0.39, from a pit -0.36, Parker -1.45 / -1.91) and published Banff -1.23 / -0.64: **fails.** With
+the ADR-620 surface fix: +0.20, inside its error: **fails.** With the site's drawing settings on every side the rules still trail
+(-0.37). Switched on untouched in the twelve winners trained without them, the rules gain again (+0.67 on the mean).
+Decision: no retrain is kept and the surface fix stays off. The owner asked for one locked look before the rules go to the site
+(card, 24 December). Marks written first, the same as for the ADR-403 look, site model with the eight against without, 68 Banff
+and 24 Parker forecasts. **All three met.** Ours +0.59 (-0.75 to +1.82) / -0.07 (-0.59 to +0.47) at Banff weather-only / from a
+pit, +3.17 / +0.85 at Parker, mean +1.14; published +1.89 / -0.32 / +0.90 / +2.10, mean +1.14. Scored again on the ADR-775 pits
+with identical numbers (no corrected pit is from 2023 or later). `config/site_main_model.json` has the eight on (hash
+4a58533d4e); the model before is in `site_main_model_previous.json`. The regional map was not tested, so
+`config/region_live.yaml` pins it to the model without them; a rebuild of its past winters needs the same pins.
+Limits: the rules were designed on the open winters; the locked winters have been looked at more than 35 times, and four of the eight
+had passed a look there inside the ADR-403 set and one had lost its own (ADR-236, Banff); 92 forecasts cannot confirm half a point.
+From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
+tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.

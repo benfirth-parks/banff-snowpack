@@ -104,8 +104,8 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
-  max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
+  max_genes: 160                # size guard: a genome holds a few dozen numbers (160 with the shelved rules together, ADR-680)
+  max_bytes: 8192               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
       precipitation_factor: {min: 0.5, max: 2.0, default: 1.0, unit: "1", doc: "multiplies precipitation (gauge undercatch, forecast bias)"}
@@ -257,6 +257,9 @@ genome:
       col_facet_visc_cold: {min: 0.0, max: 0.15, default: 0.0, fixed: true, unit: K-1, doc: "faceted grains get stiffer still by exp(this x degrees below 0 degC), so cold facets settle slowest (ADR-179)"}
       col_facet_visc_scope: {kind: choice, choices: ["all", "pit"], default: "all", fixed: true, unit: "-", doc: "which faceted grains the facet settling genes stiffen: all, or only those from the start pit (ADR-180), which leaves a weather-only run unchanged"}
       col_pit_visc_mult: {min: 0.5, max: 6.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of snow taken from the start pit (not new in this run): pit layers are older and better bonded than their hand hardness suggests (ADR-180); a weather-only run has no pit snow"}
+      col_deep_visc_mult: {min: 0.1, max: 2.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the viscosity of older snow (not new snow or fragments) once the pack is deeper than col_deep_visc_from_m, ramped in over the next 0.5 m: deep packs gained depth too fast between pits (ADR-461); 1 = off"}
+      col_deep_visc_from_m: {min: 0.5, max: 2.5, default: 1.3, fixed: true, unit: "m", doc: "pack depth above which col_deep_visc_mult starts to act (ADR-461)"}
+      col_deep_visc_scope: {kind: choice, choices: ["all", "pit"], default: "all", fixed: true, unit: "-", doc: "which older snow col_deep_visc_mult acts on: all, or only snow from the start pit (ADR-461)"}
       col_pit_destructive_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "multiplies the early settling of new and decomposing snow (PP, DF) taken from the start pit, which is at least hours old (ADR-180)"}
     col_water:
       col_water_hold_frac: {min: 0.02, max: 0.2, default: 0.08, unit: "1", doc: "liquid water an element holds before passing it down, as a share of its ice mass"}
@@ -276,6 +279,8 @@ genome:
       col_sh_growth_m_h: {min: 0.00005, max: 0.002, default: 0.0002, unit: m h-1, doc: "surface hoar growth per hour with the surface below the air's dew point"}
     col_switches:   # ADR-128: run-level switches (fixed: never evolved; at "off" left out of the genome hash)
       col_old_facets: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "the last pit's faceted and depth hoar layers keep the observer's hardness (no hardening as they settle) and do not round back to rounded grains in dry snow"}
+      col_surface_joint: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "the snow surface temperature is solved together with the snow below it, so it no longer lags behind when the top element is thin and the heat books balance (ADR-620); off = the top element's temperature an hour earlier"}
+      col_tidy_keep: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "a melting element that vanishes hands its held water and ice to the element below instead of losing them (ADR-620)"}
       col_dh_base: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "depth hoar forms only at the base of the snowpack (owner rule): facets turn into depth hoar only within col_dh_base_m of the ground and the lowest col_dh_base_frac of the snow depth, higher up they stay facets (ADR-154)"}
       col_dh_base_m: {min: 0.1, max: 2.0, default: 0.5, fixed: true, unit: m, doc: "base: how close to the ground depth hoar may form when col_dh_base is on (ADR-154)"}
       col_facet_persist: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "facets the model made do not round back to rounded grains in dry snow, as the start pit's do under col_old_facets (ADR-188)"}
@@ -301,6 +306,23 @@ genome:
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
       col_thin_merge_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "thin layers: only layers whose middle lies in this lowest share of the snow depth are drawn in; 1 = the whole profile (ADR-199)"}
       col_base_merge_frac: {min: 0.0, max: 0.5, default: 0.0, fixed: true, unit: "1", doc: "basal zone: in the lowest share of the snow depth, touching facet and depth hoar layers are reported as one faceted layer (the thicker one's grain), runs without a start pit only; 0 = off (ADR-199)"}
+      col_dh_size_fac: {min: 0.0, max: 20.0, default: 0.0, fixed: true, unit: "1", doc: "grain-size rule: faceting progress keeps growing past 1 while snow facets, a stand-in for grain size; facets whose progress reaches this become depth hoar (where depth hoar is allowed); 0 = off (ADR-235)"}
+      col_slow_dh_frac: {min: 0.2, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "slow depth hoar: facets under a gradient between this share of col_dh_gradient_k_m and the full threshold still turn to depth hoar, col_slow_dh_mult times slower; 1 = off (ADR-212)"}
+      col_slow_dh_mult: {min: 1.0, max: 20.0, default: 3.0, fixed: true, unit: "1", doc: "how many times slower slow depth hoar growth is than col_dh_hours (ADR-212)"}
+      col_slow_dh_hours: {min: 0.0, max: 1500.0, default: 0.0, fixed: true, unit: h, doc: "with the slow depth hoar rule: hours above the depth hoar gradient that turn facets to depth hoar, in place of col_dh_hours where the rule acts; 0 = use col_dh_hours (ADR-212)"}
+      col_slow_dh_scope: {kind: choice, choices: ["all", "nopit"], default: "all", fixed: true, unit: "-", doc: "runs where the slow depth hoar rule and col_slow_dh_hours act: all, or only runs without a start pit (ADR-212)"}
+      proc_ground_late_k: {min: -3.0, max: 3.0, default: 0.0, fixed: true, unit: K, doc: "ground temperature shift from 1 February (ADR-297)"}
+      col_weak_conf_below: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "weak-layer confidence, runs without a start pit: a facet or depth hoar layer lying on rounded, decomposed or new snow gets col_weak_conf_p (ADR-201)"}
+      col_weak_conf_p: {min: 0.05, max: 0.95, default: 0.45, fixed: true, unit: "1", doc: "presence probability given to the facet and depth hoar layers picked by col_weak_conf_below (ADR-204)"}
+      col_mf_facet_mult: {min: 0.1, max: 20.0, default: 1.0, fixed: true, unit: "1", doc: "dry melt forms (MF) turn into facets only once their faceting progress reaches this (bonded melt grains resist faceting); 1 = like rounded grains, below 1 sooner (ADR-236)"}
+      col_mf_resist_tmin_c: {min: -99.0, max: 0.0, default: -99.0, fixed: true, unit: degC, doc: "col_mf_facet_mult acts only while the snowpack's mass-weighted mean temperature is at least this (a warm spring pack); -99 = always (ADR-236)"}
+      col_late_merge_doy: {min: 0.0, max: 243.0, default: 0.0, fixed: true, unit: day of year, doc: "late/deep drawing: the rules below act from this day of the year to 31 August (91 = 1 April); 0 = no date test (ADR-441)"}
+      col_late_merge_hs_m: {min: 0.0, max: 4.0, default: 0.0, fixed: true, unit: m, doc: "late/deep drawing: the rules below act when the model's snow depth is at least this; 0 = no depth test; both tests 0 = rules off (ADR-441)"}
+      col_late_merge_join: {kind: choice, choices: ["either", "both"], default: "either", fixed: true, unit: "-", doc: "late/deep drawing: either = late date or deep snow is enough, both = it must be late and deep (ADR-441)"}
+      col_late_merge_thin_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "late/deep drawing: a reported layer thinner than this joins a neighbour (as col_thin_merge_m, but only late or deep); 0 = off (ADR-441)"}
+      col_late_merge_cap: {min: 0.0, max: 30.0, default: 0.0, fixed: true, unit: "1", doc: "late/deep drawing: while the reported profile has more layers than this, the most alike touching pair is drawn as one (the ADR-258 cap, but only late or deep); 0 = off (ADR-441)"}
+      col_late_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "late/deep drawing: nopit acts only in runs without a start pit (weather-only forecasts), all in every run (ADR-441)"}
+      col_late_merge_where: {kind: choice, choices: ["all", "banff"], default: "all", fixed: true, unit: "-", doc: "late/deep drawing: everywhere, or everywhere but Parker Ridge, where observers draw as many layers in deep snow as the model does (ADR-680)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}
@@ -361,6 +383,8 @@ genome:
       proc_pitsh_min_mm: {min: 2.0, max: 15.0, default: 6.0, fixed: true, unit: mm, doc: "pit hoar: grain size below which the start pit's surface hoar starts as facets (ADR-171)"}
       proc_crust_facet_mult: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "a crust that has gathered this many times the faceting progress that turns snow to facets, since it became a crust, breaks down into facets (0 = never; ADR-195). Strong temperature gradients facet crusts from within (Fierz 1998; Jamieson 2006); in weather-only runs most false crusts sat under strong gradients for weeks where the pits show facets or depth hoar"}
       proc_crust_facet_where: {kind: choice, choices: ["all", "lower"], default: "all", fixed: true, unit: "-", doc: "where crusts break down into facets (ADR-195): anywhere, or only in the lower half of the snowpack"}
+      proc_crust_base_mult: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "a crust in the lowest proc_crust_base_frac of the snowpack breaks down into facets at this faceting progress instead of proc_crust_facet_mult; 0 = no separate rule near the ground"}
+      proc_crust_base_frac: {min: 0.0, max: 1.0, default: 0.15, fixed: true, unit: "1", doc: "the share of the snowpack, from the ground up, where proc_crust_base_mult applies"}
       proc_pit_second: {kind: choice, choices: ["off", "rg", "rgdf", "rgdfmf"], default: "off", fixed: true, unit: "-", doc: "second opinion from the weather-driven column (ADR-244): with a start pit, the column is also run from the season start on weather alone; where a pit-run layer is rounded grains (rg), also decomposed fragments (rgdf), also melt forms (rgdfmf), and at least proc_pit_second_frac of its relative depth is facets in the weather-only column, it is drawn as facets. The pit start knows the observer's call but not the winter's gradient history"}
       proc_pit_second_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "second opinion (ADR-278): share of the layer's relative depth that must be facets in the weather-only column"}
       proc_pit_second_prob: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "second opinion (ADR-278): presence probability of a relabelled layer at most this (0 = unchanged); under 0.5 it is drawn as faceted snow but not called a persistent weak layer"}
@@ -368,6 +392,12 @@ genome:
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
       proc_hardfix_step: {kind: choice, choices: ["off", "split"], default: "off", fixed: true, unit: "-", doc: "keeps the hardness step between a facet or depth hoar layer and the non-faceted layer under it where the model drew at least one step and the learned fix flattened it: both layers move half the shortfall (ADR-250, ADR-506)"}
+      proc_st_albedo_old: {min: 0.0, max: 0.9, default: 0.0, fixed: true, unit: "1", doc: "station weather: old-snow albedo on hours whose air temperature is a plot station's (not reanalysis, not GFS); 0 = off, col_albedo_old is used (ADR-605, first tried as ADR-495)"}
+      proc_st_turb_b: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "station weather: turbulent heat exchange damped by 1 / (1 + b Ri) on station hours when the air is warmer than the snow surface; 0 = off (ADR-605, first tried on every hour as ADR-233)"}
+      proc_st_warm_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "station weather: on station hours with the snowpack's mass-weighted mean temperature at or above this, proc_st_facet_mult and proc_st_round_mult act in the upper half of the snowpack; 1 = never (ADR-605)"}
+      proc_st_warm_scope: {kind: choice, choices: ["station", "all"], default: "station", fixed: true, unit: "-", doc: "warm upper snowpack: proc_st_facet_mult and proc_st_round_mult act on station hours only, or on every hour (ADR-605)"}
+      proc_st_facet_mult: {min: 0.0, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "warm upper snowpack on station weather: new faceting runs at this times its usual rate (ADR-605)"}
+      proc_st_round_mult: {min: 0.0, max: 50.0, default: 0.0, fixed: true, unit: "1", doc: "warm upper snowpack on station weather: dry facets under a weak gradient round back this many times faster than col_round_hours, lifting col_facet_persist and col_old_facets; 0 = they stay (ADR-605, first tried as ADR-268)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}
