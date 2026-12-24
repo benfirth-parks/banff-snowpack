@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 the regional map builds on the compiled column model, with identical numbers (ADR-750)
+- `fastcol.run_at` reads a compiled run on the way: the depth every hour and the column at chosen hours. The daily
+  regional build (`ops/region_live.py`) and the past-winters columns (`scripts/region_terrain/carver_at_point.py`) use
+  it; Python still runs by itself whenever the compiled copy cannot be vouched for.
+- The daily station check reads each station's weather once for its 17 snowfall factors instead of 17 times.
+- 24 December's build: 289 s before, 160 s now (4-core cloud), the spot file identical byte for byte. Past winters: 48 columns
+  46 s before, 11 s now, every file identical. No rule, setting, schedule or published number changes; verification
+  numbers are unchanged. Tests in `tests/unit/test_fastcol.py` and `tests/unit/test_region_live.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

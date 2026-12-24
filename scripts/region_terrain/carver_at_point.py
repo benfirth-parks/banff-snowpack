@@ -59,6 +59,7 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
               end_date: str | None = None, pu: bool = False, psum_scale: pd.Series | None = None,
               hs_obs: pd.Series | None = None, trace: list | None = None) -> pd.Series:
     from snowagent.baseline.assemble import assemble
+    from snowagent.lab.agents import fastcol
     from snowagent.lab.agents.column import run_hours
     from snowagent.ops.main_model import column_inputs, load_main, model_parts
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
@@ -101,38 +102,40 @@ def run_point(lat: float, lon: float, elev: float, season: int, snow_factor: flo
     smet = build_unit_forcing(pf.data, lat, lon, elev, unit, ForcingConfig()).smet
     smet = smet[(smet.index >= start) & (smet.index <= end)].dropna(subset=["TA", "RH", "ISWR"])
     wx, _ = column_inputs(pf, smet, p, hs_obs)  # hs_obs: a depth sensor (m, hourly) in sensor mode
-    hs = np.full(len(smet), np.nan)
     mar1 = snap if snap is not None else pd.Timestamp(f"{season + 1}-03-01 18:00", tz="UTC")
     snapset = set(snaps or [])
-    for col, _notes, i in run_hours(wx, None, g, new_ext(), VIRT, float(wx.t[-1])):
-        if i >= 0:
-            hs[i] = col.hs
-            if trace is not None:  # per hour: time, sensor-added snow (m), precipitation snow (mm), new-snow density
-                from snowagent.lab.agents.column import new_snow_density
-                trace.append((smet.index[i], _notes["sensor_snow_m"], _notes["precip_snow_mm"],
+    if trace is not None:  # per hour: time, sensor-added snow (m), precipitation snow (mm), new-snow density
+        from snowagent.lab.agents.column import new_snow_density
+        for _col, notes, i in run_hours(wx, None, g, new_ext(), VIRT, float(wx.t[-1])):
+            if i >= 0:
+                trace.append((smet.index[i], notes["sensor_snow_m"], notes["precip_snow_mm"],
                               float(new_snow_density(float(wx.ta[i]), float(wx.vw[i]), g)), float(wx.psum[i])))
-            if detail is not None and smet.index[i] in snapset:  # extra profile snapshots (thickness cm, grain)
-                day = str(smet.index[i].date())
-                lay = [[round(float(col.dz[k]) * 100, 1), list(col.cls)[k]] for k in range(len(col.cls))]
-                if pu and len(col):  # + P(unstable) per element, bottom to top; null for the top element and NaN
-                    from snowagent.lab.services.instability import column_punstable
-                    pv = column_punstable(col, g)[::-1]
-                    for k in range(len(lay)):
-                        v = float(pv[k])
-                        lay[k].append(None if k == len(lay) - 1 or not np.isfinite(v) else round(v, 2))
-                    depth = np.cumsum(np.asarray(col.dz, float)[::-1])[::-1]  # depth below surface to element bottom
-                    top = depth - np.asarray(col.dz, float)  # depth to element top
-                    ok = [k for k in range(len(lay)) if top[k] >= 0.02 and lay[k][2] is not None]
-                    if ok:
-                        kk = max(ok, key=lambda k: lay[k][2])
-                        detail.setdefault("pmax", {})[day] = [lay[kk][2], round(float(top[kk] + col.dz[kk] / 2) * 100, 1)]
-                detail.setdefault("profiles", {})[day] = lay
-            if detail is not None and smet.index[i] == mar1:
-                cls = list(col.cls)
-                detail["mar1_hs_cm"] = round(col.hs * 100, 1)
-                detail["mar1_crusts"] = sum(1 for k in range(len(cls)) if cls[k] == "MFcr" and (k == 0 or cls[k - 1] != "MFcr"))
-                detail["mar1_facet_cm"] = round(float(sum(col.dz[k] for k in range(len(cls)) if cls[k] in ("FC", "DH"))) * 100, 1)
-                detail["mar1_layers"] = [(round(float(col.dz[k]) * 100, 1), cls[k]) for k in range(len(cls))]
+    read = [i for i, t in enumerate(smet.index) if t in snapset or t == mar1] if detail is not None else []
+    # ADR-750: compiled where it can be, the same numbers either way
+    hs, cols = fastcol.run_at(wx, None, g, new_ext, VIRT, float(wx.t[-1]), read)
+    for col, i in cols:
+        if smet.index[i] in snapset:  # extra profile snapshots (thickness cm, grain)
+            day = str(smet.index[i].date())
+            lay = [[round(float(col.dz[k]) * 100, 1), list(col.cls)[k]] for k in range(len(col.cls))]
+            if pu and len(col):  # + P(unstable) per element, bottom to top; null for the top element and NaN
+                from snowagent.lab.services.instability import column_punstable
+                pv = column_punstable(col, g)[::-1]
+                for k in range(len(lay)):
+                    v = float(pv[k])
+                    lay[k].append(None if k == len(lay) - 1 or not np.isfinite(v) else round(v, 2))
+                depth = np.cumsum(np.asarray(col.dz, float)[::-1])[::-1]  # depth below surface to element bottom
+                top = depth - np.asarray(col.dz, float)  # depth to element top
+                ok = [k for k in range(len(lay)) if top[k] >= 0.02 and lay[k][2] is not None]
+                if ok:
+                    kk = max(ok, key=lambda k: lay[k][2])
+                    detail.setdefault("pmax", {})[day] = [lay[kk][2], round(float(top[kk] + col.dz[kk] / 2) * 100, 1)]
+            detail.setdefault("profiles", {})[day] = lay
+        if smet.index[i] == mar1:
+            cls = list(col.cls)
+            detail["mar1_hs_cm"] = round(col.hs * 100, 1)
+            detail["mar1_crusts"] = sum(1 for k in range(len(cls)) if cls[k] == "MFcr" and (k == 0 or cls[k - 1] != "MFcr"))
+            detail["mar1_facet_cm"] = round(float(sum(col.dz[k] for k in range(len(cls)) if cls[k] in ("FC", "DH"))) * 100, 1)
+            detail["mar1_layers"] = [(round(float(col.dz[k]) * 100, 1), cls[k]) for k in range(len(cls))]
     d = pd.Series(hs, index=smet.index).resample("D").mean()
     if detail is not None:
         win = smet["ISWR"][(smet.index.month.isin([12, 1, 2]))]
