@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 season outlook test, and a hidden outlook for 1 February 2027 (docs only)
+- `docs/lab/experiments.md`: the season outlook (a past date's snowpack run on through other winters' weather) misses
+  its marks from a 24 December start; nothing is shown on the site.
+- `docs/lab/spring_pass_rules_2026-27.md`: dated line for one hidden outlook saved on 1 February 2027 and scored once
+  after the season. No model, setting or score changes.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
