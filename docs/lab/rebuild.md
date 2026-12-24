@@ -27,7 +27,7 @@ The check winters (2023-26) and the winter under way are never scored by this co
 
 | Input | Source |
 |---|---|
-| Original pit files | the private store (`SNOWAGENT_PITS_STORE`), else this clone's own history; never committed (ADR-165) |
+| Original pit files | the private store (`SNOWAGENT_PITS_STORE`), else this clone's own history (needs a full clone, not a shallow one; checked to give the same pits); never committed (ADR-165) |
 | Pit transcriptions, station files | this repository (`observations/`, `archive/`) |
 | ERA5 weather, Banff | the repository's extracted copy (branch `claude/lab-era5-box`), or the public mirror with `--era5-from-mirror` (hours) |
 | ERA5 weather and stations, Parker Ridge | the repository's prepared copy (branch `claude/lab-jasper-data`) |
@@ -42,6 +42,9 @@ package differs from the reference.
 
 "Same except for the last decimals" can happen on another kind of processor or package version. It still counts as not
 exact (exit 1).
+
+First run, 24 December 2026, in a fresh folder on a 4-core Linux cloud computer: 16 minutes, 2,160 forecasts and 82,080
+numbers, all exactly the same as scores stored earlier that day by a separate test.
 
 ## After the main model or a rule changes
 
