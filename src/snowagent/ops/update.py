@@ -181,6 +181,7 @@ STEP_EFFECT = {
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
     "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
     "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses GFS snowfall",
+    "model_runs": "the nine weather models were not fetched; the Today page shows no spread for today's forecast",
     "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
     "era5": "no new ERA5 months this run; retried at the next fetch",
     "new_sites": "no new inputs for a plot outside Banff this run (Parker Ridge's stations, forecasts or ERA5 box, or "
@@ -726,6 +727,11 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     from snowagent.ops.model_blend import fetch_blend  # several models' snowfall for forecast day 3 (ADR-405)
 
     res["model_blend"] = step("model_blend", fetch_blend, now)
+    from snowagent.ops.model_runs import (
+        fetch_runs,  # nine models' weather, for the forecast's spread (ADR-611)
+    )
+
+    res["model_runs"] = step("model_runs", fetch_runs, now)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
         fetch_region_hrdps,
@@ -744,7 +750,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's and Tak Falls' inputs (ADR-139, ADR-353)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "region_gfs", "region_rdps", "region_hrdps", "era5",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "model_runs", "region_gfs", "region_rdps",
+                                   "region_hrdps", "era5",
                                    "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]

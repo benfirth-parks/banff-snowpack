@@ -74,10 +74,11 @@
     const now = main.nowcast[main.nowcast.length - 1], tNow = fromKey(now.t);
     const wkKey = new Date(tNow.getTime() - 7 * 86400e3).toISOString().slice(0, 13);
     const wk = main.nowcast.find((n) => n.t === wkKey);
-    let fc = null;
+    let fc = null, nine = "";
     try {
       const f = await getJSON(live.main_forecasts); const iss = f.issues[f.issues.length - 1];
       if (iss && iss.P && iss.P.length) fc = iss.P[iss.P.length - 1];
+      if (fc) nine = NineModels.html(iss);  // ADR-611
     } catch (e) { fc = null; }
     const ch = wk ? now.hs - wk.hs : null;
     const href = `profiles.html?site=${encodeURIComponent(site.id)}&season=${encodeURIComponent(live.season)}`;
@@ -92,6 +93,7 @@
     </div>
     ${column(now.L, now.hs)}
   </div>
+  ${nine}
   ${text}
   ${stormLine(storm, site.id)}
   ${checkLine(check, site, main, now, tNow, href)}
