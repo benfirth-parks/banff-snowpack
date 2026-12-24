@@ -43,15 +43,19 @@ package differs from the reference.
 "Same except for the last decimals" can happen on another kind of processor or package version. It still counts as not
 exact (exit 1).
 
-First run, 24 December 2026, in a fresh folder on a 4-core Linux cloud computer: 16 minutes, 2,160 forecasts and 82,080
-numbers, all exactly the same as scores stored earlier that day by a separate test.
+Checked twice on 24 December 2026, each time in a fresh folder on a 4-core Linux cloud computer, 12 to 16 minutes:
+
+- That morning's main model (1cbb9e3acc): 2,160 forecasts and 82,080 numbers, all exactly the same as scores stored
+  earlier by a separate test.
+- The new main model (4a58533d4e, ADR-680) on the corrected pits (ADR-775): the overall score of all 2,160 forecasts exactly the
+  same as a separate test had stored. This run is the stored reference now.
 
 ## After the main model or a rule changes
 
 The stored scores belong to one model and one version of the code. When the main model has changed, the command stops and says so.
 To repeat an old result, check out the commit it was made on. To store new reference scores, run
 `bash scripts/rebuild_scores.sh --into <new folder> --write-reference` and copy the two `config/rebuild_reference.*`
-files back. Say in the pull request why the scores moved.
+files back. Such a run is not a check: compare it with scores from another test where there are any. Say in the pull request why the scores moved.
 
 ## Not covered
 

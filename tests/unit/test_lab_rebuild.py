@@ -122,3 +122,6 @@ def test_report_says_plainly_when_scores_differ():
            "inputs": {"pit files": {"files": 1, "sha256": "s"}}, "software": {"numpy": "2"}}
     text = R.report_text(rep)
     assert "NOT all the same" in text and "banff/pits/A" in text and "not an avalanche forecast" in text
+    rep |= {"comparison": R.compare(new, new), "new_reference": True}
+    text = R.report_text(rep)
+    assert "not checked against anything" in text and "exactly the same" not in text

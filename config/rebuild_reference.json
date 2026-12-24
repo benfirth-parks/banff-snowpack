@@ -2,36 +2,35 @@
  "label": "Research and decision support only, not an avalanche forecast.",
  "model": {
   "name": "Carver Daniels",
-  "genome_hash": "1cbb9e3accfceb42e919a769f56d424fbaf58af190e215c19538b47921f1c691"
+  "genome_hash": "4a58533d4e61126fd4ddc919901d9b477a44923e446c6a91bd5303fe05da0c57"
  },
- "origin": "scores stored on 24 December 2026 by an earlier, separate test (lab/analysis/known-answers-2026-12-24), not by this command",
+ "commit": "0480dc9698b727f8bdc79ffd291774b27cbc8d70",
  "headline": [
   {
    "area": "banff",
    "mode": "pits",
    "n": 877,
-   "score": 66.94
+   "score": 67.684
   },
   {
    "area": "banff",
    "mode": "hide",
    "n": 877,
-   "score": 64.656
+   "score": 65.644
   },
   {
    "area": "parker",
    "mode": "pits",
    "n": 203,
-   "score": 67.795
+   "score": 67.732
   },
   {
    "area": "parker",
    "mode": "hide",
    "n": 203,
-   "score": 65.458
+   "score": 65.583
   }
  ],
- "repeated_from_raw_files_utc": "2026-12-24T07:19:34.615704+00:00",
  "inputs": {
   "pit files": {
    "files": 1741,
@@ -39,7 +38,7 @@
   },
   "pit transcriptions": {
    "files": 571,
-   "sha256": "bf70e7bb0ba12e1b027103c9be8a0b74ee02485c4461db29096af977c6539b06"
+   "sha256": "3eef4a111d5806991f1ad43295a051be984665d8effca5263fb49b58214f1467"
   },
   "Banff ERA5 weather": {
    "files": 241,
@@ -64,5 +63,7 @@
   "pydantic": "2.14.4",
   "pyproj": "3.8.0",
   "scikit-learn": "1.10.0"
- }
+ },
+ "made_utc": "2026-12-24T19:05:25.026656+00:00",
+ "origin": "rebuilt from the raw files by this command; the overall score of all 2,160 forecasts equals the one a separate test stored earlier on 24 December 2026 (lab/analysis/retrain-shelved-2026-12-24)"
 }

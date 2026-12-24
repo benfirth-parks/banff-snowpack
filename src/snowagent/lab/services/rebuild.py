@@ -301,7 +301,10 @@ def report_text(rep: dict) -> str:
     say = {"exact": "Every score came out exactly the same.",
            "same to rounding": "Every score is the same except for the last decimals (one part in a billion or less).",
            "different": "The scores are NOT all the same as the stored ones."}
-    lines = ["# Rebuild from raw files to scores", "", LABEL, "", f"**{say[c['verdict']]}**", "",
+    verdict = say[c["verdict"]]
+    if rep.get("new_reference"):
+        verdict = "This run's scores were stored as the new reference. They were not checked against anything."
+    lines = ["# Rebuild from raw files to scores", "", LABEL, "", f"**{verdict}**", "",
              f"- Model: {rep['model']['name']} ({rep['model']['genome_hash'][:10]}), code version {rep['commit']}",
              f"- Compared: {c['forecasts']:,} forecasts, {c['values']:,} numbers; {c['values_different']:,} differ"
              + (f" (largest difference {c['largest_difference']:.3g})" if c["values_different"] else ""),
@@ -368,7 +371,7 @@ def rebuild(out: Path, *, workers: int = 4, reuse: bool = False, era5_from_mirro
         ref = {k: rep[k] for k in ("label", "model", "commit", "headline", "inputs", "software")}
         ref["made_utc"] = rep["started_utc"]
         REFERENCE.write_text(json.dumps(ref, indent=1) + "\n")
-    rep["reference"] = ref
+    rep["reference"], rep["new_reference"] = ref, write_reference
     rep["comparison"] = compare(scores, read_scores(REFERENCE_SCORES))
     (out / "report.json").write_text(json.dumps(rep, indent=1) + "\n")
     text = report_text(rep)

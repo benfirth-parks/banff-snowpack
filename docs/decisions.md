@@ -7735,8 +7735,9 @@ Decision: `scripts/rebuild_scores.sh` sets up Python with pinned versions and ca
 which runs the ordinary commands (pits-restore, prepare, import, build-cases), scores the site's main model on the open
 winters both ways and compares every score field with `config/rebuild_reference.csv.gz`. Only an exact match
 succeeds. It refuses to start on top of earlier built data, never scores the locked or blind winters, and stops when the
-reference belongs to another main model. The first reference was taken from scores stored by a separate test the same day, so
-the first rebuild was a real test and not a comparison with itself.
+reference belongs to another main model. The first rebuild was compared with
+scores a separate test had stored (model 1cbb9e3acc, 82,080 numbers, none different), so it was a real test. After ADR-680 and
+ADR-775 the reference was renewed for model 4a58533d4e; its overall scores also equal a separate test's, all 2,160.
 Consequences: a change to the main model, a rule, the scoring or a past pit makes the stored reference out of date;
 `--write-reference` renews it. Not covered: SNOWPACK's scores, the published measure, training. Guide: `docs/lab/rebuild.md`.
 
