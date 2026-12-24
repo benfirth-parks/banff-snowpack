@@ -1,0 +1,37 @@
+caveat: the run started from given genomes (plain-column-recipe-start) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them
+kept out of every fold (the locked test winters): 2023-2024, 2024-2025, 2025-2026
+check-loso estimate (measured timings, 6 workers): 1 folds (11 winters dealt out in turn, so each fold's winters are spread over the years), 0 case sets to build (0 s), total about 6 min
+fold 1/1: training without 1997-1998, 1999-2000, 2000-2001, 2002-2003, 2004-2005, 2005-2006, 2006-2007, 2009-2010, 2012-2013, 2017-2018, 2021-2022 (run pubpick-b3-s58-fold1of1)
+LEAK CHECK banff: 276 training cases, 0 from hidden, locked or blind winters
+LEAK CHECK parker: 114 training cases, 0 from hidden, locked or blind winters
+  [fold1of1] estimate (measured timings, 6 workers): round 1 14 s (3312 of 3312 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-12 about 11 s-11 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 2 min
+  [fold1of1] training run pubpick-b3-s58-fold1of1: 276 cases of case set loso_1997-1998+1999-2000+2000-2001+2002-2003+2004-2005+2005-2006+2006-2007+2009-2010+2012-2013+2017-2018+2021-2022 (seasons 1998-1999 to 2022-2023), 12 rounds, population 12, survivors 3, seed 58 -> data/lab/outputs/training/pubpick-b3-s58-fold1of1  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold1of1] round 1/12: 12 agents (0 survivors), 3312 of 3312 pairs to run, estimate 14 s
+  [fold1of1] round 1 committed: best start-m11-process_settle composite 0.5842; next survivors start-m11-process_settle, start-m04-process_settle, start-m07-process_settle; gap -0.046 on 2022-2023; cache hit rate 0%, 0 engine runs, 45 s
+  [fold1of1] round 2/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 2 committed: best r02-m07-process_settle composite 0.5901; next survivors r02-m07-process_settle, start-m11-process_settle, start-m04-process_settle; gap -0.050 on 2022-2023; cache hit rate 25%, 0 engine runs, 39 s
+  [fold1of1] round 3/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 3 committed: best r03-m05-process_settle composite 0.5876; next survivors r03-m05-process_settle, r03-x02-process_settle, r03-m07-process_settle; gap -0.062 on 2022-2023; cache hit rate 25%, 0 engine runs, 41 s
+  [fold1of1] round 4/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 4 committed: best r03-m05-process_settle composite 0.5876; next survivors r03-m05-process_settle, r04-x01-process_settle, r04-m03-process_settle; gap -0.062 on 2022-2023; cache hit rate 25%, 0 engine runs, 48 s
+  [fold1of1] round 5/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 5 committed: best r03-m05-process_settle composite 0.5876; next survivors r03-m05-process_settle, r04-x01-process_settle, r04-m03-process_settle; gap -0.062 on 2022-2023; cache hit rate 25%, 0 engine runs, 41 s
+  [fold1of1] round 6/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 6 committed: best r06-x01-process_settle composite 0.5889; next survivors r06-x01-process_settle, r03-m05-process_settle, r04-m03-process_settle; gap -0.061 on 2022-2023; cache hit rate 25%, 0 engine runs, 43 s
+  [fold1of1] round 7/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 7 committed: best r07-x02-process_settle composite 0.5896; next survivors r07-x02-process_settle, r06-x01-process_settle, r04-m03-process_settle; gap -0.061 on 2022-2023; cache hit rate 25%, 0 engine runs, 47 s
+  [fold1of1] round 8/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 8 committed: best r06-x01-process_settle composite 0.5889; next survivors r06-x01-process_settle, r07-x02-process_settle, r08-x01-process_settle; gap -0.061 on 2022-2023; cache hit rate 25%, 0 engine runs, 47 s
+  [fold1of1] round 9/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 9 committed: best r09-m07-process_settle composite 0.5937; next survivors r09-m07-process_settle, r07-x02-process_settle, r09-m06-process_settle; gap -0.057 on 2022-2023; cache hit rate 25%, 0 engine runs, 44 s
+  [fold1of1] round 10/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 10 committed: best r10-m03-process_settle composite 0.6129; next survivors r10-m03-process_settle, r10-x02-process_settle, r09-m07-process_settle; gap -0.042 on 2022-2023; cache hit rate 25%, 0 engine runs, 47 s
+  [fold1of1] round 11/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 11 committed: best r10-m03-process_settle composite 0.6129; next survivors r10-m03-process_settle, r11-m04-process_settle, r11-m07-process_settle; gap -0.040 on 2022-2023; cache hit rate 25%, 0 engine runs, 46 s
+  [fold1of1] FLAG round 11: the train-vs-held-out gap of the top two on 2022-2023 widened 3 rounds in a row (warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`)
+  [fold1of1] round 12/12: 12 agents (3 survivors), 2484 of 3312 pairs to run, estimate 11 s
+  [fold1of1] round 12 committed: best r12-x01-process_settle composite 0.6151; next survivors r12-x01-process_settle, r12-x02-process_settle, r12-m03-process_settle; gap -0.031 on 2022-2023; cache hit rate 25%, 0 engine runs, 43 s
+  [fold1of1] FLAG round 12: the train-vs-held-out gap of the top two on 2022-2023 widened 4 rounds in a row (warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`)
+  [fold1of1] finished: winner r12-x01-process_settle (process_settle) composite 0.6151; cache hit rate 23%
+fold fold1of1: 192 held-out cases; winner r12-x01-process_settle 0.6 vs SNOWPACK 0.4955; main model 0.645 (in-sample) -> win
+TRAINED {"pooled_cases": 192, "wall_s": 576.3}

@@ -1,0 +1,35 @@
+caveat: the run started from given genomes (plain-column-recipe-start) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them
+kept out of every fold (the locked test winters): 2023-2024, 2024-2025, 2025-2026
+check-loso estimate (measured timings, 6 workers): 1 folds (12 winters dealt out in turn, so each fold's winters are spread over the years), 0 case sets to build (0 s), total about 6 min
+fold 1/1: training without 1998-1999, 2001-2002, 2003-2004, 2007-2008, 2008-2009, 2010-2011, 2011-2012, 2013-2014, 2014-2015, 2016-2017, 2018-2019, 2022-2023 (run pubpick-b4-s55-fold1of1)
+LEAK CHECK banff: 255 training cases, 0 from hidden, locked or blind winters
+LEAK CHECK parker: 109 training cases, 0 from hidden, locked or blind winters
+  [fold1of1] estimate (measured timings, 6 workers): round 1 12 s (3060 of 3060 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-12 about 10 s-10 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 2 min
+  [fold1of1] training run pubpick-b4-s55-fold1of1: 255 cases of case set loso_1998-1999+2001-2002+2003-2004+2007-2008+2008-2009+2010-2011+2011-2012+2013-2014+2014-2015+2016-2017+2018-2019+2022-2023 (seasons 1997-1998 to 2021-2022), 12 rounds, population 12, survivors 3, seed 55 -> data/lab/outputs/training/pubpick-b4-s55-fold1of1  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold1of1] round 1/12: 12 agents (0 survivors), 3060 of 3060 pairs to run, estimate 12 s
+  [fold1of1] round 1 committed: best start-m06-process_settle composite 0.5831; next survivors start-m06-process_settle, start-m01-process_settle, start-m11-process_settle; gap +0.055 on 2021-2022; cache hit rate 0%, 0 engine runs, 43 s
+  [fold1of1] round 2/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 2 committed: best r02-x02-process_settle composite 0.5837; next survivors r02-x02-process_settle, start-m01-process_settle, r02-x01-process_settle; gap +0.055 on 2021-2022; cache hit rate 25%, 0 engine runs, 46 s
+  [fold1of1] round 3/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 3 committed: best r03-x02-process_settle composite 0.5854; next survivors r03-x02-process_settle, r02-x02-process_settle, r03-m02-process_settle; gap +0.059 on 2021-2022; cache hit rate 25%, 0 engine runs, 41 s
+  [fold1of1] round 4/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 4 committed: best r04-x01-process_settle composite 0.5854; next survivors r04-x01-process_settle, r03-m02-process_settle, r03-x02-process_settle; gap +0.052 on 2021-2022; cache hit rate 25%, 0 engine runs, 40 s
+  [fold1of1] round 5/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 5 committed: best r05-m01-process_settle composite 0.5917; next survivors r05-m01-process_settle, r04-x01-process_settle, r03-x02-process_settle; gap +0.032 on 2021-2022; cache hit rate 25%, 0 engine runs, 41 s
+  [fold1of1] round 6/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 6 committed: best r05-m01-process_settle composite 0.5917; next survivors r05-m01-process_settle, r04-x01-process_settle, r03-x02-process_settle; gap +0.032 on 2021-2022; cache hit rate 25%, 0 engine runs, 38 s
+  [fold1of1] round 7/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 7 committed: best r05-m01-process_settle composite 0.5917; next survivors r05-m01-process_settle, r07-x02-process_settle, r07-m02-process_settle; gap +0.010 on 2021-2022; cache hit rate 25%, 0 engine runs, 36 s
+  [fold1of1] round 8/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 8 committed: best r08-m03-process_settle composite 0.6008; next survivors r08-m03-process_settle, r05-m01-process_settle, r08-x02-process_settle; gap +0.030 on 2021-2022; cache hit rate 25%, 0 engine runs, 46 s
+  [fold1of1] round 9/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 9 committed: best r09-x02-process_settle composite 0.6110; next survivors r09-x02-process_settle, r08-m03-process_settle, r09-m01-process_settle; gap +0.031 on 2021-2022; cache hit rate 25%, 0 engine runs, 43 s
+  [fold1of1] round 10/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 10 committed: best r09-x02-process_settle composite 0.6110; next survivors r09-x02-process_settle, r10-x01-process_settle, r10-m04-process_settle; gap +0.013 on 2021-2022; cache hit rate 25%, 0 engine runs, 43 s
+  [fold1of1] round 11/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 11 committed: best r11-m05-process_settle composite 0.6212; next survivors r11-m05-process_settle, r09-x02-process_settle, r10-x01-process_settle; gap +0.015 on 2021-2022; cache hit rate 25%, 0 engine runs, 48 s
+  [fold1of1] round 12/12: 12 agents (3 survivors), 2295 of 3060 pairs to run, estimate 10 s
+  [fold1of1] round 12 committed: best r11-m05-process_settle composite 0.6212; next survivors r11-m05-process_settle, r12-m03-process_settle, r09-x02-process_settle; gap +0.025 on 2021-2022; cache hit rate 25%, 0 engine runs, 46 s
+  [fold1of1] finished: winner r11-m05-process_settle (process_settle) composite 0.6212; cache hit rate 23%
+fold fold1of1: 213 held-out cases; winner r11-m05-process_settle 0.594 vs SNOWPACK 0.4916; main model 0.6258 (in-sample) -> win
+TRAINED {"pooled_cases": 213, "wall_s": 561.7}
