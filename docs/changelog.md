@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 rimed new snow as its own kind, tested and off (ADR-645)
+- Seven fixed `col_rime*` settings, off by default, in the Python model and its compiled copy (932 of 932 random check
+  runs identical). Fails its pass mark; scores of today's model are unchanged. `max_genes` 115. Tests in
+  `tests/unit/test_lab_rime.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

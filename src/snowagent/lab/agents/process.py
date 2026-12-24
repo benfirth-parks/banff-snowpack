@@ -279,6 +279,9 @@ class ProcessExt(ColumnExt):
                 melt = np.array([c == "MF" for c in col.cls], dtype=bool)
                 dmax = g["proc_facet_density_max"]
                 room = np.where(melt, np.clip((dmax - rho) / max(dmax - 150.0, 1.0), 0.0, 1.0), room)
+        pace = cm.rime_pace(g, col)  # ADR-645: rimed new snow changes at its own pace
+        if pace is not None:
+            rate, tf_round = rate * pace, tf_round * pace
         g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
         col.age += 1.0
         strong = dry & (grad >= g0)

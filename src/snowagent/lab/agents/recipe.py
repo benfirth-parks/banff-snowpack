@@ -268,7 +268,7 @@ def _insert_above(col: Column, k: int, dz: float, ice: float) -> None:
     """A copy of element ``k`` with thickness ``dz`` and mass ``ice`` placed directly above it."""
     order = list(range(k + 1)) + [len(col)] + list(range(k + 1, len(col)))
     col.append(dz, ice, col.T[k], col.cls[k], col.code[k], col.hard0[k], col.rho0[k], col.age[k], col.fac[k],
-               col.dhp[k], col.rnd[k], bool(col.new[k]))
+               col.dhp[k], col.rnd[k], bool(col.new[k]), rime=float(col.rime[k]))
     idx = np.array(order)
     for name in col._ARR:
         setattr(col, name, getattr(col, name)[idx])

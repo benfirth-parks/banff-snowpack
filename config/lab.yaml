@@ -104,7 +104,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
+  max_genes: 115                # size guard: a genome holds a few dozen numbers (115 since ADR-645)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -291,6 +291,13 @@ genome:
       col_pit_mix_fac: {min: 0.0, max: 0.99, default: 0.0, fixed: true, unit: "1", doc: "faceting progress a start-pit layer of rounded grains begins with when the observer wrote facets as its second type (or RGxf); 0 = second type ignored (ADR-504)"}
       col_pit_mix_dhp: {min: 0.0, max: 0.99, default: 0.0, fixed: true, unit: "1", doc: "depth-hoar progress a start-pit facet layer begins with when the observer wrote depth hoar as its second type; 0 = second type ignored (ADR-504)"}
       col_mixed_draw: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "on: a layer part-way between two grain types is drawn with a second grain type after its first (rounds with facets, facets with depth hoar, ...), read from its progress counters; first types, layer boundaries and both scores are unchanged (ADR-504)"}
+      col_rime: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "rimed new snow (and graupel) as a kind of its own: each hour's new snow carries a rimed share, 0-1, by its air temperature (ADR-645)"}
+      col_rime_from_c: {min: -30.0, max: 5.0, default: -8.5, fixed: true, unit: degC, doc: "air temperature at which new snow starts to be rimed (cloud about 550 m higher at -12 degC; ADR-645)"}
+      col_rime_width_k: {min: 1.0, max: 30.0, default: 8.0, fixed: true, unit: K, doc: "degrees above col_rime_from_c at which new snow is fully rimed (ADR-645)"}
+      col_rime_flat: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "check only: all new snow gets this rimed share whatever the weather; 0 = by temperature (ADR-645)"}
+      col_rime_density_mult: {min: 0.5, max: 3.0, default: 1.0, fixed: true, unit: "1", doc: "density of fully rimed new snow over that of other new snow (ADR-645)"}
+      col_rime_settle_mult: {min: 0.0, max: 2.0, default: 1.0, fixed: true, unit: "1", doc: "early settling of fully rimed new snow over that of other new snow (ADR-645)"}
+      col_rime_age_mult: {min: 0.0, max: 2.0, default: 1.0, fixed: true, unit: "1", doc: "pace at which fully rimed new snow ages, rounds and facets, over that of other new snow (ADR-645)"}
       col_young_facet_prob: {min: 0.5, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "facet layers that are mostly young facets (new snow turned to facets before full faceting progress) get their presence times this, after the hardness fix; 1 = off (ADR-216)"}
       col_df_facet_frac: {min: 0.1, max: 1.0, default: 1.0, fixed: true, unit: "1", doc: "new snow and its fragments (PP, DF) turn into facets once their faceting progress reaches this share of what other snow needs; 1 = same as other snow (ADR-216)"}
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}

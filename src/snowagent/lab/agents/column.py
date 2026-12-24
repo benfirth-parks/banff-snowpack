@@ -162,6 +162,7 @@ class Column:
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
+    rime: np.ndarray = field(default_factory=lambda: np.zeros(0))  # rimed share of the snow, 0-1 (ADR-645)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -181,13 +182,14 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+            "rime")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
-               new: bool = True, code2: str | None = None) -> None:
+               new: bool = True, code2: str | None = None, rime: float = 0.0) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0, "rime": rime}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -210,7 +212,7 @@ class Column:
         j = i + 1
         wi, wj = self.ice[i] + 1e-9, self.ice[j] + 1e-9
         w = wi + wj
-        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar"):
+        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar", "rime"):
             a = getattr(self, k)
             a[i] = (a[i] * wi + a[j] * wj) / w
         if self.hist is not None:
@@ -401,7 +403,7 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
         col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
                    fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False,
-                   code2=getattr(ly, "grain_secondary", None))
+                   code2=getattr(ly, "grain_secondary", None), rime=1.0 if code in ("PPgp", "PPrm") else 0.0)
 
 
 def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float
@@ -509,6 +511,25 @@ def _melt_top(col: Column, melt_kg: float) -> float:
     return made
 
 
+def rime_share(g: dict, ta):
+    """Rimed share (0-1) of snow falling at air temperature ``ta`` (ADR-645): 0 at ``col_rime_from_c``, rising to 1 over
+    ``col_rime_width_k``; ``col_rime_flat`` above 0 gives all new snow that share instead. 0 with the rule off."""
+    flat = float(g.get("col_rime_flat", 0.0))
+    if flat > 0.0:
+        return np.zeros_like(np.asarray(ta, dtype=float)) + flat
+    return np.clip((np.asarray(ta, dtype=float) - g.get("col_rime_from_c", -8.5)) / g.get("col_rime_width_k", 8.0),
+                   0.0, 1.0)
+
+
+def rime_pace(g: dict, col: Column) -> np.ndarray | None:
+    """ADR-645: the pace at which each element ages, rounds and facets while it is still new snow (PP, DF), by its rimed
+    share; None with the rule off (``col_rime_age_mult`` 1)."""
+    m = float(g.get("col_rime_age_mult", 1.0))
+    if m == 1.0:
+        return None
+    return np.where(np.isin(col.cls, ["PP", "DF"]), 1.0 + (m - 1.0) * col.rime, 1.0)
+
+
 def _settle(g: dict, col: Column) -> None:
     rho = col.rho
     mass = col.ice + col.water
@@ -541,6 +562,9 @@ def _settle(g: dict, col: Column) -> None:
     dm = np.where(np.isin(col.cls, ["PP", "DF"]), dm, 0.0)
     if pd_ != 1.0:
         dm = dm * np.where(pit, pd_, 1.0)
+    rs = float(g.get("col_rime_settle_mult", 1.0))
+    if rs != 1.0:
+        dm = dm * (1.0 + (rs - 1.0) * col.rime)  # ADR-645: rimed grains have fewer branches to break down
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)
@@ -559,6 +583,9 @@ def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     dry = col.water <= 1e-6
     col.age += 1.0
     strong = dry & (grad >= g0)
+    pace = rime_pace(g, col)
+    if pace is not None:
+        tf = tf * pace
     col.fac = np.where(strong, col.fac + (grad - g0) / g0 * tf / g["col_facet_hours"], col.fac)
     col.rnd = np.where(strong, np.maximum(col.rnd - 1.0 / g["col_facet_hours"], 0.0),
                        np.where(dry, col.rnd + tf / g["col_round_hours"], col.rnd))
@@ -575,6 +602,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
+    pace = rime_pace(g, col)  # ADR-645: already in tf, not in the age limit
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -609,7 +637,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             _set(col, i, "DF")
         elif c == "DF" and col.rnd[i] >= g["col_df_hours"] / g["col_round_hours"]:
             _set(col, i, "RG")
-        elif c == "DF" and df_old_h > 0.0 and col.age[i] >= df_old_h:
+        elif c == "DF" and df_old_h > 0.0 and col.age[i] * (1.0 if pace is None else pace[i]) >= df_old_h:
             # ADR-216: fragments this old are no longer drawn as fragments: facets if they faceted part way, else rounds
             if col.fac[i] >= df_old_fac:
                 _set(col, i, "FC")
@@ -763,6 +791,8 @@ def begin_run(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str) -> Ru
     if pit is not None:
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg, g)
+        if g.get("col_rime", "off") != "on":
+            col.rime[:] = 0.0  # ADR-645
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     plot_mult = plot_snow_mult(g, plot)
@@ -796,6 +826,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    rime_on = g.get("col_rime", "off") == "on"  # ADR-645
+    rime_d = float(g.get("col_rime_density_mult", 1.0)) if rime_on else 1.0
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -808,6 +840,9 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         sf = ext.snow_share(g, ta, rh)
         rain = p * (1.0 - sf)
         rho_new = float(new_snow_density(ta, vw, g))
+        rime = float(rime_share(g, ta)) if rime_on else 0.0
+        if rime_d != 1.0:
+            rho_new *= 1.0 + (rime_d - 1.0) * rime
         sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
         dz_new = 0.0
         if np.isfinite(sensor):
@@ -831,13 +866,15 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                     _set(col, len(col) - 1, "DF")
             if (len(col) and col.cls[-1] == "PP" and col.new[-1] and since_snow <= g["storm_gap_h"]
                     and col.dz[-1] + dz_new <= MAX_DZ_TOP):
+                w0, w1 = col.ice[-1], dz_new * rho_new
+                col.rime[-1] = (col.rime[-1] * w0 + rime * w1) / (w0 + w1)
                 col.dz[-1] += dz_new
                 col.ice[-1] += dz_new * rho_new
             else:
                 left = dz_new
                 while left > 1e-6:
                     d = min(left, MAX_DZ_TOP)
-                    col.append(d, d * rho_new, t_new, "PP", "PP", new=True)
+                    col.append(d, d * rho_new, t_new, "PP", "PP", new=True, rime=rime)
                     left -= d
             fresh_mm = (fresh_mm if since_snow <= g["storm_gap_h"] else 0.0) + p * sf
             since_snow = 0.0

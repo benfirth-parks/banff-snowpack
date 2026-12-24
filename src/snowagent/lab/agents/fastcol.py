@@ -43,10 +43,11 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "b799fe95bc850754"
+REFERENCE_SHA = "2333e923294bcbd5"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
-ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+        "rime")
 
 # Genes read as they are (a missing one is an error, as in Python), and those with the reference's own default.
 GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old", "col_albedo_fresh",
@@ -59,7 +60,8 @@ GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_vi
                  "col_facet_visc_cold": 0.0, "col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0,
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,
-                 "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0}
+                 "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0, "col_rime_settle_mult": 1.0,
+                 "col_rime_age_mult": 1.0}
 PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_density_max", "proc_crust_boost_below",
                  "proc_crust_boost_above", "proc_wet_facet_mult", "proc_nsf_depth_m", "proc_nsf_gradient_k_m",
                  "proc_nsf_hours", "proc_nsf_max_density", "proc_sh_best_wind_ms", "proc_sh_calm_frac",
@@ -87,7 +89,7 @@ def reference_functions() -> tuple:
     c, e, p, s = cm.Column, cm.ColumnExt, pr.ProcessExt, pr.Spell
     return (cm.run_hours, cm.begin_run, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
             cm.dew_point_ice_c, cm._surface_temperature, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
-            cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
+            cm._settle, cm.rime_share, cm.rime_pace, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
             e.precip, e.snow_share, e.weather, e.ground_temp, e.before_snowfall, e.metamorphism, e.after_step,
             e.hoar_growth, p.__init__, p.precip, p.snow_share, p.weather, p.ground_temp, p.before_snowfall,
@@ -328,7 +330,7 @@ def _params(g: dict, ext, process: bool) -> np.ndarray:
 
 
 def _hours(lib: _Library, g: dict, ext, process: bool, st, horizon_h: float) -> np.ndarray | None:
-    """The nine hourly inputs of ``fastcol_run`` from the run's first hour, or None when one has a gap."""
+    """The ten hourly inputs of ``fastcol_run`` from the run's first hour, or None when one has a gap."""
     from snowagent.lab.agents import column as cm
     from snowagent.lab.agents import process as pr
 
@@ -346,8 +348,13 @@ def _hours(lib: _Library, g: dict, ext, process: bool, st, horizon_h: float) -> 
         lib.share(len(ta), _d(ta), _d(rh), _d(np.array([a, b, c])), float(g.get("proc_phase_shift_k", 0.0)),
                   int(ext.phase == "on"), _d(share))
     rho = np.asarray(cm.new_snow_density(ta, vw, g), dtype=float)
+    rime = np.zeros(len(ta))
+    if g.get("col_rime", "off") == "on":
+        rime = np.asarray(cm.rime_share(g, ta), dtype=float)
+        if float(g.get("col_rime_density_mult", 1.0)) != 1.0:
+            rho = rho * (1.0 + (float(g["col_rime_density_mult"]) - 1.0) * rime)
     hs = wx.hs[sl] * st.hs_scale if wx.hs is not None else np.full(len(ta), math.nan)
-    out = np.vstack([ta, vw, rh, sw, lw, p, share, rho, hs])
+    out = np.vstack([ta, vw, rh, sw, lw, p, share, rho, hs, rime])
     return out if np.isfinite(out[:8]).all() else None
 
 

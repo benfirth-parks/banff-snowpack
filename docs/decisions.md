@@ -7777,3 +7777,13 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-645: graupel and rimed snow as their own kind of new snow (2026-12-24)
+- Ninth list, item 10. Each hour's new snow can carry a rimed share by its air temperature (`col_rime*`): denser, slower
+  early settling, slower grain change. Not adopted; every setting stays off.
+- Pits (open winters): 11% mark rime or graupel, under 1% of the snow depth, never deeper than 27 cm. Weather tells marked
+  pits from others with an AUC of 0.60 (0.65 needed).
+- Scores against main 1cbb9e3acc: planned version -0.24 averaged over the four sets, best version +0.02 (0.3 needed),
+  1 of 3 draws. Second mark -0.21, error 0.14.
+- The "rimed" box in SnowPro files is not usable as recorded: 104 of 176 pits with a tick have it on grains that cannot be
+  rimed (facets, depth hoar, crusts). The model does not read it. Anyone who uses it must filter it first.

@@ -19,7 +19,7 @@ typedef void (*gtsv_t)(int *, int *, double *, double *, double *, double *, int
 typedef struct {
     int n;
     double dz[CAP], ice[CAP], water[CAP], T[CAP], hard0[CAP], rho0[CAP], age[CAP], fac[CAP], dhp[CAP], rnd[CAP],
-        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP];
+        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP], rime[CAP];
     int cls[CAP], code[CAP], code2[CAP]; /* code2: the start pit's second grain type (ADR-504), -1 none */
 } Col;
 
@@ -79,7 +79,7 @@ static void set_cls(Col *c, int i, int k) {
 }
 
 #define EACH_ARR(X) X(dz) X(ice) X(water) X(T) X(hard0) X(rho0) X(age) X(fac) X(dhp) X(rnd) X(wet_h) X(frz) X(nw) \
-    X(gbar) X(cls) X(code) X(code2)
+    X(gbar) X(rime) X(cls) X(code) X(code2)
 
 static void keep(Col *c, const char *mask) {
     int m = 0;
@@ -107,7 +107,7 @@ static void merge(Col *c, int i) { /* element i + 1 into i */
     int j = i + 1;
     double wi = c->ice[i] + 1e-9, wj = c->ice[j] + 1e-9, w = wi + wj;
 #define AV(f) c->f[i] = (c->f[i] * wi + c->f[j] * wj) / w;
-    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar)
+    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar) AV(rime)
 #undef AV
     if (!(c->dz[i] >= c->dz[j])) {
         c->hard0[i] = c->hard0[j];
@@ -133,7 +133,7 @@ static int append(Col *c, double dz, double ice, double T, int k) {
     c->ice[i] = ice;
     c->T[i] = T;
     c->hard0[i] = c->rho0[i] = NAN;
-    c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = 0.0;
+    c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = c->rime[i] = 0.0;
     c->nw[i] = 1.0;
     c->cls[i] = c->code[i] = k;
     c->code2[i] = -1;
@@ -331,6 +331,7 @@ static void settle(const Env *e, Col *c) {
             dm = 2.778e-6 * (rho[i] > 150.0 ? e3[i] : 1.0) * (c->water[i] > 1e-6 ? 2.0 : 1.0) * e4[i]
                  * G(col_destructive_mult);
             if (pd != 1.0 && pit) dm = dm * pd;
+            if (G(col_rime_settle_mult) != 1.0) dm = dm * (1.0 + (G(col_rime_settle_mult) - 1.0) * c->rime[i]);
         }
         xr[i] = -clip((cr + dm) * dt, 0.0, 0.5);
     }
@@ -343,6 +344,12 @@ static void settle(const Env *e, Col *c) {
 }
 
 /* ------------------------------------------------------------------------------------------------ grains */
+
+/* ADR-645: the pace of an element's grain changes by its rimed share, while it is new snow */
+static double rime_pace(const Env *e, const Col *c, int i) {
+    double m = G(col_rime_age_mult);
+    return m != 1.0 && (c->cls[i] == PP || c->cls[i] == DF) ? 1.0 + (m - 1.0) * c->rime[i] : 1.0;
+}
 
 static void grain_changes(const Env *e, Col *c, const char *dry, const double *tf) {
     int n = c->n, base = G(dh_base_on) != 0.0, old_facets = G(old_facets_on) != 0.0, persist = G(persist_on) != 0.0;
@@ -382,7 +389,7 @@ static void grain_changes(const Env *e, Col *c, const char *dry, const double *t
             set_cls(c, i, DF);
         } else if (k == DF && c->rnd[i] >= df_done) {
             set_cls(c, i, RG);
-        } else if (k == DF && df_old_h > 0.0 && c->age[i] >= df_old_h) {
+        } else if (k == DF && df_old_h > 0.0 && c->age[i] * rime_pace(e, c, i) >= df_old_h) {
             if (c->fac[i] >= df_old_fac) {
                 set_cls(c, i, FC);
                 c->rnd[i] = 0.0;
@@ -419,6 +426,7 @@ static void metamorphism(const Env *e, Col *c, double ts, double tg) {
     vexp(e, x, tf, n);
     for (int i = 0; i < n; i++) {
         double grad = fabs(c->gbar[i]);
+        tf[i] = tf[i] * rime_pace(e, c, i);
         dry[i] = c->water[i] <= 1e-6;
         c->age[i] += 1.0;
         if (dry[i] && grad >= g0) {
@@ -542,6 +550,9 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
             tf = 1.0 / (1.0 + q * q);
         }
         if (kin || (G(melt_brake) != 0.0 && k == MF)) room = clip((dmax - rho[i]) / droom, 0.0, 1.0);
+        double pace = rime_pace(e, c, i);
+        rate[i] = rate[i] * pace;
+        tfr[i] = tfr[i] * pace;
         c->age[i] += 1.0;
         if (strong) {
             double ex = (grad[i] - g0) / g0;
@@ -639,7 +650,7 @@ static double dew_point(double ta, double rh) {
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
- * new-snow density, scaled sensor depth (NaN: none), nh values each. state: 14 rows of CAP doubles; cls, code,
+ * new-snow density, scaled sensor depth (NaN: none), rimed share of new snow, nh values each. state: 15 rows of CAP doubles; cls, code,
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version). */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
@@ -651,12 +662,12 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     memset(&sp, 0, sizeof sp);
     sp.tmax = -99.0;
     const double *Ta = wx, *Vw = wx + nh, *Rh = wx + 2 * nh, *Sw = wx + 3 * nh, *Lw = wx + 4 * nh, *Pr = wx + 5 * nh,
-                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh;
+                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *Ri = wx + 9 * nh;
     if (n0 > CAP) return -1;
     c->n = n0;
-    double *rows[14] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
-                        c->frz, c->nw, c->gbar};
-    for (int k = 0; k < 14; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
+    double *rows[15] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
+                        c->frz, c->nw, c->gbar, c->rime};
+    for (int k = 0; k < 15; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
     memcpy(c->cls, cls, (size_t)n0 * sizeof(int));
     memcpy(c->code, code, (size_t)n0 * sizeof(int));
     memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
@@ -684,6 +695,8 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             }
             if (c->n && c->cls[m] == PP && c->nw[m] != 0.0 && since <= G(storm_gap_h)
                 && c->dz[m] + add <= G(MAX_DZ_TOP)) {
+                double w0 = c->ice[m], w1 = add * rn;
+                c->rime[m] = (c->rime[m] * w0 + Ri[i] * w1) / (w0 + w1);
                 c->dz[m] += add;
                 c->ice[m] += add * rn;
             } else {
@@ -691,6 +704,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
                 while (left > 1e-6) {
                     double d = MIN2(left, G(MAX_DZ_TOP));
                     if (append(c, d, d * rn, MIN2(ta, 0.0), PP)) return -1;
+                    c->rime[c->n - 1] = Ri[i];
                     left -= d;
                 }
             }
@@ -761,7 +775,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         }
         tidy(e, c);
     }
-    for (int k = 0; k < 14; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+    for (int k = 0; k < 15; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
     memcpy(cls, c->cls, (size_t)c->n * sizeof(int));
     memcpy(code, c->code, (size_t)c->n * sizeof(int));
     memcpy(code2, c->code2, (size_t)c->n * sizeof(int));
