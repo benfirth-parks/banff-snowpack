@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
+- The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
+- New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
+  `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
+  its card, never the update. Display only: no model, forecast, score or existing file changes.
+- Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
   station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
