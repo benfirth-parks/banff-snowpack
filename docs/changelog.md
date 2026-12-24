@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
+
+## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
+- The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
+- New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
+  `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
+  its card, never the update. Display only: no model, forecast, score or existing file changes.
+- Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
 ## 2026-12-24 the regional map shows where it is unsure (ADR-743)
 - The daily run steps every spot of the regional map ten more times on slightly different weather and saves how many of
   the ten draw another layer type (`research-data/region/live/unsure.json`). For the current snowpack, the page folds that
@@ -8,13 +21,6 @@
 - Display only: the map's layers, the main model and all verification numbers are unchanged.
 - New: `src/snowagent/web/map_copies.py`, `scripts/build_map_copies_fit.py`, `web/research-data/region/weather_copies.json`.
   Tests in `tests/unit/test_map_copies.py`.
-
-## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
-- The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
-- New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
-  `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
-  its card, never the update. Display only: no model, forecast, score or existing file changes.
-- Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
 
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
