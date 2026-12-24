@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 clean hardness-fix check of the seed-118 winner (docs and lab only, no model change)
+- The hardness fix was refitted without the three fixed held-out winters (ADR-246), and the seed-118 full check was run again on
+  it. It was not clean before. Against SNOWPACK: pooled 0.6504 against 0.4334, 3 wins 0 losses (PASS). Against the main model:
+  -0.0106, 0 wins 3 losses (FAIL). The earlier unclean check had -0.0031 against the main model.
+- Seed-119 clean full check queued on the Mac (approved, dashboard `snowpack-104-p27`). No model, site or score change.
+
 ## 2026-12-24 main model: eight small rules switched on together (ADR-680)
 - The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
   gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,

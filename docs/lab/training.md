@@ -1771,3 +1771,25 @@ No promotion is claimed. Against SNOWPACK both winners pass clearly, but against
 Docs only. No model, score, site or config change.
 
 Research and decision support only, not an avalanche forecast.
+
+## Clean check of the seed-118 early-season winner, on a hardness fix refitted without the held-out winters (2026-12-24)
+
+The hardness fix behind the full checks of 19 and 20 December was fitted on the three fixed held-out winters (2020-21, 2021-22
+and 2022-23), so those checks were not clean (ADR-245, ADR-246). Under the owner's approval (dashboard `snowpack-104-p27`), the
+Mac refitted the fix without those winters (`hardfix-refit-clean-s118-s119-2026-12-24`: 22,994 layers from 1,076 cases, 94 s;
+in-sample hardness error 0.708 to 0.435 on pits and 0.792 to 0.463 on hidden pits), then ran the seed-118 full-strength check
+on it (`check-loso-train-early-main-s118-2026-12-19-full-3s-cleanfit`, same settings, 08:02 to 08:52 UTC on 24 December).
+
+Same 50 held-out cases, pooled composite:
+
+| Check | Evolved | SNOWPACK | Against SNOWPACK | Against the main model |
+|---|---|---|---|---|
+| Earlier full check, fix fitted on the held-out winners (19 to 20 Dec) | 0.6558 | 0.4334 | +0.2224, 3 wins 0 losses, PASS | -0.0031, 1 win 2 losses, FAIL |
+| Clean full check, fix refitted without them (24 Dec) | 0.6504 | 0.4334 | +0.2170, 3 wins 0 losses, PASS | -0.0106, 0 wins 3 losses, FAIL |
+
+The clean fix lowers the seed-118 winner's margin over the main model a little, and it still does not beat it in any winter.
+The main model's own pooled composite also moved between the two runs (0.6589 to 0.6610), so the two runs are not perfectly like
+for like; both are recorded as the check wrote them. The start-genome caveat in the check log still applies: the genomes it
+started from have no recorded training history. No promotion is claimed and the site stays on `config/site_main_model.json`.
+
+The seed-119 full-strength check on the same clean fix is queued on the Mac (`check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`).
