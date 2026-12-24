@@ -1,4 +1,4 @@
-"""ADR-695: the what-if runs (30 cm of new snow, 3 degrees warmer) and the card that shows them."""
+"""ADR-695: the what-if runs (30 cm of new snow) and the card that shows them."""
 
 import json
 import shutil
@@ -44,12 +44,9 @@ def runs(parts):
 
 def test_only_the_weather_after_the_issue_changes(parts):
     wx = _wx()
-    w = wi.warmer(wx, I0)
-    assert np.allclose(w.ta[I0:] - wx.ta[I0:], 3.0) and (w.lw[I0:] > wx.lw[I0:]).all()
     s = wi.storm(wx, I0, 0.3, parts[0])
-    for a in (w, s):
-        for k in ("ta", "rh", "vw", "sw", "lw", "psum"):
-            assert np.array_equal(getattr(a, k)[:I0], getattr(wx, k)[:I0])
+    for k in ("ta", "rh", "vw", "sw", "lw", "psum"):
+        assert np.array_equal(getattr(s, k)[:I0], getattr(wx, k)[:I0])
     end = I0 + wi.STORM_H
     assert np.array_equal(s.psum[end:], wx.psum[end:]) and np.array_equal(s.ta[end:], wx.ta[end:])
     assert (s.ta[I0:end] <= wi.STORM_MAX_TA).all() and (s.ta[I0:end] >= wi.STORM_MIN_TA).all()
@@ -66,7 +63,7 @@ def test_the_storm_stands_thirty_centimetres_higher_after_its_day(parts, runs):
     assert day1["hs"] - 100 * hs.iloc[I0 + 23] == pytest.approx(30.0, abs=1.5)
     assert runs["storm"]["fell_cm"] > 30 and [p["hs"] for p in runs["storm"]["P"]] == sorted(
         (p["hs"] for p in runs["storm"]["P"]), reverse=True)  # and then it settles
-    assert [len(r["P"]) for r in runs.values()] == [3, 3]
+    assert [len(r["P"]) for r in runs.values()] == [3]
 
 
 def test_a_plot_whose_forecast_cannot_be_reproduced_loses_its_file(tmp_path, monkeypatch):
@@ -90,7 +87,7 @@ def test_a_plot_whose_forecast_cannot_be_reproduced_loses_its_file(tmp_path, mon
     f.write_text(json.dumps(rec))
     assert wi.build_what_if(2026, tmp_path, config=cfg)["plots"] == ["goats_eye"]
     out = json.loads(old.read_text())
-    assert out["initial_state_run_id"] == "r" and [r["id"] for r in out["runs"]] == ["storm", "warm"]
+    assert out["initial_state_run_id"] == "r" and [r["id"] for r in out["runs"]] == ["storm"]
 
 
 def test_the_index_and_the_deploy_carry_the_file(tmp_path):
@@ -100,8 +97,7 @@ def test_the_index_and_the_deploy_carry_the_file(tmp_path):
     src = (ROOT / "src/snowagent/ops/deploy.py").read_text()
     assert '"what-if.js"' in src and '"research-data/what_if.json"' in src
     checks = json.loads((ROOT / "web/research-data/what_if.json").read_text())
-    for what in ("storm", "warm"):
-        assert any(what in t["for"] for t in checks["trust"])
+    assert checks["trust"] and all(t["for"] == ["storm"] for t in checks["trust"])
     assert all({"part", "verdict", "why", "for"} <= set(t) for t in checks["trust"])
 
 
@@ -114,7 +110,7 @@ def test_the_page_says_what_changed():
       const storm = P(125, [[125, 98, "PP", 1, 100, -5, 0, 0], [98, 58, "RG", 2, 205, -5, 0, 0], [58, 0, "FC", 2, 255, -3, 0, 2]], 257);
       const warm = P(98, [[98, 90, "MF", 1, 300, 0, 2, 0], [90, 60, "RG", 2, 200, -2, 0, 0], [60, 0, "FC", 2, 250, -2, 0, 2]], 230);
       const f = {issue: "2027-01-01T00", initial_state_run_id: "r", forecast: {P: [base]}, runs: [{id: "storm", P: [storm]}]};
-      console.log(JSON.stringify({s: W.say(base, storm, "storm"), w: W.say(base, warm, "warm"), same: W.say(base, base, "warm"),
+      console.log(JSON.stringify({s: W.say(base, storm), w: W.say(base, warm), same: W.say(base, base),
         pair: !!W.pair(f, "storm", 24), none: W.pair(f, "storm", 48), use: W.usable(f, {run_id: "r"}), old: W.usable(f, {run_id: "x"})}));
     """
     r = json.loads(subprocess.run(["node", "-e", script, str(ROOT / "web/what-if.js")], check=True, capture_output=True,
@@ -123,5 +119,5 @@ def test_the_page_says_what_changed():
     assert "New and settling snow on top: 27 cm, against 0 cm." in r["s"]
     assert "Weight of the snowpack: 27 mm of water more." in r["s"]
     assert r["s"][-1] == "Weak layers drawn: 1 in both; the highest is 67 cm down, against 40 cm."
-    assert "Wet snow: 8 cm, against 0 cm." in r["w"] and "The snow stays dry in both." in r["same"]
+    assert "Wet snow: 8 cm, against 0 cm." in r["w"] and not any("Wet" in x for x in r["same"])
     assert r["pair"] and r["none"] is None and r["use"] and not r["old"]

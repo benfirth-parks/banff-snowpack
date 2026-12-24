@@ -58,6 +58,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
                 "plot-sheet.html", "plot-sheet.js", "plot-sheet.css",  # the one-page plot summary to print (ADR-490)
                 "plain-summary.js",  # the day in plain sentences on the Today page (ADR-522)
+                "unusual.js", "research-data/past_winters.json",  # today against the same date in past winters (ADR-747)
                 "trust-less.js", "research-data/trust_less.json",  # when to trust a profile less (ADR-458)
                 "judge.html", "judge.js", "research-data/blind_judge/cases.json",  # blind profile judging (ADR-590)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)

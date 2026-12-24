@@ -224,6 +224,15 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .pc-col { width: 56px; height: 100%; min-height: 110px; border-bottom: 1px solid var(--axis); }
 .pc-plain { font-size: 14.5px; line-height: 1.5; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
 .pc-plain a { color: var(--accent); }
+.pc-un { font-size: 14px; line-height: 1.45; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+.pc-un p { margin: 0; }
+.pc-strip { display: block; width: 100%; height: 26px; margin: 4px 0 0; }
+.pc-strip .ax { stroke: var(--grid); stroke-width: 1; }
+.pc-strip .tk { stroke: var(--text-secondary); stroke-width: 2; opacity: 0.65; }
+.pc-strip .now { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.pc-un .pc-key { font-size: 12.5px; color: var(--text-secondary); }
+.pc-key .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--series-1); margin-right: 4px; }
+.pc-key .bar { display: inline-block; width: 2px; height: 11px; background: var(--text-secondary); margin: 0 5px 0 8px; vertical-align: -1px; }
 .pc-sc { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
 .pc-sc span { white-space: nowrap; }
 .pc-wl { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
@@ -264,10 +273,10 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 /* what-if buttons on the profiles page (ADR-695) */
 .whatif-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 10px; }
 .whatif-set { display: flex; flex-wrap: wrap; gap: 6px; }
+.whatif-set[hidden] { display: none; }
 .whatif-bar .chip { font: inherit; font-size: 14px; min-height: 36px; padding: 6px 14px; border-radius: 18px; cursor: pointer;
   border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
 .whatif-bar .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface-1); }
 .whatif-bar .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #whatif-trust th, #whatif-trust td { text-align: left; white-space: normal; vertical-align: top; font-size: 13px; padding: 5px 10px 5px 0; }
 #whatif-trust td:nth-child(2) { min-width: 70px; }
-.whatif-warn { margin: 0 0 10px; padding: 8px 12px; border-radius: 6px; font-size: 14px; background: var(--warn-bg); color: var(--warn-ink); }

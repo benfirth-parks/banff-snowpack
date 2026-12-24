@@ -8,8 +8,9 @@ on changed weather, from the same pit and the same measured weather up to the is
   no snow in those hours (the new snow settles while it falls, so more than that falls). Storm weather goes with it:
   between ``STORM_MIN_TA`` and ``STORM_MAX_TA`` C as in past storms, damp, overcast, little sun; the forecast's
   wind. Then the forecast's own weather.
-* ``warm``: every forecast hour ``WARM_K`` warmer, with the longwave a warmer sky sends. Snow turns to rain where that
-  makes it warm enough.
+
+A "3 degrees warmer" what-if was built and left out (owner, 2026-12-24): on past warm spells it brought the profile no
+closer to the pits.
 
 How they were checked on past winters is in ``web/research-data/what_if.json`` and ADR-695. Nothing here changes the main run or its forecasts
 (principle 4): each what-if is a separate run, written to ``web/data/<plot>/<season>_main_whatif.json`` with the
@@ -34,7 +35,6 @@ DECISION = "ADR-695"
 STORM_CM, STORM_H = 30.0, 24
 STORM_MIN_TA, STORM_MAX_TA = -9.0, -3.0  # deg C: 9 in 10 past storms of 20 to 45 cm in a day were warmer than -9
 STORM_MIN_RH, STORM_SUN = 0.90, 0.4  # fraction, factor on incoming shortwave
-WARM_K = 3.0
 LEADS = (24, 48, 72)  # the profiles kept, hours after the issue
 SIGMA_SB = 5.670374e-8
 LABEL = ("What-if: the main model's latest forecast run again on made-up weather. Not a forecast of what will happen. "
@@ -42,14 +42,6 @@ LABEL = ("What-if: the main model's latest forecast run again on made-up weather
 
 
 # --------------------------------------------------------------------------------------------- the recipes
-def warmer(wx, i0: int, dt: float = WARM_K):
-    """``wx`` with every hour from ``i0`` on ``dt`` K warmer, and incoming longwave as a sky that much warmer sends."""
-    ta, lw = wx.ta.copy(), wx.lw.copy()
-    lw[i0:] = lw[i0:] * ((ta[i0:] + dt + 273.15) / (ta[i0:] + 273.15)) ** 4
-    ta[i0:] = ta[i0:] + dt
-    return replace(wx, ta=ta, lw=lw)
-
-
 def storm(wx, i0: int, fall_m: float, g: dict, hours: int = STORM_H):
     """``wx`` with ``fall_m`` of snow (depth as it lands, before it settles) spread evenly over the ``hours`` from
     ``i0``, in place of the precipitation there, on storm weather. 0 gives the same weather with no snow."""
@@ -110,9 +102,6 @@ def run_what_ifs(wx, times: pd.DatetimeIndex, issue: pd.Timestamp, starts, g: di
     out.append({"id": "storm", "forcing_hash": forcing_hash(w), "P": run(w)[0],
                 "water_mm": round(float(w.psum[i0:i0 + STORM_H].sum())), "fell_cm": round(fall * 100),
                 "in_place_of_mm": round(float(wx.psum[i0:i0 + STORM_H].sum()), 1)})
-    w = warmer(wx, i0)
-    out.append({"id": "warm", "forcing_hash": forcing_hash(w), "P": run(w)[0],
-                "max_ta_c": round(float(w.ta[i0:].max()), 1)})
     return out
 
 
@@ -203,7 +192,7 @@ def build_what_if(y: int, out_dir: Path, now: pd.Timestamp | None = None, config
                  "initial_state_run_id": fcs.get("initial_state_run_id"), "restart_pit": rec.get("restart_pit"),
                  "recipe": {"storm_cm": STORM_CM, "storm_hours": STORM_H, "storm_min_ta_c": STORM_MIN_TA,
                             "storm_max_ta_c": STORM_MAX_TA,
-                            "storm_min_rh": STORM_MIN_RH, "storm_sun_factor": STORM_SUN, "warm_k": WARM_K},
+                            "storm_min_rh": STORM_MIN_RH, "storm_sun_factor": STORM_SUN},
                  "leads": list(LEADS),
                  "forecast": {"forcing_hash": rec["forcing_hash"], "weather": rec.get("weather"),
                               "P": [q for q in rec["P"] if q["t"] in keep]},

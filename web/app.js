@@ -1330,7 +1330,7 @@ function renderCompare() {
 // The latest forecast of the main model beside the same forecast on made-up weather. It stands apart from the date and
 // model picked above: it always starts from the newest forecast of the live season.
 const WHATIF = { what: "storm", lead: 72 };
-const WHATIF_NAME = { storm: (r) => `${r.storm_cm} cm of new snow`, warm: (r) => `${r.warm_k} °C warmer` };
+const WHATIF_NAME = { storm: (r) => `${r.storm_cm} cm of new snow` };
 function whatIfButtons(box, items, key) {
   box.replaceChildren(...items.map(([v, label]) => {
     const b = el("button", { type: "button", class: "chip", "aria-pressed": String(WHATIF[key] === v) }, label);
@@ -1347,10 +1347,13 @@ function renderWhatIf() {
   card.hidden = !p;
   if (!p) return;
   const r = f.recipe, issue = fromKey(f.issue), t = fromKey(p.key), name = WHATIF_NAME[WHATIF.what](r);
+  $("whatif-title").textContent = `What if ${name} fell?`;
   $("whatif-when").textContent = `${S.sites.sites.find((s) => s.id === S.site).name}, from ${fmtLocal(issue)}`;
-  $("whatif-meta").textContent = "The main model's newest forecast, run again on made-up weather. Pick a change and how far ahead to look." +
+  $("whatif-meta").textContent = "The main model's newest forecast, run again on made-up weather. Pick how far ahead to look." +
     " This shows how the model responds. It does not say the weather will happen, and it is not a stability rating.";
-  whatIfButtons($("whatif-what"), f.runs.map((x) => [x.id, WHATIF_NAME[x.id](r)]), "what");
+  const known = f.runs.filter((x) => WHATIF_NAME[x.id]);  // the choice of what-if shows once there is more than one
+  $("whatif-what").hidden = known.length < 2;
+  whatIfButtons($("whatif-what"), known.map((x) => [x.id, WHATIF_NAME[x.id](r)]), "what");
   whatIfButtons($("whatif-lead"), f.leads.map((h) => [h, `after ${h / 24} day${h === 24 ? "" : "s"}`]), "lead");
   const hsMax = Math.ceil((Math.max(p.base.hs, p.what.hs) + 10) / 10) * 10;
   const opt = { hsMax, H: 380, group: ["whatif-base", "whatif-run"], kind: "model" };
@@ -1360,9 +1363,7 @@ function renderWhatIf() {
   $("whatif-base-sub").textContent = `${fmtLocal(t)} · HS ${p.base.hs} cm`;
   $("whatif-run-title").textContent = `What if: ${name}`;
   $("whatif-run-sub").textContent = `${fmtLocal(t)} · HS ${p.what.hs} cm`;
-  const warn = (S.whatIfChecks.warn || {})[WHATIF.what];
-  $("whatif-warn").hidden = !warn; $("whatif-warn").textContent = warn || "";
-  $("whatif-say").replaceChildren(...WhatIf.say(p.base, p.what, WHATIF.what).map((x) => el("li", {}, x)));
+  $("whatif-say").replaceChildren(...WhatIf.say(p.base, p.what).map((x) => el("li", {}, x)));
   const c = S.whatIfChecks, tb = el("table"), head = el("tr"), body = el("tbody"), thead = el("thead");
   for (const h of ["Part of the answer", "Trust it?", "What past winters showed"]) head.append(el("th", {}, h));
   for (const x of c.trust.filter((q) => q.for.includes(WHATIF.what))) {

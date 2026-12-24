@@ -1,6 +1,6 @@
 "use strict";
-/* The what-if buttons on the profiles page (ADR-695): the main model's latest forecast run again with 30 cm of new snow,
-   or 3 degrees warmer (data/<plot>/<season>_main_whatif.json, snowagent.ops.what_if). This file compares two of those
+/* The what-if buttons on the profiles page (ADR-695): the main model's latest forecast run again with 30 cm of new snow
+   (data/<plot>/<season>_main_whatif.json, snowagent.ops.what_if). This file compares two of those
    profiles and says in plain words what changed. It adds no layer and no number of its own.
    Layers are [top_cm, bottom_cm, grain, hardness, density, temperature, water, flags], heights above ground. */
 (function (root) {
@@ -43,7 +43,7 @@
   const hardName = (h) => (h == null ? null : HARD[Math.min(6, Math.max(1, Math.round(h)))]);
 
   /* What `what` (a what-if profile) shows that `base` (the forecast at the same hour) does not, as sentences. */
-  function say(base, what, id) {
+  function say(base, what) {
     const out = [], dh = what.hs - base.hs;
     out.push(Math.abs(dh) < 1 ? `Snow depth: ${cm(what.hs)}, the same as in the forecast.`
       : `Snow depth: ${cm(what.hs)}, ${cm(Math.abs(dh))} ${dh > 0 ? "more" : "less"} than in the forecast (${cm(base.hs)}).`);
@@ -52,9 +52,8 @@
     const dw = what.swe - base.swe;
     if (Math.abs(dw) >= 3) out.push(`Weight of the snowpack: ${Math.round(Math.abs(dw))} mm of water ${dw > 0 ? "more" : "less"}.`);
     const w0 = wetCm(base), w1 = wetCm(what);
-    if (id === "warm" || w1 - w0 >= 1) {
-      out.push(w1 < 0.5 && w0 < 0.5 ? "The snow stays dry in both." : Math.abs(w1 - w0) < 1 ? `Wet snow: ${cm(w1)} in both.`
-        : `Wet snow: ${cm(w1)}, against ${cm(w0)}.`);
+    if (w1 - w0 >= 1) {
+      out.push(`Wet snow: ${cm(w1)}, against ${cm(w0)}.`);
     }
     const c0 = crustCm(base), c1 = crustCm(what);
     if (Math.abs(c1 - c0) >= 1) out.push(`Crusts: ${cm(c1)} in all, against ${cm(c0)}.`);

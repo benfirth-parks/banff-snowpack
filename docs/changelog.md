@@ -1,12 +1,18 @@
 # Changelog
 
-## 2026-12-24 What-if buttons on the Profiles page (ADR-695)
-- "30 cm of new snow" and "3 °C warmer": the main model's newest forecast run again on that weather, beside the forecast
-  as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
+## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
+- The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
 - New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
-  `sites.json` as `main_whatif` (a new optional key). It takes about 20 s per plot in December. A plot that fails loses
+  `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
   its card, never the update. Display only: no model, forecast, score or existing file changes.
 - Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
+## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
+- Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
+  station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
+  `web/unusual.js`, `web/research-data/past_winters.json`, `scripts/build_past_winters.py`. Display only: no model or score
+  changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
+  Tests in `tests/unit/test_web_unusual.py`.
 
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
