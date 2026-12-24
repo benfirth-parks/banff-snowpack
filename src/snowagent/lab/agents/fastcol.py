@@ -43,10 +43,11 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "b799fe95bc850754"
+REFERENCE_SHA = "d93e3d728129b0a1"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
-ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+        "form")
 
 # Genes read as they are (a missing one is an error, as in Python), and those with the reference's own default.
 GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old", "col_albedo_fresh",
@@ -59,6 +60,7 @@ GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_vi
                  "col_facet_visc_cold": 0.0, "col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0,
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,
+                 "col_crystal_settle": 0.0, "col_crystal_facet": 0.0, "col_crystal_cloud_k": 7.0,
                  "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0}
 PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_density_max", "proc_crust_boost_below",
                  "proc_crust_boost_above", "proc_wet_facet_mult", "proc_nsf_depth_m", "proc_nsf_gradient_k_m",
@@ -66,7 +68,7 @@ PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_den
                  "proc_sh_vapour_ref_hpa", "proc_drift_wind_ms", "proc_slab_density_kg_m3", "proc_ground_cool_frac",
                  "proc_cg_rain_mm", "proc_cg_warm_h", "proc_cg_sun_wm2", "proc_cg_sun_days", "proc_facet_excess_cap")
 COLUMN_CONSTANTS = ("LF", "C_ICE", "G", "EPS_SNOW", "SIGMA", "DT", "MAX_DZ_TOP", "MAX_ELEMENTS", "MIN_DZ",
-                    "WET_MF_H", "OLD_SNOW_F2", "GRAD_AVG_H", "SH_MIN_BURIED_M")
+                    "WET_MF_H", "OLD_SNOW_F2", "GRAD_AVG_H", "SH_MIN_BURIED_M", "BRANCH_WARM_C", "BRANCH_COLD_C", "BRANCH_EDGE_K")
 PROCESS_CONSTANTS = ("PACK_DEPTH_M", "GROUND_E_FOLD_M", "GROUND_AVG_H", "HARD_MELT_RHO", "SPELL_END_H")
 SWITCHES = ("process", "on_kinetics", "on_crust", "on_wet", "on_surface", "on_hoar", "on_wind", "on_ground",
             "on_round", "on_crustgate", "on_duration", "melt_brake", "melt_refreeze", "dh_base_on", "old_facets_on",
@@ -87,7 +89,7 @@ def reference_functions() -> tuple:
     c, e, p, s = cm.Column, cm.ColumnExt, pr.ProcessExt, pr.Spell
     return (cm.run_hours, cm.begin_run, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
             cm.dew_point_ice_c, cm._surface_temperature, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
-            cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
+            cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density, cm.crystal_form,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
             e.precip, e.snow_share, e.weather, e.ground_temp, e.before_snowfall, e.metamorphism, e.after_step,
             e.hoar_growth, p.__init__, p.precip, p.snow_share, p.weather, p.ground_temp, p.before_snowfall,

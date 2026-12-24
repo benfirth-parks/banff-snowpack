@@ -89,6 +89,7 @@ MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
+BRANCH_WARM_C, BRANCH_COLD_C, BRANCH_EDGE_K = -12.0, -18.0, 2.0  # ADR-645: cloud temperatures of branched crystals
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
@@ -162,6 +163,7 @@ class Column:
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
+    form: np.ndarray = field(default_factory=lambda: np.zeros(0))  # new snow: -1 plain crystals .. +1 branched (ADR-645)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -181,13 +183,15 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+            "form")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
-               new: bool = True, code2: str | None = None) -> None:
+               new: bool = True, code2: str | None = None, form: float = 0.0) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0,
+                "form": form}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -210,7 +214,7 @@ class Column:
         j = i + 1
         wi, wj = self.ice[i] + 1e-9, self.ice[j] + 1e-9
         w = wi + wj
-        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar"):
+        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar", "form"):
             a = getattr(self, k)
             a[i] = (a[i] * wi + a[j] * wj) / w
         if self.hist is not None:
@@ -541,6 +545,9 @@ def _settle(g: dict, col: Column) -> None:
     dm = np.where(np.isin(col.cls, ["PP", "DF"]), dm, 0.0)
     if pd_ != 1.0:
         dm = dm * np.where(pit, pd_, 1.0)
+    cs = g.get("col_crystal_settle", 0.0)
+    if cs != 0.0:  # ADR-645: branched crystals break down faster than plain ones
+        dm = dm * (1.0 + cs * col.form)
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)
@@ -572,6 +579,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
     df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
+    cf = float(g.get("col_crystal_facet", 0.0))  # ADR-645: branched crystals must lose their branches first
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
@@ -597,7 +605,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-128: the last pit's facets do not round back in dry snow
         if c == "FC" and persist:
             col.rnd[i] = min(col.rnd[i], 0.99)  # ADR-188: facets the model made do not round back in dry snow either
-        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac if c in ("PP", "DF") else 1.0):
+        if c in ("PP", "DF", "RG", "MF") and col.fac[i] >= (df_frac * (1.0 + cf * col.form[i]) if c in ("PP", "DF") else 1.0):
             _set(col, i, "FC")
             col.rnd[i] = 0.0
         elif c == "FC" and col.dhp[i] >= 1.0 and dh_ok[i]:
@@ -634,6 +642,15 @@ def _set(col: Column, i: int, c: str) -> None:
     col.code[i] = _BASE[c]
     col.code2[i] = None
     col.hard0[i] = math.nan  # the observer's hardness no longer describes this snow
+
+
+def crystal_form(ta: float, cloud_k: float) -> float:
+    """ADR-645: the shape of crystals falling at air temperature ``ta`` (degC), from the cloud they grew in, taken as
+    ``cloud_k`` colder than the plot: +1 branched (cloud at -12 to -18 degC, where plates grade into dendrites; Bailey
+    and Hallett 2004, 2009), -1 plain (plates, columns, needles), fading over ``BRANCH_EDGE_K`` on either side."""
+    tc = ta - cloud_k
+    off = max(tc - BRANCH_WARM_C, BRANCH_COLD_C - tc, 0.0)
+    return 1.0 - 2.0 * min(off / BRANCH_EDGE_K, 1.0)
 
 
 def _tidy(col: Column) -> None:
@@ -796,6 +813,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    crystals = g.get("col_crystal_settle", 0.0) != 0.0 or g.get("col_crystal_facet", 0.0) != 0.0  # ADR-645
+    cloud_k = float(g.get("col_crystal_cloud_k", 7.0))
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -825,19 +844,23 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             if len(col):
                 ext.before_snowfall(g, col, hr)
             t_new = min(ta, 0.0)
+            form = crystal_form(ta, cloud_k) if crystals else 0.0
             if len(col) > 1 and col.cls[-1] == "SH" and col.dz[-1] < SH_MIN_BURIED_M:
                 col.merge(len(col) - 2)  # too little hoar to survive burial as a layer
                 if col.cls[-1] == "SH":
                     _set(col, len(col) - 1, "DF")
             if (len(col) and col.cls[-1] == "PP" and col.new[-1] and since_snow <= g["storm_gap_h"]
                     and col.dz[-1] + dz_new <= MAX_DZ_TOP):
+                add = dz_new * rho_new
+                if crystals:
+                    col.form[-1] = (col.form[-1] * col.ice[-1] + form * add) / (col.ice[-1] + add)
                 col.dz[-1] += dz_new
-                col.ice[-1] += dz_new * rho_new
+                col.ice[-1] += add
             else:
                 left = dz_new
                 while left > 1e-6:
                     d = min(left, MAX_DZ_TOP)
-                    col.append(d, d * rho_new, t_new, "PP", "PP", new=True)
+                    col.append(d, d * rho_new, t_new, "PP", "PP", new=True, form=form)
                     left -= d
             fresh_mm = (fresh_mm if since_snow <= g["storm_gap_h"] else 0.0) + p * sf
             since_snow = 0.0

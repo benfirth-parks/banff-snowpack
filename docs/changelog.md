@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 new-snow crystals by cloud temperature, off (ADR-645)
+- Column model switches `col_crystal_settle`, `col_crystal_facet`, `col_crystal_cloud_k` (Python and compiled copy, off by
+  default, answers unchanged when off). Tested on open winters and not adopted. Tests in
+  `tests/unit/test_lab_crystal_form.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

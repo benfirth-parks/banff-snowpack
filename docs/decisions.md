@@ -7777,3 +7777,15 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-645: new-snow crystals guessed from the cloud temperature: tested, not adopted (2026-12-24)
+Owner's ninth list, item 9. All new snow starts alike in the column model. The test guessed a crystal per hour of snowfall from
+the plot's air temperature less 7 K: branched at a cloud temperature of -12 to -18 degC (Bailey and Hallett 2004), plain
+elsewhere. Branched snow then broke down faster and needed more faceting progress before it became facets (Crocus:
+snow stays dendritic until its dendricity is used up, Vionnet et al. 2012), plain snow the reverse.
+- Result, no retraining, open winters: every version tied or lost. Headline (30 % each way) -0.79 / -0.18 at Banff
+  weather-only / from a pit, -0.88 / -0.32 at Parker Ridge; twice the strength lost more. Both pass marks missed.
+- Why: reversing the rule lost about as much, so the crystal guess carries no useful signal, and telling storms apart at all
+  makes the model draw more layers (11.5 against 10.1 weather-only at Banff) and more false facets (666 against 509).
+- `col_crystal_settle`, `col_crystal_facet` and `col_crystal_cloud_k` stay on this branch only, fixed and off by default,
+  in the Python and the compiled model (identical in 229 of 229 comparison runs).
