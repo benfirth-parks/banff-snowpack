@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 experiment log: SNOWPACK with thin layers joined, one locked look (no code change)
+- Joining SNOWPACK's layers under 5 cm in weather-only runs held at Banff on the locked winters but missed the Parker Ridge mark,
+  so bare SNOWPACK stays the opponent. Model behaviour and verification numbers are unchanged. Row in `docs/lab/experiments.md`.
+
 ## 2026-12-24 experiment log: SNOWPACK with our drawing step (no code change)
 - The best standard SNOWPACK with the drawing step refitted for it (seven hidden-winter groups) gains on our score but loses
   1.5 points on the published one from a pit at Banff, so it is not adopted. Weather-only, much of our lead over SNOWPACK is
