@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 ten-day range of snow depth on the Today page (ADR-690)
+- The Today cards of Bow Summit, Goat's Eye and Simpson show an 8-in-10 snow depth range for days 3, 5, 7 and 10 and the
+  most typical day-ten profile, from 11 GEFS ensemble runs through the main model. On eight past winters the range error was
+  27% smaller than the usual change's, and the range held 80% of the readings.
+- New: `ops/ten_day.py`, `ingest.gefs.extract_ten_day`, `config/ten_day_range.json`, `scripts/ten_day/fit.py`,
+  `web/ten-day.js`; daily archive `archive/forecasts/gefs_ten_day`. Tests in `tests/unit/test_ten_day.py`.
+- The model, its profiles, 3-day forecasts and verification numbers are unchanged.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

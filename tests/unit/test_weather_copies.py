@@ -262,7 +262,8 @@ def test_the_daily_build_writes_the_spread_beside_the_run_and_the_index_lists_it
     asked = {}
 
     def fake(
-        plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False
+        plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False,
+        ten_day=False,
     ):
         asked[(plot, y)] = spread
         run = {

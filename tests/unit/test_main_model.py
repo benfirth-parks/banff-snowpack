@@ -189,7 +189,7 @@ def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(
     cfg.write_text(_model().model_dump_json())
     calls = {"n": 0}
 
-    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False):
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False, ten_day=False):
         calls["n"] += 1
         if plot == "simpson" and calls["n"] > 3:
             raise RuntimeError("no forcing")
@@ -286,7 +286,7 @@ def test_the_live_season_writes_the_main_forecasts_and_the_index_lists_them(tmp_
     cfg.write_text(_model().model_dump_json())
     seen = {}
 
-    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False):
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False, ten_day=False):
         seen[(plot, y)] = forecasts
         run = {"id": "x", "name": model.name, "run_id": f"main-{plot}", "nowcast": [{"t": "2026-11-21T12"}]}
         return run | ({"_forecasts": {"label": mm.FC_LABEL, "hours": 72, "forecast_source": "hrdps", "model": {},

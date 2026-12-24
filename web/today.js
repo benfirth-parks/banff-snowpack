@@ -1,5 +1,5 @@
 // The "Today" front page (ADR-256): one card per study plot from files the site already publishes, read only:
-// data/sites.json, each plot's live <season>_main.json and _main_forecasts.json, and the weak layer tracker's day file.
+// data/sites.json, data/ten_day_range.json, each plot's live <season>_main.json and _main_forecasts.json, and the weak layer tracker's day file.
 "use strict";
 {
   const GRAIN = { PP: ["#00ff00", "new snow"], PPgp: ["#808080", "graupel"], DF: ["#228b22", "decomposing"],
@@ -67,7 +67,7 @@
     return `<p class="pc-wl"><a href="${esc(href)}#check-card">Check when you dig</a>: ${what ? `${esc(what)} (${o.layers.length === 1 ? "the model's most doubtful layer" : "the model's most doubtful layers"}).` : "no layer stands out as doubtful."}</p>`;
   }
 
-  async function card(site, storm, check, trust) {
+  async function card(site, storm, check, trust, ten) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
     const main = (await getJSON(live.main)).main;
@@ -94,6 +94,7 @@
   </div>
   ${text}
   ${stormLine(storm, site.id)}
+  ${TenDay.html(TenDay.entry(ten, site.id, Date.now()), (d) => { const l = local(d); return `${DAY[l.getUTCDay()].slice(0, 3)} ${l.getUTCDate()} ${MON[l.getUTCMonth()]}`; }, column, ten && ten.tested)}
   ${checkLine(check, site, main, now, tNow, href)}
   <p class="pc-go"><a href="${esc(href)}">Open the profile →</a> · <a href="plot-sheet.html?site=${encodeURIComponent(site.id)}">Print a page</a></p>
 </article>` };
@@ -104,9 +105,10 @@
     let sites;
     try { sites = (await getJSON("data/sites.json")).sites; } catch (e) { box.innerHTML = `<p class="note">Could not load the plots (${esc(e.message)}).</p>`; return; }
     const storm = await getJSON("data/storm_chance.json").catch(() => null);
+    const ten = await getJSON("data/ten_day_range.json").catch(() => null);
     const check = await getJSON("research-data/what_to_check.json").catch(() => null);
     const trust = await getJSON("research-data/trust_less.json").catch(() => null);
-    const cards = await Promise.all(sites.map((s) => card(s, storm, check, trust).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
+    const cards = await Promise.all(sites.map((s) => card(s, storm, check, trust, ten).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
     box.innerHTML = cards.map((c) => c.html).join("");
     box.setAttribute("aria-busy", "false");
     const t = cards.map((c) => c.tNow).filter(Boolean).sort((a, b) => b - a)[0];
