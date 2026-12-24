@@ -6,6 +6,13 @@
 - Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
   no false one. Tests in `tests/unit/test_sensor_health.py`.
 
+## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
+- Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
+  station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
+  `web/unusual.js`, `web/research-data/past_winters.json`, `scripts/build_past_winters.py`. Display only: no model or score
+  changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
+  Tests in `tests/unit/test_web_unusual.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
