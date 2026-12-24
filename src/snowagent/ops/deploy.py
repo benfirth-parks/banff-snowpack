@@ -52,6 +52,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
                 "mixed-layers.js",  # a layer's second grain type on the profiles (ADR-504)
                 "weather-copies.js", "research-data/weather_copies.json",  # where weather copies disagree (ADR-580)
+                "what-if.js", "research-data/what_if.json",  # the what-if buttons and their past checks (ADR-695)
                 "new-weak.js",  # weak layers that have just appeared, marked less certain (ADR-566)
                 "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
                 "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
@@ -63,7 +64,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "judge.html", "judge.js", "research-data/blind_judge/cases.json",  # blind profile judging (ADR-590)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
-DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts", "main_spread")  # the data files a season entry of sites.json lists (web/app.js)
+DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts", "main_spread", "main_whatif")  # the data files a season entry of sites.json lists (web/app.js)
 DEPLOY_STATUS_MAX_AGE_H = 6.0  # the deploy follows the day's build; an older status.json means no build ran since
 SITE_URL = "https://banff-snowpack.netlify.app"  # the deployed site (docs/operations.md step 5)
 HTTP_TIMEOUT_S = 120.0

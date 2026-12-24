@@ -991,6 +991,9 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_model"] = step("main_model", build_main, y, out_dir, now,
                              default={"model": None, "plots": {}, "warnings": []})
+    from snowagent.ops.what_if import build_what_if  # its latest forecast on made-up weather (ADR-695)
+
+    res["what_if"] = step("what_if", build_what_if, y, out_dir, now, default={"plots": [], "warnings": []})
     from snowagent.ops.forecast_check import (
         check_main_forecasts,  # its 72 h forecasts vs the sensors (ADR-223)
     )
@@ -1033,6 +1036,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
+    warnings += res["what_if"]["warnings"]  # no what-if runs at a plot today (ADR-695)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
     warnings += res["pillow_check"]["warnings"]  # a plot's snow pillow check skipped (ADR-498)
     warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)
