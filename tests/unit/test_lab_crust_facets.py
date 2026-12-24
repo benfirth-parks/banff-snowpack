@@ -56,3 +56,11 @@ def test_lower_keeps_upper_crusts():
     g0 = g["col_facet_gradient_k_m"]
     col = _step(g, _col(), ts=-4.0 * g0 * 0.2)
     assert col.cls[-1] == "MFcr" and col.cls[0] == "FC"
+
+
+def test_base_rule_breaks_only_the_lowest_crusts_sooner():
+    g = _genes(proc_crust_facet_mult=50.0, proc_crust_base_mult=1.0, proc_crust_base_frac=0.3)
+    assert _genes()["proc_crust_base_mult"] == 0.0  # off by default (ADR-449)
+    g0 = g["col_facet_gradient_k_m"]
+    col = _step(g, _col(), ts=-4.0 * g0 * 0.2)
+    assert col.cls[0] == "FC" and set(col.cls[1:]) == {"MFcr"}

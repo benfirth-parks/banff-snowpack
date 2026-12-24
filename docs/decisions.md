@@ -7307,6 +7307,39 @@ winters it trained on; on hidden winters it is within chance.
 **Limits.** The earlier pit can be newer than the forecast's start, so it measures agreement between observers, not a
 forecast. Nine winters, Banff only; Parker Ridge has 6 such forecasts.
 
+## ADR-452 Spring 2027 pass rules: one list of every check on the 2026-27 pits, with the marks still missing (owner list pick, 2026-12-23)
+**Context.** The 21 December audits found about ten ideas "waiting for spring pits", two sets of blind scores and no
+single place saying what each planned check must show. ADR-261 and ADR-271 fixed the official blind result, ADR-239
+the Parker switch and ADR-263 the deep slab reading, but three later checks had no pass mark: Tak Falls' snowfall at
+1.30 (ADR-382 follow-up, which said "write the pass mark first"), the after-season retrain's one look at 2026-27
+(ADR-291) and the Tak Falls plot setup (ADR-353). Owner picked "write the spring blind-test pass rules now, before any
+2026-27 scores come in" (sixth list, item 9).
+**Decision.** `docs/lab/spring_pass_rules_2026-27.md` is the record. It copies the existing marks unchanged and adds:
+1. Scores as issued are official wherever a forecast was saved on its day. A check that must be rerun counts its
+   first complete run on the closed pit set, built under the lab's time rules; a rerun needs a proven fault and both
+   results are reported.
+2. Tak Falls snowfall, 1.30 against 0.956 on the site main model at the season close, at least 5 pits: weather-only
+   our score +2.0 or more with over half the forecasts better; weather-only published no worse than -1.0; from a pit
+   neither measure worse than -0.5; and the model's depth on pit days closer to the pits' depth. All four, else it
+   stays 0.956 and the question is closed.
+3. Retrain one look: the step-one winner against both the frozen 3 December model and the site main model at the
+   close, Banff plots, at least 15 forecasts from a pit. Pass: from a pit +1.0 or more on our score with over half the
+   differing forecasts better and published no worse than -1.0; weather-only no worse than -1.0. Fail: -1.0 or worse
+   on our score from a pit or -2.0 or worse published against either. Otherwise a tie; only a pass leads to the
+   promotion check and a merge ask.
+4. Tak Falls plot setup (main model against best standard SNOWPACK there): reported beside; only a published loss of
+   3.0 or more with over half the forecasts lost relabels the plot's page and reopens the setup.
+5. Tak Falls forecasts, live after the freeze, do not count in the official blind result.
+6. The parked ideas (ADR-229, 230, 233, 236, 238, 266, 267) run once as one batch at fixed values listed in the file,
+   for interest only; 3.0 or more ahead on both measures with at least 5 pits earns a new test card on past winters,
+   nothing more. The list shuts at the season close.
+7. Order: season close; official blind result first, on or after 1 July 2027; the fixed-rule checks; lab cases and
+   re-scores; the for-interest batch; baselines; step-one retrain and its look; promotion check; then 2026-27 joins
+   training.
+**Not changed.** No code, model, score or site data. The marks of ADR-239, 261, 263 and 271 stand as written. Two
+2026-27 plot pits (9 and 11 December) had been scored before this was written, as ADR-271 already records; no
+2026-27 pit or score file was read to write it.
+
 ## ADR-450 — Main model: wind packing, the hoar growth rule and dry-on-wet faceting switched off (owner, 2026-12-23)
 **Context.** The main model's rules were adopted one at a time since November, each tested against the model of its day.
 Some could have stopped helping once later rules were on. The owner asked (list of 22 December, item 3) to switch each
@@ -7388,6 +7421,37 @@ over 36 h old or the site has data warnings. No layer, number, rate or claim is 
 **Limits.** The weak layer tracker is a daily file, so its depths can be a day older than the profile; the sheet prints its
 date. A very full sheet gets smaller type (down to 6.5 pt) to stay on one page.
 
+## ADR-521 — A daily check for stuck, jumping, silent or drifting sensors (owner list, 2026-12-23)
+Context: the daily update reports a station that stops sending, but not a sensor that keeps sending wrong values. Lookout's
+humidity stood at 100% from 23 March 2026 and was found by hand in December. Station QC marks single bad hours for the
+models; nobody is told.
+Decision: `ops.sensor_health.check_sensors` runs in `update build` from October to May on the 26 sensors the site's plots
+read (temperature, humidity, snow depth, precipitation gauge), using only hours up to the run. One finding per sensor:
+silent (48 h without a value while the station reports); stuck (same value for 24 h temperature, 36 h humidity, 96 h
+depth; humidity near 100% after 72 h if the other stations dried out, else 14 days); snow depth jumped by 50 cm with no
+other depth sensor moving, standing now or at some hour of the last day; gauge stuck or running away (the rules of ADR-113,
+ADR-240 and ADR-182, decided on the record so far); humidity too wet (a quarter of the hours below -10 °C in 30 days at
+least 8 points above ice saturation); temperature off (21-day difference to the other stations over 3 °C from the same time
+of year in at least 3 earlier winters, and still so in the last 5 days). Findings go to status.json as data notes and to the
+build result's `sensor_health.summary_line`. A warning is a sudden fault of a plot's first-choice sensor that QC lets
+through; everything else is a note. No data, forcing, model or score changes.
+Replay: every morning (13 UTC), October to May, 2016-17 to 22 December 2026, 2,515 mornings. Lookout's humidity: flagged 4
+days after it stuck, in March and again in October 2026. Bow Summit's depth at 2.21 m (the sensor's own height): 20 of 25
+spells of 6 h or more, the missed ones 8 h or shorter except one in March 2026 on a deep pack. Runaway gauges (ADR-182): Big
+Bend from 19 October 2024 (began on the 16th), Sunshine from 29 March 2024 (began on the 26th). Stuck Bow Summit gauge
+(ADR-113, ADR-240): all three spells, but 18 days into the first one, because the rule waits for 10 cm of new snow.
+Also flagged, and confirmed by looking at the readings: Sunshine's depth at 1.9 m for about half of each day, 1 November to
+mid December 2025 (the models' own filter had dropped it); Sunshine's temperature about 8 °C too warm in the morning sun,
+April-May 2024; Tangle Ridge's temperature about 4 °C colder since autumn 2023; dead or frozen channels at Big Bend,
+Bosworth Lower, Sunshine and Simpson Lower. Judged false: Bow Summit temperature on 2 mornings of March 2019 (cold valley
+air); Sunshine depth on 16 December 2025 is a real storm on top of a faulty sensor.
+New finding: Bow Summit's humidity reads too wet in every winter since 2021-22. At -15 to -20 °C its 90th percentile was
+75-82% in the seven winters before and 86-100% since; Simpson Lower stayed at 79-84% throughout. It is Bow Summit's only
+humidity source. Nothing is changed here: a correction would alter the lab's cases and needs its own test.
+Limits: thresholds were set on the same record as the replay, so the false-flag count is not an independent test. A humidity
+sensor drifting dry, a slow depth drift, wind sensors (no plot uses them) and summer are not covered. A temperature offset
+that lasts three winters becomes the new normal.
+
 ## ADR-514 — The regional map's raw weather is kept as issued (owner list, 2026-12-23)
 
 The map's RDPS and HRDPS extracts sat only in `data/interim`, and the Datamart drops runs after about 7 weeks (on
@@ -7436,6 +7500,40 @@ model's newest run on the morning of the issue day, so the lead is 48-72 h, a li
 48-54 h. Limits:
 under three winters, all of them check winters; Parker Ridge and Tak Falls untested; 15 cm days at 48-72 h are still
 missed (1 of 37).
+
+## ADR-545 — The column model's hourly loop runs compiled, with identical numbers (owner's eighth list, item 11, 2026-12-23)
+
+Training, checks and rule tests spend nearly all their time stepping the lab's column model in Python (about a second a
+winter). Test card first (`lab/analysis/fast-column-2026-12-23/test-card.md`); open winters only.
+
+- `lab/agents/fastcol.c` repeats `column.run_hours` with `ColumnExt` or `process.ProcessExt`, every switch included.
+  `column.simulate` uses it; the site's and the regional map's runs (`run_hours`, read hour by hour) stay in Python.
+- Same numbers to the last bit, not nearly: the C code keeps numpy's order of operations and pairwise sums, calls
+  numpy's own `exp` loop and scipy's own `dgtsv` through their function pointers (a C library's `exp` differs in the
+  last bit for about 1 value in 20), and is built without fused multiply-adds.
+- Python stays the reference and the fallback. The compiled copy is used only while the hash of the live reference
+  functions equals `fastcol.REFERENCE_SHA`, so a rule changed on a branch, or replaced by an experiment script at run
+  time, runs in Python by itself with the right answer. Also Python: story and scorecard, no C compiler, a failed
+  self-test, a computer where a first made-up run is not identical, `SNOWAGENT_FASTCOL=off`.
+- No new dependency: compiled with the computer's own C compiler on first use, kept in `~/.cache/snowagent`. numba would
+  have added a large package and could not promise numpy's `exp`.
+- Two slow steps around it: a case's hours are read a column at a time (`hours_from_table`, same validated records), and
+  the tougher bars (ADR-456) read only the last day of weather, the only part they use. The second opinion (ADR-278)
+  builds its weather once per case instead of once per genome.
+
+Changing a rule: edit the Python, match `fastcol.c`, run `scripts/check_fastcol.py`, then set `REFERENCE_SHA`.
+
+Results (cloud, 4 cores):
+
+- Main model on every open-winter case (877 Banff, 203 Parker; weather-only, and from the pit where there is one):
+  2,083 of 2,083 runs identical in every element, grain and note. 90 random genomes over all switches and ranges of the
+  process and column families: 639 of 639 identical.
+- The main model scored again (genome 7152a43151) reproduces the scores stored on 23 Dec: 1,080 cases, both modes, all 48 score columns.
+- One simulated winter 1.0-1.4 s -> 11-15 ms (about 90 times). A whole scoring run on 48 Banff cases: one genome 64 ->
+  15 s weather-only and 68 -> 19 s from a pit; twelve genomes at once, as a training round, 334 -> 17 s.
+- Repeated after main gained the start pit's second grain type (ADR-504, `Column.code2`), on that day's main model
+  (ADR-506): 2,083 of 2,083 and 696 of 696 random runs identical, second types and their marks included; stored scores
+  reproduced exactly again.
 
 ## ADR-506 — Main model: the hardness fix keeps the step under facets (owner's call, 2026-12-23)
 **Context.** The learned hardness fix (ADR-177) works layer by layer and flattens the step between a facet or depth hoar layer
@@ -7516,3 +7614,427 @@ flagged tests where the model drops about 8, so most of the gap is the model's.
 reads temperature and wet snow from display layers (one decimal), the lab from model elements; moving the lines by
 0.2 C or to 2% wet snow changes under 10 flags in 504 and leaves the gap between -6 and -9. Simpson is flagged most of
 the winter. A flagged profile can be right and an unflagged one wrong (about 2 in 10 score under 50).
+
+## ADR-530 — Scores before and after each main model change, on the research page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a log of model and site changes with scores before and after. "Latest updates"
+(ADR-340) lists the changes each day, but the scores were only in the changelog, the ADRs and the lab reports.
+
+**Decision.** `web/research-data/model_changes.json` holds one entry per change of the site's main model since it became the
+main model (ADR-137): 20 changes, newest first, each with the scores of the version before and after on the same
+forecasts. Our score and the published measure, past and check winters, from a pit and weather-only are kept apart. The
+page shows them in a table below "Latest updates" and, for a day whose entry records a new main model, under that day.
+`snowagent.web.research_updates` checks the file: the change must match the two scores, no internal identifiers in the
+text, and the newest entry must be the current main model, so a pull request that changes the model has to bring its scores.
+
+**Where the numbers come from.** Each change's own report or its stored per-forecast scores in `lab/analysis/` (`source` in
+the file). Nothing was rerun. What was not measured is shown as "not measured"; ADR-167's report gives only the difference.
+ADR-506 was adopted for the strict slab
+score, which is not a column here: its text gives that gain and its cost. For ADR-200 the earlier scores are the later ones minus the change measured in its site rescore. For ADR-183 the check
+winters use the records cleaned under ADR-182.
+
+**Limits.** The past winters were used to develop the model. The rows do not chain exactly, because weather and pit records
+were corrected in between and a few changes were scored before the final hardness refit. Changes to the site itself have no
+score and stay in "Latest updates" only.
+
+## ADR-522 — The day in plain sentences on the Today page (owner list, 2026-12-23)
+**Context.** The owner's list asked for a plain-language daily summary per plot ("buried facets 60 cm down, slowly
+rounding"). The site had the pieces on several pages, in short labels.
+
+**Decision.** `web/plain-summary.js` writes three to six sentences per plot in the browser, by fixed rules and with no
+language model, from the main model's latest profile, the weak layer tracker, `since-pit.js` and `trust-less.js`. Bands
+thinner than 5 cm or a tenth of the pack are folded into the thicker neighbour, and at most four are named. The weak layer
+is the one the Today page already put first; the tracker is a day behind, so its depth is moved to the latest profile by the
+water below it. The sentences replace the card's weak layer and last pit lines.
+
+**Left out on purpose.** Burial dates (after a pit no better than the usual date at that depth, ADR-466), a weak layer's
+hardness (the model drew facets too hard; the step rule that corrects it doubles the false ones, ADR-506), a weak layer healing (the model dropped 1 of 495 past pit weak layers, ADR-420),
+and facets growing or rounding over time (within chance for the pit's own snow on hidden winters). So "slowly rounding" is
+never written; "rounding facets" appears only where the profile itself carries that label (ADR-278).
+
+**Limits.** Display only: no layer, number or rate is new, and the wording was read on past days, not scored. A thin crust
+is not mentioned. On the first update after a pit the tracker has no day after the restart, and the text says so.
+
+## ADR-498 — Daily check of the main model's snow load against the Sunshine snow pillow (owner card pick, 2026-12-23)
+**Context.** The daily check (ADR-223) scores depth, snowfall and temperature. Nothing checked the weight of the snow. The
+22 Dec study (`lab/analysis/snow-pillow-2026-12-22`) found the main model 7% light against the pillow from December to
+April over eight open winters, and the pillow usable. Since autumn 2024 it reports millimetres directly.
+**Decision.** `update build` gets a step `pillow_check` after `main_forecast_check` (`ops/pillow_check.py`), for every
+plot with a `swe_check` station (today only Goat's Eye, against `sunshine_village_ab_env`):
+1. Water, depth and density of the model beside the pillow and its depth sensor, at 00 UTC of each day and at the
+   latest hour both have. Percentages only with 30 mm and 30 cm or more on both sides.
+2. The gap is called "heavier" or "lighter" than usual outside the 5-95% range of days in the same month of seven past
+   open winters (2015-16 to 2022-23 without 2018-19, whose pillow zero drifted). About one day in ten falls outside by
+   construction, and days in a row are not independent: it is a prompt to look, not a test.
+3. Water added per day, 00 to 00 UTC, in the model and in the precipitation of the kept forecasts, against the pillow's
+   gain, on loading days (pillow up 5 mm or more) and on the days the model or forecast itself gave 5 mm (ADR-311).
+   Days with a mean plot temperature above 0 deg C or without 18 hours of it are left out (rain and melt drain through),
+   and so are days on which the model restarted from a pit.
+4. A pillow silent for over 24 hours, or whose readings fail the station QC, is reported as not reading.
+**Limits.** One pillow, 2 km from the plot. The model's depth there follows the sensor beside the pillow, so depth is not
+independent; water and density are. The usual range was made with main model 7ab692eacb on weather alone, before ADR-450
+switched three rules off, and the site also restarts from pits; it was not remade for 7152a43151.
+**Not done.** Nothing is tuned on it (2026-27 is the blind-test winter), nothing goes on the site.
+**First look, data to 22 Dec 2026** (published run, model 7ab692eacb): 167 against 160 mm (+4%), density 190 against 188
+kg/m3. From 17 Nov to the 11 Dec pit the model was 22-32 mm (31-50%) heavier than the pillow at the same depth, far
+outside the usual range; the restart from the pit cut the gap to 14% and it has narrowed since. About half of it was
+there by early November (46 against 30 mm): the model carried 10-15 mm through October while the pillow was bare. On 14
+loading days the model added 123 mm, the pillow 110.
+
+## ADR-504 — Mixed layers: a second grain type on drawn layers (owner list, 2026-12-23)
+**Context.** Observers write about a third of a pit's depth as two grain types (a second type, or FCxr / RGxf). The model drew
+one, and our score and the published measure read only the first type on both sides.
+
+**How it is judged.** Neither score is changed. A separate "mixed grain match" treats a layer as a blend, 2/3 first and 1/3
+second type (FCxr = facets with rounds, RGxf the reverse), and takes the overlap of the two blends at the score's 20 relative
+depths. A mixed drawing against a plain pit layer gets 2/3, so marking everything mixed does not pay. Test card first.
+
+**Result (open winters).** Second type from the progress counters, cut-offs picked leave-one-winter-out, weather-only: Banff
++2.07 (90% range 1.39 to 2.73), Parker Ridge +2.01 (0.61 to 3.34); a second type by grain class alone -0.04 at Banff. On the main
+model of ADR-450: +2.08 and +2.24. From a pit the counters fail on the pit's own layers (Banff -0.04, Parker -1.13), as they know
+nothing of that snow's past. There the layer keeps what the observer wrote until its first type changes, and only snow since the
+pit is marked. On the finished layers: Banff +0.80 (0.51 to 1.08), Parker Ridge +0.39 (-0.05 to 0.81, not clear); a layer-by-layer
+estimate before the build gave +1.29 and +0.61. That rule was settled after seeing the counters fail; it adds no tuned setting.
+
+**Decision.** The site draws second types on the Profiles page (`column.mark_mixed`, `main_model.site_rows` flag bits 8 to 64,
+`web/mixed-layers.js`), for the model and for pits. First types, boundaries, hardness, weak-layer flags and scores do not change.
+
+**Not adopted: a head start from the start pit's second type** (`col_pit_mix_fac`, `col_pit_mix_dhp` at 0.25, 0.5, 0.75; rounds
+with facets start part-way to facets, facets with depth hoar part-way to depth hoar). From a pit, open winters, ours / published:
+Banff 0.00 to +0.02 / +0.03 to +0.08, Parker Ridge +0.04 to +0.17 / +0.01 to +0.37. All three draws pick 0.75, held-out Banff
+-0.23, -0.12, 0.00 on ours. The pass mark was +0.3. Both stay in the lab, off.
+
+**Limits.** Observers differ on when to call a layer mixed (observer-naming study, 22 December). Where the model draws facets
+with rounds, the pit has that mix 32% of the time. Files: `lab/analysis/mixed-layers-2026-12-23/` in the project folder.
+
+## ADR-410 — Lab wind at Goat's Eye and Simpson: plot-level wind for past winters (owner's card pick, 2026-12-23)
+Context: the lab took wind at Goat's Eye from Lookout (a ridge 2.6 km away at 2640 m) and at Simpson from Simpson Upper
+(the ridge crest 205 m above the plot). They blow three to five times harder than the reanalysis wind at the plots. The
+live site uses the fill's plot-level wind for every plot. On the 287 open cases of 2014-23 the ridge wind cost the best
+SNOWPACK 5.8 points weather-only on our score and the main model 0.8, so it inflated the model's lead.
+Decision (owner): past winters use the fill's wind (ERA5) at both plots. `sites.<CODE>.wind_from` in `config/lab.yaml`
+gives the date a wind station starts to count, 2026-09-15, so the 2026-27 blind-test inputs stay as they were frozen.
+The date never reaches a case file. Bow Summit keeps its own sensor.
+Best standard SNOWPACK re-picked on the open cases, rule set beforehand (our score averaged over both modes; the
+incumbent stays unless beaten by more than 0.5): `snowpack-era5-fix-dh-base` 57.80, `snowpack-era5-fix` 57.26,
+`snowpack-new-snow-check` 56.92, `snowpack-snow-depth` 55.96, `snowpack-default` 53.57. The title moves, by 0.53.
+Locked winters, one look (Banff 2023-26, 68 cases a mode; 95% range over cases), the 16 Dec main model minus the new best:
+published +0.4 (-2.4 to +3.2) from a pit and +1.5 (-2.3 to +5.2) weather-only; ours +3.0 (-0.2 to +6.2) and +10.0 (+6.9
+to +13.5). It was +1.1 and +3.8, +5.4 and +12.7. Parker Ridge (24 cases, weather unchanged, new pick): published -7.8
+(-13.2 to -2.7) and 0.0 (-8.0 to +7.1). So on the published measure the model is not shown better than the best SNOWPACK in
+either mode. SNOWPACK crashed on one weather-only case (BOW_20240227T2000Z_NP) in both tables and scores 0 there on our
+score; without that case the weather-only lead on ours is +9.1.
+Consequences: lab scores from before this change are not comparable with later ones at Goat's Eye and Simpson. Every lab
+data root needs `snowagent lab import` and `snowagent lab build-cases` after the merge. The main model and the hardness
+fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE` and the `--standard` default still name
+`snowpack-era5-fix`: moving the promotion bar is a separate choice.
+
+## ADR-760: raw files to scores in one command, checked against stored scores (2026-12-24)
+Context: outside audits need the main model's scores to be repeatable by someone else, from the raw
+files, without a list of steps to follow by hand. The steps existed as separate commands and each test ran them its own way.
+Decision: `scripts/rebuild_scores.sh` sets up Python with pinned versions and calls `snowagent lab rebuild-scores`,
+which runs the ordinary commands (pits-restore, prepare, import, build-cases), scores the site's main model on the open
+winters both ways and compares every score field with `config/rebuild_reference.csv.gz`. Only an exact match
+succeeds. It refuses to start on top of earlier built data, never scores the locked or blind winters, and stops when the
+reference belongs to another main model. The first rebuild was compared with
+scores a separate test had stored (model 1cbb9e3acc, 82,080 numbers, none different), so it was a real test. After ADR-680 and
+ADR-775 the reference was renewed for model 4a58533d4e; its overall scores also equal a separate test's, all 2,160.
+Consequences: a change to the main model, a rule, the scoring or a past pit makes the stored reference out of date;
+`--write-reference` renews it. Not covered: SNOWPACK's scores, the published measure, training. Guide: `docs/lab/rebuild.md`.
+
+## ADR-590 Forecasters judge profiles blind (2026-12-23)
+
+- **What.** `web/judge.html` shows a real past pit beside three unlabelled predictions of it and asks which is closest:
+  the site's main model, the best standard SNOWPACK (`snowpack-era5-fix-dh-base`, ADR-410) and the previous pit carried
+  forward. All three start from the plot's previous pit and see the weather up to the day of the pit (measured, standing
+  in for a forecast: the lab's `next_pit` cases).
+- **Pits.** Open winters only, at Bow Summit, Goat's Eye and Simpson; no locked winter, no 2026-27 pit; previous pit at
+  least 5 days older, so it is not nearly the answer itself. Only grain type, hand hardness, depths and the plot and
+  date are published.
+- **Answers.** Netlify form `blind-judge` (forms are already on for the site; no new service). Option ids are opaque;
+  which id is which model is in `config/blind_judge_key.json`, not on the site.
+- **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
+  model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
+
+## ADR-690: ten-day range of snow depth and a typical day-ten profile (owner's ninth list, item 35, 2026-12-24)
+Today's main-model snowpack is run on for ten days through GEFS ensemble weather. Test card and report:
+`lab/analysis/ten-day-range-2026-12-24`; log row of 24 Dec. Past forecasts: the GEFSv12 reforecast (5 runs, 2000-2019)
+and the operational archive (11 runs, Sep 2020-Apr 2023). Each winter was run by a rebuilt model that never saw it, with
+the weather correction, the range and the chances fitted on other winters. No locked winter and no 2026-27 pit was used.
+- **Depth range passes at Banff** (1,027 forecasts, 8 sensor winters): range error 4.69 cm against 6.45 for the sensor's
+  usual change and 6.45 for other winters' weather (27% better, 8 of 8 winters each); one run alone 4.95; the 8-in-10
+  range held 80%. Parker Ridge: 11% better than usual, range touches zero (-0.1 to +1.5 cm): fails, not shown.
+- **Day-ten profile passes at Banff** (408 pits, 23 winters): against today's profile left as it is +2.9 on our score (1.5
+  to 4.3) and +1.8 on the published measure (0.8 to 2.8). Against one run: +1.1 and +0.2 (the second is chance). On the
+  published measure other winters' weather does as well (-0.3), so much of the gain there is the snow ageing.
+- **Chances fail**: a crust in the top 30 cm (worse than the usual rate), facets or hoar there (+4 to 5%, not clear).
+- Built: `ingest.gefs.extract_ten_day` (control and 10 runs, the number tested; seven variables, 6-hourly; about 40 s and
+  85 kB a day in `archive/forecasts/gefs_ten_day`), `ops/ten_day.py`, `config/ten_day_range.json`
+  (`scripts/ten_day/fit.py`), new file `web/data/ten_day_range.json`, `web/ten-day.js` on the Today cards of the three
+  plots, issues 1 November to 5 April. No existing file, profile, forecast or score changes.
+- The live main model is not one of the seven rebuilds, and the second-opinion rule (ADR-278) is off in these runs, as in the test.
+  The range counts on depth sensor changes, which include wind and settling. Refit when the main model's settling or
+  snowfall settings change.
+- Checked again the same day with the eight rules of ADR-680 on in the seven rebuilds, all else the same: depth range error 4.68
+  against 6.45 (27% better, 8 of 8 winters, one run 4.92, holds 79 to 80%); day-ten profile +3.4 ours (2.0 to 4.7) and +1.6
+  published (0.7 to 2.5): both still pass. The depth fit in the config is from these runs (it moved by up to 1.4 cm). The runs set
+  the date the calendar rules need. The chance of facets or hoar now meets its marks (7.5% better than the usual rate, 0.1 to
+  3.2), but on a second look at the same pits: a lead, not shown. The crust chance still fails.
+
+## ADR-610: nine models' average temperature in the main model's forecast: not adopted (owner's eighth list, 2026-12-24)
+Test card first (`lab/analysis/forecast-blend-temperature-2026-12-23/test-card.md`), same archive, plots and winters as
+ADR-405 (January 2024 to April 2026, each winter held out where anything is fitted; no pits; hours 0-24 not testable).
+- Thermometers. Hours 24-48: the plain average misses by 2.48 K against 2.30 for HRDPS, worse; with an offset per plot
+  fitted on the other winters 1.78 K, a pass, though HRDPS with the same offset gets 1.85. Hours 48-72: 2.59 K against
+  3.73 for GFS, a pass in every winter and at every plot. All nine but ARPEGE run cold at the plots.
+- Through the main model, 1,308 forecasts, snowfall as the site has it. Average on day 3: depth-change miss 2.830 ->
+  2.832 cm (+0.1 %, luck range -1.2 to +1.3), fails. Offset average on day 2: 2.894 -> 2.855 cm (-1.4 %, -3.6 to +0.7)
+  but the share of snow-day snow falls 0.49 -> 0.41, fails. Layers in the top 40 cm agree with the measured-weather run
+  as often as before (0.838 / 0.837 on day 3). The blind winter's side look agrees (day 2 +4.8 %, day 3 +1.2 %).
+- Reading: warmer forecasts lay down denser, thinner new snow, and the forecasts already have too little snow. A better
+  temperature therefore does not make a better forecast of depth or layers until the snowfall is right.
+Decision: the forecast keeps its temperatures (HRDPS, then GFS). No model, score or site output changes.
+
+## ADR-611: the 3-day forecast on each of nine weather models, on the Today page (owner's eighth list, 2026-12-24)
+Owner asked for the forecast run on each of the nine models with the spread shown. Display only.
+- `ops.model_runs.fetch_runs` keeps the nine models' temperature, humidity, wind, sun and precipitation at the five
+  plots once a day (November to April) in `archive/forecasts/model_runs`; its own request, so that a failure cannot
+  touch ADR-405's. Open-Meteo gives each model's newest run at the time of the fetch, so the hours can come from
+  different start times. HRDPS ends after two days and goes on as GFS. A variable a model lacks, and always the
+  longwave, is the site forecast's. Precipitation is each model's own, not scaled.
+- `ops.main_model.main_forecasts` steps the newest issue on each model from the same measured state and stores the snow
+  depths as `models` in that issue of `<season>_main_forecasts.json` (a new optional key; nothing existing changes).
+  Copies only; the forecast shown, its layers and every score are made without them. The compiled column (ADR-545)
+  gives the same numbers as the season run to the printed digit; without it Python does.
+- How far to trust it, measured on ADR-610's 1,308 past forecasts (each model's temperature and precipitation, days 2 and
+  3 together, half a centimetre allowed): the sensor ended inside the range 54 % of the time, 23 % above and 23 % below;
+  on the 282 cases with 5 cm or more, 35 % inside and the rest above. The range is therefore too narrow to be read as
+  limits, and the page says so. Its width does carry information: the forecast's average miss was 2.8 cm where the
+  models were under 5 cm apart and 7.1 cm where they were 10 cm or more apart. Parker Ridge, Tak Falls and the first
+  day are not tested.
+
+## ADR-566: mark weak layers that have just appeared "new, less certain" (2026-12-23)
+Owner chose "Mark them" after the layer flicker check. Weak layers that first appear at least 10 cm under the surface
+were in the next pit much less often (66% and 58%, against 92% and 93%), though they are mostly thin, and at the same
+depth and thickness the gap is +11 to +23 points. The Profiles page marks them for 3 days on the main model's
+measured-weather profiles. Display only. Forecasts and other models are not marked, because neither was checked.
+The count of days uses the daily 18 UTC profiles, as the check did.
+
+## ADR-750: the regional map builds on the compiled column model (2026-12-24)
+Owner's ninth list, item 46. ADR-545 compiled the column model for the lab, which needs only a run's final state. The
+regional map also reads the snow depth every hour and the profile at chosen hours, so it had stayed on the Python loop.
+- `fastcol_run` can copy the column at a list of hours and the depth after each hour; neither changes the run.
+  `fastcol.run_at` gives both, compiled where ADR-545's checks allow it and from `column.run_hours` otherwise. It lives
+  in `fastcol.py` so the main model's `code_version` stays the same: nothing that makes a profile changed.
+- Users: `ops.region_live.run_spot` and `scripts/region_terrain/carver_at_point.py` (its hour-by-hour `trace` option
+  still steps in Python). The plots' daily main model (`ops.main_model`) stays on Python; it was not part of this item.
+- With the model fast, reading the weather files is most of the time. The station check (ADR-242) ran each station 17
+  times on the same weather and now reads it once (`spot_weather`). Reading the forecast files per spot is what is left.
+
+Results (cloud, 4 cores; the 24 December 06 UTC build, 150 map spots and 6 station checks, same weather files):
+- Whole build 289 s -> 160 s. `spots.json.gz` identical byte for byte; the other six files identical except the build
+  time and the run id.
+- Before rounding: 156 of 156 spots identical to the last bit, in the depth of all 385,788 hours and in every number of
+  the 382,694 layers read.
+- Past-winters map: 48 of its columns (every eighth), 2021-22 with weekly profiles and instability: 45.6 s -> 11.2 s, all
+  48 files identical.
+
+## ADR-580: the confidence bar uses ten runs on slightly different weather (2026-12-23)
+Owner chose "Build it with the 10 copies" after the weather disagreement test (test card and report in
+`lab/analysis/weather-disagreement-2026-12-23`; experiment log row of 23 Dec). The main model, unchanged, was run with
+10 copies on drifting weather (temperature sd 1.5 K with longwave, precipitation x exp(0.5 N) over about a day, sun
+x exp(0.2 N) and wind x exp(0.3 N) over about three days; sensor depth untouched) on every open-winter case. Snow
+where at most 1 copy in 10 drew another grain group matched the next pit about 85% of the time, snow where 3 or more
+differed about 49% (a fifth of the snow, weather-only; a sixth from a pit). Against the layer confidence table
+(ADR-288), leave one winter out, the Brier score was 3.3% better at Banff (2.3 to 4.4) and 5.0% at Parker Ridge
+weather-only, 3.3% and 6.6% from a pit; all pass marks written beforehand were met. One recheck with rebuilt models
+on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five winters of six.
+- What is built: the daily run steps the live season ten more times per plot (`ops.main_model.weather_spread`,
+  `web.weather_copies.perturbed`) and writes `<season>_main_spread.json` beside the main run: per daily 18 UTC profile
+  and the latest one, the share of copies with another grain group in each shown layer. `sites.json` lists it as
+  `main_spread` (a new optional key; no existing file or key changes). The page moves each layer's confidence share
+  with a logistic fit per run type (`research-data/weather_copies.json`, `scripts/build_weather_copies_fit.py`) and
+  says in the hover text how many of the ten differ.
+- The copies never change a layer and none is shown (principle 1: the shown structure is the one model run). The
+  average copy scores 1 to 4 points below the plain run, so there is no ensemble mean.
+- Known limits, stated on the page: much of the signal is distance to a layer boundary (that alone gives 3.4% at
+  Banff; the copies add 1.1% weather-only and 1.7% from a pit on open winters, 2.4% and 4.0% at Parker Ridge; on the
+  hidden winters the copies did better than the boundary rule). It does not say which weak layer matters: clear-hit
+  rates were the same. Forecast profiles and past seasons have no copies.
+- The fit was made on main model 7152a43151; today's model differs from it only in a hardness-only switch (ADR-506),
+  so grain groups are the same. Rebuild the fit when the main model's grain rules or the confidence table change.
+- Cost: about 90 s per plot for a full season on the cloud machine (ten season runs), less early in the winter. A
+  failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
+- Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
+  left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-740 — The sensor check reports a depth sensor that reads its own height (2026-12-24)
+**Context.** An ultrasonic depth sensor without an echo reports one fixed number, its height above the ground. ADR-521 sees
+that only as a jump of 50 cm or more. Bosworth Lower read exactly 2.771 m for 230 hours in winter 2021-22 over about 2.4 m of
+snow, and nothing flagged it (found while testing ninth list item 40).
+**Decision.** `sensor_health.own_height`, asked after silent, stuck and jump: the highest reading of the last 30 days came at
+least 6 times in the last 24 h to within 2 mm, and at most one reading for every five at that top lies in the 10 cm below it
+(new snow climbs through those depths and then settles). A warning for a plot's first-choice sensor, as a jump is.
+**Evidence.** Card first, rule unchanged since. Every morning October to May: 2016-23, 8 new spells, 0 false; then one check on the
+sensor readings of 2023-26 (no pits, no scores), 5 new, 0 false. Report `lab/analysis/own-height-check-2026-12-24`.
+**Limits.** Spells under 6 hours, and snow within 10 cm of the sensor's height, are missed. Report only: the readings still
+reach the models unless station QC or despiking drops them; removing them would change lab weather and needs its own test.
+
+## ADR-695: a what-if for 30 cm of new snow on the Profiles page (owner list, 2026-12-24)
+Ninth list item 39: "30 cm of new snow, or 3 degrees warmer, and what the profile does."
+
+**Decision.** The daily run steps the main model's newest 72 h forecast again on changed weather
+(`ops.what_if`) and writes `<season>_main_whatif.json` per plot; `sites.json` lists it as `main_whatif` (a new optional
+key; no existing file or key changes). The Profiles page shows a what-if beside the forecast as it stands after 1, 2 or
+3 days, the differences in plain words, and a table of which parts to trust.
+- Storm: 30 cm in the first 24 h in place of the forecast's own snow there, sized so the pack stands 30 cm higher at
+  24 h than with no snow. That day's air is held between -9 and -3 C, humidity at least 90%, overcast longwave, sun x 0.4,
+  the forecast's wind. The -9 C floor was added after the first live run: at about -18 C the model's new snow was near
+  45 kg/m3, and 9 in 10 past storms of this size averaged warmer than -9 C.
+- A second what-if, 3 C warmer on every forecast hour with the matching longwave, was built and left out: it failed its
+  check below, and the owner chose "Merge the snow button only" (2026-12-24).
+- The runs never touch the nowcast or the forecasts (principle 4). A plot's what-ifs are written only when the rebuilt
+  forecast weather has exactly the forcing hash the forecast was stored with; otherwise the card is hidden and the data
+  notes say so. It is a step of its own, not part of `main_model.py`, so the stored forecasts are not recomputed.
+
+**Checks** (open winters, marks written beforehand, `lab/analysis/what-if-2026-12-24`).
+- Storm settling, 136 sensor storms at five plots: typical miss at 72 h 2.8 cm, against 8.6 cm if the new snow stayed put
+  (mark: 5 cm or less and better than that). Met.
+- Storm layers, 21 tests on 12 pits: +8.6 [1.7 to 17.1] weather-only and +10.9 [6.6 to 15.2] from a pit over the run
+  without the storm; +0.1 and +0.7 against the run on the real weather (mark: above 0, and within 2). Met, on few pits.
+  Hardness of the top 40 cm was no better with the storm than without.
+- Warmer, 254 tests on 185 pits after 72 h at least 3 C warmer than the 72 h before: -0.3 [-0.8 to 0.3] weather-only and
+  -0.4 [-0.9 to -0.05] from a pit against the same run made 3 C colder. Mark missed: left out.
+- The main model was trained on these winters, so the levels are somewhat flattering.
+
+## ADR-743: ten weather runs show where the regional map is unsure (2026-12-24)
+**Question.** The regional map draws one snowpack per spot from one set of weather. Do ten more runs on slightly different
+weather (the drifts of ADR-580, unchanged) mark the layers and the spots the map gets wrong, beyond the past-pit table
+(ADR-440)? Test card written first: `lab/analysis/map-unsure-copies-2026-12-24` (project files).
+**Data.** The 154 Parks pits of ADR-440, 45 away from the plots, 2015-16 to 2022-23. No locked winter, nothing from this
+winter. The plain run equals the stored ADR-440 run at all 193 pits run.
+**Result, each winter judged by the others.** Snow where at most 1 run in 10 differed matched the pit 82% of the time, where 3
+or more differed 48% (gap 34 points, 28 to 41; away pits 34, 21 to 44); a quarter of the snow is in the second class.
+Squared error 6.4% below the table's (3.8 to 9.8), 8 of 8 winters; away pits 7.7%. Distance to a layer boundary alone, which
+needs no runs, gives 5.8%; the runs add 2.1% on top of it (1.2 to 3.4), 8 of 8. Whole pits: error 9.2% lower, but only just
+clear of zero (0.2 to 22.9); the third with most disagreement matched 62%, the least 82%. All four marks met. Ten other
+runs gave the same answer (6.9%, whole pits 10.5%).
+**Fails.** A snow depth range from the runs' spread is no better than a fixed percentage (+0.6%, -2.6 to +4.9): not built.
+**Decision.** The daily regional run steps each spot ten more times to "now" on the compiled column (ADR-545) and writes
+`region/live/unsure.json` (a new optional file; `spots.json.gz` and `index.json` are unchanged). The page moves the past-pit
+number beside each layer, and the "How sure the layers are" colour, with the fit in `region/weather_copies.json`
+(`scripts/build_map_copies_fit.py`). Crusts keep their own past-pit count. Display only (principle 1): no layer changes and no
+other run is shown. Without a C compiler, or if the compiled plain run is not the shown profile, a spot keeps the table.
+**Limits, stated on the page.** High ground: at the 17 away pits from 2,250 m up the runs disagree least, yet the map was
+right on 63% against 76% said. Within each height band disagreement still sorts the pits, so spots are to be compared at
+similar heights. At those 17 pits the gain is not clear (1.3%, -2.4 to +6.7; whole pits slightly worse), and the number moves from
+73% to 76%, away from what pits showed. In a trial run for 24 December, 120 of the 156 live spots were that high, and the spots
+read 67% to 82%. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
+weather this winter's map uses. The model learned from the plots' pits of these winters.
+**Rebuild** the fit with the past-pit table whenever the map's rules or the main model's grain rules change.
+
+## ADR-747: how unusual today is against past winters (2026-12-24)
+Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with
+station measurements, the value before every pit was ranked among the plot's other winters on the same date and compared
+with the pit's own rank among other winters' pits within 21 days. Marks set beforehand: calls beyond 80% of winters on
+the pit's side of the usual pit at least 80% of the time, and a rank correlation of 0.4 or more, clearly above 0.
+- Banff, 111 to 118 pits, 8 winters: sensor depth 97% and 0.89; model ground-layer hardness 81% (70 to 91) and 0.63
+  (81% and 0.59 as shown, a 48 h median that cuts day-to-day flips by a third);
+  share of weak grains 69% and 0.37; share of crusts 75% and 0.47. The first two are shown, the others are not. The
+  hardness result is not depth in disguise: ranking by depth instead gives 49%. It is weakest at Simpson (72%) and Goat's Eye (76%). Snow
+  weight could not be tested (too few pits with densities). Parker Ridge has too few open winters to test at the set rule.
+- Depth comes from the sensor on both sides, not from the model, so it is a like-for-like measurement. Winters with
+  reanalysis weather only are left out: their modelled packs are too thin and would make today look deep.
+- The table holds finished winters, the locked ones included: they are measurements and one finished model's runs, and
+  nothing is chosen on them. The test used open winters only.
+- `scripts/build_past_winters.py` is run by hand: once a year, and when `config/site_main_model.json` changes. Until then the
+  page drops the hardness line, because the table names the model it was made with. No new daily step.
+
+## ADR-775: three pit reading errors fixed (2026-12-24)
+The 50 worst-scoring open-winter pits were read against their original files (test card, findings and report in
+`lab/analysis/worst-pits-reread-2026-12-24`, project files). Owner decision the same day: "Fix our own mistakes". What was
+wrong on our side:
+- **SnowPro 3.x `LayerDown=1` was ignored.** In these files the observer entered depths from the surface: layers are listed
+  from the top and each carries its bottom depth, and temperatures and tests are depths too. Two files in the archive have
+  it, both Parker Ridge: 2007-04-19 was stored upside down and 2009-03-05 lost all its layers. Both are now turned into
+  heights above the ground and flagged `snowpro_3_layerdown_heights_from_depths`. Without a snow depth, depths cannot be
+  placed, so the layers are left out with a flag rather than guessed. Evidence for the reading: the coldest snow
+  temperature then lies at the surface and the new snow on top.
+- **Grain sizes without a leading zero** (".5") were read as 5 mm, ".25" as 25 mm. Grain size is not scored.
+- **Chart symbols left blank.** An asterisk over an open triangle is graupel (PPgp) and a V with a crossbar is rime (PPrm):
+  the niViz symbol font lists both between irregular particles and machine-made snow, in the order of the international
+  classification. A thin dash is a sun crust (IFsc) only where the observer's note says so. The Simpson page of 2019-01-02
+  was saved without its symbol font; its letters were read with the same font from another chart (e FC, d RG, C FCxr, S IFrc).
+  The symbol as seen stays in each transcription, the comment names this ADR, and the transcription guide has the symbols.
+- Not changed: slips in the original files (a 150 cm snow depth over 55 cm of layers, two deep bases entered as surface hoar),
+  pits with no grain types, and symbols whose meaning was not confirmed. Charts from the check winters (2023-26) and this
+  winter still have the same symbols blank, so those test sets stay as they were; no record from them changes.
+- Effect on the main model, all 2,160 open-winter forecasts rerun on the corrected pits: Banff +0.08 weather-only and +0.08
+  from a pit, Parker Ridge +0.04 and -0.04. 58 forecasts change: those judged on, or started from, a corrected pit.
+
+## ADR-620: known-answer tests of the column model's physics; surface and water switches, off (2026-12-24)
+Ninth list items 1 and 2. The column model was run on textbook cases. Heat conduction, melt amount, settling,
+refreezing and water entering cold snow match. Three faults were found: (1) `_surface_temperature` balances the
+surface against the top element's temperature at the start of the hour while `_conduct` uses the one at the end, so a
+thin top element holds the surface near its old value (top element under 1 cm in 41 % of hours; under 0.5 cm the
+surface misses by 2.3 K on average) and the heat books do not close; (2) water held by a melting element is lost when
+the element vanishes (0.1 % of a winter's water); (3) snowfall of about 0.02 mm an hour or less on bare ground is
+dropped (0.2 %). Halving elements and time steps leaves depth unchanged and changes 3 to 5 % of the grain forms.
+
+Two fixed switches, off by default (an off genome keeps its hash and its numbers): `col_surface_joint` solves the
+surface together with the implicit heat step; `col_tidy_keep` hands a vanishing element's ice and water to its
+neighbour. On the open winters without retraining both tie (-0.35 to +0.03) and miss the pass mark, so the main model
+is unchanged. They are meant for the next retrain, compared with the same retrain without them. Fault 3 is left as is.
+`max_genes` 108 -> 110. Tests: `tests/unit/test_lab_known_answers.py`. Report: known-answers-2026-12-24.
+
+## ADR-605: April's melt and facet errors fixed together (2026-12-24, tested, not adopted)
+Context: ninth list, item 5. On plot-station weather the main model melts too much of the upper snowpack in March and
+April. Brighter old snow on station hours (ADR-495, branch `claude/project-thread-gjblod`) halved the false melt, but the
+unmelted snow became false facets; letting facets round back in a warm pack (ADR-268) tied. The pair was untested.
+Decision: fixed genes, off by default (main genome hash 1cbb9e3acc unchanged; `max_genes` 114), in `column.py`,
+`process.py` and `fastcol.c`. `Forcing.station` marks hours whose air temperature is a plot station's; the site's and the
+regional map's forcing leave it unset, so the station-only genes are inert there.
+- `proc_st_albedo_old`: old-snow albedo on station hours (0 = off). `proc_st_turb_b`: ADR-233's stable-layer damping on
+  station hours (0 = off).
+- `proc_st_warm_c`: while the pack's mass-weighted mean temperature is at or above it, in the upper half of the pack,
+  new faceting runs at `proc_st_facet_mult` and dry facets under a weak gradient round back `proc_st_round_mult` times
+  faster, lifting `col_facet_persist` and `col_old_facets`. `proc_st_warm_scope`: station hours or every hour.
+Result (`lab/analysis/april-pair-2026-12-24`, test card first, open winters only): 3 melt x 5 facet versions on 280 Banff
+station tests, nested leave-one-winter-out: weather-only +0.24 (-0.46 to +0.98) against a mark of +0.5, from a pit -0.08.
+**Fails, not adopted.** The best pair (albedo 0.84; -5 degC, rounding x10, faceting x0.25) is +0.87 looked up afterwards,
++0.82 (+0.24 to +1.40) more than its halves add up to, but not clearly so in March-April (+1.32, -0.27 to +3.05). April
++11 on 6 pits comes from the facet side alone. In March the facet side also removes facets the pits show. Damping
+costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hour: nested +0.05 against a mark of +0.3.
+Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
+2026-27 spring pits.
+
+## ADR-680: main model: eight small rules switched on together (2026-12-24)
+Context: ninth list, item 6. Eight rules that each gained too little to pass alone sat on separate branches: depth hoar by
+age (ADR-235), slow depth hoar (ADR-212), late or deep layer joining (ADR-441), melt grains that resist faceting in a warm
+pack (ADR-236), faster settling of deep old snow (ADR-461), less trust in facets on rounded snow (ADR-204), near-ground
+crust breakdown (ADR-449) and a colder ground from 1 February (ADR-297). `past-experiments-2026-12-24` shortlisted them.
+Code: all are genes in `column.py`, `process.py` and `fastcol.c`, fixed and off by default (the genome 1cbb9e3acc and
+its stored scores unchanged). New scope genes: `col_deep_visc_scope` and `col_slow_dh_scope` (with or without a start pit) and
+`col_late_merge_where` (Banff only: Parker's observers draw as many layers in deep snow as the model). The date rules
+need the forcing's day of year; `ops/main_model.py` now passes it, which ADR-297 lacked on the site. `max_genes` 160,
+`max_bytes` 8192.
+First result, test card written before any score: the eight switched on together, at their old settings, in the seven rebuilds
+that never saw the winters they are judged on. Ours, Banff weather-only / from a pit / Parker weather-only / from a pit:
++1.33 (+0.74 to +1.95) / +0.38 / +1.93 (+0.86 to +2.99) / +0.13, mean +0.94; published +1.10 / -0.03 / +2.95 / +0.21. **All
+marks met.** Caveat: the rules were designed on these same winters. The ADR-620 surface fix alone ties (-0.07), and the
+ADR-605 pair adds +0.03 at Banff weather-only on top of the eight, so it is not retrained.
+Second result, retrained from scratch (12 rounds of 12, two blocks of hidden winters, starts 41-46, against the stored outside-pick
+trainings, one of which reproduced exactly): with the eight on and 15 of their numbers free, the mean of the four scores is
+**-0.84** (Banff weather-only +0.39, from a pit -0.36, Parker -1.45 / -1.91) and published Banff -1.23 / -0.64: **fails.** With
+the ADR-620 surface fix: +0.20, inside its error: **fails.** With the site's drawing settings on every side the rules still trail
+(-0.37). Switched on untouched in the twelve winners trained without them, the rules gain again (+0.67 on the mean).
+Decision: no retrain is kept and the surface fix stays off. The owner asked for one locked look before the rules go to the site
+(card, 24 December). Marks written first, the same as for the ADR-403 look, site model with the eight against without, 68 Banff
+and 24 Parker forecasts. **All three met.** Ours +0.59 (-0.75 to +1.82) / -0.07 (-0.59 to +0.47) at Banff weather-only / from a
+pit, +3.17 / +0.85 at Parker, mean +1.14; published +1.89 / -0.32 / +0.90 / +2.10, mean +1.14. Scored again on the ADR-775 pits
+with identical numbers (no corrected pit is from 2023 or later). `config/site_main_model.json` has the eight on (hash
+4a58533d4e); the model before is in `site_main_model_previous.json`. The regional map was not tested, so
+`config/region_live.yaml` pins it to the model without them; a rebuild of its past winters needs the same pins.
+Limits: the rules were designed on the open winters; the locked winters have been looked at more than 35 times, and four of the eight
+had passed a look there inside the ADR-403 set and one had lost its own (ADR-236, Banff); 92 forecasts cannot confirm half a point.
+From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
+tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.

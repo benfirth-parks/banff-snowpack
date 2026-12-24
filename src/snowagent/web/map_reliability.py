@@ -68,6 +68,15 @@ def pit_slices(tr: dict, layers: list) -> tuple[list[dict], list[bool], float | 
     return rows, [any(a * k - tol <= y and x <= b * k + tol for x, y in pc) for a, b in mc], hs, hm
 
 
+def typed_heights(tr: dict, layers: list) -> list[int]:
+    """Which of the evenly spaced heights ``pit_slices`` compared: both the map and the pit name a type there."""
+    hs, prow = pit_rows(tr)
+    mrow = model_rows(layers)
+    hm = mrow[-1]["top"]
+    return [i for i in range(N_HEIGHTS)
+            if _class_at(prow, (i + 0.5) / N_HEIGHTS * hs) and _class_at(mrow, (i + 0.5) / N_HEIGHTS * hm)]
+
+
 def predict(train: pd.DataFrame, cells: pd.DataFrame, k: float = SHRINK) -> list[float]:
     """The chance that a pit shows the map's own type, for ``cells`` (``pg``, ``band``), counted on ``train`` slices
     (``id``, ``pg``, ``band``, ``hit``). Every pit counts the same in the overall share the cells fall back on."""

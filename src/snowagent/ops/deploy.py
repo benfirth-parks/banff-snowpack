@@ -40,22 +40,32 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "netlify.toml",
                 "research.html", "research.js", "research-genome.js",  # the research notes page
                 "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)
+                "research-data/model_changes.json",  # scores before and after each main model change (ADR-530)
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
                 "weak-beside.js",  # reported surface hoar beside the model's facets on that page (ADR-482)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
+                "research-data/region/weather_copies.json",  # ten weather runs per spot (ADR-743)
                 "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
                 "what-to-check.js", "research-data/what_to_check.json",  # the most doubtful layers (ADR-474)
                 "reported-hoar.js",  # reported surface hoar on the profiles (ADR-437), from the weak layer tracker's files
+                "mixed-layers.js",  # a layer's second grain type on the profiles (ADR-504)
+                "weather-copies.js", "research-data/weather_copies.json",  # where weather copies disagree (ADR-580)
+                "what-if.js", "research-data/what_if.json",  # the what-if buttons and their past checks (ADR-695)
+                "new-weak.js",  # weak layers that have just appeared, marked less certain (ADR-566)
                 "pit-breaks.js",  # where the last pit's stability tests broke (ADR-444)
                 "layer-dates.js",  # when each layer was buried, and the weather behind it (ADR-466)
                 "plot-sheet.html", "plot-sheet.js", "plot-sheet.css",  # the one-page plot summary to print (ADR-490)
+                "nine-models.js",  # the 3-day forecast on nine weather models (ADR-611)
+                "plain-summary.js",  # the day in plain sentences on the Today page (ADR-522)
+                "unusual.js", "research-data/past_winters.json",  # today against the same date in past winters (ADR-747)
                 "trust-less.js", "research-data/trust_less.json",  # when to trust a profile less (ADR-458)
+                "judge.html", "judge.js", "research-data/blind_judge/cases.json",  # blind profile judging (ADR-590)
                 # pit/: the "moved" page for the old Snowpack Translator address (it lives in snowpack-translator now)
                 "pit/index.html", "pit/voice.html", "pit/sw.js", "pit/manifest.webmanifest")  # beside data/
-DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts")  # the data files a season entry of sites.json lists (web/app.js)
+DATA_KEYS = ("file", "forecasts", "public", "main", "main_forecasts", "main_spread", "main_whatif")  # the data files a season entry of sites.json lists (web/app.js)
 DEPLOY_STATUS_MAX_AGE_H = 6.0  # the deploy follows the day's build; an older status.json means no build ran since
 SITE_URL = "https://banff-snowpack.netlify.app"  # the deployed site (docs/operations.md step 5)
 HTTP_TIMEOUT_S = 120.0

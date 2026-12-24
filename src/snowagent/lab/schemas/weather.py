@@ -9,6 +9,7 @@ flag ``bad`` (the raw file keeps it).
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -78,7 +79,12 @@ def check_values(r) -> None:
 
 def record_quality(qc: dict[str, QualityFlag | str]) -> QualityFlag:
     """Worst flag over the variables that have a value (ok < filled < suspect < bad); ``missing`` if none has."""
-    flags = [QualityFlag(f) for f in qc.values() if QualityFlag(f) != QualityFlag.missing]
+    return _worst(tuple(qc.values()))
+
+
+@lru_cache(maxsize=4096)
+def _worst(values: tuple[QualityFlag | str, ...]) -> QualityFlag:
+    flags = [QualityFlag(f) for f in values if QualityFlag(f) != QualityFlag.missing]
     if not flags:
         return QualityFlag.missing
     return max(flags, key=SEVERITY.index)

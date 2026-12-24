@@ -57,13 +57,19 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["proc_sw_wind"] == "off" and g.genes["proc_sw_hoar"] == "off" and g.genes["proc_sw_wet"] == "off"
     # and the hardness fix may not flatten the step under facets (ADR-506)
     assert g.genes["proc_hardfix_step"] == "split"
-    assert g.genome_hash.startswith("1cbb9e3acc")  # 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and the eight small rules together (ADR-680)
+    assert g.genes["col_dh_size_fac"] == 10.0 and g.genes["col_dh_base_m"] == 0.2 and g.genes["col_slow_dh_frac"] == 0.5
+    assert g.genes["col_late_merge_cap"] == 8.0 and g.genes["col_late_merge_where"] == "banff"
+    assert g.genes["col_mf_facet_mult"] == 4.0 and g.genes["col_deep_visc_mult"] == 0.25
+    assert g.genes["col_weak_conf_below"] == "on" and g.genes["proc_crust_base_mult"] == 2.0
+    assert g.genes["proc_ground_late_k"] == -0.5
+    assert g.genome_hash.startswith("4a58533d4e")  # 1cbb9e3acc before ADR-680, 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-506 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("7152a43151")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-680 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("1cbb9e3acc")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -189,7 +195,7 @@ def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(
     cfg.write_text(_model().model_dump_json())
     calls = {"n": 0}
 
-    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None):
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False, ten_day=False):
         calls["n"] += 1
         if plot == "simpson" and calls["n"] > 3:
             raise RuntimeError("no forcing")
@@ -286,7 +292,7 @@ def test_the_live_season_writes_the_main_forecasts_and_the_index_lists_them(tmp_
     cfg.write_text(_model().model_dump_json())
     seen = {}
 
-    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None):
+    def fake(plot, y, model, now=None, spec=None, observed=None, forecasts=None, spread=False, ten_day=False):
         seen[(plot, y)] = forecasts
         run = {"id": "x", "name": model.name, "run_id": f"main-{plot}", "nowcast": [{"t": "2026-11-21T12"}]}
         return run | ({"_forecasts": {"label": mm.FC_LABEL, "hours": 72, "forecast_source": "hrdps", "model": {},
