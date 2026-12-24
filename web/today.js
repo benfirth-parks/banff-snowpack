@@ -46,9 +46,8 @@
   }
 
   // the day in plain sentences (ADR-522, plain-summary.js); the line about the last pit opens the full comparison
-  async function plain(site, live, main, trust, href) {
-    const [season, weak] = await Promise.all([getJSON(live.file).catch(() => null),
-      getJSON(`research-data/weak_layers/${site.id}_${live.season}.json`).catch(() => null)]);
+  async function plain(site, live, main, trust, href, season) {
+    const weak = await getJSON(`research-data/weak_layers/${site.id}_${live.season}.json`).catch(() => null);
     const L = PlainSummary.lines({ site: site.id, main, pits: season && season.pits, weak, trust },
       { fmtDay, dayNo: (d) => Math.floor(local(d) / 86400e3), utc: fromKey });
     if (!L) return "";
@@ -67,7 +66,28 @@
     return `<p class="pc-wl"><a href="${esc(href)}#check-card">Check when you dig</a>: ${what ? `${esc(what)} (${o.layers.length === 1 ? "the model's most doubtful layer" : "the model's most doubtful layers"}).` : "no layer stands out as doubtful."}</p>`;
   }
 
-  async function card(site, storm, check, trust) {
+  // how unusual today is against the same date in past winters (ADR-747): a sentence and one tick per past winter
+  function unusualLine(table, site, main, season, tNow) {
+    const o = Unusual.note(table, site.id, main, season && season.daily, tNow.getTime());
+    if (!o) return "";
+    const say = (x) => (x ? `<b>${esc(x.head)}</b>: ${esc(x.rest)}` : "");
+    // the daily value is a UTC day: its number and month are used as they stand, as in the table
+    const day = o.depth ? new Date(o.depth.t) : null;
+    const text = [say(day && Unusual.depthText(o, `${day.getUTCDate()} ${MON[day.getUTCMonth()]}`)), say(Unusual.baseText(o))].filter(Boolean).join(" ");
+    return text ? `<div class="pc-un"><p>${text}</p>${o.depth ? strip(o.depth) : ""}</div>` : "";
+  }
+  function strip(d) {
+    const W = 240, H = 26, past = [...d.past].sort((a, b) => a.v - b.v), lo = past[0], hi = past[past.length - 1];
+    const max = Math.max(hi.v, d.value, 1), x = (v) => 6 + (W - 12) * v / max;
+    const all = past.map((p) => `${p.winter} ${p.v} cm`).join(", ");
+    return `<svg class="pc-strip" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Snow depth today ${d.value} cm; same date in past winters: ${all}`)}">` +
+      `<line class="ax" x1="${x(0)}" x2="${W - 6}" y1="13" y2="13"/>` +
+      past.map((p) => `<g><title>${esc(`${p.winter}: ${p.v} cm`)}</title><rect x="${(x(p.v) - 6).toFixed(1)}" y="0" width="12" height="${H}" fill="transparent"/><line class="tk" x1="${x(p.v).toFixed(1)}" x2="${x(p.v).toFixed(1)}" y1="6" y2="20"/></g>`).join("") +
+      `<g><title>${esc(`Today: ${d.value} cm`)}</title><circle class="now" cx="${x(d.value).toFixed(1)}" cy="13" r="5"/></g></svg>` +
+      `<p class="pc-key"><span class="dot"></span>today <span class="bar"></span>past winters, ${lo.v} cm (${esc(lo.winter)}) to ${hi.v} cm (${esc(hi.winter)})</p>`;
+  }
+
+  async function card(site, storm, check, trust, past) {
     const live = site.seasons.filter((s) => s.live && s.main).slice(-1)[0];
     if (!live) return { site, html: `<article class="pc"><h2>${esc(name(site.name))}</h2><p class="note">No live season.</p></article>` };
     const main = (await getJSON(live.main)).main;
@@ -81,7 +101,8 @@
     } catch (e) { fc = null; }
     const ch = wk ? now.hs - wk.hs : null;
     const href = `profiles.html?site=${encodeURIComponent(site.id)}&season=${encodeURIComponent(live.season)}`;
-    const text = await plain(site, live, main, trust, href);
+    const season = await getJSON(live.file).catch(() => null);
+    const text = await plain(site, live, main, trust, href, season);
     return { site, tNow, generated: live.live && live.live.generated_utc, html: `<article class="pc">
   <h2><a href="${esc(href)}">${esc(name(site.name))}</a></h2>
   <div class="pc-main">
@@ -92,6 +113,7 @@
     </div>
     ${column(now.L, now.hs)}
   </div>
+  ${unusualLine(past, site, main, season, tNow)}
   ${text}
   ${stormLine(storm, site.id)}
   ${checkLine(check, site, main, now, tNow, href)}
@@ -106,7 +128,8 @@
     const storm = await getJSON("data/storm_chance.json").catch(() => null);
     const check = await getJSON("research-data/what_to_check.json").catch(() => null);
     const trust = await getJSON("research-data/trust_less.json").catch(() => null);
-    const cards = await Promise.all(sites.map((s) => card(s, storm, check, trust).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
+    const past = await getJSON("research-data/past_winters.json").catch(() => null);
+    const cards = await Promise.all(sites.map((s) => card(s, storm, check, trust, past).catch((e) => ({ site: s, html: `<article class="pc"><h2>${esc(name(s.name))}</h2><p class="note">Could not load this plot (${esc(e.message)}).</p></article>` }))));
     box.innerHTML = cards.map((c) => c.html).join("");
     box.setAttribute("aria-busy", "false");
     const t = cards.map((c) => c.tNow).filter(Boolean).sort((a, b) => b - a)[0];
