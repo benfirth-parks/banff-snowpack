@@ -358,7 +358,7 @@ static void grain_changes(const Env *e, Col *c, const char *dry, const double *t
         int dh_ok = !base || cum - c->dz[i] <= top + 1e-9;
         if (k == SH) continue;
         if (!dry[i]) {
-            if (c->wet_h[i] >= G(WET_MF_H) && k != MF) set_cls(c, i, MF);
+            if (c->wet_h[i] >= (k == CR ? G(col_crust_wet_h) : G(WET_MF_H)) && k != MF) set_cls(c, i, MF);
             continue;
         }
         if (c->frz[i] >= G(col_crust_water_frac) * c->ice[i] && c->T[i] < -0.1) {

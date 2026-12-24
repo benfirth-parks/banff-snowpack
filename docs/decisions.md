@@ -7777,3 +7777,17 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-625: wet crusts and slow-gradient facets, tested and not adopted (2026-12-24)
+The Weissfluhjoch outside check showed the main model losing crusts from April on and drawing too few facets in
+weather-only runs. Diagnosed on Banff and Parker Ridge open winters; the Swiss pits were not used to choose anything
+and were not scored again. Crusts: any crust wet for 12 h is renamed melt forms, and thin crusts beside melt forms are
+merged into them when the profile is drawn. Facets: too few are found where the overall gradient (30-day air
+temperature over depth) is under 4 K/m.
+- Two genes, off by default and fixed: `col_crust_wet_h` (hours wet before a crust becomes melt forms, default 12) and
+  `col_melt_merge_keep` (`crust`: thin crusts join only crusts). Both are in the compiled copy or act after it.
+- Six crust versions find 47 to 67% of April crusts from a pit against 44%, but fail the card: the published measure
+  is not ahead at Banff. Four settings of the slow faceting rule (ADR-188) also fail: whole-pack versions find more
+  facets but invent more (-0.15 to -1.02 on our score), lower-half versions find fewer.
+- The main model is unchanged. Banff and Parker have almost no pits after April, so the crust rule cannot be judged
+  there; it is a candidate for the spring 2027 retrain. Report in `lab/analysis/swiss-misses-2026-12-24`.

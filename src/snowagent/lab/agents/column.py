@@ -574,13 +574,14 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
+    crust_wet_h = float(g.get("col_crust_wet_h", WET_MF_H))  # ADR-625: a crust may stay a crust for longer when wet
     dh_ok = dh_allowed(g, col)
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
             continue
         if not dry[i]:
-            if col.wet_h[i] >= WET_MF_H and c not in ("MF",):
+            if col.wet_h[i] >= (crust_wet_h if c == "MFcr" else WET_MF_H) and c not in ("MF",):
                 _set(col, i, "MF")
             continue
         # dry again: a refrozen wet element (or one soaked by enough refreezing water) is a crust
@@ -951,7 +952,7 @@ def layers_from_column(col: Column, g: dict, pit) -> list[Lyr]:
     else:
         merged = merge_engine_layers(els, g["hardness_merge_tol"])
     if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
-        merged = merge_thin_melt(merged, g["col_melt_merge_m"])
+        merged = merge_thin_melt(merged, g["col_melt_merge_m"], g.get("col_melt_merge_keep", "none") == "crust")
     nopit = pit is None or not pit_snow_depth(pit)
     if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
         merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
@@ -1054,10 +1055,11 @@ def _is_melt(grain: str | None) -> bool:
     return bool(grain) and (grain.startswith("MF") or grain.startswith("IF"))
 
 
-def merge_thin_melt(layers: list, max_m: float) -> list:
+def merge_thin_melt(layers: list, max_m: float, keep_crust: bool = False) -> list:
     """ADR-190: a melt layer (MF, MFcr, IF) thinner than ``max_m`` that touches another melt layer joins it (the
     thicker one's grain; thickness-weighted hardness and density), thinnest first, until none is left, so a stack of
-    thin melt and crust layers is reported as one melt zone, as observers draw it."""
+    thin melt and crust layers is reported as one melt zone, as observers draw it. ``keep_crust`` (ADR-625):
+    crusts (MFcr, IF) join only crusts and melt forms only melt forms, so no crust is lost in the snow around it."""
     from snowagent.lab.agents.snowpack import _wavg
 
     out = list(layers)
@@ -1067,7 +1069,8 @@ def merge_thin_melt(layers: list, max_m: float) -> list:
             t = ly.bottom_depth_m - ly.top_depth_m
             if not _is_melt(ly.grain) or t >= max_m:
                 continue
-            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)]
+            nbs = [j for j in (k - 1, k + 1) if 0 <= j < len(out) and _is_melt(out[j].grain)
+                   and not (keep_crust and _is_crust(ly.grain) != _is_crust(out[j].grain))]
             if nbs and (best is None or t < best[0]):
                 best = (t, k, min(nbs, key=lambda j: out[j].bottom_depth_m - out[j].top_depth_m))
         if best is None:

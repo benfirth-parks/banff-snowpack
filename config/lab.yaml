@@ -104,7 +104,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
+  max_genes: 110                # size guard: a genome holds a few dozen numbers (110 since ADR-625)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -296,6 +296,8 @@ genome:
       col_dh_base_frac: {min: 0.1, max: 1.0, default: 0.5, fixed: true, unit: "1", doc: "base: depth hoar may form only in this lowest share of the snow depth when col_dh_base is on (ADR-154)"}
       proc_boost_pack_tmax_c: {min: -15.0, max: 1.0, default: 1.0, fixed: true, unit: degC, doc: "warm-pack switch-off (process families): the crust and wet-layer faceting boosts act only while the snowpack's mass-weighted mean temperature is below this; 1 = always (ADR-190)"}
       col_melt_merge_m: {min: 0.0, max: 0.3, default: 0.0, fixed: true, unit: m, doc: "melt zones: a melt layer (MF, MFcr, IF) thinner than this joins the melt layer it touches in the reported profile, as observers draw a melt zone; 0 = off (ADR-190)"}
+      col_melt_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "melt zones: crust joins thin crusts (MFcr, IF) only with crusts and thin melt forms only with melt forms, so a crust inside melt forms stays its own layer (ADR-625)"}
+      col_crust_wet_h: {min: 12.0, max: 5000.0, default: 12.0, fixed: true, unit: h, doc: "hours a melt-freeze crust must stay wet before it is called plain melt forms; other snow takes 12 h (ADR-625)"}
       col_thin_merge_m: {min: 0.0, max: 0.1, default: 0.0, fixed: true, unit: m, doc: "thin layers: a reported layer thinner than this joins the neighbour nearest in hardness (same grain class first), thinnest first, as observers rarely draw layers of a centimetre or two; 0 = off (ADR-199)"}
       col_thin_merge_keep: {kind: choice, choices: ["none", "crust"], default: "none", fixed: true, unit: "-", doc: "thin layers: crust keeps thin melt-freeze crusts (MFcr, IF) as their own layers (ADR-199)"}
       col_thin_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "thin layers: nopit merges only in runs without a start pit (weather-only forecasts), all in every run (ADR-199)"}
