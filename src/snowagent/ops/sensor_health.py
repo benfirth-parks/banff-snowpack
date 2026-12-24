@@ -12,6 +12,8 @@ station QC (``ingest.fts360``) alone decides which hours the models use. One fin
 - ``jump`` (snow depth): the 12 h median rose more than ``JUMP_M`` above the three days before (or fell to bare
   ground), no other depth sensor moved with it, and the reading has not come back.
 - ``jump_over``: such a jump stood at some hour of the last day, but is over.
+- ``own_height`` (snow depth, ADR-740): the sensor lost its echo and reports its own mounting height, one fixed number
+  that stands apart from the snow below it, on a deep pack where that is less than a ``jump``.
 - ``gauge_stuck`` / ``gauge_runaway``: the gauge rules of station QC (ADR-113, ADR-240, ADR-182) in the last week.
 - ``too_wet`` (humidity): in the cold hours of the last ``WET_DAYS`` days it reads clearly more than the most that air
   that cold can hold over snow (ice saturation), so it reads too high whatever the other stations say.
@@ -38,6 +40,9 @@ JUMP_M = 0.50
 JUMP_LOOKBACK_D = 30
 JUMP_SHARED = 0.4  # another depth sensor moving this share of the jump the same way: snowfall, not a fault
 BARE_M = 0.05
+OWN_TOL_M, OWN_MIN_N = 0.002, 6  # the 30-day top read this often in the last 24 h, to within this much
+OWN_BAND_M, OWN_NEAR_SHARE = 0.10, 0.2  # readings this close below it: at most one for every five at the top
+OWN_MIN_M = 0.5
 HS_ALIVE_M = (-0.5, 6.0)  # bare ground reads a little below zero: QC calls that bad, but the sensor is answering
 GAUGE_RECENT_D = 7
 OFFSET_DAYS, OFFSET_MIN_DAYS = 21, 14
@@ -52,6 +57,7 @@ SENSORS = {"ta": "ta_k", "rh": "rh_frac", "hs_check": "hs_m", "psum": "psum_1h_m
 LABEL = {"ta_k": "temperature sensor", "rh_frac": "humidity sensor", "hs_m": "snow depth sensor",
          "psum_1h_mm": "precipitation gauge"}
 HEAD = {"silent": "not answering", "stuck": "stuck", "jump": "jumped", "jump_over": "jumped for a while",
+        "own_height": "lost its echo",
         "gauge_stuck": "stuck",
         "gauge_runaway": "running away", "too_wet": "reads too wet", "offset": "reads off"}
 SLOW = ("too_wet", "offset")  # weeks-long conditions
@@ -147,6 +153,23 @@ def jump(v: pd.Series, others: pd.DataFrame) -> dict | None:
                 "text": f"went from {before[t] * 100:.0f} to {med[t] * 100:.0f} cm and came back, and no other depth "
                         "sensor shows it"}
     return None
+
+
+def own_height(v: pd.Series) -> dict | None:
+    """The highest reading of the last days, repeated in the last 24 h and standing apart from the readings below it:
+    the sensor's own height, not snow. New snow climbs through the depths below its top and then settles."""
+    v = v.dropna()
+    if v.empty:
+        return None
+    top = v.max()
+    at_top = v >= top - OWN_TOL_M
+    day = v.index[at_top & (v.index > v.index[-1] - pd.Timedelta(hours=24))]
+    near = (~at_top & (v > top - OWN_BAND_M)).sum()
+    if top < OWN_MIN_M or len(day) < OWN_MIN_N or near > OWN_NEAR_SHARE * at_top.sum():
+        return None
+    return {"kind": "own_height", "since": day[0],
+            "text": f"read exactly {top * 100:.0f} cm {len(day)} times in the last day, well above its other readings, "
+                    "which is probably its own height above the ground"}
 
 
 def gauge(d: pd.DataFrame, now: pd.Timestamp) -> dict | None:
@@ -258,7 +281,7 @@ def check(frames: dict[str, pd.DataFrame], sensors: list[tuple[str, str]], now: 
             if f and f["kind"] == "stuck":  # how long it has really read this, beyond the days compared
                 f["since"] = _run_start(series(d, col, now, 400), STUCK_H[col])
             if f is None:
-                f = jump(v, others) if col == "hs_m" else offset(means, station, now) if col == "ta_k" else \
+                f = jump(v, others) or own_height(v) if col == "hs_m" else offset(means, station, now) if col == "ta_k" else \
                     too_wet(v, series(d, "ta_k", now, WET_DAYS))
         if f:
             out.append({"station": station, "column": col, **f})
