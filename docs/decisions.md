@@ -7761,6 +7761,25 @@ depth and thickness the gap is +11 to +23 points. The Profiles page marks them f
 measured-weather profiles. Display only. Forecasts and other models are not marked, because neither was checked.
 The count of days uses the daily 18 UTC profiles, as the check did.
 
+## ADR-750: the regional map builds on the compiled column model (2026-12-24)
+Owner's ninth list, item 46. ADR-545 compiled the column model for the lab, which needs only a run's final state. The
+regional map also reads the snow depth every hour and the profile at chosen hours, so it had stayed on the Python loop.
+- `fastcol_run` can copy the column at a list of hours and the depth after each hour; neither changes the run.
+  `fastcol.run_at` gives both, compiled where ADR-545's checks allow it and from `column.run_hours` otherwise. It lives
+  in `fastcol.py` so the main model's `code_version` stays the same: nothing that makes a profile changed.
+- Users: `ops.region_live.run_spot` and `scripts/region_terrain/carver_at_point.py` (its hour-by-hour `trace` option
+  still steps in Python). The plots' daily main model (`ops.main_model`) stays on Python; it was not part of this item.
+- With the model fast, reading the weather files is most of the time. The station check (ADR-242) ran each station 17
+  times on the same weather and now reads it once (`spot_weather`). Reading the forecast files per spot is what is left.
+
+Results (cloud, 4 cores; the 24 December 06 UTC build, 150 map spots and 6 station checks, same weather files):
+- Whole build 289 s -> 160 s. `spots.json.gz` identical byte for byte; the other six files identical except the build
+  time and the run id.
+- Before rounding: 156 of 156 spots identical to the last bit, in the depth of all 385,788 hours and in every number of
+  the 382,694 layers read.
+- Past-winters map: 48 of its columns (every eighth), 2021-22 with weekly profiles and instability: 45.6 s -> 11.2 s, all
+  48 files identical.
+
 ## ADR-580: the confidence bar uses ten runs on slightly different weather (2026-12-23)
 Owner chose "Build it with the 10 copies" after the weather disagreement test (test card and report in
 `lab/analysis/weather-disagreement-2026-12-23`; experiment log row of 23 Dec). The main model, unchanged, was run with
@@ -7789,6 +7808,18 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-740 — The sensor check reports a depth sensor that reads its own height (2026-12-24)
+**Context.** An ultrasonic depth sensor without an echo reports one fixed number, its height above the ground. ADR-521 sees
+that only as a jump of 50 cm or more. Bosworth Lower read exactly 2.771 m for 230 hours in winter 2021-22 over about 2.4 m of
+snow, and nothing flagged it (found while testing ninth list item 40).
+**Decision.** `sensor_health.own_height`, asked after silent, stuck and jump: the highest reading of the last 30 days came at
+least 6 times in the last 24 h to within 2 mm, and at most one reading for every five at that top lies in the 10 cm below it
+(new snow climbs through those depths and then settles). A warning for a plot's first-choice sensor, as a jump is.
+**Evidence.** Card first, rule unchanged since. Every morning October to May: 2016-23, 8 new spells, 0 false; then one check on the
+sensor readings of 2023-26 (no pits, no scores), 5 new, 0 false. Report `lab/analysis/own-height-check-2026-12-24`.
+**Limits.** Spells under 6 hours, and snow within 10 cm of the sensor's height, are missed. Report only: the readings still
+reach the models unless station QC or despiking drops them; removing them would change lab weather and needs its own test.
 
 ## ADR-695: a what-if for 30 cm of new snow on the Profiles page (owner list, 2026-12-24)
 Ninth list item 39: "30 cm of new snow, or 3 degrees warmer, and what the profile does."

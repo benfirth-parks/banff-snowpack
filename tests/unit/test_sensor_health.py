@@ -74,7 +74,24 @@ def test_depth_jump_unless_another_sensor_shares_it():
     assert found(frames(**up), "hs_m") == ["jump"]
     storm = {f"s{i}": station(i, hs_m=station(i)["hs_m"].to_numpy() + np.r_[np.zeros(len(HOURS) - 14), np.full(14, 0.6)])
              for i in range(4)}
-    assert found(storm | {"x": station(9, **up)}, "hs_m") == []
+    assert "jump" not in found(storm | {"x": station(9, **up)}, "hs_m")  # the flat 2.21 m itself is own_height's
+
+
+def test_depth_sensor_reading_its_own_height_on_a_deep_pack():
+    lost = station(9)["hs_m"].to_numpy() + 1.4
+    lost[-9:-3] = 2.77  # too small a step for a jump, and the snow reading is back since
+    fr = frames(hs_m=lost)
+    f = sh.check(fr, [("x", "hs_m")], NOW)
+    assert [x["kind"] for x in f] == ["own_height"] and f[0]["since"] == HOURS[-9] and "277 cm" in f[0]["text"]
+    lost[-9:-4] = 2.45  # only one hour left at the top
+    assert found(frames(hs_m=lost), "hs_m") == []
+
+
+def test_storm_that_settles_is_not_a_lost_echo():
+    snow = station(9)["hs_m"].to_numpy().copy()
+    snow[-30:] += np.r_[np.linspace(0, 0.35, 12), np.full(18, 0.35)]
+    snow[-18:] = np.round(snow[-18:].max() - np.linspace(0, 0.06, 18), 2)
+    assert found(frames(hs_m=snow), "hs_m") == []
 
 
 def test_depth_jump_over_days_ago_is_not_reported():

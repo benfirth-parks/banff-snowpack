@@ -146,3 +146,51 @@ def test_no_compiler_means_the_python_version(monkeypatch, tmp_path):
         assert not fastcol.handles(cm.ColumnExt())
     finally:
         fastcol.library.cache_clear()
+
+
+def _columns(genome, wx, pit, hours):
+    process = genome.family.value != "column"
+    g = pr.genes_of(genome) if process else dict(genome.genes)
+
+    def new_ext():
+        return pr.ProcessExt(g) if process else cm.ColumnExt()
+
+    depth, cols = fastcol.run_at(wx, pit, g, new_ext, "BOW", 0.0, hours)
+    return depth, list(cols)
+
+
+@needs_library
+@pytest.mark.parametrize("start", ["pit", "season"])
+def test_reading_a_run_on_the_way_is_identical(start, monkeypatch):
+    """ADR-750: the regional map reads the depth every hour and the column at chosen hours; every hour is compared."""
+    genome = load_genome(REPO / "config" / "site_main_model.json")
+    wx, pit = _wx(3, sensor=start == "pit"), _pit() if start == "pit" else None
+    hours = range(-2, len(wx.t) + 5)  # hours outside the run are left out
+    real, ran = fastcol.run, []
+    monkeypatch.setattr(fastcol, "run", lambda *a, **k: ran.append(real(*a, **k)) or ran[-1])
+    fast_depth, fast = _columns(genome, wx, pit, hours)
+    assert len(ran) == 1 and ran[0] is not None  # the compiled version did it
+    monkeypatch.setenv("SNOWAGENT_FASTCOL", "off")
+    depth, cols = _columns(genome, wx, pit, hours)
+    assert len(ran) == 1  # and here the Python version
+    assert np.array_equal(depth, fast_depth, equal_nan=True) and [i for _, i in cols] == [i for _, i in fast]
+    assert len(cols) == np.isfinite(depth).sum() > 500
+    assert all(fastcol.same((a, 0), (b, 0)) == "" for (a, _), (b, _) in zip(cols, fast, strict=True))
+
+
+@needs_library
+def test_reading_a_run_does_not_change_it():
+    g = pr.genes_of(load_genome(REPO / "config" / "site_main_model.json"))
+    wx = _wx(4)
+    plain, tracked = (fastcol.run(cm.begin_run(wx, None, g, e, "BOW"), g, e, 0.0, track=t)
+                      for e, t in ((pr.ProcessExt(g), None), (pr.ProcessExt(g), fastcol.Track([0, 100, 699]))))
+    assert fastcol.same(plain, tracked) == ""
+
+
+def test_reading_a_run_with_a_weather_gap_uses_the_python_version():
+    g = pr.genes_of(default_genome("process"))
+    wx = _wx(1, hours=100)
+    wx.psum[:] = 0.0
+    wx.rh[50] = math.nan  # no snow yet: the Python version steps over it
+    depth, cols = fastcol.run_at(wx, None, g, lambda: pr.ProcessExt(g), "BOW", 0.0, [99])
+    assert np.isfinite(depth).all() and [i for _, i in cols] == [99]
