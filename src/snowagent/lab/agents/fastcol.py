@@ -43,7 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "b799fe95bc850754"
+REFERENCE_SHA = "0f599f65cbc0af92"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
@@ -70,7 +70,8 @@ COLUMN_CONSTANTS = ("LF", "C_ICE", "G", "EPS_SNOW", "SIGMA", "DT", "MAX_DZ_TOP",
 PROCESS_CONSTANTS = ("PACK_DEPTH_M", "GROUND_E_FOLD_M", "GROUND_AVG_H", "HARD_MELT_RHO", "SPELL_END_H")
 SWITCHES = ("process", "on_kinetics", "on_crust", "on_wet", "on_surface", "on_hoar", "on_wind", "on_ground",
             "on_round", "on_crustgate", "on_duration", "melt_brake", "melt_refreeze", "dh_base_on", "old_facets_on",
-            "persist_on", "facet_visc_pit", "slow_where", "crust_facet_lower", "sum_compensated")
+            "persist_on", "facet_visc_pit", "slow_where", "crust_facet_lower", "sum_compensated", "surface_joint",
+            "tidy_keep")
 BASE_LIMITS = ("col_dh_base_m", "col_dh_base_frac")
 PARAMS = (*GENES, *GENE_DEFAULTS, *PROCESS_GENES, *COLUMN_CONSTANTS, *PROCESS_CONSTANTS, *SWITCHES, *BASE_LIMITS)
 SLOW_WHERE = {"rounded": 1, "lower": 2, "lower_or_new": 3}  # anything else: everywhere
@@ -86,7 +87,8 @@ def reference_functions() -> tuple:
 
     c, e, p, s = cm.Column, cm.ColumnExt, pr.ProcessExt, pr.Spell
     return (cm.run_hours, cm.begin_run, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
-            cm.dew_point_ice_c, cm._surface_temperature, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
+            cm.dew_point_ice_c, cm._surface_temperature, cm._surface_joint,
+            cm._heat_system, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
             cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
             e.precip, e.snow_share, e.weather, e.ground_temp, e.before_snowfall, e.metamorphism, e.after_step,
@@ -321,6 +323,8 @@ def _params(g: dict, ext, process: bool) -> np.ndarray:
           "facet_visc_pit": g.get("col_facet_visc_scope", "all") == "pit",
           "slow_where": SLOW_WHERE.get(str(g.get("col_slow_facet_where", "all")), 0),
           "crust_facet_lower": str(g.get("proc_crust_facet_where", "all")) == "lower",
+          "surface_joint": g.get("col_surface_joint", "off") == "on",
+          "tidy_keep": g.get("col_tidy_keep", "off") == "on",
           "sum_compensated": sys.version_info >= (3, 12),
           "col_dh_base_m": g.get("col_dh_base_m", cm.DH_BASE_M),
           "col_dh_base_frac": g.get("col_dh_base_frac", cm.DH_BASE_FRAC)}

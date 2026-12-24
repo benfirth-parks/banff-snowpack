@@ -7777,3 +7777,18 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-610: known-answer tests of the column model's physics; surface and water switches, off (2026-12-24)
+Ninth list items 1 and 2. The column model was run on textbook cases. Heat conduction, melt amount, settling,
+refreezing and water entering cold snow match. Three faults were found: (1) `_surface_temperature` balances the
+surface against the top element's temperature at the start of the hour while `_conduct` uses the one at the end, so a
+thin top element holds the surface near its old value (top element under 1 cm in 41 % of hours; under 0.5 cm the
+surface misses by 2.3 K on average) and the heat books do not close; (2) water held by a melting element is lost when
+the element vanishes (0.1 % of a winter's water); (3) snowfall of about 0.02 mm an hour or less on bare ground is
+dropped (0.2 %). Halving elements and time steps leaves depth unchanged and changes 3 to 5 % of the grain forms.
+
+Two fixed switches, off by default (an off genome keeps its hash and its numbers): `col_surface_joint` solves the
+surface together with the implicit heat step; `col_tidy_keep` hands a vanishing element's ice and water to its
+neighbour. On the open winters without retraining both tie (-0.35 to +0.03) and miss the pass mark, so the main model
+is unchanged. They are meant for the next retrain, compared with the same retrain without them. Fault 3 is left as is.
+`max_genes` 108 -> 110. Tests: `tests/unit/test_lab_known_answers.py`. Report: known-answers-2026-12-24.

@@ -143,6 +143,16 @@ static int append(Col *c, double dz, double ice, double T, int k) {
 
 static void tidy(const Env *e, Col *c) {
     char m[CAP];
+    while (G(tidy_keep) != 0.0 && c->n > 1) { /* ADR-610: a vanishing element hands its water and ice over */
+        int i = c->n - 1;
+        while (i >= 0 && ((c->dz[i] > G(MIN_DZ) && c->ice[i] > 1e-4) || c->cls[i] == SH)) i--;
+        if (i < 0) break;
+        int j = i ? i - 1 : 1;
+        c->dz[j] += c->dz[i];
+        c->ice[j] += c->ice[i];
+        c->water[j] += c->water[i];
+        drop(c, i);
+    }
     if (c->n) {
         int all = 1;
         for (int i = 0; i < c->n; i++) all &= m[i] = (c->dz[i] > G(MIN_DZ)) && (c->ice[i] > 1e-4);
@@ -202,9 +212,10 @@ static void surface_temperature(const Env *e, const Col *c, double ta, double vw
     *q_out = 0.0;
 }
 
-static int conduct(const Env *e, Col *c, double ts, double tg) {
+/* column._heat_system: diag, off (lower = upper) and x (without the surface's share); returns k_top */
+static double heat_system(const Env *e, const Col *c, double tg, double *diag, double *off, double *x) {
     int n = c->n;
-    double r[CAP], ki[CAP], diag[CAP], up[CAP], lo[CAP], x[CAP];
+    double r[CAP], ki[CAP];
     for (int i = 0; i < n; i++) {
         double cap = MAX2(c->ice[i] * G(C_ICE), 50.0) / G(DT);
         r[i] = MAX2(c->dz[i], 1e-4) / (2.0 * cond_of(e, c, i));
@@ -216,22 +227,65 @@ static int conduct(const Env *e, Col *c, double ts, double tg) {
     diag[0] += kb;
     x[0] += kb * tg;
     diag[n - 1] += kt;
-    x[n - 1] += kt * ts;
     for (int i = 0; i < n - 1; i++) diag[i] += ki[i];
     for (int i = 0; i < n - 1; i++) {
         diag[i + 1] += ki[i];
-        up[i] = lo[i] = -ki[i];
+        off[i] = -ki[i];
     }
+    return kt;
+}
+
+static int solve(const Env *e, int n, const double *diag, const double *off, double *x) {
+    double d[CAP], up[CAP], lo[CAP];
     for (int i = 0; i < n; i++)
         if (!isfinite(diag[i]) || !isfinite(x[i])) return -1;
     if (n == 1) {
         x[0] /= diag[0];
-    } else {
-        int one = 1, info = 0;
-        e->gtsv(&n, &one, lo, diag, up, x, &n, &info);
-        if (info != 0) return -1;
+        return 0;
     }
-    memcpy(c->T, x, (size_t)n * sizeof(double));
+    memcpy(d, diag, (size_t)n * sizeof(double));
+    memcpy(up, off, (size_t)(n - 1) * sizeof(double));
+    memcpy(lo, off, (size_t)(n - 1) * sizeof(double));
+    int one = 1, info = 0;
+    e->gtsv(&n, &one, lo, d, up, x, &n, &info);
+    return info != 0 ? -1 : 0;
+}
+
+static int conduct(const Env *e, Col *c, double ts, double tg) {
+    double diag[CAP], off[CAP], x[CAP];
+    double kt = heat_system(e, c, tg, diag, off, x);
+    x[c->n - 1] += kt * ts;
+    if (solve(e, c->n, diag, off, x)) return -1;
+    memcpy(c->T, x, (size_t)c->n * sizeof(double));
+    return 0;
+}
+
+static int surface_joint(const Env *e, const Col *c, double ta, double vw, double sw, double lw, double albedo,
+                         double tg, double *ts_out, double *q_out) { /* ADR-610 */
+    int m = c->n - 1;
+    double diag[CAP], off[CAP], x[CAP], u[CAP];
+    double kt = heat_system(e, c, tg, diag, off, x);
+    for (int i = 0; i < m; i++) u[i] = 0.0;
+    u[m] = kt;
+    if (solve(e, c->n, diag, off, x) || solve(e, c->n, diag, off, u)) return -1;
+    double a = x[m], b = u[m];
+    double h = G(col_turb_base) + G(col_turb_wind) * vw;
+    double q_in = (1.0 - albedo) * sw + G(EPS_SNOW) * (lw + G(col_lw_offset_wm2));
+    double ts = MIN2(ta, 0.0), es = G(EPS_SNOW) * G(SIGMA), es4 = -4.0 * G(EPS_SNOW) * G(SIGMA);
+    for (int k = 0; k < 4; k++) {
+        double tk = ts + 273.15;
+        double f = q_in - es * pow(tk, 4.0) + h * (ta - ts) + kt * (a + (b - 1.0) * ts);
+        double df = es4 * pow(tk, 3.0) - h + kt * (b - 1.0);
+        ts = ts - f / df;
+    }
+    if (ts >= 0.0) {
+        double s = q_in - es * pow(273.15, 4.0) + h * ta + kt * a;
+        *ts_out = 0.0;
+        *q_out = MAX2(s, 0.0) * G(DT);
+        return 0;
+    }
+    *ts_out = MAX2(ts, -60.0);
+    *q_out = 0.0;
     return 0;
 }
 
@@ -636,6 +690,14 @@ static double dew_point(double ta, double rh) {
 
 /* ------------------------------------------------------------------------------------------------ the hours */
 
+static double ground_temp(const Env *e, const Col *c, int process, double tg, double ta, double *bar, int *have) {
+    if (!process) return tg;
+    *bar = *have ? *bar + (ta - *bar) / G(GROUND_AVG_H) : ta;
+    *have = 1;
+    if (G(on_ground) == 0.0) return tg;
+    return tg + G(proc_ground_cool_frac) * MIN2(*bar, 0.0) * exp(-depth_of(c) / G(GROUND_E_FOLD_M));
+}
+
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
@@ -662,7 +724,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
     int process = G(process) != 0.0;
     double tg = G(col_ground_temp_c), ts = 0.0, since = 240.0, alb_h = 240.0, fresh = 0.0, ta_bar = 0.0;
-    int have_bar = 0;
+    int have_bar = 0, joint = G(surface_joint) != 0.0;
     for (int i = 0; i < nh; i++) {
         double ta = Ta[i], vw = Vw[i], pr = Pr[i], sf = Sf[i], rain = pr * (1.0 - sf), rn = Rn[i], add = 0.0;
         if (isfinite(Hs[i])) {
@@ -707,7 +769,13 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         double albedo = G(col_albedo_old)
                         + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
         double q_melt, melt = 0.0;
-        surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
+        double tg_h = tg;
+        if (joint) {
+            tg_h = ground_temp(e, c, process, tg, ta, &ta_bar, &have_bar);
+            if (surface_joint(e, c, ta, vw, Sw[i], Lw[i], albedo, tg_h, &ts, &q_melt)) return -1;
+        } else {
+            surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
+        }
         if (q_melt > 0) {
             melt = melt_top(c, q_melt / G(LF));
             notes[4] = 1.0;
@@ -717,13 +785,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         tidy(e, c);
         if (!c->n) continue;
         /* 3 conduction and phase change */
-        double tg_h = tg;
-        if (process) {
-            ta_bar = have_bar ? ta_bar + (ta - ta_bar) / G(GROUND_AVG_H) : ta;
-            have_bar = 1;
-            if (G(on_ground) != 0.0)
-                tg_h = tg + G(proc_ground_cool_frac) * MIN2(ta_bar, 0.0) * exp(-depth_of(c) / G(GROUND_E_FOLD_M));
-        }
+        if (!joint) tg_h = ground_temp(e, c, process, tg, ta, &ta_bar, &have_bar);
         if (conduct(e, c, ts, tg_h)) return -1;
         phase(e, c);
         /* 4 water */

@@ -424,7 +424,10 @@ def _surface_temperature(g: dict, col: Column, ta: float, vw: float, sw: float, 
     return max(ts, -60.0), 0.0
 
 
-def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
+def _heat_system(g: dict, col: Column, tg: float) -> tuple[np.ndarray, np.ndarray, float]:
+    """The implicit hour of heat conduction as a tridiagonal system: (bands, right-hand side without the surface's
+    share, conductance between the surface and the top element's middle). The surface adds conductance x its
+    temperature to the last right-hand side."""
     n = len(col)
     k = element_conductivity(g, col)
     cap = np.maximum(col.ice * C_ICE, 50.0) / DT  # J m-2 K-1 per second
@@ -439,14 +442,43 @@ def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
     diag[0] += k_bot
     rhs[0] += k_bot * tg
     diag[-1] += k_top
-    rhs[-1] += k_top * ts
     if n > 1:
         diag[:-1] += k_int
         diag[1:] += k_int
         upper[1:] = -k_int  # ab[0, j] = A[j-1, j]
         lower[:-1] = -k_int  # ab[2, j] = A[j+1, j]
-    ab = np.vstack([upper, diag, lower])
+    return np.vstack([upper, diag, lower]), rhs, k_top
+
+
+def _conduct(g: dict, col: Column, ts: float, tg: float) -> None:
+    ab, rhs, k_top = _heat_system(g, col, tg)
+    rhs[-1] += k_top * ts
     col.T = solve_banded((1, 1), ab, rhs)
+
+
+def _surface_joint(g: dict, col: Column, ta: float, vw: float, sw: float, lw: float, albedo: float, tg: float
+                   ) -> tuple[float, float]:
+    """ADR-610 (``col_surface_joint``): as ``_surface_temperature``, but the surface is balanced against the top
+    element's temperature at the end of the hour, not the start. The implicit heat step is linear in the surface
+    temperature, so the top element ends at a + b x surface; the balance is solved with that. Then the heat the
+    surface gives is the heat the snow gains, and the answer does not depend on how thin the top element is."""
+    ab, rhs, k_top = _heat_system(g, col, tg)
+    unit = np.zeros(len(col))
+    unit[-1] = k_top
+    a = float(solve_banded((1, 1), ab, rhs)[-1])
+    b = float(solve_banded((1, 1), ab, unit)[-1])
+    h = g["col_turb_base"] + g["col_turb_wind"] * vw
+    q_in = (1.0 - albedo) * sw + EPS_SNOW * (lw + g["col_lw_offset_wm2"])
+    ts = min(ta, 0.0)
+    for _ in range(4):
+        tk = ts + 273.15
+        f = q_in - EPS_SNOW * SIGMA * tk**4 + h * (ta - ts) + k_top * (a + (b - 1.0) * ts)
+        df = -4.0 * EPS_SNOW * SIGMA * tk**3 - h + k_top * (b - 1.0)
+        ts = ts - f / df
+    if ts >= 0.0:
+        surplus = q_in - EPS_SNOW * SIGMA * 273.15**4 + h * ta + k_top * a
+        return 0.0, max(surplus, 0.0) * DT
+    return max(ts, -60.0), 0.0
 
 
 def _phase(col: Column) -> None:
@@ -636,7 +668,21 @@ def _set(col: Column, i: int, c: str) -> None:
     col.hard0[i] = math.nan  # the observer's hardness no longer describes this snow
 
 
-def _tidy(col: Column) -> None:
+def _tidy(col: Column, hand_over: bool = False) -> None:
+    """Drop elements too thin to keep and hold the count to ``MAX_ELEMENTS``. ``hand_over`` (ADR-610,
+    ``col_tidy_keep``): a vanishing element (not surface hoar) first gives its ice, water and thickness to the element
+    below it, or above it at the ground, so that no water is lost."""
+    while hand_over and len(col) > 1:
+        gone = [i for i in range(len(col)) if not (col.dz[i] > MIN_DZ and col.ice[i] > 1e-4) and col.cls[i] != "SH"]
+        if not gone:
+            break
+        i = gone[-1]
+        j = i - 1 if i else 1
+        for k in ("dz", "ice", "water"):
+            getattr(col, k)[j] += getattr(col, k)[i]
+        mask = np.ones(len(col), dtype=bool)
+        mask[i] = False
+        col.keep(mask)
     if len(col):
         col.keep((col.dz > MIN_DZ) & (col.ice > 1e-4))
     while len(col) > MAX_ELEMENTS:
@@ -796,6 +842,8 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    joint = g.get("col_surface_joint", "off") == "on"  # ADR-610 switches
+    hand_over = g.get("col_tidy_keep", "off") == "on"
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -854,17 +902,22 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
         # 2 surface energy balance and melt
         albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
             -alb_h / 24.0 / g["col_albedo_decay_days"])
-        ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
+        if joint:
+            tg_h = ext.ground_temp(g, col, tg, hr)
+            ts, q_melt = _surface_joint(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo, tg_h)
+        else:
+            ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt
         notes["rain_mm"] += rain
-        _tidy(col)
+        _tidy(col, hand_over)
         if not len(col):
             yield col, notes, i
             continue
         # 3 conduction and phase change
-        tg_h = ext.ground_temp(g, col, tg, hr)
+        if not joint:
+            tg_h = ext.ground_temp(g, col, tg, hr)
         _conduct(g, col, ts, tg_h)
         _phase(col)
         # 4 water
@@ -897,7 +950,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
                 elif top_sh and ts > td:  # sublimation in the day
                     col.dz[-1] -= d
                     col.ice[-1] = max(col.ice[-1] - d * 100.0, 0.0)
-        _tidy(col)
+        _tidy(col, hand_over)
         yield col, notes, i
     rounded = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in notes.items()}
     notes.clear()

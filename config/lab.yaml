@@ -104,7 +104,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
+  max_genes: 110                # size guard: a genome holds a few dozen numbers (110 since ADR-610)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -276,6 +276,8 @@ genome:
       col_sh_growth_m_h: {min: 0.00005, max: 0.002, default: 0.0002, unit: m h-1, doc: "surface hoar growth per hour with the surface below the air's dew point"}
     col_switches:   # ADR-128: run-level switches (fixed: never evolved; at "off" left out of the genome hash)
       col_old_facets: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "the last pit's faceted and depth hoar layers keep the observer's hardness (no hardening as they settle) and do not round back to rounded grains in dry snow"}
+      col_surface_joint: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "the snow surface temperature is solved together with the snow below it, so it no longer lags behind when the top element is thin and the heat books balance (ADR-610); off = the top element's temperature an hour earlier"}
+      col_tidy_keep: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "a melting element that vanishes hands its held water and ice to the element below instead of losing them (ADR-610)"}
       col_dh_base: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "depth hoar forms only at the base of the snowpack (owner rule): facets turn into depth hoar only within col_dh_base_m of the ground and the lowest col_dh_base_frac of the snow depth, higher up they stay facets (ADR-154)"}
       col_dh_base_m: {min: 0.1, max: 2.0, default: 0.5, fixed: true, unit: m, doc: "base: how close to the ground depth hoar may form when col_dh_base is on (ADR-154)"}
       col_facet_persist: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "facets the model made do not round back to rounded grains in dry snow, as the start pit's do under col_old_facets (ADR-188)"}
