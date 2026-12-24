@@ -20,6 +20,21 @@
   whose air temperature is a plot station's. `max_genes` 114. Lab only: the main model, the site and the regional map
   are unchanged (320 of 320 Banff tests identical), so verification numbers are unchanged.
 - Nested pick on open station winters +0.24 at Banff weather-only (-0.46 to +0.98) against a mark of +0.5: fails.
+## 2026-12-24 pit reading errors fixed (ADR-775)
+- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
+  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
+- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
+  No record from the check winters or this winter changes.
+- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
+- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
+  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
+
+## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
+- Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
+  station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
+  `web/unusual.js`, `web/research-data/past_winters.json`, `scripts/build_past_winters.py`. Display only: no model or score
+  changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
+  Tests in `tests/unit/test_web_unusual.py`.
 
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the

@@ -7836,3 +7836,41 @@ the ADR-620 surface fix: +0.20, inside its error: **fails.** With the site's dra
 (-0.37). Switched on untouched in the twelve winners trained without them, the rules gain again (+0.67 on the mean).
 Decision: no retrain is kept and the surface fix stays off. The rules stay off until the owner decides on switching them on in
 the site's model, where they gain +0.41 on open winters it was tuned on. Report: retrain-shelved-2026-12-24.
+## ADR-747: how unusual today is against past winters (2026-12-24)
+Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with
+station measurements, the value before every pit was ranked among the plot's other winters on the same date and compared
+with the pit's own rank among other winters' pits within 21 days. Marks set beforehand: calls beyond 80% of winters on
+the pit's side of the usual pit at least 80% of the time, and a rank correlation of 0.4 or more, clearly above 0.
+- Banff, 111 to 118 pits, 8 winters: sensor depth 97% and 0.89; model ground-layer hardness 81% (70 to 91) and 0.63
+  (81% and 0.59 as shown, a 48 h median that cuts day-to-day flips by a third);
+  share of weak grains 69% and 0.37; share of crusts 75% and 0.47. The first two are shown, the others are not. The
+  hardness result is not depth in disguise: ranking by depth instead gives 49%. It is weakest at Simpson (72%) and Goat's Eye (76%). Snow
+  weight could not be tested (too few pits with densities). Parker Ridge has too few open winters to test at the set rule.
+- Depth comes from the sensor on both sides, not from the model, so it is a like-for-like measurement. Winters with
+  reanalysis weather only are left out: their modelled packs are too thin and would make today look deep.
+- The table holds finished winters, the locked ones included: they are measurements and one finished model's runs, and
+  nothing is chosen on them. The test used open winters only.
+- `scripts/build_past_winters.py` is run by hand: once a year, and when `config/site_main_model.json` changes. Until then the
+  page drops the hardness line, because the table names the model it was made with. No new daily step.
+
+## ADR-775: three pit reading errors fixed (2026-12-24)
+The 50 worst-scoring open-winter pits were read against their original files (test card, findings and report in
+`lab/analysis/worst-pits-reread-2026-12-24`, project files). Owner decision the same day: "Fix our own mistakes". What was
+wrong on our side:
+- **SnowPro 3.x `LayerDown=1` was ignored.** In these files the observer entered depths from the surface: layers are listed
+  from the top and each carries its bottom depth, and temperatures and tests are depths too. Two files in the archive have
+  it, both Parker Ridge: 2007-04-19 was stored upside down and 2009-03-05 lost all its layers. Both are now turned into
+  heights above the ground and flagged `snowpro_3_layerdown_heights_from_depths`. Without a snow depth, depths cannot be
+  placed, so the layers are left out with a flag rather than guessed. Evidence for the reading: the coldest snow
+  temperature then lies at the surface and the new snow on top.
+- **Grain sizes without a leading zero** (".5") were read as 5 mm, ".25" as 25 mm. Grain size is not scored.
+- **Chart symbols left blank.** An asterisk over an open triangle is graupel (PPgp) and a V with a crossbar is rime (PPrm):
+  the niViz symbol font lists both between irregular particles and machine-made snow, in the order of the international
+  classification. A thin dash is a sun crust (IFsc) only where the observer's note says so. The Simpson page of 2019-01-02
+  was saved without its symbol font; its letters were read with the same font from another chart (e FC, d RG, C FCxr, S IFrc).
+  The symbol as seen stays in each transcription, the comment names this ADR, and the transcription guide has the symbols.
+- Not changed: slips in the original files (a 150 cm snow depth over 55 cm of layers, two deep bases entered as surface hoar),
+  pits with no grain types, and symbols whose meaning was not confirmed. Charts from the check winters (2023-26) and this
+  winter still have the same symbols blank, so those test sets stay as they were; no record from them changes.
+- Effect on the main model, all 2,160 open-winter forecasts rerun on the corrected pits: Banff +0.08 weather-only and +0.08
+  from a pit, Parker Ridge +0.04 and -0.04. 58 forecasts change: those judged on, or started from, a corrected pit.
