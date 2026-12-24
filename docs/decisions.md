@@ -7777,3 +7777,15 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-620 (2026-12-24) Snow brightness from the grain type and wetness of the top snow: not adopted
+Question: the column model fades the albedo from 0.88 to 0.65 by days since snowfall alone. Does setting it from the
+snow in the top 3 cm bring profiles closer to pits? Two forms, fixed genes, off: `optical` (Crocus' three-band formula,
+Vionnet et al. 2012, on one optical grain size per grain class, with its dirt ageing) and `table` (today's fading toward
+one value for dry grains and one for melt forms, crusts and ice), each with an optional drop where the snow is wet.
+- Eight versions on all open winters (Banff 877, Parker Ridge 203, weather-only and from a pit), test card first, no
+  retraining. Best on average -0.10 against the main model (mark +0.3); no random draw gained; the version named
+  beforehand -0.54 (second mark: error 0.17, fails). Plain old-snow albedo 0.78 for all snow: -0.04.
+- Why: any trace of snowfall resets the age, and reanalysis precipitation falls in 68% of hours, so today's albedo is
+  about 0.85 in sunlight almost always and old snow is rarely seen. The published formula is darker there and melts more.
+- Closed for tests without retraining. Only a joint retrain with `col_albedo_refresh_mm` free could use it.

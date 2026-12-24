@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 snow brightness from grain type and wetness: tried, not adopted (ADR-620)
+- New fixed genes `col_albedo_mode` (days, optical, table), `col_albedo_dry`, `col_albedo_melt`, `col_albedo_wet_drop`,
+  `col_albedo_shift`, in the Python and the compiled column model; off by default, so no output changes. Size guard
+  `max_genes` 108 to 113. Tests in `tests/unit/test_lab_albedo.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
