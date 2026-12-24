@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-24 main model: eight small rules switched on together (ADR-680)
+- The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
+  gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,
+  settles deep old snow faster after a pit, trusts facets on rounded snow less, breaks down crusts near the ground sooner and
+  has a ground 0.5 K colder from 1 February. Each had gained too little to pass alone. No retrain.
+- Verification: rebuilt models on hidden winters +0.94 on our score and +1.06 on the published one (mean of four); one look at the
+  locked winters +1.14 and +1.14. Banff from a pit is level there. New main model id 4a58533d4e (was 1cbb9e3acc).
+- The regional map keeps the model without the eight rules (`config/region_live.yaml`).
+- Fixed: the site's run did not pass the day of the year to the column model, so date-based rules could not act there.
+- Also tested: training from scratch with the rules (-0.84) or with a surface-temperature fix (+0.20). Neither is kept.
+
 ## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
 - `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
   it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
@@ -47,6 +58,19 @@
 - 24 December's build: 289 s before, 160 s now (4-core cloud), the spot file identical byte for byte. Past winters: 48 columns
   46 s before, 11 s now, every file identical. No rule, setting, schedule or published number changes; verification
   numbers are unchanged. Tests in `tests/unit/test_fastcol.py` and `tests/unit/test_region_live.py`.
+
+## 2026-12-24 the column model's physics tested against known answers (ADR-620)
+- `tests/unit/test_lab_known_answers.py`: heat conduction, a cooling surface, melt, settling and water entering cold
+  snow against textbook answers. One bug on record: the surface temperature lags behind a thin top element.
+- Two lab switches, off by default: `col_surface_joint` (surface solved with the snow below) and `col_tidy_keep` (a
+  vanishing element hands over its water), in the Python and compiled versions. They tie on open winters without a
+  retrain, so the main model, its numbers and the site are unchanged. `max_genes` 108 -> 110.
+## 2026-12-24 April's melt and facet errors fixed together, tested, not adopted (ADR-605)
+- Six fixed genes, off by default (`proc_st_albedo_old`, `proc_st_turb_b`, `proc_st_warm_c`, `proc_st_warm_scope`,
+  `proc_st_facet_mult`, `proc_st_round_mult`), in the reference code and the compiled copy; `Forcing.station` marks hours
+  whose air temperature is a plot station's. `max_genes` 114. Lab only: the main model, the site and the regional map
+  are unchanged (320 of 320 Banff tests identical), so verification numbers are unchanged.
+- Nested pick on open station winters +0.24 at Banff weather-only (-0.46 to +0.98) against a mark of +0.5: fails.
 
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
