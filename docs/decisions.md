@@ -7852,3 +7852,25 @@ the pit's side of the usual pit at least 80% of the time, and a rank correlation
   nothing is chosen on them. The test used open winters only.
 - `scripts/build_past_winters.py` is run by hand: once a year, and when `config/site_main_model.json` changes. Until then the
   page drops the hardness line, because the table names the model it was made with. No new daily step.
+
+## ADR-775: three pit reading errors fixed (2026-12-24)
+The 50 worst-scoring open-winter pits were read against their original files (test card, findings and report in
+`lab/analysis/worst-pits-reread-2026-12-24`, project files). Owner decision the same day: "Fix our own mistakes". What was
+wrong on our side:
+- **SnowPro 3.x `LayerDown=1` was ignored.** In these files the observer entered depths from the surface: layers are listed
+  from the top and each carries its bottom depth, and temperatures and tests are depths too. Two files in the archive have
+  it, both Parker Ridge: 2007-04-19 was stored upside down and 2009-03-05 lost all its layers. Both are now turned into
+  heights above the ground and flagged `snowpro_3_layerdown_heights_from_depths`. Without a snow depth, depths cannot be
+  placed, so the layers are left out with a flag rather than guessed. Evidence for the reading: the coldest snow
+  temperature then lies at the surface and the new snow on top.
+- **Grain sizes without a leading zero** (".5") were read as 5 mm, ".25" as 25 mm. Grain size is not scored.
+- **Chart symbols left blank.** An asterisk over an open triangle is graupel (PPgp) and a V with a crossbar is rime (PPrm):
+  the niViz symbol font lists both between irregular particles and machine-made snow, in the order of the international
+  classification. A thin dash is a sun crust (IFsc) only where the observer's note says so. The Simpson page of 2019-01-02
+  was saved without its symbol font; its letters were read with the same font from another chart (e FC, d RG, C FCxr, S IFrc).
+  The symbol as seen stays in each transcription, the comment names this ADR, and the transcription guide has the symbols.
+- Not changed: slips in the original files (a 150 cm snow depth over 55 cm of layers, two deep bases entered as surface hoar),
+  pits with no grain types, and symbols whose meaning was not confirmed. Charts from the check winters (2023-26) and this
+  winter still have the same symbols blank, so those test sets stay as they were; no record from them changes.
+- Effect on the main model, all 2,160 open-winter forecasts rerun on the corrected pits: Banff +0.08 weather-only and +0.08
+  from a pit, Parker Ridge +0.04 and -0.04. 58 forecasts change: those judged on, or started from, a corrected pit.
