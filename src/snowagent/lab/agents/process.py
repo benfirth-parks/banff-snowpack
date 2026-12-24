@@ -438,13 +438,27 @@ def second_opinion_on(g: dict) -> bool:
     return str(g.get("proc_pit_second", "off")) != "off"
 
 
+_PITLESS: dict[int, tuple[VisibleBenchmarkCase, VisibleBenchmarkCase]] = {}
+
+
+def _pitless(case: VisibleBenchmarkCase) -> VisibleBenchmarkCase:
+    """The case without its pits, the same object for every genome of a case, so that its weather is built once
+    (``column.column_forcing`` keeps it per case object; ADR-545)."""
+    from snowagent.lab.competition.runner import without_pits
+
+    hit = _PITLESS.get(id(case))
+    if hit is None or hit[0] is not case:
+        if len(_PITLESS) >= 4:
+            _PITLESS.pop(next(iter(_PITLESS)))
+        hit = _PITLESS[id(case)] = (case, without_pits(case))
+    return hit[1]
+
+
 def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float, mode: str, frac: float,
                    prob: float = 0.0, keep: bool = False) -> int:
     """ADR-278: ``second_opinion_layers`` against the same model run on weather alone from the season start."""
-    from snowagent.lab.competition.runner import without_pits
-
     try:
-        wcol, _ = cm.simulate(without_pits(case), g, ProcessExt(g))
+        wcol, _ = cm.simulate(_pitless(case), g, ProcessExt(g))
     except ValueError:
         return 0
     return second_opinion_layers(layers, hs, wcol.dz, wcol.cls, mode, frac, prob, keep)
@@ -475,7 +489,7 @@ class ProcessAgent:
             plot = str(getattr(case.site_code, "value", case.site_code))
             hf.apply(layers, col.hs, wx, float(case.horizon_hours), pit, plot,
                      float(case.as_of_day_of_year) + float(case.horizon_hours) / 24.0,
-                     guard=str(g.get("proc_hardfix_guard", "off")))
+                     guard=str(g.get("proc_hardfix_guard", "off")), step=str(g.get("proc_hardfix_step", "off")))
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
         mode = str(g.get("proc_pit_second", "off"))
         if mode != "off" and latest_season_pit(case) is not None:  # ADR-278: second opinion from the weather alone

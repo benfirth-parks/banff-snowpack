@@ -62,6 +62,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {args.date}: {len(d.items)} items; main model {mm.name} {mm.genome_id}"
               + (f" (changed from {mm.previous_id}, {len(mm.settings_changed)} settings)" if mm.changed else ""))
         return 0
+    changes = ru.load_changes(ROOT / ru.CHANGES).changes
+    main_id = ru.main_model_note(date.today(), None, ROOT / ru.MAIN, ROOT / ru.PREVIOUS, ROOT / ru.LABELS).genome_id
+    if changes[0].genome_id != main_id:
+        print(f"{ru.CHANGES}: no before-and-after scores for the main model {main_id}", file=sys.stderr)
+        return 1
     data = ru.load(args.file)
     print(f"ok: {len(data.days)} days, latest {data.days[0].date if data.days else 'none'}")
     return 0

@@ -236,11 +236,39 @@ def guarded(grain: str, before: float, fixed: float, guard: str) -> float:
     return fixed
 
 
-def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off") -> list:
+BED_GRAINS = ("MF", "IF", "RG", "DF", "PP")  # a layer under a weak layer that is not itself faceted snow
+BED_STEP = 1.0  # hand-hardness steps
+
+
+def keep_steps(layers, before: list[float | None], mode: str) -> list:
+    """ADR-250, ADR-506: keep the step under facets and depth hoar that the fix, fitted layer by layer, flattens.
+    ``split``: where the model drew a facet or depth hoar layer at least ``BED_STEP`` softer than the non-faceted layer
+    under it (``before``: hardness before the fix) and the fix left less, both layers move half the shortfall. Hardness
+    only: no layer is added, removed or relabelled. ``layers`` run from the surface down."""
+    if mode == "off":
+        return layers
+    for k in range(len(layers) - 1):
+        weak, bed, was_weak, was_bed = layers[k], layers[k + 1], before[k], before[k + 1]
+        if str(weak.grain or "")[:2] not in ("FC", "DH") or str(bed.grain or "")[:2] not in BED_GRAINS:
+            continue
+        if None in (weak.hardness_index, bed.hardness_index, was_weak, was_bed):
+            continue
+        gap = BED_STEP - (float(bed.hardness_index) - float(weak.hardness_index))
+        if was_bed - was_weak < BED_STEP - 1e-9 or gap <= 0:
+            continue
+        weak.hardness_index = float(np.clip(weak.hardness_index - gap / 2, 1.0, 6.0))
+        bed.hardness_index = float(np.clip(bed.hardness_index + gap / 2, 1.0, 6.0))
+    return layers
+
+
+def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, guard: str = "off",
+          step: str = "off") -> list:
     """The layers with their hardness replaced by the fit's (clipped to F..I); the same objects, changed in place.
-    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``)."""
+    ``guard`` (gene ``proc_hardfix_guard``, ADR-228) limits the change on crusts and weak grains (``guarded``);
+    ``step`` (gene ``proc_hardfix_step``, ADR-506) keeps the step under facets (``keep_steps``)."""
     if not layers or not hs or hs <= 0:
         return layers
+    before = [ly.hardness_index for ly in layers]
     win = Windows(wx).at(t_valid)
     age, pit_hs = pit_terms(pit, t_valid)
     rows = layer_rows(layers, hs, win, age, pit_hs, plot, doy)
@@ -250,12 +278,12 @@ def apply(layers, hs: float, wx, t_valid: float, pit, plot: str, doy: float, gua
         if ly.hardness_index is not None and math.isfinite(v):
             v = guarded(ly.grain, float(ly.hardness_index), float(np.clip(v, 1.0, 6.0)), guard)
             ly.hardness_index = float(np.clip(v, 1.0, 6.0))
-    return layers
+    return keep_steps(layers, before, step)
 
 
 def is_on(g: dict) -> bool:
     return g.get("proc_sw_hardfix", "off") == "on"
 
 
-__all__ = ["FEATURES", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "layer_rows", "matrix",
+__all__ = ["FEATURES", "Trees", "Windows", "apply", "guarded", "fix_file", "fix_hash", "is_on", "keep_steps", "layer_rows", "matrix",
            "models", "pit_terms"]

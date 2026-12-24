@@ -180,6 +180,7 @@ STEP_EFFECT = {
              "(45 days)",
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
     "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
+    "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses GFS snowfall",
     "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
     "era5": "no new ERA5 months this run; retried at the next fetch",
     "new_sites": "no new inputs for a plot outside Banff this run (Parker Ridge's stations, forecasts or ERA5 box, or "
@@ -195,9 +196,12 @@ STEP_EFFECT = {
                     "the next build",
     "main_forecast_check": "the main model's forecasts were not checked against the sensors today; the next build "
                            "keeps and checks them (archive/main_forecast_check)",
+    "pillow_check": "the main model's snow load was not checked against the snow pillow today; the next build checks "
+                    "the whole season again (archive/pillow_check)",
     "public": "public-report files not rewritten",
     "index": "sites.json not rewritten; the site lists the previous builds",
     "station_status": "station and GFS staleness not checked",
+    "sensor_health": "the plots' sensors were not checked for stuck, jumping or silent readings",
     "gfs_check": "GFS archive gaps not checked",
     "min_status": "MIN report status not updated",
     "inbox_status": "inbox status not updated",
@@ -719,6 +723,9 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-352)
 
     res["gefs"] = step("gefs", fetch_gefs, now)
+    from snowagent.ops.model_blend import fetch_blend  # several models' snowfall for forecast day 3 (ADR-405)
+
+    res["model_blend"] = step("model_blend", fetch_blend, now)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
         fetch_region_hrdps,
@@ -737,7 +744,7 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's and Tak Falls' inputs (ADR-139, ADR-353)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "region_gfs", "region_rdps", "region_hrdps", "era5",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "region_gfs", "region_rdps", "region_hrdps", "era5",
                                    "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]
@@ -977,12 +984,19 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_model"] = step("main_model", build_main, y, out_dir, now,
                              default={"model": None, "plots": {}, "warnings": []})
+    from snowagent.ops.what_if import build_what_if  # its latest forecast on made-up weather (ADR-695)
+
+    res["what_if"] = step("what_if", build_what_if, y, out_dir, now, default={"plots": [], "warnings": []})
     from snowagent.ops.forecast_check import (
         check_main_forecasts,  # its 72 h forecasts vs the sensors (ADR-223)
     )
 
     res["main_forecast_check"] = step("main_forecast_check", check_main_forecasts, y, out_dir, now,
                                       default={"summary_line": None, "warnings": []})
+    from snowagent.ops.pillow_check import check_pillows  # its snow load vs the snow pillow (ADR-498)
+
+    res["pillow_check"] = step("pillow_check", check_pillows, y, out_dir, now,
+                               default={"summary_line": None, "warnings": []})
     from snowagent.ops.storm_chance import build_storm_chance  # chance of a big snow day (ADR-352)
 
     res["storm_chance"] = step("storm_chance", build_storm_chance, out_dir, now,
@@ -1006,11 +1020,18 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
               default=None)
     res["weak_layers"] = {"files": sum(len(v) for v in wl["files"].values()), "live": wl["live"]} if wl else None
     weather, warnings = step("station_status", _station_status, now, default=({}, []))
+    from snowagent.ops.sensor_health import check_sensors  # stuck, jumping, silent or off sensors (ADR-521)
+
+    res["sensor_health"] = step("sensor_health", check_sensors, now,
+                                default={"checked": 0, "warnings": [], "summary_line": None})
+    warnings += res["sensor_health"]["warnings"]
     warnings += [w for s in res["seasons"] + res["finished_seasons"] for w in s.get("warnings", [])]  # forcing cuts
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
+    warnings += res["what_if"]["warnings"]  # no what-if runs at a plot today (ADR-695)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
+    warnings += res["pillow_check"]["warnings"]  # a plot's snow pillow check skipped (ADR-498)
     warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)
     warnings += res["blind_test"]["warnings"]  # a blind-test entry skipped, or the lab extra missing (ADR-090)
     warnings += res["region_live"]["warnings"]  # a regional spot not run (ADR-201)

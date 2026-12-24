@@ -68,6 +68,13 @@
     <div id="compare-timelines"></div>
   </section>
 
+  <section class="card trust-card" id="trust-card" hidden>
+    <h2>Trust this profile less today <span class="h2-sub" id="trust-why"></span></h2>
+    <p id="trust-say"></p>
+    <p class="meta" id="trust-meta"></p>
+    <details class="note"><summary>How this was tested</summary><div id="trust-how"></div></details>
+  </section>
+
   <section class="card" id="check-card" hidden>
     <h2>What to check when you dig <span class="h2-sub" id="check-when"></span></h2>
     <p class="meta" id="check-meta"></p>
@@ -121,9 +128,14 @@
       </div>
       <div class="profile" id="sim-profile"></div>
       <div>  <!-- one box: the two cards share five rows, so more children than that would overlap -->
+      <details class="note" id="sim-fresh" hidden><summary>"New, less certain": a weak layer that has just appeared inside the snowpack. Past pits showed these less often.</summary>
+        <p>A weak layer (facets, depth hoar, surface hoar) is marked for its first 3 days when the model starts drawing it at least 10 cm under the surface. On past pit days at Bow Summit, Goat's Eye and Simpson, the pit had a layer of that kind there about 6 times in 10, against about 9 in 10 for other weak layers. These layers are usually thin, which explains part of the gap. Winters up to 2022-23 were counted.</p>
+        <p>The mark changes no layer and says nothing about stability. It is not shown on forecasts, which were not checked. A layer without the mark can also be wrong. Research and decision support only, not an avalanche forecast.</p>
+      </details>
       <details class="note" id="sim-conf" hidden><summary>How sure is the model of each layer? The thin grey bar beside the layers: darker = past pits agreed more often. Hover a layer for details.</summary>
         <p>The model draws one answer per layer. The bar and the hover text add how that answer has held up: of the past pits where the main model drew this kind of grain at about this depth (top, middle or bottom third of the pack), at this time of winter, run from the last pit or from weather alone, the share that showed each kind of grain there. It is a count of 26 past winters at Banff and Parker Ridge (the three newest winters and this one left out), not a model output, and it never changes a layer.</p>
         <p>Checked on winters it was not counted on, the shares hold up: when it says 9 in 10, pits agreed about 9 in 10 times, and the same at 2 in 10 or 6 in 10. It sorts layers better than one number for every layer would. It is a guide to the model's usual mistakes, not to this winter's pits.</p>
+        <p>On measured-weather profiles of this winter the bar also uses the weather. The weather the model runs on is uncertain, so each day the model is run ten more times on slightly different weather (temperature off by a degree or two, storms bigger or smaller, more or less sun and wind). Where three or more of the ten draw another kind of snow in a layer, past pits agreed with the model about half the time, against more than 8 in 10 where at most one differs; this held on winters the model had never seen. Much of it is snow close to a boundary between two layers. The hover text says how many of the ten differ. No layer is changed and none of the ten is shown.</p>
         <p>Weak-layer flags (facets, depth hoar, surface hoar) also show how often pits had faceted grains near such a layer (about 9 in 10) and how often a clear weak layer with a slab above, a harder bed and a sharp hardness change (about 1 in 3, and anywhere from about 1 in 7 to 1 in 2 from winter to winter). These two did not change with depth or month in the check, so every flag of a kind gets the same numbers. Research and decision support only, not an avalanche forecast.</p>
       </details>
       <details class="note" id="sim-hard" hidden><summary>How hard could each layer be? The thin line across each layer: its likely hardness, one step either side of the model's value. Hover a layer for details.</summary>
@@ -153,6 +165,33 @@
       <p>The dates were checked on 139 layers that observers had dated ("Nov 5 crust") in 80 past pits at Bow Summit, Goat's Eye and Simpson, over 18 winters. Before a winter's first pit, half the dates were within 2 days (20 layers, none after 19 December). For snow already there at the last pit, half were within 8 days, a little better than assuming snow fell evenly through the winter, but no better than the date that depth usually has in other winters. For snow newer than the last pit the dates were no better than either, so none is shown.</p>
       <p>Crusts: on 31 of the 36 days that observers dated a crust, the plot's weather had air above freezing or rain within a day, against about half of all days. The reasons given for facets and rounds are how the model works, and have not been checked against pits. The model can also draw a layer the snow does not have. If your pit or a bulletin has a date, use that one. Research and decision support only, not an avalanche forecast.</p>
     </details>
+  </section>
+
+  <section class="card" id="whatif-card" hidden>
+    <h2><span id="whatif-title">What if?</span> <span class="h2-sub" id="whatif-when"></span></h2>
+    <p class="meta" id="whatif-meta"></p>
+    <div class="whatif-bar">
+      <div class="whatif-set" role="group" aria-label="What-if" id="whatif-what"></div>
+      <div class="whatif-set" role="group" aria-label="How long after the forecast starts" id="whatif-lead"></div>
+    </div>
+    <div class="trio">
+      <div class="cmp-col">
+        <h3>Forecast as it stands</h3>
+        <p class="note" id="whatif-base-sub"></p>
+        <div class="profile" id="whatif-base"></div>
+      </div>
+      <div class="cmp-col">
+        <h3 id="whatif-run-title"></h3>
+        <p class="note" id="whatif-run-sub"></p>
+        <div class="profile" id="whatif-run"></div>
+      </div>
+    </div>
+    <h3>What changes</h3>
+    <ul class="pub-list" id="whatif-say"></ul>
+    <h3>How far to trust this</h3>
+    <div class="table-wrap" id="whatif-trust"></div>
+    <details class="note"><summary>How the what-ifs are made and checked</summary><div id="whatif-how"></div></details>
+    <p class="note trace" id="whatif-trace"></p>
   </section>
 
   <section class="card" id="scores-card">
@@ -191,6 +230,10 @@
   <section class="card" id="grain-legend-card">
     <h2>Grain forms <span class="h2-sub">IACS colour standard</span></h2>
     <div class="legend grains" id="grain-legend"></div>
+    <p class="note">A narrow strip on the right of a layer shows a second grain type, for a mixed layer such as facets with
+      some rounds, FC (RG). Pits show what the observer wrote. The main model keeps the last pit's mixed layers, and marks
+      newer snow that is part-way between two types. About a third of a past pit's depth was written as mixed. The second
+      type is a drawing aid: it doesn't change the weak-layer flags or the scores.</p>
   </section>
 
   <section class="card" id="upload-card">
@@ -230,11 +273,16 @@
     <a href="how-it-works.html">How it works</a>.</p>
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="trust-less.js"></script>
 <script src="what-to-check.js"></script>
 <script src="since-pit.js"></script>
 <script src="reported-hoar.js"></script>
 <script src="pit-breaks.js"></script>
+<script src="mixed-layers.js"></script>
+<script src="new-weak.js"></script>
+<script src="weather-copies.js"></script>
 <script src="layer-dates.js"></script>
+<script src="what-if.js"></script>
 <script src="app.js"></script>
 <script src="site.js" defer></script>
 </body>
