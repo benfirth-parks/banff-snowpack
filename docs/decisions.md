@@ -7774,6 +7774,11 @@ the weather correction, the range and the chances fitted on other winters. No lo
 - The live main model is not one of the seven rebuilds, and the second-opinion rule (ADR-278) is off in these runs, as in the test.
   The range counts on depth sensor changes, which include wind and settling. Refit when the main model's settling or
   snowfall settings change.
+- Checked again the same day with the eight rules of ADR-680 on in the seven rebuilds, all else the same: depth range error 4.68
+  against 6.45 (27% better, 8 of 8 winters, one run 4.92, holds 79 to 80%); day-ten profile +3.4 ours (2.0 to 4.7) and +1.6
+  published (0.7 to 2.5): both still pass. The depth fit in the config is from these runs (it moved by up to 1.4 cm). The runs set
+  the date the calendar rules need. The chance of facets or hoar now meets its marks (7.5% better than the usual rate, 0.1 to
+  3.2), but on a second look at the same pits: a lead, not shown. The crust chance still fails.
 
 ## ADR-610: nine models' average temperature in the main model's forecast: not adopted (owner's eighth list, 2026-12-24)
 Test card first (`lab/analysis/forecast-blend-temperature-2026-12-23/test-card.md`), same archive, plots and winters as

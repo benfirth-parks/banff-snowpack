@@ -170,9 +170,15 @@ def plot_range(plot: str, wx, times: pd.DatetimeIndex, starts, g: dict, new_ext,
         return None
     n = int(times.get_loc(run)) + 1
     t0 = float(wx.t[n - 1])
+
+    def dated_ext():  # the calendar genes need the date of hour 0 (ADR-297), as in main_model.run_segments
+        ext = new_ext()
+        ext.doy = float(min(times[0].dayofyear, 365))
+        return ext
+
     before = [s for s in starts if s[1].t_rel_h <= t0]
     rec, pit = before[-1] if before else (None, None)
-    hs0 = 100 * _column(wx, pit, g, new_ext, site_code, t0).hs
+    hs0 = 100 * _column(wx, pit, g, dated_ext, site_code, t0).hs
     days = [int(d) for d in cfg["depth"]]
     depth, drawn, fh = [], [], hashlib.sha256()
     valid = run + pd.Timedelta(days=days[-1])
@@ -180,7 +186,7 @@ def plot_range(plot: str, wx, times: pd.DatetimeIndex, starts, g: dict, new_ext,
         fwx = join(wx, n, b)
         for v in ("t", "ta", "rh", "vw", "sw", "lw", "psum"):
             fh.update(np.ascontiguousarray(np.round(getattr(fwx, v), 6)).tobytes())
-        cols = [_column(fwx, pit, g, new_ext, site_code, t0 + 24 * d) for d in days]
+        cols = [_column(fwx, pit, g, dated_ext, site_code, t0 + 24 * d) for d in days]
         depth.append([100 * c.hs for c in cols])
         drawn.append(site_rows(cols[-1], g, pit, (fwx, t0 + 24 * days[-1], site_code, valid.dayofyear + valid.hour / 24)))
     change = np.array(depth) - hs0

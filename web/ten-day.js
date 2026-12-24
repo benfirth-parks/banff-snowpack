@@ -20,7 +20,7 @@ const TenDay = {
   html(entry, dayName, column, tested) {
     if (!entry) return "";
     const b = TenDay.bars(entry, dayName), t = entry.typical, last = entry.days[entry.days.length - 1];
-    const rows = b.rows.map((r) => `<div class="td-row" title="Middle: ${r.midCm} cm"><span>${r.when}</span><span class="td-bar"><i class="td-now" style="left:${b.start}%"></i><i class="td-rng" style="left:${r.left}%;width:${r.width}%"></i><i class="td-mid" style="left:${r.mid}%"></i></span><b>${r.text}</b></div>`).join("");
+    const rows = b.rows.map((r) => `<div class="td-row" title="Middle: ${r.midCm} cm"><span>${r.when.replace(/ (\S+)$/, ' <span class="td-mon">$1</span>')}</span><span class="td-bar"><i class="td-now" style="left:${b.start}%"></i><i class="td-rng" style="left:${r.left}%;width:${r.width}%"></i><i class="td-mid" style="left:${r.mid}%"></i></span><b>${r.text}</b></div>`).join("");
     const col = t && t.L && t.L.length && last.day === 10 ? `<figure class="td-col">${column(t.L, t.hs)}<figcaption>${dayName(new Date(t.valid_utc))}, typical run</figcaption></figure>` : "";
     return `<div class="td"><p class="td-h">Likely snow depth, next ten days</p><div class="td-main"><div>${rows}</div>${col}</div>
   <p class="td-n">From ${entry.runs} runs of the weather ensemble. ${tested && tested.range_holds ? `On past winters the sensor ended inside the range ${Math.round(tested.range_holds * 10)} times in 10. ` : ""}<span class="td-k">The thin line is the depth at the start.</span></p></div>`;
