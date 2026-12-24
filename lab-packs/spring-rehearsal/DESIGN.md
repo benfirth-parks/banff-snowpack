@@ -59,3 +59,4 @@ Spring check 5 (change 275) is also worked out on these results, as a rehearsal 
 About 20 minutes a training, so about 2 to 2.5 Mac hours alone, longer because another test shares the Mac tonight.
 
 ## Log
+- 24 Dec 2026, 03:34 UTC: training started on the Mac, no score opened. Count corrected: 23 hidden winters, 12 in block 1 and 11 in block 2 (the list in blocks.json never changed; the text above says 22). Leak check of run 1-71: 248 Banff and 102 Parker training cases, 0 from hidden, locked or current winters. Results are pushed to branch claude/project-thread-zbvrxc.
