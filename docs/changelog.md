@@ -10,6 +10,11 @@
 - The hardness fix refit without draw 5296's winters (`hardfix-refit-draw5296-2026-12-22`) feeds the clean draw check of the seed-117 winner: **PASS** against SNOWPACK (pooled +0.147, 3 wins of 3 on 58 held-out cases). Level with the main model (+0.0009; that comparison is in-sample for the main model).
 - Seed-120 early-season retrain finished; its reduced promotion check is queued. Seed-119 full check re-queued after the runner stopped it.
 - Lab records only. No model, score, site or config change, so verification numbers are unchanged.
+## 2026-12-24 deep packs: slower new faceting near the top tested at Banff (ADR-780, off)
+- New fixed genes `col_deep_facet_hs` / `_band_m` / `_mult` (off by default; compiled column matched, `REFERENCE_SHA` renewed).
+- Model bank, Banff, hidden winters: +0.38 weather-only, +0.32 from a pit on our score (deep pits +2.3 / +1.8), published
+  level; but +0.2 in trainings with the eight ADR-680 rules and a tie on today's site model. Site model unchanged.
+- Report: `lab/analysis/deep-pack-facets-banff-2026-12-24` (project folder); diagnosis in `deep-snow-gap-2026-12-24`.
 
 ## 2026-12-24 main model: eight small rules switched on together (ADR-680)
 - The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
