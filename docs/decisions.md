@@ -7777,3 +7777,20 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-615: needles and dirt darkening the snow near trees (2026-12-24, tested, not adopted)
+Context: ninth list, item 8. All four plots are small openings in forest. Litter lowers snow albedo, is buried by storms
+and returns to the surface with melt; the column model's albedo knows only the days since snowfall.
+Decision: fixed genes, off by default (main genome hash 1cbb9e3acc unchanged; `max_genes` 112), in `column.py` and
+`fastcol.c`. The rule subtracts from whatever clean-snow albedo the model has, so it is separate from ADR-630.
+- `proc_lit_rate`: surface share newly covered per day (0 = off; 0.006 in evergreen forest, SMRF after Hardy et al. 2000).
+- `proc_lit_effect`: albedo lost per unit of cover (0.5: litter of albedo 0.2 mixed in; 1.46: measured, Peterson et al.).
+- `proc_lit_resurface`: buried cover returns in step with the share of the pack that melts. New snow buries cover with an
+  e-folding of 5 mm water; a start pit begins with rate x (its water / 3 mm a day) buried. Both are judgements, not tuned.
+- `proc_lit_clean_old`: clean old-snow albedo to use with it (0 = `col_albedo_old`).
+Result (`lab/analysis/needles-dirt-2026-12-24`, test card first, open winters only, no retrain): seven versions average -0.10
+to -0.47 over the four site and mode sets against a mark of +0.3; three draws keep main; the version named beforehand
+(0.006, 1.46) is -0.47 and fails the second mark (-0.44, error 0.16). **Fails, not adopted.** Darker snow melts more (Banff
+April 17 -> 47 mm in 30 days, sampled) where the model already melts too much. A second round with ADR-202's refresh at
+2 mm, so that traces of snow no longer reset the albedo, also fails and litter adds nothing there. Not to be tuned further
+on these winters; a measured spring albedo at a plot would be needed first.

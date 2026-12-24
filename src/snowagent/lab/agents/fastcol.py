@@ -43,7 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "b799fe95bc850754"
+REFERENCE_SHA = "62da3ae436eca93a"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
@@ -59,18 +59,19 @@ GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_vi
                  "col_facet_visc_cold": 0.0, "col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0,
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,
-                 "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0}
+                 "proc_crust_facet_mult": 0.0, "proc_boost_pack_tmax_c": 1.0,
+                 "proc_lit_rate": 0.0, "proc_lit_effect": 0.5, "proc_lit_clean_old": 0.0}
 PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_density_max", "proc_crust_boost_below",
                  "proc_crust_boost_above", "proc_wet_facet_mult", "proc_nsf_depth_m", "proc_nsf_gradient_k_m",
                  "proc_nsf_hours", "proc_nsf_max_density", "proc_sh_best_wind_ms", "proc_sh_calm_frac",
                  "proc_sh_vapour_ref_hpa", "proc_drift_wind_ms", "proc_slab_density_kg_m3", "proc_ground_cool_frac",
                  "proc_cg_rain_mm", "proc_cg_warm_h", "proc_cg_sun_wm2", "proc_cg_sun_days", "proc_facet_excess_cap")
 COLUMN_CONSTANTS = ("LF", "C_ICE", "G", "EPS_SNOW", "SIGMA", "DT", "MAX_DZ_TOP", "MAX_ELEMENTS", "MIN_DZ",
-                    "WET_MF_H", "OLD_SNOW_F2", "GRAD_AVG_H", "SH_MIN_BURIED_M")
+                    "WET_MF_H", "OLD_SNOW_F2", "GRAD_AVG_H", "SH_MIN_BURIED_M", "LIT_BURY_MM", "LIT_SNOW_MM_DAY", "LIT_ALBEDO")
 PROCESS_CONSTANTS = ("PACK_DEPTH_M", "GROUND_E_FOLD_M", "GROUND_AVG_H", "HARD_MELT_RHO", "SPELL_END_H")
 SWITCHES = ("process", "on_kinetics", "on_crust", "on_wet", "on_surface", "on_hoar", "on_wind", "on_ground",
             "on_round", "on_crustgate", "on_duration", "melt_brake", "melt_refreeze", "dh_base_on", "old_facets_on",
-            "persist_on", "facet_visc_pit", "slow_where", "crust_facet_lower", "sum_compensated")
+            "persist_on", "facet_visc_pit", "slow_where", "crust_facet_lower", "lit_back", "sum_compensated")
 BASE_LIMITS = ("col_dh_base_m", "col_dh_base_frac")
 PARAMS = (*GENES, *GENE_DEFAULTS, *PROCESS_GENES, *COLUMN_CONSTANTS, *PROCESS_CONSTANTS, *SWITCHES, *BASE_LIMITS)
 SLOW_WHERE = {"rounded": 1, "lower": 2, "lower_or_new": 3}  # anything else: everywhere
@@ -321,6 +322,7 @@ def _params(g: dict, ext, process: bool) -> np.ndarray:
           "facet_visc_pit": g.get("col_facet_visc_scope", "all") == "pit",
           "slow_where": SLOW_WHERE.get(str(g.get("col_slow_facet_where", "all")), 0),
           "crust_facet_lower": str(g.get("proc_crust_facet_where", "all")) == "lower",
+          "lit_back": str(g.get("proc_lit_resurface", "on")) == "on",
           "sum_compensated": sys.version_info >= (3, 12),
           "col_dh_base_m": g.get("col_dh_base_m", cm.DH_BASE_M),
           "col_dh_base_frac": g.get("col_dh_base_frac", cm.DH_BASE_FRAC)}

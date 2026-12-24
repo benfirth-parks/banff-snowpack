@@ -663,6 +663,9 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     int process = G(process) != 0.0;
     double tg = G(col_ground_temp_c), ts = 0.0, since = 240.0, alb_h = 240.0, fresh = 0.0, ta_bar = 0.0;
     int have_bar = 0;
+    /* ADR-615: needles and dirt on the surface and buried */
+    double lit_rate = G(proc_lit_rate), lit_top = 0.0, lit_in = lit_rate * pairwise(c->ice, c->n) / G(LIT_SNOW_MM_DAY);
+    double alb_old = G(proc_lit_clean_old) != 0.0 ? G(proc_lit_clean_old) : G(col_albedo_old), pack_mm = 0.0;
     for (int i = 0; i < nh; i++) {
         double ta = Ta[i], vw = Vw[i], pr = Pr[i], sf = Sf[i], rain = pr * (1.0 - sf), rn = Rn[i], add = 0.0;
         if (isfinite(Hs[i])) {
@@ -702,10 +705,23 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             since += 1.0;
             alb_h += 1.0;
         }
-        if (!c->n) continue;
+        if (!c->n) {
+            lit_top = lit_in = 0.0;
+            continue;
+        }
         /* 2 surface energy balance and melt */
-        double albedo = G(col_albedo_old)
-                        + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+        double albedo = alb_old + (G(col_albedo_fresh) - alb_old) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+        if (lit_rate > 0.0) {
+            if (add > 0.0) {
+                double stay = lit_top * exp(-add * rn / G(LIT_BURY_MM));
+                lit_in += lit_top - stay;
+                lit_top = stay;
+            }
+            lit_top += lit_rate / 24.0;
+            albedo = albedo - G(proc_lit_effect) * MIN2(lit_top, 1.0);
+            albedo = MAX2(albedo, G(LIT_ALBEDO));
+            pack_mm = pairwise(c->ice, c->n);
+        }
         double q_melt, melt = 0.0;
         surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
         if (q_melt > 0) {
@@ -713,9 +729,17 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
             notes[4] = 1.0;
         }
         notes[3] += melt;
+        if (lit_rate > 0.0 && G(lit_back) != 0.0 && melt > 0.0) {
+            double part = melt / MAX2(pack_mm, 1e-9), back = lit_in * MIN2(part, 1.0);
+            lit_top += back;
+            lit_in -= back;
+        }
         notes[2] += rain;
         tidy(e, c);
-        if (!c->n) continue;
+        if (!c->n) {
+            lit_top = lit_in = 0.0;
+            continue;
+        }
         /* 3 conduction and phase change */
         double tg_h = tg;
         if (process) {

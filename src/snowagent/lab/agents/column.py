@@ -90,6 +90,9 @@ MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
+LIT_BURY_MM = 5.0  # ADR-615: new snow (mm water) that buries all but 1/e of the litter on the surface
+LIT_SNOW_MM_DAY = 3.0  # ADR-615: a start pit's water / this = the days it has been collecting litter
+LIT_ALBEDO = 0.2  # ADR-615: albedo of litter; the surface never gets darker
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
@@ -796,6 +799,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
+    # ADR-615: needles and dirt, as the share of the surface they cover (on top) or would cover (buried)
+    lit_rate, lit_effect = float(g.get("proc_lit_rate", 0.0)), float(g.get("proc_lit_effect", 0.5))
+    lit_back = g.get("proc_lit_resurface", "on") == "on"
+    lit_top, lit_in = 0.0, lit_rate * float(col.ice.sum()) / LIT_SNOW_MM_DAY
+    alb_old = float(g.get("proc_lit_clean_old", 0.0)) or g["col_albedo_old"]
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
             break
@@ -849,18 +857,31 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             since_snow += 1.0
             alb_h += 1.0
         if not len(col):
+            lit_top = lit_in = 0.0
             yield col, notes, i
             continue
         # 2 surface energy balance and melt
-        albedo = g["col_albedo_old"] + (g["col_albedo_fresh"] - g["col_albedo_old"]) * math.exp(
-            -alb_h / 24.0 / g["col_albedo_decay_days"])
+        albedo = alb_old + (g["col_albedo_fresh"] - alb_old) * math.exp(-alb_h / 24.0 / g["col_albedo_decay_days"])
+        if lit_rate > 0.0:
+            if dz_new > 0.0:
+                stay = lit_top * math.exp(-dz_new * rho_new / LIT_BURY_MM)
+                lit_in += lit_top - stay
+                lit_top = stay
+            lit_top += lit_rate / 24.0
+            albedo = max(albedo - lit_effect * min(lit_top, 1.0), LIT_ALBEDO)
+            pack_mm = float(col.ice.sum())
         ts, q_melt = _surface_temperature(g, col, ta, vw, float(wx.sw[i]), float(wx.lw[i]), albedo)
         hr.ts, hr.q_melt, hr.since_snow = ts, q_melt, since_snow
         melt = _melt_top(col, q_melt / LF) if q_melt > 0 else 0.0
         notes["melt_mm"] += melt
+        if lit_rate > 0.0 and lit_back and melt > 0.0:
+            back = lit_in * min(melt / max(pack_mm, 1e-9), 1.0)
+            lit_top += back
+            lit_in -= back
         notes["rain_mm"] += rain
         _tidy(col)
         if not len(col):
+            lit_top = lit_in = 0.0
             yield col, notes, i
             continue
         # 3 conduction and phase change

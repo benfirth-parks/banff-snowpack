@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 needles and dirt darkening the snow near trees, tested, not adopted (ADR-615)
+- Four fixed genes, off by default (`proc_lit_rate`, `proc_lit_effect`, `proc_lit_resurface`, `proc_lit_clean_old`), in the
+  reference code and the compiled copy. `max_genes` 112. The main model, the site and the regional map are unchanged, so
+  verification numbers are unchanged.
+- Best version -0.10 points averaged over Banff and Parker, weather-only and from a pit, against a mark of +0.3: fails.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
