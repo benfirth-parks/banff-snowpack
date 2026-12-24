@@ -62,3 +62,4 @@ retrain plan as it stands.
 - Six pairs: luck on the published measure is about 1.6-1.8 points per training, so its guard is read with its range.
 
 ## Dated lines
+- 24 Dec ~14:05 UTC, before any training: the model-bank thread's near-miss results are about 5 hours away, so nothing is added to side B. Waiting would leave the Mac idle; the bundle is as listed above.
