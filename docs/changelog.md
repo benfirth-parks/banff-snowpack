@@ -30,13 +30,14 @@
   changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
   Tests in `tests/unit/test_web_unusual.py`.
 
-## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
-- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
-  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
-  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
-- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
-  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
-  `tests/unit/test_web_nine_models.py`.
+## 2026-12-24 pit reading errors fixed (ADR-775)
+- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
+  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
+- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
+  No record from the check winters or this winter changes.
+- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
+- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
+  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
 
 ## 2026-12-24 the regional map builds on the compiled column model, with identical numbers (ADR-750)
 - `fastcol.run_at` reads a compiled run on the way: the depth every hour and the column at chosen hours. The daily
@@ -52,6 +53,14 @@
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
+## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
+- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
+  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
+  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
+- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
+  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
+  `tests/unit/test_web_nine_models.py`.
 
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
