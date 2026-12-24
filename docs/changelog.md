@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
+- The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
+  before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-24 clean hardness-fix check of the seed-118 winner (docs and lab only, no model change)
 - The hardness fix was refitted without the three fixed held-out winters (ADR-246), and the seed-118 full check was run again on
   it. It was not clean before. Against SNOWPACK: pooled 0.6504 against 0.4334, 3 wins 0 losses (PASS). Against the main model:

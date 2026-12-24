@@ -14,6 +14,8 @@ never should.
   folder or a cloud folder (iCloud Drive, Dropbox, Google Drive, OneDrive), or if the vault is not encrypted.
 - Only the fields the checks need are read. Observer names, comments and any other columns are skipped as the file
   is read and are never kept.
+- Fatality-related records are left out. You list the dates in the vault, and nothing is scored until you have filled in
+  the list (`[]` if there are none).
 - Results are written inside the vault only. The screen shows nothing about them unless you add `--show`.
 - A shareable summary is switched off. Only you can switch it on (in the vault's `settings.yaml`), and even then it
   holds aggregate numbers only, hides any number built from fewer than 10 records, and stays in the vault until you
@@ -41,12 +43,36 @@ In Terminal, from the code folder, with the lab's Python set up as usual:
 3. Open it: `snowagent-infoex vault open ~/InfoEx.sparsebundle` (it appears at `/Volumes/InfoEx`).
 4. Set it up: `snowagent-infoex vault init /Volumes/InfoEx`
 5. Put the InfoEx CSV exports in `/Volumes/InfoEx/incoming/` (Finder is fine).
-6. See how each file was read: `snowagent-infoex check /Volumes/InfoEx`
+6. In `/Volumes/InfoEx/settings.yaml`, fill in the fatality list (next section).
+7. See how each file was read: `snowagent-infoex check /Volumes/InfoEx`
    This lists each file's table type, row count and any column headings it did not use. If a heading the checks
    need is listed (for example your export calls slab thickness something else), add it under `columns:` in
    `/Volumes/InfoEx/settings.yaml`; the file explains how.
-7. In `settings.yaml`, map InfoEx location names to plots under `locations:` (for example your Bow Summit study
+8. In `settings.yaml`, map InfoEx location names to plots under `locations:` (for example your Bow Summit study
    plot's InfoEx name to `bow_summit`). Records with coordinates are also matched to the nearest plot within 15 km.
+
+## Leaving out fatality-related records
+
+The tools cannot recognise these records, because they never read comments. In the vault's `settings.yaml`, list the
+dates under `fatality_exclusions:`, including the days of any site investigation:
+
+```yaml
+fatality_exclusions:
+  - date: 2001-01-01
+  - {first: 2001-02-01, last: 2001-02-04, place: "Example Location Name"}
+```
+
+- Write `fatality_exclusions: []` if there are none. If your `settings.yaml` was made before this was added, add the line.
+- An entry without a place leaves out everything on those days, in every table. This is the safest choice.
+- An entry with a place (a plot name or an InfoEx location name) leaves out that place only. Records on those days with
+  no place, or one that cannot be told apart, are left out too.
+- With a list, records without a readable date are left out, because they cannot be checked against it.
+- Listed days are taken out of the avalanche comparison, so they are not counted as days without avalanches.
+- A related record on a day you did not list stays in. Add its date.
+
+`check` and `score` print how many records each entry left out, without its dates or place. Zero means the dates or place
+may be wrong. Results made before you filled in or changed the list still include the old records: delete those folders
+from `results/` and run `score` again. The list stays in the vault. Do not paste it, or the counts, into any chat.
 
 ## Each time
 

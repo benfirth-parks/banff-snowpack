@@ -40,6 +40,7 @@ def make(root: Path, seasons: tuple[str, ...] = ("2024-2025", "2025-2026"), seed
     (root / MARKER).write_text(json.dumps({"kind": "fake-samples", "note": "invented test data"}) + "\n")
     (root / "settings.yaml").write_text(
         TEMPLATE.replace("first_season: 2012-2013", f"first_season: {seasons[0]}")
+        .replace("\nfatality_exclusions:\n", f"\nfatality_exclusions:\n  - date: {seasons[0][5:]}-01-15\n")  # an invented date
         .replace("locations: {}", "locations:\n  " + "\n  ".join(f'"{k}": {v}' for k, v in FAKE_LOCATIONS.items())))
     inc = root / "incoming"
     av, tests, prof, pwl, hz, wx = [], [], [], [], [], []
