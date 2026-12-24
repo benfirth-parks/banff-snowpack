@@ -4,6 +4,34 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "changes": [
   {
+   "date": "2026-12-24",
+   "title": "Eight small rules switched on together",
+   "text": "Eight small rules, each too weak to pass alone, now act together: on depth hoar near the ground, crusts, melt grains in a warm snowpack, settling of deep snow, the number of layers drawn late in the season, and how sure weak layers are. Most of the gain is in runs on weather alone.",
+   "genome_id": "4a58533d4e",
+   "before_label": "Previous version",
+   "scores": [
+    {"plot": "Banff", "run": "pit", "winters": "past", "measure": "ours", "n": 877, "before": 67.02, "after": 67.68, "change": 0.66},
+    {"plot": "Banff", "run": "weather", "winters": "past", "measure": "ours", "n": 877, "before": 64.74, "after": 65.64, "change": 0.91},
+    {"plot": "Parker Ridge", "run": "pit", "winters": "past", "measure": "ours", "n": 203, "before": 67.75, "after": 67.73, "change": -0.02},
+    {"plot": "Parker Ridge", "run": "weather", "winters": "past", "measure": "ours", "n": 203, "before": 65.5, "after": 65.58, "change": 0.08},
+    {"plot": "Banff", "run": "pit", "winters": "past", "measure": "published", "n": 871, "before": 62.77, "after": 62.79, "change": 0.02},
+    {"plot": "Banff", "run": "weather", "winters": "past", "measure": "published", "n": 871, "before": 60.84, "after": 62.41, "change": 1.57},
+    {"plot": "Parker Ridge", "run": "pit", "winters": "past", "measure": "published", "n": 203, "before": 61.44, "after": 62.13, "change": 0.69},
+    {"plot": "Parker Ridge", "run": "weather", "winters": "past", "measure": "published", "n": 203, "before": 58.07, "after": 59.14, "change": 1.07},
+    {"plot": "Banff", "run": "pit", "winters": "check", "measure": "ours", "n": 68, "before": 64.63, "after": 64.56, "change": -0.07},
+    {"plot": "Banff", "run": "weather", "winters": "check", "measure": "ours", "n": 68, "before": 62.74, "after": 63.33, "change": 0.59},
+    {"plot": "Parker Ridge", "run": "pit", "winters": "check", "measure": "ours", "n": 24, "before": 57.39, "after": 58.24, "change": 0.85},
+    {"plot": "Parker Ridge", "run": "weather", "winters": "check", "measure": "ours", "n": 24, "before": 57.35, "after": 60.53, "change": 3.17},
+    {"plot": "Banff", "run": "pit", "winters": "check", "measure": "published", "n": 66, "before": 55.89, "after": 55.57, "change": -0.32},
+    {"plot": "Banff", "run": "weather", "winters": "check", "measure": "published", "n": 66, "before": 56.01, "after": 57.9, "change": 1.89},
+    {"plot": "Parker Ridge", "run": "pit", "winters": "check", "measure": "published", "n": 24, "before": 52.05, "after": 54.15, "change": 2.1},
+    {"plot": "Parker Ridge", "run": "weather", "winters": "check", "measure": "published", "n": 24, "before": 51.36, "after": 52.25, "change": 0.9}
+   ],
+   "unchanged": [],
+   "note": "On winters withheld from seven rebuilt versions the average gain was +0.94 on our score and +1.06 on the published measure.",
+   "source": "retrain-shelved-2026-12-24"
+  },
+  {
    "date": "2026-12-23",
    "title": "Facets drawn weaker than the layer beneath them",
    "text": "The hardness correction now keeps the step between a facet layer and the layer beneath it. This was adopted for a separate, stricter count of weak layers under a slab (+9.6 from a pit, +4.0 weather-only on withheld winters); false weak layers on that count about doubled.",

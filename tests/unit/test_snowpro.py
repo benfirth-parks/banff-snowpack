@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from snowagent.obs.snowpro import grain_1990, parse_snowpro
+from snowagent.obs.snowpro import _size, grain_1990, parse_snowpro
 
 V21 = """[SNOWPROFILE: version]
 2.1
@@ -213,3 +213,68 @@ def test_bare_class_9_marked_crust_unspecified(tmp_path):
     crust = o["layers"][1]
     assert crust["grain_form"] is None and crust["crust_unspecified"] is True
     assert "crust_unspecified" not in o["layers"][0]
+
+
+V3_DOWN = """[File]
+Release=3.0
+[Id]
+Date=2009-03-05
+Time=09:53
+[Surface]
+PackHeight=137
+LayerDown=1
+[SnowHeight]
+1=0
+2=110
+[SnowTemp]
+1=-8.0
+2=-0.4
+[CrystalLLayers]
+BottomOfPit=140
+Count=4
+[CrystalLayerHeight]
+1=-1
+2=19
+3=20
+4=92
+[CrystalLayerGrainForm1]
+1=2a
+2=2a
+3=9e
+4=4a
+[CrystalLayerGrainDiameter1]
+2=.5
+4=.25-1
+[CrystalLayerHandHardness]
+1=N/A
+2=F
+3=1F
+4=P
+[ShearLayerHeight]
+1=52
+[ShearLayerType]
+1=Compression
+"""
+
+
+def test_v3_layerdown_file_read_from_the_surface(tmp_path):
+    """ADR-775: LayerDown=1 gives each layer's bottom as a depth; the part below the last layer was not dug."""
+    p = tmp_path / "PSP090305.pro"
+    p.write_text(V3_DOWN)
+    o = parse_snowpro(p, "Etc/GMT+7")
+    got = [(ly["top_cm"], ly["bottom_cm"], ly["grain_form"], ly["hardness"]) for ly in o["layers"]]
+    assert got == [(137, 118, "DFdc", "F"), (118, 117, "MFcr", "1F"), (117, 45, "FCso", "P")]
+    assert o["temperatures"] == [{"height_cm": 137, "t_c": -8.0}, {"height_cm": 27, "t_c": -0.4}]
+    assert o["tests"][0]["height_cm"] == 85 and "snowpro_3_layerdown_heights_from_depths" in o["flags"]
+
+
+def test_v3_layerdown_without_snow_depth_places_nothing(tmp_path):
+    p = tmp_path / "x.pro"
+    p.write_text(V3_DOWN.replace("PackHeight=137\n", ""))
+    o = parse_snowpro(p, "Etc/GMT+7")
+    assert o["layers"] == [] and o["temperatures"] == [] and o["tests"][0]["height_cm"] is None
+
+
+def test_grain_size_without_a_leading_zero():
+    assert _size(".5") == [0.5] and _size(".25-1") == [0.25, 1.0]
+    assert _size("0.5-1.5") == [0.5, 1.5] and _size("2-3") == [2.0, 3.0] and _size("") is None

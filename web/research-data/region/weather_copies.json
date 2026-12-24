@@ -1,0 +1,52 @@
+{
+ "version": "map-copies-1",
+ "decision": "ADR-743",
+ "built_utc": "2026-12-24T06:59Z",
+ "label": "Research and decision support only, not an avalanche forecast. Counts of past field pits, not a model output: the map's layers are unchanged.",
+ "variant": "combined_v5",
+ "model_config_sha256": "4570975d16209392c67de9446568d713b2bd17f8772e5d2a3dedf113c105e425",
+ "inputs": {
+  "runs": "e02d8d52cd6b961916ba5cb10372a1adbbcce65505a38056adf7d03acfeed8d1"
+ },
+ "seasons": [
+  "2015-2016",
+  "2016-2017",
+  "2017-2018",
+  "2018-2019",
+  "2019-2020",
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "pits": 154,
+ "copies": 10,
+ "agree_max": 1,
+ "disagree_min": 3,
+ "coef": [
+  0.888,
+  0.617,
+  -2.4832
+ ],
+ "held_out": {
+  "error_table": 0.1765,
+  "error_with_runs": 0.1652,
+  "winters_better": 8,
+  "winters": 8,
+  "right": {
+   "agree": 0.825,
+   "disagree": 0.484
+  },
+  "snow_share_disagree": 0.242,
+  "spots": {
+   "least": 0.818,
+   "middle": 0.747,
+   "most": 0.62
+  }
+ },
+ "high": {
+  "from_m": 2250,
+  "pits": 17,
+  "said": 0.761,
+  "seen": 0.631
+ }
+}

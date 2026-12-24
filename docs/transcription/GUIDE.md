@@ -33,6 +33,8 @@ Visual key: `docs/transcription/iacs_symbol_key.png` (icons from snowpyt, MIT li
 | ─ (short bar, columns) | PPco | only if clearly PP context |
 | `↔` double-headed arrow / `⊸` needle | PPnd | needles |
 | filled hexagon/`✳` in circle | PPgp | graupel ("Graupel" often written) |
+| asterisk over an open triangle | PPgp | graupel (niViz, Avanet, SnowPilot; ADR-775) |
+| `∀` V with crossbar | PPrm | rime (niViz, Avanet; ADR-775) |
 | ▲ filled triangle | PPhl | hail |
 | `/` single slash | DF | decomposing/fragmented |
 | broken slash `⁄ ⁄` | DFbk | wind-broken |
@@ -56,7 +58,7 @@ Visual key: `docs/transcription/iacs_symbol_key.png` (icons from snowpyt, MIT li
 | filled bar `▬` | IF / IFil | ice layer |
 | vertical filled bar | IFic | ice column |
 | `=` two horizontal lines | IFrc | rain crust (OGRS/IACS "=") |
-| sun-crust mark or "sun crust" written | IFsc | |
+| short thin dash `–` with "sun crust" written | IFsc | a dash with no such note stays null + uncertain |
 
 Secondary form in parentheses, e.g. `●(□)` -> `grain_form: "RG", grain_form_2: "FC"`;
 `/(□)` -> DF with FC; `∧(□)` -> DH with FC. Two symbols without parentheses: first is primary.
@@ -108,7 +110,7 @@ add `"grain_form"` to `uncertain_fields`.
 - **Blank vs illegible:** a cell that is blank in the source -> null, NOT listed in `uncertain_fields`,
   and add "blank in source: <fields>" to the layer `comment`. Illegible -> null AND listed.
 - **Two density values in one layer:** `density_kg_m3` = their mean; put both values in `comment`.
-- **Unmapped glyphs:** e.g. `∀` (V with crossbar): grain_form null + uncertain. Three joined circles
+- **Unmapped glyphs** (none of the symbols in the table): grain_form null + uncertain. Three joined circles
   whose exact subclass is unclear: use the class `MF` (not a guessed subclass).
 - **Dates:** the date printed on the chart goes in `header.date_local` and wins over the file name; do
   not change `record_id`. Mention a disagreement in `transcriber_notes`.
@@ -132,10 +134,8 @@ add `"grain_form"` to `uncertain_fields`.
 - **Hardness-only charts** (no grain table): grain fields null, comment "blank in source: grain";
   confidence reflects boundary/hardness quality.
 - **SnowPilot/Avanet PF/PS** = foot penetration / ski penetration (cm).
-- More unmapped glyphs (null + uncertain): `∀`; arch with a crossbar and no box beneath.
+- More unmapped glyphs (null + uncertain): arch with a crossbar and no box beneath.
 - Missing HS field: `hs_cm` null (do not take the axis top). Test with no leader line: `height_cm` null.
-- More unmapped glyphs: asterisk over a triangle (SnowPilot; possibly graupel/rime) - null + uncertain,
-  describe it in `grain_symbol_as_seen`.
 - **Bar reaching the plot frame** beyond the last labelled class: record the class at the frame and add
   `"hardness"` to `uncertain_fields` (possibly clipped).
 - `profile_depth_cm` = observed pit depth measured from the surface (HS minus pit-bottom height).
