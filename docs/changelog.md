@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-24 main model: eight small rules switched on together (ADR-680)
+- The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
+  gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,
+  settles deep old snow faster after a pit, trusts facets on rounded snow less, breaks down crusts near the ground sooner and
+  has a ground 0.5 K colder from 1 February. Each had gained too little to pass alone. No retrain.
+- Verification: rebuilt models on hidden winters +0.94 on our score and +1.06 on the published one (mean of four); one look at the
+  locked winters +1.14 and +1.14. Banff from a pit is level there. New main model id 4a58533d4e (was 1cbb9e3acc).
+- The regional map keeps the model without the eight rules (`config/region_live.yaml`).
+- Fixed: the site's run did not pass the day of the year to the column model, so date-based rules could not act there.
+- Also tested: training from scratch with the rules (-0.84) or with a surface-temperature fix (+0.20). Neither is kept.
+
 ## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
 - `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
   it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
@@ -47,14 +58,6 @@
 - 24 December's build: 289 s before, 160 s now (4-core cloud), the spot file identical byte for byte. Past winters: 48 columns
   46 s before, 11 s now, every file identical. No rule, setting, schedule or published number changes; verification
   numbers are unchanged. Tests in `tests/unit/test_fastcol.py` and `tests/unit/test_region_live.py`.
-
-## 2026-12-24 eight shelved rules brought together, off by default (ADR-680)
-- Eight small rules from earlier tests now sit side by side in the lab column model and its fast copy, all switched off.
-  The site's main model, its scores and its verification numbers are unchanged.
-- Switched on together in the seven stored rebuilds they gain 0.94 on the mean of the four scores and do not lose on the
-  published measure. Models retrained from scratch with them do not gain (-0.84), nor with the surface fix (+0.20).
-  Nothing is adopted.
-- Fixed: the site's run did not pass the day of the year to the column model, so date-based rules could not act there.
 
 ## 2026-12-24 the column model's physics tested against known answers (ADR-620)
 - `tests/unit/test_lab_known_answers.py`: heat conduction, a cooling surface, melt, settling and water entering cold

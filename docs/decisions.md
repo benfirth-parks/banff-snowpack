@@ -7911,12 +7911,12 @@ costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hou
 Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
 2026-27 spring pits.
 
-## ADR-680: the eight shelved rules on one branch, off; tried together in the stored rebuilds (2026-12-24)
+## ADR-680: main model: eight small rules switched on together (2026-12-24)
 Context: ninth list, item 6. Eight rules that each gained too little to pass alone sat on separate branches: depth hoar by
 age (ADR-235), slow depth hoar (ADR-212), late or deep layer joining (ADR-441), melt grains that resist faceting in a warm
 pack (ADR-236), faster settling of deep old snow (ADR-461), less trust in facets on rounded snow (ADR-204), near-ground
 crust breakdown (ADR-449) and a colder ground from 1 February (ADR-297). `past-experiments-2026-12-24` shortlisted them.
-Decision: all are genes in `column.py`, `process.py` and `fastcol.c`, fixed and off by default (main genome hash 1cbb9e3acc and
+Code: all are genes in `column.py`, `process.py` and `fastcol.c`, fixed and off by default (the genome 1cbb9e3acc and
 its stored scores unchanged). New scope genes: `col_deep_visc_scope` and `col_slow_dh_scope` (with or without a start pit) and
 `col_late_merge_where` (Banff only: Parker's observers draw as many layers in deep snow as the model). The date rules
 need the forcing's day of year; `ops/main_model.py` now passes it, which ADR-297 lacked on the site. `max_genes` 160,
@@ -7931,5 +7931,14 @@ trainings, one of which reproduced exactly): with the eight on and 15 of their n
 **-0.84** (Banff weather-only +0.39, from a pit -0.36, Parker -1.45 / -1.91) and published Banff -1.23 / -0.64: **fails.** With
 the ADR-620 surface fix: +0.20, inside its error: **fails.** With the site's drawing settings on every side the rules still trail
 (-0.37). Switched on untouched in the twelve winners trained without them, the rules gain again (+0.67 on the mean).
-Decision: no retrain is kept and the surface fix stays off. The rules stay off until the owner decides on switching them on in
-the site's model, where they gain +0.41 on open winters it was tuned on. Report: retrain-shelved-2026-12-24.
+Decision: no retrain is kept and the surface fix stays off. The owner asked for one locked look before the rules go to the site
+(card, 24 December). Marks written first, the same as for the ADR-403 look, site model with the eight against without, 68 Banff
+and 24 Parker forecasts. **All three met.** Ours +0.59 (-0.75 to +1.82) / -0.07 (-0.59 to +0.47) at Banff weather-only / from a
+pit, +3.17 / +0.85 at Parker, mean +1.14; published +1.89 / -0.32 / +0.90 / +2.10, mean +1.14. Scored again on the ADR-775 pits
+with identical numbers (no corrected pit is from 2023 or later). `config/site_main_model.json` has the eight on (hash
+4a58533d4e); the model before is in `site_main_model_previous.json`. The regional map was not tested, so
+`config/region_live.yaml` pins it to the model without them; a rebuild of its past winters needs the same pins.
+Limits: the rules were designed on the open winters; the locked winters have been looked at more than 35 times, and four of the eight
+had passed a look there inside the ADR-403 set and one had lost its own (ADR-236, Banff); 92 forecasts cannot confirm half a point.
+From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
+tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.
