@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-24 rimed new snow as its own kind, tested and off (ADR-645)
+## 2026-12-24 rimed new snow as its own kind, tested and off (ADR-657)
 - Seven fixed `col_rime*` settings, off by default, in the Python model and its compiled copy (932 of 932 random check
   runs identical). Fails its pass mark; scores of today's model are unchanged. `max_genes` 115. Tests in
   `tests/unit/test_lab_rime.py`.

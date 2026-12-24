@@ -1,4 +1,4 @@
-"""Rimed new snow as a kind of its own (ADR-645): off by default, and each part acts only on new snow."""
+"""Rimed new snow as a kind of its own (ADR-657): off by default, and each part acts only on new snow."""
 
 import importlib.util
 from pathlib import Path

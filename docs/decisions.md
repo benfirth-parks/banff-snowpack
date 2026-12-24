@@ -7778,7 +7778,7 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
-## ADR-645: graupel and rimed snow as their own kind of new snow (2026-12-24)
+## ADR-657: graupel and rimed snow as their own kind of new snow (2026-12-24)
 - Ninth list, item 10. Each hour's new snow can carry a rimed share by its air temperature (`col_rime*`): denser, slower
   early settling, slower grain change. Not adopted; every setting stays off.
 - Pits (open winters): 11% mark rime or graupel, under 1% of the snow depth, never deeper than 27 cm. Weather tells marked

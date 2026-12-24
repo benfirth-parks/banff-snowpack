@@ -345,7 +345,7 @@ static void settle(const Env *e, Col *c) {
 
 /* ------------------------------------------------------------------------------------------------ grains */
 
-/* ADR-645: the pace of an element's grain changes by its rimed share, while it is new snow */
+/* ADR-657: the pace of an element's grain changes by its rimed share, while it is new snow */
 static double rime_pace(const Env *e, const Col *c, int i) {
     double m = G(col_rime_age_mult);
     return m != 1.0 && (c->cls[i] == PP || c->cls[i] == DF) ? 1.0 + (m - 1.0) * c->rime[i] : 1.0;

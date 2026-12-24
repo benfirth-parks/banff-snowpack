@@ -162,7 +162,7 @@ class Column:
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
-    rime: np.ndarray = field(default_factory=lambda: np.zeros(0))  # rimed share of the snow, 0-1 (ADR-645)
+    rime: np.ndarray = field(default_factory=lambda: np.zeros(0))  # rimed share of the snow, 0-1 (ADR-657)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -512,7 +512,7 @@ def _melt_top(col: Column, melt_kg: float) -> float:
 
 
 def rime_share(g: dict, ta):
-    """Rimed share (0-1) of snow falling at air temperature ``ta`` (ADR-645): 0 at ``col_rime_from_c``, rising to 1 over
+    """Rimed share (0-1) of snow falling at air temperature ``ta`` (ADR-657): 0 at ``col_rime_from_c``, rising to 1 over
     ``col_rime_width_k``; ``col_rime_flat`` above 0 gives all new snow that share instead. 0 with the rule off."""
     flat = float(g.get("col_rime_flat", 0.0))
     if flat > 0.0:
@@ -522,7 +522,7 @@ def rime_share(g: dict, ta):
 
 
 def rime_pace(g: dict, col: Column) -> np.ndarray | None:
-    """ADR-645: the pace at which each element ages, rounds and facets while it is still new snow (PP, DF), by its rimed
+    """ADR-657: the pace at which each element ages, rounds and facets while it is still new snow (PP, DF), by its rimed
     share; None with the rule off (``col_rime_age_mult`` 1)."""
     m = float(g.get("col_rime_age_mult", 1.0))
     if m == 1.0:
@@ -564,7 +564,7 @@ def _settle(g: dict, col: Column) -> None:
         dm = dm * np.where(pit, pd_, 1.0)
     rs = float(g.get("col_rime_settle_mult", 1.0))
     if rs != 1.0:
-        dm = dm * (1.0 + (rs - 1.0) * col.rime)  # ADR-645: rimed grains have fewer branches to break down
+        dm = dm * (1.0 + (rs - 1.0) * col.rime)  # ADR-657: rimed grains have fewer branches to break down
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
     # settlement stops at the maximum density (an element already denser, such as a crust, keeps its thickness)
@@ -602,7 +602,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
-    pace = rime_pace(g, col)  # ADR-645: already in tf, not in the age limit
+    pace = rime_pace(g, col)  # ADR-657: already in tf, not in the age limit
     for i in range(len(col)):
         c = col.cls[i]
         if c == "SH":
@@ -792,7 +792,7 @@ def begin_run(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str) -> Ru
         t_air = float(np.mean(wx.ta[max(0, i0 - 24): i0 + 1])) if i0 < len(t) else -5.0
         _start_from_pit(col, pit, t_air, tg, g)
         if g.get("col_rime", "off") != "on":
-            col.rime[:] = 0.0  # ADR-645
+            col.rime[:] = 0.0  # ADR-657
     ext.start(g, col, pit)
     ext.prepare(g, wx)
     plot_mult = plot_snow_mult(g, plot)
@@ -826,7 +826,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
-    rime_on = g.get("col_rime", "off") == "on"  # ADR-645
+    rime_on = g.get("col_rime", "off") == "on"  # ADR-657
     rime_d = float(g.get("col_rime_density_mult", 1.0)) if rime_on else 1.0
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
