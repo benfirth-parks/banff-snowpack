@@ -1,0 +1,39 @@
+  20/101 cases
+  40/101 cases
+  60/101 cases
+  80/101 cases
+  100/101 cases
+  101/101 cases
+run lr-B-1-43-parker-pits: 101 cases, 1 agents (0 cases resumed) -> data/lab_jasper/outputs/competitions/lr-B-1-43-parker-pits  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+
+Leaderboard (all cases)
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.687  0.584   0.639  0.783  0.642   0.735    101     0     0   0.067
+
+forecast source: measured_standin
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.687  0.584   0.639  0.783  0.642   0.735    101     0     0   0.067
+
+weather source: era5_only
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.678  0.590   0.624  0.772  0.637   0.735     83     0     0   0.057
+
+weather source: mixed
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.747  0.554   0.710  0.837  0.666   0.920     18     0     0   0.111
+
+plot: PARK
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.687  0.584   0.639  0.783  0.642   0.735    101     0     0   0.067
+
+case type: forecast_h72
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.682  0.588   0.628  0.778  0.641   0.733     55     0     0   0.069
+
+case type: next_pit
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r59-x01-process_settle              0.694  0.579   0.652  0.789  0.643   0.741     46     0     0   0.064
+
+Beside the tougher bars (mean score per forecast, 0-100):
+  r59-x01-process_settle against the usual pit, our score: 68.2 vs 42.7, +25.4 (90% range +20.5 to +30.3; ahead; 101 cases)
+  r59-x01-process_settle against a real pit up to two weeks earlier, our score: 69.0 vs 65.5, +3.5 (90% range -0.4 to +5.8; could be chance; 38 cases)

@@ -1,0 +1,34 @@
+  20/82 cases
+  40/82 cases
+  60/82 cases
+  80/82 cases
+  82/82 cases
+run lr-W-2-43-parker-pits: 82 cases, 1 agents (0 cases resumed) -> data/lab_jasper/outputs/competitions/lr-W-2-43-parker-pits  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+
+Leaderboard (all cases)
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.609  0.450   0.567  0.739  0.589   0.553     82     0     0   0.045
+
+forecast source: measured_standin
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.609  0.450   0.567  0.739  0.589   0.553     82     0     0   0.045
+
+weather source: era5_only
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.609  0.450   0.567  0.739  0.589   0.553     82     0     0   0.045
+
+plot: PARK
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.609  0.450   0.567  0.739  0.589   0.553     82     0     0   0.045
+
+case type: forecast_h72
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.609  0.411   0.566  0.752  0.573   0.581     44     0     0   0.045
+
+case type: next_pit
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r39-m07-process_settle              0.612  0.495   0.569  0.723  0.607   0.552     38     0     0   0.046
+
+Beside the tougher bars (mean score per forecast, 0-100):
+  r39-m07-process_settle against the usual pit, our score: 61.5 vs 41.1, +20.4 (90% range +16.9 to +24.1; ahead; 82 cases)
+  r39-m07-process_settle against a real pit up to two weeks earlier, our score: 64.2 vs 64.5, -0.3 (90% range -3.7 to +3.8; could be chance; 40 cases)
