@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
