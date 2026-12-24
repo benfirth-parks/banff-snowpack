@@ -1,0 +1,379 @@
+{
+ "seasons": 3,
+ "wins": 3,
+ "losses": 0,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6504,
+ "pooled_incumbent_composite": 0.4334,
+ "pooled_difference": 0.217,
+ "pooled_cases": 50,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.6162,
+   "layer_structure": 0.564,
+   "critical_layers": 0.7409,
+   "uncertainty": 0.6881,
+   "robustness": 0.6589,
+   "depth_mae_m": 0.0822
+  },
+  "incumbent": {
+   "snow_depth": 0.3169,
+   "layer_structure": 0.425,
+   "critical_layers": 0.4103,
+   "uncertainty": 0.5462,
+   "robustness": 0.4792,
+   "depth_mae_m": 0.2317
+  },
+  "main": {
+   "snow_depth": 0.6317,
+   "layer_structure": 0.5745,
+   "critical_layers": 0.7663,
+   "uncertainty": 0.693,
+   "robustness": 0.6294,
+   "depth_mae_m": 0.0773
+  }
+ },
+ "pooled_main_composite": 0.661,
+ "pooled_vs_main": -0.0106,
+ "beats_main": false,
+ "main_in_sample": true,
+ "vs_main_wins": 0,
+ "vs_main_losses": 3,
+ "passed_vs_main": false,
+ "published": {
+  "note": "published measure (Herla et al. 2021), shown for comparison, not used for picking (ADR-237)",
+  "roles": {
+   "evolved": {
+    "mean": 56.11,
+    "cases": 50
+   },
+   "incumbent": {
+    "mean": 50.24,
+    "cases": 50
+   },
+   "main": {
+    "mean": 57.2,
+    "cases": 50
+   }
+  },
+  "evolved_minus_incumbent": {
+   "mean": 5.87,
+   "cases": 50,
+   "range90": [
+    2.82,
+    8.87
+   ]
+  },
+  "evolved_minus_main": {
+   "mean": -1.09,
+   "cases": 50,
+   "range90": [
+    -2.19,
+    -0.1
+   ]
+  }
+ },
+ "work_s": 2936.7,
+ "round_s_median": 96.3,
+ "per_winter": [
+  {
+   "season": "2020-2021",
+   "cases": 16,
+   "fold": "2020-2021",
+   "evolved": 0.7181,
+   "snowpack": 0.4642,
+   "start": null,
+   "difference": 0.2539,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.7251,
+   "vs_main": -0.007
+  },
+  {
+   "season": "2021-2022",
+   "cases": 20,
+   "fold": "2021-2022",
+   "evolved": 0.5959,
+   "snowpack": 0.3943,
+   "start": null,
+   "difference": 0.2016,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6131,
+   "vs_main": -0.0172
+  },
+  {
+   "season": "2022-2023",
+   "cases": 14,
+   "fold": "2022-2023",
+   "evolved": 0.6804,
+   "snowpack": 0.5004,
+   "start": null,
+   "difference": 0.18,
+   "outcome": "win",
+   "training_gain": null,
+   "main": 0.6985,
+   "vs_main": -0.0181
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 3,
+  "mean": 0.2118,
+  "sd": 0.038,
+  "lowest": 0.18,
+  "highest": 0.2539,
+  "better": 3,
+  "worse": 0,
+  "range90": [
+   0.1872,
+   0.2365
+  ]
+ },
+ "vs_main": {
+  "winters": 3,
+  "mean": -0.0141,
+  "sd": 0.0062,
+  "lowest": -0.0181,
+  "highest": -0.007,
+  "better": 0,
+  "worse": 3,
+  "range90": [
+   -0.0178,
+   -0.0104
+  ]
+ },
+ "check_id": "check-loso-train-early-main-s118-2026-12-19-full-3s-cleanfit",
+ "genome_ref": "train-early-main-s118-2026-12-19/10/1",
+ "checked_agent_id": "process_settle-1ea0a538fd",
+ "kind": "promotion",
+ "folds": 3,
+ "excluded_seasons": [
+  "2023-2024",
+  "2024-2025",
+  "2025-2026"
+ ],
+ "differs_from_training_run": {},
+ "rounds": 10,
+ "population": 12,
+ "held_out": [
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "draw": null,
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "caveats": [
+  "the run started from given genomes (basemerge-main, start-m01-process_settle, start-m02-process_settle, start-m03-process_settle, start-m04-process_settle, start-m05-process_settle, start-m06-process_settle, start-m07-process_settle, start-m08-process_settle, start-m09-process_settle, start-m10-process_settle, start-m11-process_settle) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them"
+ ],
+ "wall_s": 2994.3,
+ "build_s": null,
+ "per_season": [
+  {
+   "season": "2020-2021",
+   "holdout_cases": 16,
+   "outcome": "win",
+   "winner_composite": 0.7181,
+   "incumbent_composite": 0.4642,
+   "difference": 0.2539,
+   "main_composite": 0.7251,
+   "vs_main": -0.0071,
+   "winner": "r10-m07-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2021-2022",
+   "holdout_cases": 20,
+   "outcome": "win",
+   "winner_composite": 0.5959,
+   "incumbent_composite": 0.3943,
+   "difference": 0.2016,
+   "main_composite": 0.6131,
+   "vs_main": -0.0172,
+   "winner": "r10-m07-process_settle",
+   "winner_family": "process_settle"
+  },
+  {
+   "season": "2022-2023",
+   "holdout_cases": 14,
+   "outcome": "win",
+   "winner_composite": 0.6804,
+   "incumbent_composite": 0.5004,
+   "difference": 0.1801,
+   "main_composite": 0.6985,
+   "vs_main": -0.018,
+   "winner": "r09-x01-process_settle",
+   "winner_family": "process_settle"
+  }
+ ],
+ "bars": {
+  "note": "tougher bars than SNOWPACK (ADR-456), shown for comparison, not used for picking: the usual pit = the grain type and hardness other winters' pits most often showed at each height and month; an earlier pit = a real pit from the same plot 1 to 14 days before, scored as if it were the forecast",
+  "roles": {
+   "evolved": {
+    "usual": {
+     "ours": {
+      "cases": 50,
+      "score": 64.9,
+      "bar": 50.1,
+      "difference": 14.8,
+      "ahead": 41,
+      "range90": [
+       10.5,
+       19.4
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 50,
+      "score": 56.1,
+      "bar": 54.4,
+      "difference": 1.7,
+      "ahead": 28,
+      "range90": [
+       -2.5,
+       5.7
+      ],
+      "resampled": "cases"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 11,
+      "score": 66.9,
+      "bar": 66.9,
+      "difference": 0.0,
+      "ahead": 7,
+      "range90": [
+       -6.3,
+       6.6
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 11,
+      "score": 57.5,
+      "bar": 61.0,
+      "difference": -3.5,
+      "ahead": 5,
+      "range90": [
+       -10.0,
+       2.9
+      ],
+      "resampled": "cases"
+     }
+    }
+   },
+   "incumbent": {
+    "usual": {
+     "ours": {
+      "cases": 50,
+      "score": 42.8,
+      "bar": 50.1,
+      "difference": -7.3,
+      "ahead": 18,
+      "range90": [
+       -12.5,
+       -1.9
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 50,
+      "score": 50.2,
+      "bar": 54.4,
+      "difference": -4.1,
+      "ahead": 24,
+      "range90": [
+       -8.3,
+       -0.1
+      ],
+      "resampled": "cases"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 11,
+      "score": 43.1,
+      "bar": 66.9,
+      "difference": -23.7,
+      "ahead": 1,
+      "range90": [
+       -34.2,
+       -12.6
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 11,
+      "score": 53.8,
+      "bar": 61.0,
+      "difference": -7.2,
+      "ahead": 1,
+      "range90": [
+       -13.1,
+       -2.7
+      ],
+      "resampled": "cases"
+     }
+    }
+   },
+   "main": {
+    "usual": {
+     "ours": {
+      "cases": 50,
+      "score": 66.5,
+      "bar": 50.1,
+      "difference": 16.3,
+      "ahead": 43,
+      "range90": [
+       12.2,
+       20.6
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 50,
+      "score": 57.2,
+      "bar": 54.4,
+      "difference": 2.8,
+      "ahead": 29,
+      "range90": [
+       -1.3,
+       6.6
+      ],
+      "resampled": "cases"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 11,
+      "score": 67.7,
+      "bar": 66.9,
+      "difference": 0.8,
+      "ahead": 7,
+      "range90": [
+       -6.3,
+       8.1
+      ],
+      "resampled": "cases"
+     },
+     "published": {
+      "cases": 11,
+      "score": 58.2,
+      "bar": 61.0,
+      "difference": -2.8,
+      "ahead": 6,
+      "range90": [
+       -9.5,
+       3.8
+      ],
+      "resampled": "cases"
+     }
+    }
+   }
+  }
+ }
+}
