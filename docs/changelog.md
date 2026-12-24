@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
+
 ## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
 - The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
 - New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
