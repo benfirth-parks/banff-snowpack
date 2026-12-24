@@ -1018,7 +1018,7 @@ def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]
 def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot: str = "") -> list[Lyr]:
     """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way.
     ``doy``: the valid day of the year, for output rules that act only late in the winter (ADR-441); None: unknown,
-    those rules then go by snow depth alone. ``plot``: the plot code, for a rule kept to one area (ADR-630)."""
+    those rules then go by snow depth alone. ``plot``: the plot code, for a rule kept to one area (ADR-680)."""
     from snowagent.lab.agents.snowpack import EngineLayer, merge_engine_layers
 
     hs = col.hs
@@ -1260,7 +1260,7 @@ def late_merge_on(g: dict, hs: float, doy: float | None, plot: str = "") -> bool
     much snow on the ground (0: no depth test); ``col_late_merge_join`` says whether either test or both must hold.
     With both tests off the rules are off. An unknown day (``doy`` None) fails the date test.
     ``col_late_merge_where`` banff leaves Parker Ridge out, where observers draw as many layers in deep snow as the
-    model does (ADR-630)."""
+    model does (ADR-680)."""
     if plot == "PARK" and g.get("col_late_merge_where", "all") == "banff":
         return False
     d0, h0 = g.get("col_late_merge_doy", 0.0), g.get("col_late_merge_hs_m", 0.0)

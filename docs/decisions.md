@@ -7814,7 +7814,7 @@ costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hou
 Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
 2026-27 spring pits.
 
-## ADR-630: the eight shelved rules on one branch, off; tried together in the stored rebuilds (2026-12-24)
+## ADR-680: the eight shelved rules on one branch, off; tried together in the stored rebuilds (2026-12-24)
 Context: ninth list, item 6. Eight rules that each gained too little to pass alone sat on separate branches: depth hoar by
 age (ADR-235), slow depth hoar (ADR-212), late or deep layer joining (ADR-441), melt grains that resist faceting in a warm
 pack (ADR-236), faster settling of deep old snow (ADR-461), less trust in facets on rounded snow (ADR-204), near-ground

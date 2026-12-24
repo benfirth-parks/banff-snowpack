@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-24 eight shelved rules brought together, off by default (ADR-630)
+## 2026-12-24 eight shelved rules brought together, off by default (ADR-680)
 - Eight small rules from earlier tests now sit side by side in the lab column model and its fast copy, all switched off.
   The site's main model, its scores and its verification numbers are unchanged.
 - Switched on together in the seven stored rebuilds they gain 0.94 on the mean of the four scores and do not lose on the
