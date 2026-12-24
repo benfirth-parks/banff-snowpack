@@ -30,7 +30,7 @@ if [ -z "$PY" ]; then
   done
 fi
 [ -n "$PY" ] || { echo "error: Python 3.11 or newer not found" >&2; exit 2; }
-echo "0/4 Python packages, the versions the stored scores were made with"
+echo "0/4 Python packages, pinned versions"
 [ -x .venv/bin/python ] || "$PY" -m venv .venv
 .venv/bin/python -m pip install -q -e ".[lab]" -c config/rebuild_requirements.txt
 exec .venv/bin/snowagent lab rebuild-scores "$@"

@@ -48,7 +48,7 @@ snowagent lab check-loso --genome <run>/<round>/1 --workers 4                # p
 snowagent lab app                                                            # the lab in your browser
 ```
 
-Complete training on your own Mac from a fresh clone, step by step with times and disk space: `docs/lab/run_locally.md`. The same steps from a web browser (set-up, competitions, training, the promotion check and the Arena that shows them live): `docs/lab/web_interface.md` (ADR-077, ADR-078). Setup on a Mac: `docs/lab/local_setup.md`; tables and fields: `docs/lab/data_dictionary.md`; training and the
+Main model's scores from the raw files in one command, checked against the stored ones: `bash scripts/rebuild_scores.sh` (`docs/lab/rebuild.md`, ADR-760). Complete training on your own Mac from a fresh clone, step by step with times and disk space: `docs/lab/run_locally.md`. The same steps from a web browser (set-up, competitions, training, the promotion check and the Arena that shows them live): `docs/lab/web_interface.md` (ADR-077, ADR-078). Setup on a Mac: `docs/lab/local_setup.md`; tables and fields: `docs/lab/data_dictionary.md`; training and the
 promotion check: `docs/lab/training.md` (ADR-066 to ADR-069).
 
 ---

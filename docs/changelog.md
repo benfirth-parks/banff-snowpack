@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 raw files to scores in one command (ADR-760)
+- `bash scripts/rebuild_scores.sh` rebuilds the test cases from the raw files, scores the main model on the open winters
+  and compares every score with the stored ones; it succeeds only when all are exactly the same. Guide:
+  `docs/lab/rebuild.md`. New: `src/snowagent/lab/services/rebuild.py`, `config/rebuild_reference.*`,
+  `config/rebuild_requirements.txt`. Tests in `tests/unit/test_lab_rebuild.py`.
+- No model, setting or score changes, so verification numbers are unchanged.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

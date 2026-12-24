@@ -7777,3 +7777,15 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-760: raw files to scores in one command, checked against stored scores (2026-12-24)
+Context: the paper and outside audits need the main model's scores to be repeatable by someone else, from the raw
+files, without a list of steps to follow by hand. The steps existed as separate commands and each test ran them its own way.
+Decision: `scripts/rebuild_scores.sh` sets up Python with pinned versions and calls `snowagent lab rebuild-scores`,
+which runs the ordinary commands (pits-restore, prepare, import, build-cases), scores the site's main model on the open
+winters both ways and compares every score field with `config/rebuild_reference.csv.gz`. Only an exact match
+succeeds. It refuses to start on top of earlier built data, never scores the locked or blind winters, and stops when the
+reference belongs to another main model. The first reference was taken from scores stored by a separate test the same day, so
+the first rebuild was a real test and not a comparison with itself.
+Consequences: a change to the main model, a rule, the scoring or a past pit makes the stored reference out of date;
+`--write-reference` renews it. Not covered: SNOWPACK's scores, the published measure, training. Guide: `docs/lab/rebuild.md`.

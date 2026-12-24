@@ -28,7 +28,7 @@ import platform
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
@@ -89,14 +89,43 @@ def area_steps(area: str) -> list[list[str]]:
     return steps
 
 
+def era5(workers: int, from_mirror: bool, say=print, fetch=None) -> None:  # noqa: ANN001 - prepare._fetch's shape
+    """The Banff ERA5 months the open winters read: the repository's extracted copy, then the public mirror for any it
+    lacks (all of them with ``from_mirror``). Later months are not fetched: no scored case reads them. A month that
+    cannot be had stops the rebuild, because its gaps would change scores."""
+    from snowagent.lab.services import prepare as P
+    from snowagent.lab.settings import load_lab_config
+    from snowagent.lab.training.loop import LOCKED_TEST_WINTERS
+
+    cfg = load_lab_config(AREAS["banff"][2])
+    folder = Path(cfg.weather.era5_dir)
+    if not from_mirror:
+        P.restore_era5_bundle(folder, log=say)
+    end = (int(min(LOCKED_TEST_WINTERS)[:4]), 8)
+    todo = [(y, m, str(folder)) for y, m in P.era5_months(cfg, last_pit=P.last_pit_months(cfg, P.OBSERVED))
+            if (y, m) <= end and not (folder / f"era5_box_{y}{m:02d}.npz").is_file()]
+    if not todo:
+        return
+    say(f"    {len(todo)} ERA5 months from the public mirror, about 5 to 10 minutes each, {workers} at a time")
+    folder.mkdir(parents=True, exist_ok=True)
+    if fetch:
+        done = [fetch(t) for t in todo]
+    else:
+        with ProcessPoolExecutor(workers) as ex:  # h5py serialises threads: processes
+            done = list(ex.map(P._fetch, todo))
+    failed = [f"{y}-{m:02d}: {err}" for y, m, err in done if err]
+    if failed:
+        raise RebuildError(f"{len(failed)} ERA5 months could not be fetched, run it again: " + "; ".join(failed[:5]))
+
+
 def build(out: Path, workers: int, era5_from_mirror: bool, say=print) -> dict[str, float]:
     """Raw files to cases. Returns seconds per step."""
     took: dict[str, float] = {}
     t0 = time.time()
     say("1/4 raw files: pits, stations, weather")
     _run(["obs", "pits-restore"], out / "inputs.log")
-    _run(["lab", "prepare", "--workers", str(workers), *(["--no-bundle"] if era5_from_mirror else [])],
-         out / "inputs.log")
+    _run(["lab", "prepare", "--no-era5"], out / "inputs.log")
+    era5(workers, era5_from_mirror, say)
     took["raw files"] = round(time.time() - t0, 1)
     t0 = time.time()
     say("2/4 test cases: Banff plots and Parker Ridge")
