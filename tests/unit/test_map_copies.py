@@ -64,7 +64,7 @@ def test_a_spot_without_the_compiled_column_has_no_runs(monkeypatch):
     from snowagent.lab.agents import fastcol
 
     monkeypatch.setattr(fastcol, "handles", lambda ext: False)
-    assert mc.spot(None, {}, "x", "VIRT", 1.0, SHOWN) is None
+    assert mc.spot(None, lambda: ({}, None), "x", "VIRT", 1.0, SHOWN) is None
 
 
 def _run(expr: str):

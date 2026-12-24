@@ -531,8 +531,13 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
     if nk in profiles:  # ADR-743: where ten runs on slightly different weather draw other layers, for "now" only
         from snowagent.web import map_copies
 
+        def fresh():
+            g2, ext2, _ = model_parts(genome)
+            g2.update(spot_genes(spot, cfg))
+            return g2, ext2()
+
         try:
-            d_ = map_copies.spot(wx, spot_genes(spot, cfg), f"{spot['id']}-{y}", "VIRT", float(wx.t[idx.get_loc(end)]),
+            d_ = map_copies.spot(wx, fresh, f"{spot['id']}-{y}", "VIRT", float(wx.t[idx.get_loc(end)]),
                                  profiles[nk])
             unsure = d_ and {"t": nk, "d": d_}
         except Exception as e:  # noqa: BLE001 - a display extra: the spot still publishes without it

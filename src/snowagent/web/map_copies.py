@@ -13,6 +13,7 @@ Only the current profile has copies. Forecast steps, earlier weeks and past wint
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -45,19 +46,17 @@ def differ(shown: list, copies: list[list]) -> str:
     return "".join(NO_TYPE if t is None else DIGITS[sum(o[i] != t for o in others)] for i, t in enumerate(own))
 
 
-def spot(wx, genes: dict, key: str, plot: str, horizon_h: float, shown: list) -> str | None:
-    """``differ`` for one spot's column on the forcing ``wx`` at ``horizon_h``, or None when it cannot be made. Uses the
+def spot(wx, model: Callable[[], tuple[dict, object]], key: str, plot: str, horizon_h: float, shown: list) -> str | None:
+    """``differ`` for one spot's column on the forcing ``wx`` at ``horizon_h``, or None when it cannot be made. ``model``
+    gives a fresh copy of the spot's settings and its column extension for each run (the daily run's own). Uses the
     compiled column (ADR-545) only: in Python ten more runs per spot would take too long for a daily run. The plain
     weather is run too, and must give the shown profile."""
     from snowagent.lab.agents import column as cm
     from snowagent.lab.agents import fastcol
-    from snowagent.ops.main_model import load_main, model_parts
 
     runs = []
     for m in range(N_COPIES + 1):
-        g, new_ext, _ = model_parts(load_main().checked_genome())
-        g.update(genes)
-        ext = new_ext()
+        g, ext = model()
         if not fastcol.handles(ext):
             return None
         done = fastcol.run(cm.begin_run(perturbed(wx, m, key), None, g, ext, plot), g, ext, horizon_h)
