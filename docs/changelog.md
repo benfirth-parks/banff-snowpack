@@ -1,12 +1,10 @@
 # Changelog
 
-## 2026-12-24 ten-day range of snow depth on the Today page (ADR-690)
-- The Today cards of Bow Summit, Goat's Eye and Simpson show an 8-in-10 snow depth range for days 3, 5, 7 and 10 and the
-  most typical day-ten profile, from 11 GEFS ensemble runs through the main model. On eight past winters the range error was
-  27% smaller than the usual change's, and the range held 80% of the readings.
-- New: `ops/ten_day.py`, `ingest.gefs.extract_ten_day`, `config/ten_day_range.json`, `scripts/ten_day/fit.py`,
-  `web/ten-day.js`; daily archive `archive/forecasts/gefs_ten_day`. Tests in `tests/unit/test_ten_day.py`.
-- The model, its profiles, 3-day forecasts and verification numbers are unchanged.
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
 
 ## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
 - The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
@@ -27,6 +25,14 @@
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
+## 2026-12-24 ten-day range of snow depth on the Today page (ADR-690)
+- The Today cards of Bow Summit, Goat's Eye and Simpson show an 8-in-10 snow depth range for days 3, 5, 7 and 10 and the
+  most typical day-ten profile, from 11 GEFS ensemble runs through the main model. On eight past winters the range error was
+  27% smaller than the usual change's, and the range held 80% of the readings.
+- New: `ops/ten_day.py`, `ingest.gefs.extract_ten_day`, `config/ten_day_range.json`, `scripts/ten_day/fit.py`,
+  `web/ten-day.js`; daily archive `archive/forecasts/gefs_ten_day`. Tests in `tests/unit/test_ten_day.py`.
+- The model, its profiles, 3-day forecasts and verification numbers are unchanged.
 
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by

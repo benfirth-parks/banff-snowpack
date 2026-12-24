@@ -7742,6 +7742,26 @@ fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE`
 - **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
   model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
 
+## ADR-690: ten-day range of snow depth and a typical day-ten profile (owner's ninth list, item 35, 2026-12-24)
+Today's main-model snowpack is run on for ten days through GEFS ensemble weather. Test card and report:
+`lab/analysis/ten-day-range-2026-12-24`; log row of 24 Dec. Past forecasts: the GEFSv12 reforecast (5 runs, 2000-2019)
+and the operational archive (11 runs, Sep 2020-Apr 2023). Each winter was run by a rebuilt model that never saw it, with
+the weather correction, the range and the chances fitted on other winters. No locked winter and no 2026-27 pit was used.
+- **Depth range passes at Banff** (1,027 forecasts, 8 sensor winters): range error 4.69 cm against 6.45 for the sensor's
+  usual change and 6.45 for other winters' weather (27% better, 8 of 8 winters each); one run alone 4.95; the 8-in-10
+  range held 80%. Parker Ridge: 11% better than usual, range touches zero (-0.1 to +1.5 cm): fails, not shown.
+- **Day-ten profile passes at Banff** (408 pits, 23 winters): against today's profile left as it is +2.9 on our score (1.5
+  to 4.3) and +1.8 on the published measure (0.8 to 2.8). Against one run: +1.1 and +0.2 (the second is chance). On the
+  published measure other winters' weather does as well (-0.3), so much of the gain there is the snow ageing.
+- **Chances fail**: a crust in the top 30 cm (worse than the usual rate), facets or hoar there (+4 to 5%, not clear).
+- Built: `ingest.gefs.extract_ten_day` (control and 10 runs, the number tested; seven variables, 6-hourly; about 40 s and
+  85 kB a day in `archive/forecasts/gefs_ten_day`), `ops/ten_day.py`, `config/ten_day_range.json`
+  (`scripts/ten_day/fit.py`), new file `web/data/ten_day_range.json`, `web/ten-day.js` on the Today cards of the three
+  plots, issues 1 November to 5 April. No existing file, profile, forecast or score changes.
+- The live main model is not one of the seven rebuilds, and the second-opinion rule (ADR-278) is off in these runs, as in the test.
+  The range counts on depth sensor changes, which include wind and settling. Refit when the main model's settling or
+  snowfall settings change.
+
 ## ADR-566: mark weak layers that have just appeared "new, less certain" (2026-12-23)
 Owner chose "Mark them" after the layer flicker check. Weak layers that first appear at least 10 cm under the surface
 were in the next pit much less often (66% and 58%, against 92% and 93%), though they are mostly thin, and at the same
@@ -7778,25 +7798,17 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
-## ADR-690: ten-day range of snow depth and a typical day-ten profile (owner's ninth list, item 35, 2026-12-24)
-Today's main-model snowpack is run on for ten days through GEFS ensemble weather. Test card and report:
-`lab/analysis/ten-day-range-2026-12-24`; log row of 24 Dec. Past forecasts: the GEFSv12 reforecast (5 runs, 2000-2019)
-and the operational archive (11 runs, Sep 2020-Apr 2023). Each winter was run by a rebuilt model that never saw it, with
-the weather correction, the range and the chances fitted on other winters. No locked winter and no 2026-27 pit was used.
-- **Depth range passes at Banff** (1,027 forecasts, 8 sensor winters): range error 4.69 cm against 6.45 for the sensor's
-  usual change and 6.45 for other winters' weather (27% better, 8 of 8 winters each); one run alone 4.95; the 8-in-10
-  range held 80%. Parker Ridge: 11% better than usual, range touches zero (-0.1 to +1.5 cm): fails, not shown.
-- **Day-ten profile passes at Banff** (408 pits, 23 winters): against today's profile left as it is +2.9 on our score (1.5
-  to 4.3) and +1.8 on the published measure (0.8 to 2.8). Against one run: +1.1 and +0.2 (the second is chance). On the
-  published measure other winters' weather does as well (-0.3), so much of the gain there is the snow ageing.
-- **Chances fail**: a crust in the top 30 cm (worse than the usual rate), facets or hoar there (+4 to 5%, not clear).
-- Built: `ingest.gefs.extract_ten_day` (control and 10 runs, the number tested; seven variables, 6-hourly; about 40 s and
-  85 kB a day in `archive/forecasts/gefs_ten_day`), `ops/ten_day.py`, `config/ten_day_range.json`
-  (`scripts/ten_day/fit.py`), new file `web/data/ten_day_range.json`, `web/ten-day.js` on the Today cards of the three
-  plots, issues 1 November to 5 April. No existing file, profile, forecast or score changes.
-- The live main model is not one of the seven rebuilds, and the second-opinion rule (ADR-278) is off in these runs, as in the test.
-  The range counts on depth sensor changes, which include wind and settling. Refit when the main model's settling or
-  snowfall settings change.
+## ADR-740 — The sensor check reports a depth sensor that reads its own height (2026-12-24)
+**Context.** An ultrasonic depth sensor without an echo reports one fixed number, its height above the ground. ADR-521 sees
+that only as a jump of 50 cm or more. Bosworth Lower read exactly 2.771 m for 230 hours in winter 2021-22 over about 2.4 m of
+snow, and nothing flagged it (found while testing ninth list item 40).
+**Decision.** `sensor_health.own_height`, asked after silent, stuck and jump: the highest reading of the last 30 days came at
+least 6 times in the last 24 h to within 2 mm, and at most one reading for every five at that top lies in the 10 cm below it
+(new snow climbs through those depths and then settles). A warning for a plot's first-choice sensor, as a jump is.
+**Evidence.** Card first, rule unchanged since. Every morning October to May: 2016-23, 8 new spells, 0 false; then one check on the
+sensor readings of 2023-26 (no pits, no scores), 5 new, 0 false. Report `lab/analysis/own-height-check-2026-12-24`.
+**Limits.** Spells under 6 hours, and snow within 10 cm of the sensor's height, are missed. Report only: the readings still
+reach the models unless station QC or despiking drops them; removing them would change lab weather and needs its own test.
 
 ## ADR-695: a what-if for 30 cm of new snow on the Profiles page (owner list, 2026-12-24)
 Ninth list item 39: "30 cm of new snow, or 3 degrees warmer, and what the profile does."
