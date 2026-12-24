@@ -7788,6 +7788,7 @@ temperature over depth) is under 4 K/m.
   `col_melt_merge_keep` (`crust`: thin crusts join only crusts). Both are in the compiled copy or act after it.
 - Six crust versions find 47 to 67% of April crusts from a pit against 44%, but fail the card: the published measure
   is not ahead at Banff. Four settings of the slow faceting rule (ADR-188) also fail: whole-pack versions find more
-  facets but invent more (-0.15 to -1.02 on our score), lower-half versions find fewer.
+  facets but invent more (-0.15 to -1.02 on our score), lower-half versions find fewer
+  (one is +0.04 to +0.70 on the published measure but loses on ours).
 - The main model is unchanged. Banff and Parker have almost no pits after April, so the crust rule cannot be judged
   there; it is a candidate for the spring 2027 retrain. Report in `lab/analysis/swiss-misses-2026-12-24`.
