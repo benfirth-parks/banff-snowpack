@@ -286,3 +286,14 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .since-say { margin: 0 0 3px; font-size: 14px; }
 .since-tag { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; }
 .since-tag.weak { background: var(--warn-bg); color: var(--warn-ink); }
+
+/* what-if buttons on the profiles page (ADR-695) */
+.whatif-bar { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 10px; }
+.whatif-set { display: flex; flex-wrap: wrap; gap: 6px; }
+.whatif-set[hidden] { display: none; }
+.whatif-bar .chip { font: inherit; font-size: 14px; min-height: 36px; padding: 6px 14px; border-radius: 18px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+.whatif-bar .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface-1); }
+.whatif-bar .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#whatif-trust th, #whatif-trust td { text-align: left; white-space: normal; vertical-align: top; font-size: 13px; padding: 5px 10px 5px 0; }
+#whatif-trust td:nth-child(2) { min-width: 70px; }
