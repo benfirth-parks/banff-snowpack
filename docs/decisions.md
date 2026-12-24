@@ -7778,6 +7778,33 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
+## ADR-695: a what-if for 30 cm of new snow on the Profiles page (owner list, 2026-12-24)
+Ninth list item 39: "30 cm of new snow, or 3 degrees warmer, and what the profile does."
+
+**Decision.** The daily run steps the main model's newest 72 h forecast again on changed weather
+(`ops.what_if`) and writes `<season>_main_whatif.json` per plot; `sites.json` lists it as `main_whatif` (a new optional
+key; no existing file or key changes). The Profiles page shows a what-if beside the forecast as it stands after 1, 2 or
+3 days, the differences in plain words, and a table of which parts to trust.
+- Storm: 30 cm in the first 24 h in place of the forecast's own snow there, sized so the pack stands 30 cm higher at
+  24 h than with no snow. That day's air is held between -9 and -3 C, humidity at least 90%, overcast longwave, sun x 0.4,
+  the forecast's wind. The -9 C floor was added after the first live run: at about -18 C the model's new snow was near
+  45 kg/m3, and 9 in 10 past storms of this size averaged warmer than -9 C.
+- A second what-if, 3 C warmer on every forecast hour with the matching longwave, was built and left out: it failed its
+  check below, and the owner chose "Merge the snow button only" (2026-12-24).
+- The runs never touch the nowcast or the forecasts (principle 4). A plot's what-ifs are written only when the rebuilt
+  forecast weather has exactly the forcing hash the forecast was stored with; otherwise the card is hidden and the data
+  notes say so. It is a step of its own, not part of `main_model.py`, so the stored forecasts are not recomputed.
+
+**Checks** (open winters, marks written beforehand, `lab/analysis/what-if-2026-12-24`).
+- Storm settling, 136 sensor storms at five plots: typical miss at 72 h 2.8 cm, against 8.6 cm if the new snow stayed put
+  (mark: 5 cm or less and better than that). Met.
+- Storm layers, 21 tests on 12 pits: +8.6 [1.7 to 17.1] weather-only and +10.9 [6.6 to 15.2] from a pit over the run
+  without the storm; +0.1 and +0.7 against the run on the real weather (mark: above 0, and within 2). Met, on few pits.
+  Hardness of the top 40 cm was no better with the storm than without.
+- Warmer, 254 tests on 185 pits after 72 h at least 3 C warmer than the 72 h before: -0.3 [-0.8 to 0.3] weather-only and
+  -0.4 [-0.9 to -0.05] from a pit against the same run made 3 C colder. Mark missed: left out.
+- The main model was trained on these winters, so the levels are somewhat flattering.
+
 ## ADR-747: how unusual today is against past winters (2026-12-24)
 Owner list item. Test card and results in `lab/analysis/how-unusual-2026-12-24` (project files). For each open winter with
 station measurements, the value before every pit was ranked among the plot's other winters on the same date and compared
