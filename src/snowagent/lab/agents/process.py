@@ -300,6 +300,7 @@ class ProcessExt(ColumnExt):
                 room = np.where(melt, np.clip((dmax - rho) / max(dmax - 150.0, 1.0), 0.0, 1.0), room)
         g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]
         col.age += 1.0
+        fac0 = col.fac.copy() if float(g.get("col_deep_facet_hs", 0.0)) > 0.0 else None
         strong = dry & (grad >= g0)
         excess = (grad - g0) / g0
         if self.on["duration"]:  # ADR-143: hours above the threshold count, not how far above it
@@ -317,6 +318,9 @@ class ProcessExt(ColumnExt):
                 mid &= (z <= 0.5 * col.hs) | np.array([c in ("PP", "DF") for c in col.cls], dtype=bool)
             col.fac = np.where(mid, col.fac + tf * room * rate / (g["col_facet_hours"] * g.get("col_slow_facet_mult", 10.0)),
                                col.fac)
+        if fac0 is not None and col.hs >= g["col_deep_facet_hs"]:  # ADR-780: deep pack, slower new facets near the top
+            young = ~np.isin(col.cls, ["FC", "DH", "SH"]) & (col.hs - z <= g.get("col_deep_facet_band_m", 0.8))
+            col.fac = np.where(young, fac0 + (col.fac - fac0) * g.get("col_deep_facet_mult", 0.3), col.fac)
         if self.on["surface"]:
             depth = col.hs - z  # mid depth below the surface
             loose = np.array([c in ("PP", "DF", "RG") for c in col.cls], dtype=bool)

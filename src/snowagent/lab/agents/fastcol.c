@@ -630,7 +630,7 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
     vexp(e, x, tfr, n);
     for (int i = 0; i < n; i++) {
         int k = c->cls[i], young = k == PP || k == DF, strong = dry[i] && grad[i] >= g0;
-        double tf = tfr[i], room = 1.0, weak = 1.0;
+        double tf = tfr[i], room = 1.0, weak = 1.0, f0 = c->fac[i];
         if (kin) {
             double q = (MIN2(c->T[i], 0.0) - G(proc_facet_peak_c)) / G(proc_facet_peak_width_k);
             tf = 1.0 / (1.0 + q * q);
@@ -647,6 +647,9 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
                 || (slow_where == 3 && (lower || young)))
                 c->fac[i] = c->fac[i] + tf * room * rate[i] / (G(col_facet_hours) * G(col_slow_facet_mult));
         }
+        if (G(col_deep_facet_hs) > 0.0 && hs >= G(col_deep_facet_hs) && k != FC && k != DH && k != SH
+            && hs - z[i] <= G(col_deep_facet_band_m)) /* ADR-780 */
+            c->fac[i] = f0 + (c->fac[i] - f0) * G(col_deep_facet_mult);
         if (G(on_surface) != 0.0 && dry[i] && (young || k == RG) && hs - z[i] <= G(proc_nsf_depth_m)
             && rho[i] <= G(proc_nsf_max_density) && fabs(gn[i]) >= G(proc_nsf_gradient_k_m))
             c->fac[i] = c->fac[i] + fabs(gn[i]) / G(proc_nsf_gradient_k_m) / G(proc_nsf_hours);

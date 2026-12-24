@@ -47,7 +47,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "e5319820ae7687c9"
+REFERENCE_SHA = "97489f9f0057e943"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
@@ -68,7 +68,8 @@ GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_vi
                  "col_deep_visc_mult": 1.0, "col_deep_visc_from_m": 1.3, "col_dh_size_fac": 0.0,
                  "col_mf_facet_mult": 1.0, "col_mf_resist_tmin_c": -99.0, "col_slow_dh_frac": 1.0,
                  "col_slow_dh_mult": 3.0, "col_slow_dh_hours": 0.0, "proc_crust_base_mult": 0.0,
-                 "proc_crust_base_frac": 0.15}
+                 "proc_crust_base_frac": 0.15,
+                 "col_deep_facet_hs": 0.0, "col_deep_facet_band_m": 0.8, "col_deep_facet_mult": 0.3}
 PROCESS_GENES = ("proc_facet_peak_c", "proc_facet_peak_width_k", "proc_facet_density_max", "proc_crust_boost_below",
                  "proc_crust_boost_above", "proc_wet_facet_mult", "proc_nsf_depth_m", "proc_nsf_gradient_k_m",
                  "proc_nsf_hours", "proc_nsf_max_density", "proc_sh_best_wind_ms", "proc_sh_calm_frac",
