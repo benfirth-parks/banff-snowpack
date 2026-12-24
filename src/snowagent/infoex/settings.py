@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from snowagent.infoex.guard import VaultError
 
@@ -30,7 +31,32 @@ class Matching(BaseModel):
     deep_min_cm: float = 100.0       # deep persistent: slab at least this thick, or so labelled
 
 
+class FatalityExclusion(BaseModel):
+    """Days to leave out because records on them relate to a fatality (ADR-780)."""
+
+    model_config = ConfigDict(extra="forbid")
+    first: dt.date
+    last: dt.date
+    place: str | None = Field(None, min_length=1)  # plot or InfoEx location name; none = the whole day everywhere
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_date(cls, v):
+        """``date: X`` is short for ``first: X, last: X``."""
+        if isinstance(v, dict) and "date" in v and not {"first", "last"} & set(v):
+            v = {**v, "first": v["date"], "last": v["date"]}
+            del v["date"]
+        return v
+
+    @model_validator(mode="after")
+    def _in_order(self):
+        if self.last < self.first:
+            raise ValueError("last is before first")
+        return self
+
+
 class Settings(BaseModel):
+    fatality_exclusions: list[FatalityExclusion] | None = None  # None = not filled in yet: nothing is scored
     allow_summary_export: bool = False   # owner's open decision: off until he chooses otherwise
     min_cell: int = Field(10, ge=5)      # aggregate cells built from fewer records are suppressed in an export
     first_season: str = "2012-2013"
@@ -56,6 +82,15 @@ TEMPLATE = """# InfoEx vault settings (ADR-280). This file stays in the vault. N
 # you would still have to copy it out yourself.
 allow_summary_export: false
 min_cell: 10
+
+# Fatality-related records are always left out (ADR-780). The tools cannot recognise them, so list the dates here, or
+# write [] if there are none; nothing is scored until you do. Everything on a listed date is left out, in every table.
+# Include the days of any site investigation. Add a place (a plot name or an InfoEx location name) to leave out only
+# that place; records whose place is unclear are left out too. Example:
+# fatality_exclusions:
+#   - date: 2001-01-01
+#   - {first: 2001-02-01, last: 2001-02-04, place: "Example Location Name"}
+fatality_exclusions:
 
 # Winters to score. 2026-27 is the blind test winter: it stays out until the season is over.
 first_season: 2012-2013

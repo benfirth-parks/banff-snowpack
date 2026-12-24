@@ -24,7 +24,7 @@ from typing import Annotated
 
 import typer
 
-from snowagent.infoex import TOOL_VERSION, formats, guard, model, report, samples, settings
+from snowagent.infoex import TOOL_VERSION, exclude, formats, guard, model, report, samples, settings
 from snowagent.infoex import checks as C
 
 app = typer.Typer(add_completion=False, help=__doc__, no_args_is_help=True, pretty_exceptions_enable=False)
@@ -119,8 +119,25 @@ def check(path: Path) -> None:
             typer.echo(f"  headings not used (skipped): {', '.join(t.unknown_headings)}")
         for f, n in t.bad_cells.items():
             typer.echo(f"  {n} cells in field '{f}' could not be read")
+    if tables:
+        try:
+            _, counts, undated = exclude.apply(formats.combine(tables), st)
+        except guard.VaultError as e:
+            _fail(str(e))
+        _say_exclusions(counts, undated)
     if not tables:
         typer.echo(f"No CSV files in {v.incoming}.")
+
+
+def _say_exclusions(counts: list[int], undated: int) -> None:
+    """Entry numbers and counts for the owner's own screen: no dates or places."""
+    for i, n in enumerate(counts, 1):
+        typer.echo(f"Fatality exclusion entry {i}: {n} records left out"
+                   + ("" if n else " (check its dates and place, unless you already removed those records)"))
+    if not counts:
+        typer.echo("Fatality exclusion list: empty, nothing left out")
+    if undated:
+        typer.echo(f"  {undated} records without a readable date left out (they cannot be checked against the list)")
 
 
 def _inputs(tables: list[formats.Table], folder: Path) -> dict:
@@ -139,9 +156,10 @@ def score(path: Path,
     st = settings.load(v.settings_file)
     try:
         tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data, counts, undated = exclude.apply(formats.combine(tables), st)
     except guard.VaultError as e:
         _fail(str(e))
-    data = formats.combine(tables)
+    _say_exclusions(counts, undated)
     mdir = model_dir or (Path(st.model_dir).expanduser() if st.model_dir else guard.repo_root() / "web" / "research-data")
     md = model.load(mdir, st.plots)
     if not md.trackers:
@@ -173,7 +191,11 @@ def export_summary(path: Path,
     if not runs:
         _fail("No results yet: run `snowagent-infoex score` first.")
     src = (v.results / run) if run else runs[-1]
-    out = report.shareable(src / "summary.json", st)
+    try:
+        exclude.require_list(st)
+        out = report.shareable(src / "summary.json", st)
+    except guard.VaultError as e:
+        _fail(str(e))
     if sys.stdin.isatty() and not v.fake:
         typer.confirm("Write an aggregate summary file inside the vault for you to review?", abort=True)
     dest = v.root / "share" / f"summary-{src.name}.json"

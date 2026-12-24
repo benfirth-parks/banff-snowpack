@@ -8038,3 +8038,16 @@ Limits: the rules were designed on the open winters; the locked winters have bee
 had passed a look there inside the ADR-403 set and one had lost its own (ADR-236, Banff); 92 forecasts cannot confirm half a point.
 From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
 tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.
+
+## ADR-780: InfoEx local tools leave out fatality-related records (owner, 2026-12-24)
+**Context.** The owner's rule: exclude any data that is fatality related. The InfoEx tools (ADR-280) skip comments and have
+no field that marks such a record, so they cannot find them.
+**Decision.** `fatality_exclusions` in the vault's `settings.yaml`: entries with a date or a first and last date, and an
+optional place. `snowagent.infoex.exclude` drops matching records from every table before any check.
+- *Unclear means out.* Without a place the whole day goes. With one, records with no place or one that cannot be told apart
+  go too, and so do records without a readable date. A place found nowhere in the settings or files stops the run.
+- *Must be answered.* A missing list stops `check` and `score`; `[]` says there are none.
+- *Days are unknown, not quiet.* A model day whose avalanche window touches a listed day leaves the avalanche comparison.
+- *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
+  `export-summary` refuses results made with a different list, and says only that such records are excluded.
+**Limit.** A related record on a day that is not listed is still read.
