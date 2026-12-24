@@ -1,0 +1,21 @@
+
+=== 2026-12-24T07:57:13+00:00 step 1/1: hardness-fit
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab hardness-fit --exclude-season 2020-2021 --exclude-season 2021-2022 --exclude-season 2022-2023 --fit-id hardfix-refit-clean-s118-s119-2026-12-24 --data-root /Users/benfirth/banff-snowpack/data/lab --workers 6
+22994 layers from 1076 cases (1172 case folders) in 94 s
+pits: 9788 layers, 886 cases, hardness error 0.708 -> 0.435 (in sample)
+hidden: 9873 layers, 950 cases, hardness error 0.792 -> 0.463 (in sample)
+wrote /Users/benfirth/banff-snowpack/data/lab/outputs/hardness_fit/hardfix-refit-clean-s118-s119-2026-12-24/hardness_fix.json (256 KB)
+{
+ "status": "ok",
+ "fit_id": "hardfix-refit-clean-s118-s119-2026-12-24",
+ "excluded_seasons": [
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "hardness_fix": "/Users/benfirth/banff-snowpack/data/lab/outputs/hardness_fit/hardfix-refit-clean-s118-s119-2026-12-24/hardness_fix.json",
+ "table": "/Users/benfirth/banff-snowpack/data/lab/outputs/hardness_fit/hardfix-refit-clean-s118-s119-2026-12-24/table.parquet",
+ "use": "check-loso ... --hardfix /Users/benfirth/banff-snowpack/data/lab/outputs/hardness_fit/hardfix-refit-clean-s118-s119-2026-12-24/hardness_fix.json"
+}
+
+=== 2026-12-24T07:58:56+00:00 job finished
