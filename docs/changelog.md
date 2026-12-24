@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 pit reading errors fixed (ADR-775)
+- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
+  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
+- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
+  No record from the check winters or this winter changes.
+- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
+- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
+  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
+
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
   station measurements, with one tick per winter, and when the model's ground layer is unusually soft or hard.
