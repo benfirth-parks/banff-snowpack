@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 the regional map shows where it is unsure (ADR-743)
+- The daily run steps every spot of the regional map ten more times on slightly different weather and saves how many of
+  the ten draw another layer type (`research-data/region/live/unsure.json`). For the current snowpack, the page folds that
+  into the number beside each layer and the "How sure the layers are" colour. At past Parks pits the map was right on 82% of
+  the snow where the runs agreed and 48% where three or more differed. The page warns that high ground reads too sure.
+- Display only: the map's layers, the main model and all verification numbers are unchanged.
+- New: `src/snowagent/web/map_copies.py`, `scripts/build_map_copies_fit.py`, `web/research-data/region/weather_copies.json`.
+  Tests in `tests/unit/test_map_copies.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

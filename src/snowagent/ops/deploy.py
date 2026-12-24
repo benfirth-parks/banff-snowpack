@@ -46,6 +46,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
+                "research-data/region/weather_copies.json",  # ten weather runs per spot (ADR-743)
                 "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
                 "what-to-check.js", "research-data/what_to_check.json",  # the most doubtful layers (ADR-474)
