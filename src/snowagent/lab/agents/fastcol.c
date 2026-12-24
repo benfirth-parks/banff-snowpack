@@ -19,7 +19,7 @@ typedef void (*gtsv_t)(int *, int *, double *, double *, double *, double *, int
 typedef struct {
     int n;
     double dz[CAP], ice[CAP], water[CAP], T[CAP], hard0[CAP], rho0[CAP], age[CAP], fac[CAP], dhp[CAP], rnd[CAP],
-        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP], form[CAP]; /* form: ADR-645 */
+        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP], form[CAP]; /* form: ADR-673 */
     int cls[CAP], code[CAP], code2[CAP]; /* code2: the start pit's second grain type (ADR-504), -1 none */
 } Col;
 
@@ -638,7 +638,7 @@ static double dew_point(double ta, double rh) {
 
 /* ------------------------------------------------------------------------------------------------ the hours */
 
-static double crystal_form(const Env *e, double ta) { /* ADR-645 */
+static double crystal_form(const Env *e, double ta) { /* ADR-673 */
     double tc = ta - G(col_crystal_cloud_k), a = tc - G(BRANCH_WARM_C), b = G(BRANCH_COLD_C) - tc, off = MAX2(a, b);
     off = MAX2(off, 0.0) / G(BRANCH_EDGE_K);
     return 1.0 - 2.0 * MIN2(off, 1.0);

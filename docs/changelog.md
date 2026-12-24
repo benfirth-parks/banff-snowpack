@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-24 new-snow crystals by cloud temperature, off (ADR-645)
+## 2026-12-24 new-snow crystals by cloud temperature, off (ADR-673)
 - Column model switches `col_crystal_settle`, `col_crystal_facet`, `col_crystal_cloud_k` (Python and compiled copy, off by
   default, answers unchanged when off). Tested on open winters and not adopted. Tests in
   `tests/unit/test_lab_crystal_form.py`.

@@ -1,4 +1,4 @@
-"""ADR-645: new-snow crystals guessed from the cloud temperature (off by default)."""
+"""ADR-673: new-snow crystals guessed from the cloud temperature (off by default)."""
 
 import numpy as np
 import pytest

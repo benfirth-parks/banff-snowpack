@@ -7778,7 +7778,7 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
-## ADR-645: new-snow crystals guessed from the cloud temperature: tested, not adopted (2026-12-24)
+## ADR-673: new-snow crystals guessed from the cloud temperature: tested, not adopted (2026-12-24)
 Owner's ninth list, item 9. All new snow starts alike in the column model. The test guessed a crystal per hour of snowfall from
 the plot's air temperature less 7 K: branched at a cloud temperature of -12 to -18 degC (Bailey and Hallett 2004), plain
 elsewhere. Branched snow then broke down faster and needed more faceting progress before it became facets (Crocus:

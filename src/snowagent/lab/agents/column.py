@@ -89,7 +89,7 @@ MAX_ELEMENTS = 90
 MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
-BRANCH_WARM_C, BRANCH_COLD_C, BRANCH_EDGE_K = -12.0, -18.0, 2.0  # ADR-645: cloud temperatures of branched crystals
+BRANCH_WARM_C, BRANCH_COLD_C, BRANCH_EDGE_K = -12.0, -18.0, 2.0  # ADR-673: cloud temperatures of branched crystals
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
@@ -163,7 +163,7 @@ class Column:
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
-    form: np.ndarray = field(default_factory=lambda: np.zeros(0))  # new snow: -1 plain crystals .. +1 branched (ADR-645)
+    form: np.ndarray = field(default_factory=lambda: np.zeros(0))  # new snow: -1 plain crystals .. +1 branched (ADR-673)
 
     @classmethod
     def empty(cls, n_hist: int = 0) -> Column:
@@ -546,7 +546,7 @@ def _settle(g: dict, col: Column) -> None:
     if pd_ != 1.0:
         dm = dm * np.where(pit, pd_, 1.0)
     cs = g.get("col_crystal_settle", 0.0)
-    if cs != 0.0:  # ADR-645: branched crystals break down faster than plain ones
+    if cs != 0.0:  # ADR-673: branched crystals break down faster than plain ones
         dm = dm * (1.0 + cs * col.form)
     rate = (cr + dm) * DT
     new_dz = col.dz * np.exp(-np.clip(rate, 0.0, 0.5))
@@ -579,7 +579,7 @@ def grain_changes(g: dict, col: Column, dry: np.ndarray, tf: np.ndarray) -> None
     old_facets = g.get("col_old_facets", "off") == "on"  # ADR-128 (families without the switch: off)
     persist = g.get("col_facet_persist", "off") == "on"  # ADR-188 (families without the switch: off)
     df_frac = float(g.get("col_df_facet_frac", 1.0))  # ADR-216: 1 = new snow needs as much faceting as other snow
-    cf = float(g.get("col_crystal_facet", 0.0))  # ADR-645: branched crystals must lose their branches first
+    cf = float(g.get("col_crystal_facet", 0.0))  # ADR-673: branched crystals must lose their branches first
     df_old_h = 24.0 * float(g.get("col_df_max_days", 0.0))  # ADR-216: 0 = fragments may stay fragments for ever
     df_old_fac = float(g.get("col_df_old_fac", 0.5))
     dh_ok = dh_allowed(g, col)
@@ -645,7 +645,7 @@ def _set(col: Column, i: int, c: str) -> None:
 
 
 def crystal_form(ta: float, cloud_k: float) -> float:
-    """ADR-645: the shape of crystals falling at air temperature ``ta`` (degC), from the cloud they grew in, taken as
+    """ADR-673: the shape of crystals falling at air temperature ``ta`` (degC), from the cloud they grew in, taken as
     ``cloud_k`` colder than the plot: +1 branched (cloud at -12 to -18 degC, where plates grade into dendrites; Bailey
     and Hallett 2004, 2009), -1 plain (plates, columns, needles), fading over ``BRANCH_EDGE_K`` on either side."""
     tc = ta - cloud_k
@@ -813,7 +813,7 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     alb_h = 240.0  # hours since the surface albedo was last refreshed by snowfall
     fresh_mm = 0.0  # snowfall (mm water) since then; refresh needs col_albedo_refresh_mm (0 = any snowfall)
     refresh_mm = float(g.get("col_albedo_refresh_mm", 0.0))
-    crystals = g.get("col_crystal_settle", 0.0) != 0.0 or g.get("col_crystal_facet", 0.0) != 0.0  # ADR-645
+    crystals = g.get("col_crystal_settle", 0.0) != 0.0 or g.get("col_crystal_facet", 0.0) != 0.0  # ADR-673
     cloud_k = float(g.get("col_crystal_cloud_k", 7.0))
     for i in range(i0, len(t)):
         if t[i] > horizon_h + 1e-6:
