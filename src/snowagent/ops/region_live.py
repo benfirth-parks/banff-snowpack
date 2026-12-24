@@ -27,6 +27,7 @@ import logging
 import math
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -406,19 +407,26 @@ def day_surfaces(col, t: pd.Timestamp, d0: pd.Timestamp) -> list[float | None]:
     return out
 
 
-def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
-    """The main model at one spot for season ``y`` up to ``now`` and the newest forecast."""
+@dataclass(frozen=True)
+class SpotWeather:
+    """The season's hourly weather on a spot's slope, before any snowfall factor (``spot_weather``)."""
+
+    smet: pd.DataFrame
+    src: pd.Series  # each hour's source: "hrdps", "rdps" or "gfs"
+    end: pd.Timestamp  # the last nowcast hour
+    fc_end: pd.Timestamp  # the last forecast hour
+    issue: pd.Timestamp  # the forecast's run
+    fc_src: str
+
+
+def spot_weather(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> SpotWeather:
+    """The spot's weather for season ``y`` up to ``now`` and the newest forecast. It does not depend on the snowfall
+    factors, so the station check reads it once for all of them (``anchor_hrdps``)."""
     from snowagent.baseline.assemble import assemble
     from snowagent.contracts import TerrainUnit
-    from snowagent.lab.agents.column import Forcing, run_hours
-    from snowagent.ops.main_model import load_main, model_parts
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import season_start
 
-    model = load_main()
-    genome = model.checked_genome()
-    g, new_ext, _ = model_parts(genome)
-    g.update(spot_genes(spot, cfg))
     gfs_dir = Path(cfg["gfs_dir"])
     lat, lon, elev = float(spot["lat"]), float(spot["lon"]), float(spot["elev_m"])
     start = season_start(y)
@@ -480,7 +488,23 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
             src = pd.concat([src, pd.Series(fc_src, index=fsm.index)])
             fc_end = smet.index[-1]
     smet = smet.dropna(subset=["TA", "RH", "ISWR"])
-    src = src.reindex(smet.index)
+    return SpotWeather(smet, src.reindex(smet.index), end, fc_end, issue, fc_src)
+
+
+def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeather | None = None) -> dict:
+    """The main model at one spot for season ``y`` up to ``now`` and the newest forecast. ``weather``: the spot's
+    ``spot_weather`` when the caller has it already."""
+    from snowagent.lab.agents import fastcol
+    from snowagent.lab.agents.column import Forcing
+    from snowagent.ops.main_model import load_main, model_parts
+
+    model = load_main()
+    genome = model.checked_genome()
+    g, new_ext, _ = model_parts(genome)
+    g.update(spot_genes(spot, cfg))
+    w = weather or spot_weather(spot, y, now, cfg)
+    smet, src, end, fc_end, issue, fc_src = w.smet, w.src, w.end, w.fc_end, w.issue, w.fc_src
+    elev, fc_h = float(spot["elev_m"]), int(cfg["forecast_hours"])
     boosts = {s: spot_boost(spot, cfg, s) for s in ("gfs", "rdps", "hrdps") if f"{s}_ratio" in cfg}
     mult = src.map(boosts).to_numpy(dtype=float)
     boost = boosts["gfs"]
@@ -495,17 +519,15 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                  dw=smet["DW"].to_numpy(dtype=float) if "DW" in smet else None)
     weekly = set(pd.date_range(pd.Timestamp(f"{y}-11-01 18:00", tz="UTC"), end, freq="7D"))
     want = weekly | {end, fc_end} | {end + pd.Timedelta(hours=h) for h in (24, 48, 72) if h <= fc_h}
-    hs = np.full(len(idx), np.nan)
     profiles, pmax, forecast, surfaces = {}, {}, {}, {}
     d0 = pd.Timestamp(f"{y}-{SURFACE_FROM}", tz="UTC")
     from snowagent.ops.main_model import site_rows
     from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
 
     slab = {"days": {}, "forecast": {}} if deep_slab.region_spot(spot) else None
-    for col, _notes, i in run_hours(wx, None, g, new_ext(), "VIRT", float(wx.t[-1])):
-        if i < 0:
-            continue
-        hs[i] = col.hs
+    read = [i for i, t in enumerate(idx) if t in want or (slab is not None and t.hour == 18)]
+    hs, cols = fastcol.run_at(wx, None, g, new_ext, "VIRT", float(wx.t[-1]), read)  # ADR-750: compiled, same numbers
+    for col, i in cols:
         t = idx[i]
         if slab is not None and t.hour == 18:
             v = deep_slab.region_day(site_rows(col, g, None), col.hs * 100.0, wx, i, g) if len(col) else None
@@ -570,14 +592,22 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict) -> dict:
                   "deep_slab": slab, "unsure": unsure}
 
 
-def _hs_at(args):
-    spot, y, now_iso, cfg, f = args
-    c = json.loads(json.dumps(cfg))
-    c["hrdps_ratio"][spot["station"]] = f
+def _hs_at(args) -> list[tuple[str, float, dict]]:
+    """A station's check spot at each HRDPS factor of the grid: (station, factor, daily depth)."""
+    spot, y, now_iso, cfg, grid = args
+    st, now, out = spot["station"], pd.Timestamp(now_iso), []
     try:
-        return spot["station"], f, run_spot(spot, y, pd.Timestamp(now_iso), c)["hs_cm_daily"]
-    except Exception:  # noqa: BLE001 - a failed trial run counts as no fit at that factor
-        return spot["station"], f, {}
+        w = spot_weather(spot, y, now, cfg)
+    except Exception:  # noqa: BLE001 - as below, at every factor
+        return [(st, f, {}) for f in grid]
+    for f in grid:
+        c = json.loads(json.dumps(cfg))
+        c["hrdps_ratio"][st] = f
+        try:
+            out.append((st, f, run_spot(spot, y, now, c, w)["hs_cm_daily"]))
+        except Exception:  # noqa: BLE001 - a failed trial run counts as no fit at that factor
+            out.append((st, f, {}))
+    return out
 
 
 def anchor_hrdps(y: int, now: pd.Timestamp, cfg: dict, workers: int = 4, obs_fn=None) -> dict:
@@ -600,7 +630,7 @@ def anchor_hrdps(y: int, now: pd.Timestamp, cfg: dict, workers: int = 4, obs_fn=
     last = (now - pd.Timedelta(days=1)).normalize()
     sp = check_spots(cfg)
     with ProcessPoolExecutor(workers) as ex:
-        runs = list(ex.map(_hs_at, [(s, y, now.isoformat(), cfg, f) for s in sp for f in grid]))
+        runs = [r for part in ex.map(_hs_at, [(s, y, now.isoformat(), cfg, grid) for s in sp]) for r in part]
     out = {}
     for s in sp:
         st = s["station"]
