@@ -7778,7 +7778,7 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
 
-## ADR-620 (2026-12-24) Snow brightness from the grain type and wetness of the top snow: not adopted
+## ADR-630 (2026-12-24) Snow brightness from the grain type and wetness of the top snow: not adopted
 Question: the column model fades the albedo from 0.88 to 0.65 by days since snowfall alone. Does setting it from the
 snow in the top 3 cm bring profiles closer to pits? Two forms, fixed genes, off: `optical` (Crocus' three-band formula,
 Vionnet et al. 2012, on one optical grain size per grain class, with its dirt ageing) and `table` (today's fading toward

@@ -90,8 +90,8 @@ MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
-ALB_TOP_M = 0.03  # ADR-620: the snow whose grains set the surface albedo
-# ADR-620: optical grain size (mm) of each grain class. New snow to 0.4 mm: Crocus' range for dendritic snow and dry old
+ALB_TOP_M = 0.03  # ADR-630: the snow whose grains set the surface albedo
+# ADR-630: optical grain size (mm) of each grain class. New snow to 0.4 mm: Crocus' range for dendritic snow and dry old
 # snow (Vionnet et al. 2012, table 4); melt forms and crusts about 1 mm, ice above it.
 ALB_OPT_MM = {"PP": 0.1, "DF": 0.2, "RG": 0.3, "FC": 0.4, "DH": 0.6, "SH": 0.4, "MF": 1.0, "MFcr": 1.0, "IF": 1.5}
 ALB_DARK = ("MF", "MFcr", "IF")  # the classes that take ``col_albedo_melt`` in the table version
@@ -424,7 +424,7 @@ def optical_albedo(d_mm: float, age_h: float) -> float:
 
 def surface_albedo(g: dict, col: Column, alb_h: float) -> float:
     """Albedo of the snow surface (``alb_h``: hours since snowfall last refreshed it). ``col_albedo_mode`` days: fresh
-    to old with those hours alone (ADR-118). ADR-620, from the snow in the top ``ALB_TOP_M``: optical: Crocus' albedo of
+    to old with those hours alone (ADR-118). ADR-630, from the snow in the top ``ALB_TOP_M``: optical: Crocus' albedo of
     its grains; table: fresh to an old value that is ``col_albedo_dry`` for dry grain types and ``col_albedo_melt`` for
     melt forms, crusts and ice. In both, wet snow is darker by ``col_albedo_wet_drop``."""
     mode = g.get("col_albedo_mode", "days")

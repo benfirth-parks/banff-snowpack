@@ -1,4 +1,4 @@
-"""ADR-620: snow brightness from the grain type and wetness of the top snow. Fixed switches, off by default; lab only."""
+"""ADR-630: snow brightness from the grain type and wetness of the top snow. Fixed switches, off by default; lab only."""
 
 from __future__ import annotations
 

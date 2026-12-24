@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-24 snow brightness from grain type and wetness: tried, not adopted (ADR-620)
+## 2026-12-24 snow brightness from grain type and wetness: tried, not adopted (ADR-630)
 - New fixed genes `col_albedo_mode` (days, optical, table), `col_albedo_dry`, `col_albedo_melt`, `col_albedo_wet_drop`,
   `col_albedo_shift`, in the Python and the compiled column model; off by default, so no output changes. Size guard
   `max_genes` 108 to 113. Tests in `tests/unit/test_lab_albedo.py`.
