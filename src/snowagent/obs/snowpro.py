@@ -9,6 +9,9 @@ Layer convention (all three): layers are listed bottom-up and each carries its T
 ground); a layer's bottom is the previous layer's top, the first real layer starts at the pit bottom.
 SnowPro 3.x stores the surface grains as entry 1 with height -1; SnowPro Plus as a zero-thickness
 entry at HS. Those are surface observations, not layers.
+
+Exception, SnowPro 3.x with ``LayerDown=1`` in ``[Surface]`` (ADR-775): the observer entered depths from the surface.
+Layers are then listed top-down and each carries its BOTTOM depth; temperatures and tests are depths too.
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ def grain_1990(code: str | None) -> tuple[str | None, str | None]:
 def _size(s: str | None) -> list[float] | None:
     if s is None:
         return None
-    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", s)]
+    nums = [float(x) for x in re.findall(r"\d*\.\d+|\d+", s)]  # ".5" is 0.5 mm, not 5
     return nums[:2] or None
 
 
@@ -107,6 +110,24 @@ def _layers_bottom_up(rows: list[dict], pit_bottom: float, hs: float | None) -> 
     if hs is not None and out and abs(out[-1]["top_cm"] - hs) > 1:
         flags.append(f"top_layer_{out[-1]['top_cm']}_differs_from_hs_{hs}")
     return out[::-1], flags
+
+
+def _layers_top_down(rows: list[dict], hs: float) -> tuple[list[dict], list[str]]:
+    """rows: ``LayerDown=1`` entries whose 'top' is the depth (cm below the surface) of the layer's bottom, listed from
+    the surface. Drops the surface entry (depth <= 0) and any below the ground; returns heights above ground, top-first."""
+    flags: list[str] = []
+    out = []
+    prev = 0.0
+    for r in rows:
+        depth = r["top"]
+        if depth is None or depth <= 0:
+            continue
+        if depth <= prev or depth > hs:
+            flags.append(f"layer_depth_{depth}_not_below_{prev}_or_past_hs_{hs}")
+            continue
+        out.append({**r, "top_cm": hs - prev, "bottom_cm": hs - depth})
+        prev = depth
+    return out, flags
 
 
 def _layer_record(r: dict) -> dict:
@@ -287,10 +308,24 @@ def parse_v3(path: Path, text: str, tz: str, date_hint: str | None = None) -> di
     rows = [{"top": _num(H.get(str(i))), "water": W.get(str(i)), "g1": G1.get(str(i)),
              "rimed": (R1.get(str(i)) or "").strip() == "r", "g2": G2.get(str(i)), "size": D1.get(str(i)),
              "hard": HH.get(str(i)), "density": DE.get(str(i)), "comment": CO.get(str(i))} for i in range(1, n + 1)]
-    layers, lflags = _layers_bottom_up(rows, pit_bottom, hs)
+    down = (surf.get("LayerDown") or "").strip() == "1"  # entered as depths from the surface
+    if down and hs is not None:
+        layers, lflags = _layers_top_down(rows, hs)
+        flags.append("snowpro_3_layerdown_heights_from_depths")
+    elif down:  # depths cannot be placed above the ground without a snow depth
+        layers, lflags = [], ["snowpro_3_layerdown_without_snow_depth_layers_left_out"]
+    else:
+        layers, lflags = _layers_bottom_up(rows, pit_bottom, hs)
+
+    def height(v: str | None) -> float | None:
+        x = _num(v)
+        if x is None or not down:
+            return x
+        return hs - x if hs is not None else None
+
     sh, st = sec("SnowHeight"), sec("SnowTemp")
-    temps = [{"height_cm": _num(sh[k]), "t_c": _num(st.get(k))} for k in sh
-             if k.isdigit() and _num(sh[k]) is not None and _num(st.get(k)) is not None]
+    temps = [{"height_cm": height(sh[k]), "t_c": _num(st.get(k))} for k in sh
+             if k.isdigit() and height(sh[k]) is not None and _num(st.get(k)) is not None]
     tests = []
     th, tt, tv, hits, tc = (sec(x) for x in ("ShearLayerHeight", "ShearLayerType", "ShearLayerValue", "ShearHits",
                                               "ShearLayerComments"))
@@ -299,7 +334,7 @@ def parse_v3(path: Path, text: str, tz: str, date_hint: str | None = None) -> di
             tests.append({"raw": " ".join(filter(None, [tt.get(k), tv.get(k), hits.get(k), tc.get(k)])),
                           "type": "CT" if (tt.get(k) or "").lower().startswith("comp") else tt.get(k),
                           "result": None, "score": _num(hits.get(k)), "fracture_character": None,
-                          "shear_quality": None, "height_cm": _num(th[k]), "layer_date_tag": None,
+                          "shear_quality": None, "height_cm": height(th[k]), "layer_date_tag": None,
                           "comment": tc.get(k)})
     comments = " ".join(v for k, v in sec("Comments").items() if k.isdigit())
     meta = {"hs": hs, "elevation": elev, "site": idd.get("Location"), "slope": _num(idd.get("Slope")),
