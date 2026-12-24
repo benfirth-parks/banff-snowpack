@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 deep packs: slower new faceting near the top tested at Banff (ADR-780, off)
+- New fixed genes `col_deep_facet_hs` / `_band_m` / `_mult` (off by default; compiled column matched, `REFERENCE_SHA` renewed).
+- Model bank, Banff, hidden winters: +0.38 weather-only, +0.32 from a pit on our score (deep pits +2.3 / +1.8), published
+  level; but +0.2 in trainings with the eight ADR-680 rules and a tie on today's site model. Site model unchanged.
+- Report: `lab/analysis/deep-pack-facets-banff-2026-12-24` (project folder); diagnosis in `deep-snow-gap-2026-12-24`.
+
 ## 2026-12-24 main model: eight small rules switched on together (ADR-680)
 - The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
   gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,

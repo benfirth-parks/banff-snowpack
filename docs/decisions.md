@@ -7942,3 +7942,21 @@ Limits: the rules were designed on the open winters; the locked winters have bee
 had passed a look there inside the ADR-403 set and one had lost its own (ADR-236, Banff); 92 forecasts cannot confirm half a point.
 From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
 tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.
+
+## ADR-780 Deep packs: slower new faceting near the top, Banff only (lab only, off) (2026-12-24)
+**Context.** Owner (24 Dec): focus on improving Banff. On hidden winters, Banff pits over 1.5 m score 5.5 (weather-only) and
+8.7 (from a pit) points below shallower pits; about 5.7 of that is false facets 0.3-1.5 m down. About half are layers the
+plot's neighbouring pits call facets (observer naming); the rest are young facets about 0.4 m down in storm snow on a pack
+already over 1.5 m deep (report deep-snow-gap-2026-12-24). ADR-213 had tried slowing faceting across deep packs (8 Dec).
+**Genes (fixed, off by default, process families, in Python and the compiled column, 768 of 768 check runs identical).**
+`col_deep_facet_hs` (0 = off): from this snow depth, snow not yet facets, depth hoar or surface hoar and within
+`col_deep_facet_band_m` of the surface gains faceting progress `col_deep_facet_mult` times as fast (main and slow faceting;
+near-surface faceting untouched).
+**Test (card first, deep-pack-facets-banff-2026-12-24).** Model bank: 95 stored trainings, each on its own hidden winters,
+Banff plots only, corrected pits. v1 (1.5 m, 0.8 m, x0.3, deciding): our score +0.38 weather-only (+0.16..+0.65), +0.32 from a
+pit (+0.07..+0.57), 17 of 25 winters ahead in each; deep pits +2.3 / +1.8, shallower 0.0; Simpson -0.26. Published (29
+models) -0.01 / +0.06. Usual mark and second mark (+0.35, 2.6x its error) both met. v2 (x0) the same.
+**But.** In the 33 trainings that already have the eight ADR-680 rules: +0.17 / +0.23. On today's site model (eight rules on,
+open winters): +0.06 / -0.08, deep +0.44 / -0.07. Most of the gain overlaps the ADR-680 rules now on the site.
+**Decision.** Not on the site; genes stay in the code, off. Candidate only for a retrain that starts without the eight rules,
+or for re-checking once the long retrain (tenth list item 1) reports.
