@@ -7798,6 +7798,8 @@ number beside each layer, and the "How sure the layers are" colour, with the fit
 other run is shown. Without a C compiler, or if the compiled plain run is not the shown profile, a spot keeps the table.
 **Limits, stated on the page.** High ground: at the 17 away pits from 2,250 m up the runs disagree least, yet the map was
 right on 63% against 76% said. Within each height band disagreement still sorts the pits, so spots are to be compared at
-similar heights. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
+similar heights. At those 17 pits the gain is not clear (1.3%, -2.4 to +6.7; whole pits slightly worse), and the number moves from
+73% to 76%, away from what pits showed. In a trial run for 24 December, 120 of the 156 live spots were that high, and the spots
+read 67% to 82%. Forecast steps, earlier weeks and past winters have no runs. Tested on ERA5 weather, not on the forecast
 weather this winter's map uses. The model learned from the plots' pits of these winters.
 **Rebuild** the fit with the past-pit table whenever the map's rules or the main model's grain rules change.
