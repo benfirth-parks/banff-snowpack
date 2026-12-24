@@ -89,6 +89,30 @@ def test_no_recent_run_gives_no_range(tmp_path):
     assert rec["plots"] == {} and rec["config_hash"] and "Not an avalanche forecast" in rec["label"]
 
 
+def test_every_run_knows_the_date_for_the_calendar_rules(tmp_path, monkeypatch):
+    """The late-winter ground rule (ADR-297, on since ADR-680) needs the day of year of the forcing's hour 0."""
+    from types import SimpleNamespace
+
+    from snowagent.ops import main_model as mm
+
+    times = pd.date_range(RUN - pd.Timedelta(hours=47), RUN, freq="h")
+    n, seen = len(times), []
+    wx = Forcing(t=np.arange(-47.0, 1.0), ta=np.full(n, -5.0), rh=np.full(n, .8), vw=np.ones(n), sw=np.zeros(n),
+                 lw=np.full(n, 220.0), psum=np.zeros(n), measured=np.ones(n, bool), hs=np.ones(n), dw=None,
+                 gauge=np.ones(n, bool))
+
+    def column(_wx, _pit, _g, new_ext, _site, _t):
+        seen.append(new_ext().doy)
+        return SimpleNamespace(hs=1.0)
+
+    monkeypatch.setattr(td, "_column", column)
+    monkeypatch.setattr(mm, "site_rows", lambda *_a: [[100.0, 0.0, "RG", 3.0]])
+    _rows(["bow_summit"]).to_csv(td.run_path(RUN, tmp_path), index=False)
+    out = td.plot_range("bow_summit", wx, times, [], {}, lambda: SimpleNamespace(doy=None), "BOW",
+                        RUN + pd.Timedelta(hours=14), tmp_path)
+    assert out["runs"] == 11 and len(seen) == 1 + 11 * 4 and set(seen) == {float(times[0].dayofyear)}
+
+
 def test_the_daily_build_writes_the_range_and_warns_when_a_plot_fails(tmp_path, monkeypatch):
     from snowagent.ops import main_model as mm
 

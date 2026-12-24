@@ -105,6 +105,8 @@
 - New: `ops/ten_day.py`, `ingest.gefs.extract_ten_day`, `config/ten_day_range.json`, `scripts/ten_day/fit.py`,
   `web/ten-day.js`; daily archive `archive/forecasts/gefs_ten_day`. Tests in `tests/unit/test_ten_day.py`.
 - The model, its profiles, 3-day forecasts and verification numbers are unchanged.
+- Same day: refitted to the main model with the eight rules of ADR-680 (still 27% better than the usual change), the runs now
+  carry the date the calendar rules need, and the dates and small profile fit narrow cards.
 
 ## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
 - The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
