@@ -62,3 +62,8 @@ A pass in stage 2 is a reason to retrain the site's model with that side, not a 
 - 24 Dec about 05:15 UTC, before any stage 2 training: the trainings run on the Mac, with the same data as the stored 20. Six random
   starts per side and block (41 to 46), compared with the stored "without" trainings of the same six starts, provided the first
   stored training comes out identical with today's code. If it does not, the "without" side is trained again for all six.
+- 24 Dec 06:20 UTC, with no stage 2 score seen: a second reading is added beside the deciding one. Another thread found that finished
+  models gain about 1 point just from the site model's layer-drawing settings, so unevenly tuned drawing can blur a comparison. All
+  winners of all three sides are also scored with those same site drawing settings (one fixed set, nothing searched). The marks above
+  are still decided on the winners as trained; if the two readings disagree, the report says so. The late-season joining rule is itself
+  a drawing rule, and stays as each winner has it.
