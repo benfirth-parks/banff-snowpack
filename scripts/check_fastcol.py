@@ -66,7 +66,9 @@ def check_case(task: tuple) -> list[dict]:
             g = pr.genes_of(gen) if process else dict(gen.genes)
 
             def ext(process=process, g=g):
-                return pr.ProcessExt(g) if process else cm.ColumnExt()
+                x = pr.ProcessExt(g) if process else cm.ColumnExt()
+                x.doy = float(case.as_of_day_of_year)  # as column.simulate sets it
+                return x
 
             t0 = time.perf_counter()
             *_, (col, notes, _i) = cm.run_hours(wx, pit, g, ext(), plot, c.horizon_hours)

@@ -220,7 +220,7 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
     bots = tops - col.dz
     water_pct = np.where(col.dz > 0, col.water / 1000.0 / np.maximum(col.dz, 1e-9) * 100.0, 0.0)
     rows = []
-    layers = layers_from_column(col, g, pit)
+    layers = layers_from_column(col, g, pit, fix[3] if fix is not None else None, fix[2] if fix is not None else "")
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
         hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")),
@@ -271,7 +271,9 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
         if pit is not None:
             used.append({"id": rec["profile_id"], "t": pd.Timestamp(rec["obs_time_utc"]).strftime("%Y-%m-%dT%H:%M")})
         end = horizon if (second and pit is None) else min(horizon, stop + 1.0)
-        for col, _notes, i in run_hours(wx, pit, g, new_ext(), site_code, end):
+        ext = new_ext()
+        ext.doy = float(min(times[0].dayofyear, 365))  # ADR-297: the calendar genes need the date of hour 0
+        for col, _notes, i in run_hours(wx, pit, g, ext, site_code, end):
             if i < 0:
                 continue
             if wx.t[i] >= stop - 1e-6:  # the next pit starts its own run from this hour
@@ -437,8 +439,9 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     """72 h forecasts of the main model for every 00 UTC issue of the season with a forecast run (the site's
     ``forecast_source``: HRDPS for 48 h then GFS, or GFS) and measured weather up to the issue hour. Each issue runs
     the season to the issue hour on measured weather (restarting from the pits dug before it), then on the forecast
-    alone. An issue of ``previous`` made by the same genome and code is kept as it is."""
-    from snowagent.ops import model_blend
+    alone. An issue of ``previous`` made by the same genome and code is kept as it is. The newest issue also gets the
+    snow depths of the same forecast on each of nine weather models (``models``, ADR-611), when they were fetched."""
+    from snowagent.ops import model_blend, model_runs
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import _dirs, _forecast_weather
 
@@ -454,7 +457,10 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     out, reused = [], 0
     for issue in issues:
         key = issue.strftime("%Y-%m-%dT%H")
-        if key in keep:
+        # ADR-611: the newest issue is run again when the nine weather models arrived after it was made
+        late = issue == issues[-1] and "models" not in keep.get(key, {}) and model_runs.day_path(
+            issue, model_runs.ARCHIVE).exists()
+        if key in keep and not late:
             out.append(keep[key])
             reused += 1
             continue
@@ -484,13 +490,21 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
             a = getattr(fwx, name, None)
             if a is not None:
                 fh.update(name.encode() + np.ascontiguousarray(np.round(np.asarray(a, float), 6)).tobytes())
+        nine = None
+        if issue == issues[-1]:  # ADR-611: the same forecast on each of nine weather models; never stops the run
+            try:
+                nine = model_runs.spread(plot, issue, fwx, ftimes, before[-1][1] if before else None, g, new_ext,
+                                         site_code, archive=model_runs.ARCHIVE)
+            except Exception:  # noqa: BLE001
+                nine = None
         out.append({"issue": key, "weather": info, "forecast_surface_m": round(gelev),
                     "forcing_hash": fh.hexdigest()[:16], "forcing_hash_scope": "all variables, whole run",
                     "restart_pit": used[-1]["id"] if used else None,
                     "restart_pits": [u["id"] for u in used], "P": prof,
                     "wx": {"ta": (fc.TA - 273.15).round(1).tolist(), "rh": (fc.RH * 100).round().tolist(),
                            "vw": fc.VW.round(1).tolist(), "iswr": fc.ISWR.round().tolist(),
-                           "psum": fc.PSUM.clip(lower=0).round(2).tolist()}})
+                           "psum": fc.PSUM.clip(lower=0).round(2).tolist()},
+                    **({"models": nine} if nine else {})})
     return {"label": FC_LABEL, "hours": FC_HOURS, "forecast_source": source, "model": model, "issues": out,
             "reused": reused}
 

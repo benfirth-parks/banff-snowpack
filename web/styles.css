@@ -253,6 +253,24 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .td-n { font-size: 12px; color: var(--text-secondary); }
 @container (max-width: 300px) { .td-bar, .td-k { display: none; } .td-row { grid-template-columns: minmax(0, 1fr) auto; } .td-main { gap: 8px; } }
 .pc-wl { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+/* nine weather models' snow depth in 3 days (ADR-611, nine-models.js) */
+.nm { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+.nm p { margin: 0; }
+.nm-strip { display: block; width: 100%; max-width: 340px; height: auto; margin: 2px 0; }
+.nm-axis { stroke: var(--axis); stroke-width: 1; }
+.nm-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 1; }
+.nm-hit { fill: transparent; }
+.nm-site { stroke: var(--text-primary); stroke-width: 2; }
+.nm-lab { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nm-key { font-size: 12px; color: var(--text-secondary); }
+.nm-k-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); margin-right: 5px; }
+.nm-k-line { display: inline-block; width: 2px; height: 11px; background: var(--text-primary); margin: 0 6px 0 14px; vertical-align: -1px; }
+.nm details { margin-top: 4px; font-size: 13px; }
+.nm table { width: 100%; }
+.nm th, .nm td { padding: 3px 3px; }
+.nm tbody th { text-align: left; font-weight: 400; color: var(--text-primary); position: static; line-height: 1.25; }
+.nm thead th:first-child { text-align: left; }
+.nm tbody th span { display: block; font-size: 11px; color: var(--text-secondary); }
 .pc-go { margin: auto 0 0; font-size: 14px; }
 .pc-go a { color: var(--accent); }
 .today-about { margin-top: 18px; }

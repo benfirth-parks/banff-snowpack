@@ -1,0 +1,17 @@
+{
+ "about": "ADR-611: the main model's 3-day forecast run on each of these weather models (Open-Meteo), shown as a spread on the Today page. Display only: no profile, score or forecast uses it. 'rest' names the model that fills the hours a short run does not reach.",
+ "enabled": true,
+ "months": [11, 12, 1, 2, 3, 4],
+ "min_models": 5,
+ "models": {
+  "gem_hrdps_continental": {"label": "HRDPS", "from": "Canada, 2.5 km", "rest": "gfs_global"},
+  "gem_regional": {"label": "RDPS", "from": "Canada, 10 km"},
+  "gem_global": {"label": "GDPS", "from": "Canada, global"},
+  "gfs_global": {"label": "GFS", "from": "United States"},
+  "ecmwf_ifs025": {"label": "ECMWF", "from": "Europe"},
+  "icon_global": {"label": "ICON", "from": "Germany"},
+  "meteofrance_arpege_world": {"label": "ARPEGE", "from": "France"},
+  "ukmo_global_deterministic_10km": {"label": "UKMO", "from": "United Kingdom"},
+  "jma_gsm": {"label": "JMA", "from": "Japan"}
+ }
+}

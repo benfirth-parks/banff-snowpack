@@ -270,6 +270,8 @@ def run_job(job_dir: Path) -> int:
             try:
                 proc = subprocess.Popen(s["command"], stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                         cwd=job["cwd"])
+                if stopping["flag"]:  # Stop came while the step was starting: its process may have missed the signal
+                    proc.terminate()
                 code = proc.wait()
             except OSError as exc:
                 fh.write(f"could not start: {exc}\n".encode())

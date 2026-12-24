@@ -21,7 +21,7 @@ from tests.unit.test_lab_benchmark import CONFIG  # noqa: E402
 
 SETTLE_GENES = ("col_viscosity_mult", "col_destructive_mult", "col_max_density_kg_m3", "col_facet_visc_mult",
                 "col_facet_visc_cold", "col_pit_visc_mult", "col_pit_destructive_mult",
-                "col_facet_visc_scope")
+                "col_facet_visc_scope", "col_deep_visc_mult", "col_deep_visc_from_m", "col_deep_visc_scope")
 EVOLVING = SETTLE_GENES[:3]  # the facet settling genes (ADR-179) are fixed: set per run, never mutated
 
 
@@ -199,3 +199,30 @@ def test_parker_sensor_switches_are_neutral_by_default_and_parker_only():
     base = default_genome(AgentFamily.process_settle)
     same = base.genes | {"sensor_use_park": "on", "sensor_scale_scope": "all"}
     assert make_genome(AgentFamily.process_settle, same).genome_hash == base.genome_hash
+
+
+def test_deep_pack_settling_acts_only_on_older_snow_in_a_deep_pack():
+    """ADR-461: older snow settles more easily once the pack is deeper than the threshold; neutral at 1."""
+    import numpy as np
+
+    from snowagent.lab.agents import column
+
+    g = {"col_viscosity_mult": 1.0, "col_destructive_mult": 1.0, "col_max_density_kg_m3": 550.0}
+
+    def run(extra, base_m):
+        col = column.Column.empty()
+        col.append(base_m, base_m * 300.0, -5.0, "RG", "RG", new=False)
+        col.append(0.3, 0.3 * 250.0, -5.0, "RG", "RG", new=True)
+        col.append(0.1, 0.1 * 100.0, -5.0, "PP", "PP", new=True)
+        for _ in range(72):
+            column._settle(g | extra, col)
+        return np.array(col.dz)
+
+    soft = {"col_deep_visc_mult": 0.25, "col_deep_visc_from_m": 1.3}
+    assert np.allclose(run({"col_deep_visc_mult": 1.0}, 1.6), run({}, 1.6))
+    assert np.allclose(run(soft, 0.5), run({}, 0.5))  # a shallow pack is untouched
+    deep, plain = run(soft, 1.6), run({}, 1.6)
+    assert deep[0] < plain[0] and deep[1] < plain[1]  # older snow settles more
+    assert deep[2] == pytest.approx(plain[2], rel=1e-3)  # new snow as before
+    pit_only = run(soft | {"col_deep_visc_scope": "pit"}, 1.6)
+    assert pit_only[0] < plain[0] and pit_only[1] == pytest.approx(plain[1], rel=1e-3)
