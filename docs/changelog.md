@@ -6,6 +6,10 @@
 - `docs/lab/spring_pass_rules_2026-27.md`: dated line for one hidden outlook saved on 1 February 2027 and scored once
   after the season. No model, setting or score changes.
 
+## 2026-12-24 Stop reaches a lab job whose step is just starting
+- `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
+  ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
