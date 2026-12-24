@@ -1,0 +1,69 @@
+{
+ "label": "Research and decision support only, not an avalanche forecast.",
+ "model": {
+  "name": "Carver Daniels",
+  "genome_hash": "4a58533d4e61126fd4ddc919901d9b477a44923e446c6a91bd5303fe05da0c57"
+ },
+ "commit": "0480dc9698b727f8bdc79ffd291774b27cbc8d70",
+ "headline": [
+  {
+   "area": "banff",
+   "mode": "pits",
+   "n": 877,
+   "score": 67.684
+  },
+  {
+   "area": "banff",
+   "mode": "hide",
+   "n": 877,
+   "score": 65.644
+  },
+  {
+   "area": "parker",
+   "mode": "pits",
+   "n": 203,
+   "score": 67.732
+  },
+  {
+   "area": "parker",
+   "mode": "hide",
+   "n": 203,
+   "score": 65.583
+  }
+ ],
+ "inputs": {
+  "pit files": {
+   "files": 1741,
+   "sha256": "15ac4f83f71a144352bcdc1f707f37b06f09f8ea6ab4ee88261e2a3b80802006"
+  },
+  "pit transcriptions": {
+   "files": 571,
+   "sha256": "3eef4a111d5806991f1ad43295a051be984665d8effca5263fb49b58214f1467"
+  },
+  "Banff ERA5 weather": {
+   "files": 241,
+   "sha256": "8623b84dba7cf733fc76315bb290fa1353cc5c4b56799a5a69f9fc851d076dac"
+  },
+  "Parker Ridge ERA5 weather": {
+   "files": 175,
+   "sha256": "5e4207096d42f0b959b9fca58e3afd32067344124d2734b8191f20876470d192"
+  },
+  "Parker Ridge stations": {
+   "files": 4,
+   "sha256": "01385c32250428ee51543a1986aadf5c497a121cce0206fb5dea33eda8264592"
+  }
+ },
+ "software": {
+  "python": "3.13.18",
+  "machine": "Linux x86_64",
+  "numpy": "2.5.5",
+  "pandas": "2.3.3",
+  "scipy": "1.18.1",
+  "pyarrow": "26.0.1",
+  "pydantic": "2.14.4",
+  "pyproj": "3.8.0",
+  "scikit-learn": "1.10.0"
+ },
+ "made_utc": "2026-12-24T19:05:25.026656+00:00",
+ "origin": "rebuilt from the raw files by this command; the overall score of all 2,160 forecasts equals the one a separate test stored earlier on 24 December 2026 (lab/analysis/retrain-shelved-2026-12-24)"
+}

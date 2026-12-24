@@ -117,6 +117,13 @@
 - New: `src/snowagent/web/weather_copies.py`, `web/weather-copies.js`, `scripts/build_weather_copies_fit.py`,
   `web/research-data/weather_copies.json`. Tests in `tests/unit/test_weather_copies.py`.
 
+## 2026-12-24 raw files to scores in one command (ADR-760)
+- `bash scripts/rebuild_scores.sh` rebuilds the test cases from the raw files, scores the main model on the open winters
+  and compares every score with the stored ones; it succeeds only when all are exactly the same. Guide:
+  `docs/lab/rebuild.md`. New: `src/snowagent/lab/services/rebuild.py`, `config/rebuild_reference.*`,
+  `config/rebuild_requirements.txt`. Tests in `tests/unit/test_lab_rebuild.py`.
+- No model, setting or score changes, so verification numbers are unchanged.
+
 ## 2026-12-23 Profiles page marks new weak layers "less certain" (ADR-566)
 - A weak layer of the main model that has appeared inside the snowpack in the last 3 days gets a dashed box, the words
   "new, less certain", a hover line and a note. Display only: `web/new-weak.js`, no model or data change.

@@ -7728,6 +7728,19 @@ data root needs `snowagent lab import` and `snowagent lab build-cases` after the
 fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE` and the `--standard` default still name
 `snowpack-era5-fix`: moving the promotion bar is a separate choice.
 
+## ADR-760: raw files to scores in one command, checked against stored scores (2026-12-24)
+Context: outside audits need the main model's scores to be repeatable by someone else, from the raw
+files, without a list of steps to follow by hand. The steps existed as separate commands and each test ran them its own way.
+Decision: `scripts/rebuild_scores.sh` sets up Python with pinned versions and calls `snowagent lab rebuild-scores`,
+which runs the ordinary commands (pits-restore, prepare, import, build-cases), scores the site's main model on the open
+winters both ways and compares every score field with `config/rebuild_reference.csv.gz`. Only an exact match
+succeeds. It refuses to start on top of earlier built data, never scores the locked or blind winters, and stops when the
+reference belongs to another main model. The first rebuild was compared with
+scores a separate test had stored (model 1cbb9e3acc, 82,080 numbers, none different), so it was a real test. After ADR-680 and
+ADR-775 the reference was renewed for model 4a58533d4e; its overall scores also equal a separate test's, all 2,160.
+Consequences: a change to the main model, a rule, the scoring or a past pit makes the stored reference out of date;
+`--write-reference` renews it. Not covered: SNOWPACK's scores, the published measure, training. Guide: `docs/lab/rebuild.md`.
+
 ## ADR-590 Forecasters judge profiles blind (2026-12-23)
 
 - **What.** `web/judge.html` shows a real past pit beside three unlabelled predictions of it and asks which is closest:
