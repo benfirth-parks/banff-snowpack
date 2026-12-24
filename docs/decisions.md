@@ -7742,6 +7742,38 @@ fix were trained under ridge wind and are not retrained here. `LOCKED_REFERENCE`
 - **Caveat.** The main model was tuned on these open winters and SNOWPACK much less so, so the tally flatters the main
   model. It says what forecasters find convincing on past pits; it is not a promotion test and changes nothing by itself.
 
+## ADR-610: nine models' average temperature in the main model's forecast: not adopted (owner's eighth list, 2026-12-24)
+Test card first (`lab/analysis/forecast-blend-temperature-2026-12-23/test-card.md`), same archive, plots and winters as
+ADR-405 (January 2024 to April 2026, each winter held out where anything is fitted; no pits; hours 0-24 not testable).
+- Thermometers. Hours 24-48: the plain average misses by 2.48 K against 2.30 for HRDPS, worse; with an offset per plot
+  fitted on the other winters 1.78 K, a pass, though HRDPS with the same offset gets 1.85. Hours 48-72: 2.59 K against
+  3.73 for GFS, a pass in every winter and at every plot. All nine but ARPEGE run cold at the plots.
+- Through the main model, 1,308 forecasts, snowfall as the site has it. Average on day 3: depth-change miss 2.830 ->
+  2.832 cm (+0.1 %, luck range -1.2 to +1.3), fails. Offset average on day 2: 2.894 -> 2.855 cm (-1.4 %, -3.6 to +0.7)
+  but the share of snow-day snow falls 0.49 -> 0.41, fails. Layers in the top 40 cm agree with the measured-weather run
+  as often as before (0.838 / 0.837 on day 3). The blind winter's side look agrees (day 2 +4.8 %, day 3 +1.2 %).
+- Reading: warmer forecasts lay down denser, thinner new snow, and the forecasts already have too little snow. A better
+  temperature therefore does not make a better forecast of depth or layers until the snowfall is right.
+Decision: the forecast keeps its temperatures (HRDPS, then GFS). No model, score or site output changes.
+
+## ADR-611: the 3-day forecast on each of nine weather models, on the Today page (owner's eighth list, 2026-12-24)
+Owner asked for the forecast run on each of the nine models with the spread shown. Display only.
+- `ops.model_runs.fetch_runs` keeps the nine models' temperature, humidity, wind, sun and precipitation at the five
+  plots once a day (November to April) in `archive/forecasts/model_runs`; its own request, so that a failure cannot
+  touch ADR-405's. Open-Meteo gives each model's newest run at the time of the fetch, so the hours can come from
+  different start times. HRDPS ends after two days and goes on as GFS. A variable a model lacks, and always the
+  longwave, is the site forecast's. Precipitation is each model's own, not scaled.
+- `ops.main_model.main_forecasts` steps the newest issue on each model from the same measured state and stores the snow
+  depths as `models` in that issue of `<season>_main_forecasts.json` (a new optional key; nothing existing changes).
+  Copies only; the forecast shown, its layers and every score are made without them. The compiled column (ADR-545)
+  gives the same numbers as the season run to the printed digit; without it Python does.
+- How far to trust it, measured on ADR-610's 1,308 past forecasts (each model's temperature and precipitation, days 2 and
+  3 together, half a centimetre allowed): the sensor ended inside the range 54 % of the time, 23 % above and 23 % below;
+  on the 282 cases with 5 cm or more, 35 % inside and the rest above. The range is therefore too narrow to be read as
+  limits, and the page says so. Its width does carry information: the forecast's average miss was 2.8 cm where the
+  models were under 5 cm apart and 7.1 cm where they were 10 cm or more apart. Parker Ridge, Tak Falls and the first
+  day are not tested.
+
 ## ADR-566: mark weak layers that have just appeared "new, less certain" (2026-12-23)
 Owner chose "Mark them" after the layer flicker check. Weak layers that first appear at least 10 cm under the surface
 were in the next pit much less often (66% and 58%, against 92% and 93%), though they are mostly thin, and at the same

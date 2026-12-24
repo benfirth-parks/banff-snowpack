@@ -83,6 +83,14 @@
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
 
+## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
+- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
+  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
+  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
+- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
+  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
+  `tests/unit/test_web_nine_models.py`.
+
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
   about the size of the known input errors, and saves how many of the ten draw another kind of grain in each shown
