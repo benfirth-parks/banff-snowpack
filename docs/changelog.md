@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 snow caught by trees, a lab switch, off (ADR-650)
+- `proc_tree_*`: part of the snowfall can pass the tree crowns first and land later as clumps or drip. Fails its pass
+  mark on open winters, so it stays off; default runs and genome ids are unchanged. Tests in `tests/unit/test_lab_trees.py`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by

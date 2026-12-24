@@ -7777,3 +7777,18 @@ on six hidden winters (sets B and C, one look each): 3.7% (1.9 to 5.5), five win
   failed spread never stops the run; the page uses a spread file only with the run it was made for (`run_id`).
 - Simplest option kept: the fit uses the table's share and the layer's mean disagreement only. Boundary distance was
   left out of the page's sum because it was added in hindsight and did not hold as well on the hidden winters.
+
+## ADR-650 Snow caught by trees and shed later, a switch, off by default (2026-12-24)
+**Context.** Ninth list item 13. Parker Ridge's plot is a small opening with trees 5 to 15 m away; trees catch part of
+each storm and drop it later as dense clumps or drip. Shade, wind shelter, total snowfall and needles were tried there
+before; when the snow reaches the ground was not.
+**Decision.** Five fixed genes of the process family: `proc_tree_share` (share of the snowfall that passes the crowns; 0 =
+off), `proc_tree_cap_mm` (13, Hedstrom and Pomeroy 1998), `proc_tree_drop_kg_m3`, `proc_tree_loss` and `proc_tree_where`
+(Parker Ridge or all plots). `column.TreeSnow` changes the hour's precipitation, snow share and new-snow density before
+the column sees them: shedding by air temperature and wind (Roesch et al. 2001), 72% drip above 0 degC (Storck et al.
+2002). Hours that take their snow from the depth sensor are left alone. The compiled loop is unchanged: `fastcol`
+calls the same Python step on its hourly inputs. `max_genes` 108 -> 113.
+**Result.** Fails both marks on open winters, no retrain: best (a quarter of the snowfall, Parker only) -0.10 weather-only
+and -0.60 from a pit; half -0.94 / -0.81; losses grow with the share. Drip refreezes into false crusts (96 to 120
+weather-only) and most caught snow lands within two days. Not adopted; the switch stays off.
+Report: lab/analysis/tree-snow-2026-12-24/report.md.
