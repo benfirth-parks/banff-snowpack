@@ -4,7 +4,8 @@
 - Eight small rules from earlier tests now sit side by side in the lab column model and its fast copy, all switched off.
   The site's main model, its scores and its verification numbers are unchanged.
 - Switched on together in the seven stored rebuilds they gain 0.94 on the mean of the four scores and do not lose on the
-  published measure. A retrain with them is running; nothing is adopted yet.
+  published measure. Models retrained from scratch with them do not gain (-0.84), nor with the surface fix (+0.20).
+  Nothing is adopted.
 - Fixed: the site's run did not pass the day of the year to the column model, so date-based rules could not act there.
 
 ## 2026-12-24 the column model's physics tested against known answers (ADR-620)

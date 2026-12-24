@@ -7829,5 +7829,10 @@ that never saw the winters they are judged on. Ours, Banff weather-only / from a
 +1.33 (+0.74 to +1.95) / +0.38 / +1.93 (+0.86 to +2.99) / +0.13, mean +0.94; published +1.10 / -0.03 / +2.95 / +0.21. **All
 marks met.** Caveat: the rules were designed on these same winters. The ADR-620 surface fix alone ties (-0.07), and the
 ADR-605 pair adds +0.03 at Banff weather-only on top of the eight, so it is not retrained.
-Next: a retrain from scratch with the eight on and their numbers free, and one with the surface fix on, six random starts
-each, against the stored trainings without them. Report: retrain-shelved-2026-12-24.
+Second result, retrained from scratch (12 rounds of 12, two blocks of hidden winters, starts 41-46, against the stored outside-pick
+trainings, one of which reproduced exactly): with the eight on and 15 of their numbers free, the mean of the four scores is
+**-0.84** (Banff weather-only +0.39, from a pit -0.36, Parker -1.45 / -1.91) and published Banff -1.23 / -0.64: **fails.** With
+the ADR-620 surface fix: +0.20, inside its error: **fails.** With the site's drawing settings on every side the rules still trail
+(-0.37). Switched on untouched in the twelve winners trained without them, the rules gain again (+0.67 on the mean).
+Decision: no retrain is kept and the surface fix stays off. The rules stay off until the owner decides on switching them on in
+the site's model, where they gain +0.41 on open winters it was tuned on. Report: retrain-shelved-2026-12-24.
