@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 experiment log: SNOWPACK with our drawing step (no code change)
+- The best standard SNOWPACK with the drawing step refitted for it (seven hidden-winter groups) gains on our score but loses
+  1.5 points on the published one from a pit at Banff, so it is not adopted. Weather-only, much of our lead over SNOWPACK is
+  drawing: joining its layers under 5 cm alone makes it level with our rebuilt model on the published score at Banff, not at
+  Parker Ridge. Model behaviour and verification numbers are unchanged. Row in `docs/lab/experiments.md`.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
