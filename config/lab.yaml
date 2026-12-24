@@ -104,7 +104,7 @@ benchmark:
 # except temperatures in deg C where the name says _c (K for differences, _k), densities kg m-3, precipitation mm.
 # Changing a range changes the config hash (frozen into every run manifest).
 genome:
-  max_genes: 108                # size guard: a genome holds a few dozen numbers (108 since ADR-504)
+  max_genes: 113                # size guard: a genome holds a few dozen numbers (113 since ADR-650)
   max_bytes: 4096               # size guard on the genome's JSON (a stored profile would not fit)
   blocks:
     forcing:                    # how an agent reads the visible weather
@@ -368,6 +368,11 @@ genome:
       proc_sw_hardfix: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "layer hardness from a small learned fix (boosted trees on the layer and the last 60 days of weather, fitted on training-winter pits; config/hardness_fix.json; ADR-177): hardness only, no layer added, removed or relabelled"}
       proc_hardfix_guard: {kind: choice, choices: ["off", "crust", "contrast"], default: "off", fixed: true, unit: "-", doc: "limits the learned hardness fix (ADR-228, outside audit): crust = crusts and ice never made softer than the model drew them; contrast = that, and facets, depth hoar and surface hoar never made harder than the model drew them or 4F"}
       proc_hardfix_step: {kind: choice, choices: ["off", "split"], default: "off", fixed: true, unit: "-", doc: "keeps the hardness step between a facet or depth hoar layer and the non-faceted layer under it where the model drew at least one step and the learned fix flattened it: both layers move half the shortfall (ADR-250, ADR-506)"}
+      proc_tree_share: {min: 0.0, max: 1.0, default: 0.0, fixed: true, unit: "1", doc: "snow in trees: share of the plot's snowfall that passes the tree crowns first, to be caught and shed later as clumps or drip; 0 = off (ADR-650)"}
+      proc_tree_cap_mm: {min: 2.0, max: 60.0, default: 13.0, fixed: true, unit: mm, doc: "snow in trees: most water the crowns hold as snow, per crown area (13: Hedstrom and Pomeroy 1998, spruce; 40: Storck et al. 2002; ADR-650)"}
+      proc_tree_drop_kg_m3: {min: 100.0, max: 400.0, default: 200.0, fixed: true, unit: kg m-3, doc: "snow in trees: density of the clumps that fall (ADR-650)"}
+      proc_tree_loss: {min: 0.0, max: 0.8, default: 0.0, fixed: true, unit: "1", doc: "snow in trees: share of the caught snow that evaporates in the crowns (ADR-650)"}
+      proc_tree_where: {kind: choice, choices: ["park", "all"], default: "park", fixed: true, unit: "-", doc: "snow in trees: at Parker Ridge only, or at every plot (ADR-650)"}
     # Story agent (snowagent.lab.agents.story): each layer's history, weighted, decides its grain form.
     story_facets:
       sty_memory_days: {min: 5.0, max: 90.0, default: 30.0, unit: d, doc: "a layer's history fades with this e-folding time"}

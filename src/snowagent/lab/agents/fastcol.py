@@ -43,7 +43,7 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "b799fe95bc850754"
+REFERENCE_SHA = "8b1ee30a92412545"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
 ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
@@ -85,7 +85,7 @@ def reference_functions() -> tuple:
     from snowagent.lab.agents import process as pr
 
     c, e, p, s = cm.Column, cm.ColumnExt, pr.ProcessExt, pr.Spell
-    return (cm.run_hours, cm.begin_run, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
+    return (cm.run_hours, cm.begin_run, cm.tree_snow, cm.TreeSnow.__init__, cm.TreeSnow.step, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
             cm.dew_point_ice_c, cm._surface_temperature, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
             cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
@@ -347,6 +347,11 @@ def _hours(lib: _Library, g: dict, ext, process: bool, st, horizon_h: float) -> 
                   int(ext.phase == "on"), _d(share))
     rho = np.asarray(cm.new_snow_density(ta, vw, g), dtype=float)
     hs = wx.hs[sl] * st.hs_scale if wx.hs is not None else np.full(len(ta), math.nan)
+    if st.trees is not None:  # ADR-650: the same Python step as the reference, before the compiled loop
+        p, share, rho = p.copy(), share.copy(), rho.copy()
+        for i in np.flatnonzero(~np.isfinite(hs)):
+            p[i], share[i], rho[i] = st.trees.step(float(p[i]), float(share[i]), float(rho[i]), float(ta[i]),
+                                                   float(vw[i]))
     out = np.vstack([ta, vw, rh, sw, lw, p, share, rho, hs])
     return out if np.isfinite(out[:8]).all() else None
 

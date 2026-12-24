@@ -90,6 +90,9 @@ MIN_DZ = 2e-4
 WET_MF_H = 12.0  # hours wet that make a melt form
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
+TREE_DRIP = 0.72  # ADR-650: share of what trees shed above 0 degC that lands as drip (Storck et al. 2002)
+TREE_LUMP_MM = 1.0  # ADR-650: snow in the crowns falls in lumps of at least this much water
+TREE_SPIN_H = 240  # ADR-650: hours of weather before the run's first hour that load the trees
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
@@ -737,6 +740,50 @@ def simulate(case: VisibleBenchmarkCase, g: dict, ext: ColumnExt | None = None) 
     return col, notes
 
 
+class TreeSnow:
+    """Snow the trees around a plot catch and shed later (ADR-650). A share of the plot's snowfall passes the crowns
+    first. Their load fills toward a capacity (Hedstrom and Pomeroy 1998) and loosens with air temperature above
+    -3 degC and wind (Roesch et al. 2001), falling as dense clumps, or mostly as drip above 0 degC. Only the timing,
+    density and phase of the precipitation change (and its amount by ``proc_tree_loss``)."""
+
+    def __init__(self, g: dict) -> None:
+        self.share, self.cap = float(g["proc_tree_share"]), float(g.get("proc_tree_cap_mm", 13.0))
+        self.rho, self.loss = float(g.get("proc_tree_drop_kg_m3", 200.0)), float(g.get("proc_tree_loss", 0.0))
+        self.held = self.loose = 0.0  # mm of water per crown area; ``loose``: the part of it about to fall
+
+    def step(self, p: float, sf: float, rho_new: float, ta: float, vw: float) -> tuple[float, float, float]:
+        """One hour's precipitation (mm), snow share and new-snow density above the trees -> the same at the snow."""
+        snow, rain = p * sf, p * (1.0 - sf)
+        caught = max(self.cap - self.held, 0.0) * (1.0 - math.exp(-snow / self.cap))
+        self.held += caught
+        rate = DT * (max(ta + 3.0, 0.0) / 1.87e5 + max(vw, 0.0) / 1.56e5)
+        self.loose += (self.held - self.loose) * (1.0 - math.exp(-rate))
+        fall = 0.0
+        if self.loose >= TREE_LUMP_MM:
+            fall, self.held, self.loose = self.loose, self.held - self.loose, 0.0
+        drip = TREE_DRIP * fall if ta > 0.0 else 0.0
+        clumps = self.share * (1.0 - self.loss) * (fall - drip)
+        rain += self.share * (1.0 - self.loss) * drip
+        through = snow - self.share * caught
+        ground = through + clumps
+        if ground <= 0.0:
+            return rain, 0.0 if rain > 0.0 else sf, rho_new
+        return ground + rain, ground / (ground + rain), ground / (through / rho_new + clumps / self.rho)
+
+
+def tree_snow(g: dict, ext: ColumnExt, wx: Forcing, i0: int, plot: str, plot_mult: float) -> TreeSnow | None:
+    """The plot's trees loaded by the weather before the run's first hour, or None with the rule off (ADR-650)."""
+    if float(g.get("proc_tree_share", 0.0)) <= 0.0 or (g.get("proc_tree_where", "park") == "park" and plot != "PARK"):
+        return None
+    trees = TreeSnow(g)
+    for i in range(max(0, i0 - TREE_SPIN_H), i0):
+        ta, vw = float(wx.ta[i]), float(wx.vw[i])
+        p = ext.precip(g, i, wx, float(wx.psum[i]) * (plot_mult if wx.measured[i] else 1.0))
+        if math.isfinite(p) and math.isfinite(ta) and math.isfinite(vw):
+            trees.step(p, ext.snow_share(g, ta, float(wx.rh[i])), 100.0, ta, vw)
+    return trees
+
+
 @dataclass
 class RunStart:
     """A run before its first hour (``begin_run``)."""
@@ -748,6 +795,7 @@ class RunStart:
     plot_mult: float
     hs_scale: float
     hs_off: float
+    trees: TreeSnow | None = None  # ADR-650
 
 
 def begin_run(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str) -> RunStart:
@@ -776,7 +824,7 @@ def begin_run(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str) -> Ru
         hs_off = (wx.hs[i0] * hs_scale - col.hs) * g["col_sensor_offset_weight"]
     if wx.hs is not None:
         notes["snowfall"] = "snow depth sensor, then precipitation"
-    return RunStart(col, notes, wx, i0, plot_mult, hs_scale, hs_off)
+    return RunStart(col, notes, wx, i0, plot_mult, hs_scale, hs_off, tree_snow(g, ext, wx, i0, plot, plot_mult))
 
 
 def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horizon_h: float):
@@ -806,9 +854,11 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
             p = ext.precip(g, i, wx, p)
             vw, p = ext.weather(g, vw, p, float(wx.dw[i]) if wx.dw is not None else 0.0)
         sf = ext.snow_share(g, ta, rh)
-        rain = p * (1.0 - sf)
         rho_new = float(new_snow_density(ta, vw, g))
         sensor = wx.hs[i] * hs_scale if wx.hs is not None else math.nan
+        if st.trees is not None and not np.isfinite(sensor):  # a sensor already tells how much snow arrived
+            p, sf, rho_new = st.trees.step(p, sf, rho_new, ta, vw)
+        rain = p * (1.0 - sf)
         dz_new = 0.0
         if np.isfinite(sensor):
             gap = (sensor - hs_off) - col.hs
