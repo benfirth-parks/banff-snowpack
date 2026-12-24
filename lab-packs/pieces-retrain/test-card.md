@@ -1,0 +1,44 @@
+# Test card: fresh trainings with today's passing pieces fixed on, 24 Dec 2026, before any training here
+
+Research and decision support only, not an avalanche forecast. The locked winters (2023-26) and this winter's pits (2026-27, blind
+test) are never loaded, trained on or scored.
+
+## The question
+The eight ADR-680 rules and the Hedstrom new-snow density each passed when switched into models that were already trained. Do they
+still help at the Banff plots (Bow Summit, Goat's Eye, Simpson, Tak Falls where it has pits) when the other settings are trained
+with them on, on winters the training never saw?
+
+## The two sides (same code, weather, corrected pits, recipe, 65 free settings, 60 rounds of 12, 3 kept)
+- **P, pieces on.** Plain start plus the eight rules at the site's values and `proc_sw_newsnow = hedstrom`, all held fixed.
+- **W, without.** Plain start: exactly the long retrain's side W.
+- Not in either side: the April pair (failed in the model bank), free new-snow density, the surface-temperature fix.
+- The steady grain blend works on the finished forecast, so it is not part of training. It is applied afterwards, to both sides.
+
+## Trainings
+Blocks 1 and 2 (hidden winters: groups B, D, F and C, E, G), random starts 41 to 46: 12 per side. W-41 to 43 are the six finished
+long-retrain trainings; 18 are new (P 41-46, W 44-46). **None is picked, dropped or replaced.** Verdict only when all are done.
+
+## Pass marks (P minus W, mean over the 12 pairs, hidden winters, before any drawing polish or blend)
+| Line | Needed |
+|---|---|
+| Banff, weather only, our score | +0.7 or more |
+| Banff, from a pit, our score | not below 0.0 |
+| Banff, published score, weather only and from a pit | each not below 0.0 |
+| Parker Ridge, our score, weather only and from a pit (guard) | each not below -1.0 |
+
+All must hold. +0.7 is about half of what the two pieces gave in the model bank (+1.69 weather-only); training is noisier than
+switching. 90% ranges redraw winters and starts. Also shown, deciding nothing: each Banff plot; both sides with the grain blend on;
+both sides with Banff's version picked by the published score (every round's versions are kept on the Mac for this).
+
+## What it leads to
+- Pass: the pieces go into the blind-freeze candidate with fresh trainings behind them. The freeze stays Ben's call.
+- Fail: the candidate rests on the switched-in result only, and the report says so.
+- Against the long retrain's bundle side B (starts 41-43 only, same state of polish): the candidate recipe is the one with the
+  higher mean of the four Banff numbers (ours and published, weather only and from a pit). A gap under 0.5 is called a tie; then P,
+  because it has fewer free settings.
+
+## Limits known before starting
+- The pieces were designed on these open winters and groups B to G have been looked at many times: only this winter's pits are fresh.
+- W-41 to 43 were trained and scored before this card. Their scores were not opened by the author. One training log line of the
+  bundle side (B-1-41: 0.603 on its hidden Banff cases) was seen while reading the timings; no W score was.
+- 12 pairs: two from-scratch trainings differ by about 1.35 (ours) and 3.3 (published) in one hidden group.
