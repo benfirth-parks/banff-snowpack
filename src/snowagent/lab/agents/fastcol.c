@@ -189,20 +189,29 @@ static double cond_of(const Env *e, const Col *c, int i) {
     return k;
 }
 
+static double stable_factor(const Env *e, double ta, double ts, double vw, double b) {
+    if (ta <= ts) return 1.0;
+    double u = MAX2(vw, 0.5);
+    double ri = G(G) * G(TURB_Z_M) * (ta - ts) / ((ta + 273.15) * u * u);
+    return 1.0 / (1.0 + b * ri);
+}
+
 static void surface_temperature(const Env *e, const Col *c, double ta, double vw, double sw, double lw,
-                                double albedo, double *ts_out, double *q_out) {
+                                double albedo, double b, double *ts_out, double *q_out) {
     int m = c->n - 1;
     double cond = 2.0 * cond_of(e, c, m) / MAX2(c->dz[m], 1e-3);
-    double h = G(col_turb_base) + G(col_turb_wind) * vw;
+    double h0 = G(col_turb_base) + G(col_turb_wind) * vw, h = h0;
     double q_in = (1.0 - albedo) * sw + G(EPS_SNOW) * (lw + G(col_lw_offset_wm2));
     double ts = MIN2(ta, 0.0), es = G(EPS_SNOW) * G(SIGMA), es4 = -4.0 * G(EPS_SNOW) * G(SIGMA);
     for (int k = 0; k < 3; k++) {
+        if (b > 0.0) h = h0 * stable_factor(e, ta, ts, vw, b);
         double tk = ts + 273.15;
         double f = q_in - es * pow(tk, 4.0) + h * (ta - ts) + cond * (c->T[m] - ts);
         double df = es4 * pow(tk, 3.0) - h - cond;
         ts = ts - f / df;
     }
     if (ts >= 0.0) {
+        if (b > 0.0) h = h0 * stable_factor(e, ta, 0.0, vw, b);
         double s = q_in - es * pow(273.15, 4.0) + h * ta + cond * c->T[m];
         *ts_out = 0.0;
         *q_out = MAX2(s, 0.0) * G(DT);
@@ -398,7 +407,7 @@ static void settle(const Env *e, Col *c) {
 
 /* ------------------------------------------------------------------------------------------------ grains */
 
-static void grain_changes(const Env *e, Col *c, const char *dry, const double *tf) {
+static void grain_changes(const Env *e, Col *c, const char *dry, const double *tf, const char *release) {
     int n = c->n, base = G(dh_base_on) != 0.0, old_facets = G(old_facets_on) != 0.0, persist = G(persist_on) != 0.0;
     double df_frac = G(col_df_facet_frac), df_old_h = 24.0 * G(col_df_max_days), df_old_fac = G(col_df_old_fac);
     double df_done = G(col_df_hours) / G(col_round_hours), top = 0.0, cum = 0.0;
@@ -422,7 +431,7 @@ static void grain_changes(const Env *e, Col *c, const char *dry, const double *t
         }
         if (c->T[i] < -0.1) c->frz[i] = 0.0;
         if (k == CR) continue;
-        if (k == FC && ((old_facets && c->nw[i] == 0.0) || persist)) c->rnd[i] = MIN2(c->rnd[i], 0.99);
+        if (k == FC && !(release && release[i]) && ((old_facets && c->nw[i] == 0.0) || persist)) c->rnd[i] = MIN2(c->rnd[i], 0.99);
         int young = k == PP || k == DF;
         if ((young || k == RG || k == MF) && c->fac[i] >= (young ? df_frac : 1.0)) {
             set_cls(c, i, FC);
@@ -485,7 +494,7 @@ static void metamorphism(const Env *e, Col *c, double ts, double tg) {
         if (dry[i] && grad >= gdh && c->fac[i] >= 1.0) c->dhp[i] = c->dhp[i] + tf[i] / G(col_dh_hours);
         c->wet_h[i] = dry[i] ? 0.0 : c->wet_h[i] + 1.0;
     }
-    grain_changes(e, c, dry, tf);
+    grain_changes(e, c, dry, tf, NULL);
 }
 
 /* ------------------------------------------------------------------------------------------------ process agent */
@@ -550,13 +559,14 @@ static void gate(const Env *e, Col *c, const char *dry, Spell *s) {
 }
 
 static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spell *sp, double ta, double rain,
-                                 double sw) {
+                                 double sw, int station) {
     int n = c->n;
     double z[CAP], gn[CAP], x[CAP], tfr[CAP], rho[CAP], grad[CAP], rate[CAP], w[CAP], tw[CAP];
     double g0 = G(col_facet_gradient_k_m), gdh = G(col_dh_gradient_k_m), dmax = G(proc_facet_density_max);
     double droom = MAX2(dmax - 150.0, 1.0), hs = depth_of(c), slow_f = G(col_slow_facet_frac);
     int kin = G(on_kinetics) != 0.0, slow_where = (int)G(slow_where), boosts;
-    char dry[CAP], crust[CAP];
+    char dry[CAP], crust[CAP], release[CAP];
+    int warm = 0;
     gradients(e, c, ts, tg, z, gn);
     for (int i = 0; i < n; i++) {
         grad[i] = fabs(c->gbar[i]);
@@ -586,6 +596,16 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
                 grad[i] = MAX2(grad[i], a);
                 rate[i] = rate[i] * G(proc_wet_facet_mult);
             }
+    if (G(proc_st_warm_c) <= 0.5 && (station || G(st_warm_all) != 0.0)) { /* ADR-605 */
+        for (int i = 0; i < n; i++) {
+            w[i] = MAX2(c->ice[i], 1e-9);
+            tw[i] = c->T[i] * w[i];
+        }
+        warm = pairwise(tw, n) / pairwise(w, n) >= G(proc_st_warm_c);
+        if (warm)
+            for (int i = 0; i < n; i++)
+                if (z[i] > 0.5 * hs) rate[i] = rate[i] * G(proc_st_facet_mult);
+    }
     for (int i = 0; i < n; i++) x[i] = G(col_temp_coeff) * MIN2(c->T[i], 0.0);
     vexp(e, x, tfr, n);
     for (int i = 0; i < n; i++) {
@@ -611,6 +631,8 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
             && rho[i] <= G(proc_nsf_max_density) && fabs(gn[i]) >= G(proc_nsf_gradient_k_m))
             c->fac[i] = c->fac[i] + fabs(gn[i]) / G(proc_nsf_gradient_k_m) / G(proc_nsf_hours);
         if (G(on_round) != 0.0) weak = 2.0 * clip(1.0 - grad[i] / g0, 0.0, 1.0);
+        release[i] = warm && G(proc_st_round_mult) > 0.0 && z[i] > 0.5 * hs && dry[i] && !strong && k == FC;
+        if (release[i]) weak = weak * G(proc_st_round_mult);
         if (strong) {
             double r = c->rnd[i] - 1.0 / G(col_facet_hours);
             c->rnd[i] = MAX2(r, 0.0);
@@ -632,7 +654,7 @@ static void process_metamorphism(const Env *e, Col *c, double ts, double tg, Spe
                 c->hard0[i] = h;
                 c->frz[i] = 0.0;
             }
-    grain_changes(e, c, dry, tfr);
+    grain_changes(e, c, dry, tfr, release);
     double mult = G(proc_crust_facet_mult);
     if (mult > 0.0)
         for (int i = 0; i < n; i++) {
@@ -701,7 +723,7 @@ static double ground_temp(const Env *e, const Col *c, int process, double tg, do
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
- * new-snow density, scaled sensor depth (NaN: none), nh values each. state: 14 rows of CAP doubles; cls, code,
+ * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), nh values each. state: 14 rows of CAP doubles; cls, code,
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version). */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
@@ -713,7 +735,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     memset(&sp, 0, sizeof sp);
     sp.tmax = -99.0;
     const double *Ta = wx, *Vw = wx + nh, *Rh = wx + 2 * nh, *Sw = wx + 3 * nh, *Lw = wx + 4 * nh, *Pr = wx + 5 * nh,
-                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh;
+                 *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *St = wx + 9 * nh;
     if (n0 > CAP) return -1;
     c->n = n0;
     double *rows[14] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
@@ -766,15 +788,20 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         }
         if (!c->n) continue;
         /* 2 surface energy balance and melt */
-        double albedo = G(col_albedo_old)
-                        + (G(col_albedo_fresh) - G(col_albedo_old)) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
+        int station = St[i] != 0.0;
+        double old = G(col_albedo_old);
+        if (station && G(proc_st_albedo_old) > 0.0) {
+            old = MAX2(G(proc_st_albedo_old), old);
+            old = MIN2(old, G(col_albedo_fresh));
+        }
+        double albedo = old + (G(col_albedo_fresh) - old) * exp(-alb_h / 24.0 / G(col_albedo_decay_days));
         double q_melt, melt = 0.0;
         double tg_h = tg;
         if (joint) {
             tg_h = ground_temp(e, c, process, tg, ta, &ta_bar, &have_bar);
             if (surface_joint(e, c, ta, vw, Sw[i], Lw[i], albedo, tg_h, &ts, &q_melt)) return -1;
         } else {
-            surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, &ts, &q_melt);
+            surface_temperature(e, c, ta, vw, Sw[i], Lw[i], albedo, station ? G(proc_st_turb_b) : 0.0, &ts, &q_melt);
         }
         if (q_melt > 0) {
             melt = melt_top(c, q_melt / G(LF));
@@ -794,7 +821,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         if (wet) percolate(e, c, melt + rain);
         /* 5 settlement, 6 metamorphism */
         settle(e, c);
-        if (process) process_metamorphism(e, c, ts, tg_h, &sp, ta, rain, Sw[i]);
+        if (process) process_metamorphism(e, c, ts, tg_h, &sp, ta, rain, Sw[i], station);
         else metamorphism(e, c, ts, tg_h);
         if (process && G(on_wind) != 0.0) wind_pack(e, c, vw, q_melt);
         /* 7 surface hoar */

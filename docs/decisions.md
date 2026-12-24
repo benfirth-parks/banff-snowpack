@@ -7792,3 +7792,24 @@ surface together with the implicit heat step; `col_tidy_keep` hands a vanishing 
 neighbour. On the open winters without retraining both tie (-0.35 to +0.03) and miss the pass mark, so the main model
 is unchanged. They are meant for the next retrain, compared with the same retrain without them. Fault 3 is left as is.
 `max_genes` 108 -> 110. Tests: `tests/unit/test_lab_known_answers.py`. Report: known-answers-2026-12-24.
+
+## ADR-605: April's melt and facet errors fixed together (2026-12-24, tested, not adopted)
+Context: ninth list, item 5. On plot-station weather the main model melts too much of the upper snowpack in March and
+April. Brighter old snow on station hours (ADR-495, branch `claude/project-thread-gjblod`) halved the false melt, but the
+unmelted snow became false facets; letting facets round back in a warm pack (ADR-268) tied. The pair was untested.
+Decision: fixed genes, off by default (main genome hash 1cbb9e3acc unchanged; `max_genes` 114), in `column.py`,
+`process.py` and `fastcol.c`. `Forcing.station` marks hours whose air temperature is a plot station's; the site's and the
+regional map's forcing leave it unset, so the station-only genes are inert there.
+- `proc_st_albedo_old`: old-snow albedo on station hours (0 = off). `proc_st_turb_b`: ADR-233's stable-layer damping on
+  station hours (0 = off).
+- `proc_st_warm_c`: while the pack's mass-weighted mean temperature is at or above it, in the upper half of the pack,
+  new faceting runs at `proc_st_facet_mult` and dry facets under a weak gradient round back `proc_st_round_mult` times
+  faster, lifting `col_facet_persist` and `col_old_facets`. `proc_st_warm_scope`: station hours or every hour.
+Result (`lab/analysis/april-pair-2026-12-24`, test card first, open winters only): 3 melt x 5 facet versions on 280 Banff
+station tests, nested leave-one-winter-out: weather-only +0.24 (-0.46 to +0.98) against a mark of +0.5, from a pit -0.08.
+**Fails, not adopted.** The best pair (albedo 0.84; -5 degC, rounding x10, faceting x0.25) is +0.87 looked up afterwards,
++0.82 (+0.24 to +1.40) more than its halves add up to, but not clearly so in March-April (+1.32, -0.27 to +3.05). April
++11 on 6 pits comes from the facet side alone. In March the facet side also removes facets the pits show. Damping
+costs 1.9 weather-only. On reanalysis winters the facet side alone, on every hour: nested +0.05 against a mark of +0.3.
+Not to be tuned further on these winters; a candidate for a retrain with the shelved rules free, or one fixed check on
+2026-27 spring pits.
