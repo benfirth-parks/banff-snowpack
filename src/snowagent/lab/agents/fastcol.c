@@ -11,6 +11,7 @@
 #include <string.h>
 
 #define CAP 512
+#define NR 17
 enum { PP, DF, RG, FC, DH, SH, MF, CR, IFC }; /* order of fastcol.CLASSES; codes 0..8 are the same names */
 
 typedef void (*uloop)(char **, const ptrdiff_t *, const ptrdiff_t *, void *);
@@ -19,7 +20,7 @@ typedef void (*gtsv_t)(int *, int *, double *, double *, double *, double *, int
 typedef struct {
     int n;
     double dz[CAP], ice[CAP], water[CAP], T[CAP], hard0[CAP], rho0[CAP], age[CAP], fac[CAP], dhp[CAP], rnd[CAP],
-        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP];
+        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP], bond[CAP], frho[CAP], fage[CAP];
     int cls[CAP], code[CAP], code2[CAP]; /* code2: the start pit's second grain type (ADR-504), -1 none */
 } Col;
 
@@ -79,7 +80,7 @@ static void set_cls(Col *c, int i, int k) {
 }
 
 #define EACH_ARR(X) X(dz) X(ice) X(water) X(T) X(hard0) X(rho0) X(age) X(fac) X(dhp) X(rnd) X(wet_h) X(frz) X(nw) \
-    X(gbar) X(cls) X(code) X(code2)
+    X(gbar) X(bond) X(frho) X(fage) X(cls) X(code) X(code2)
 
 static void keep(Col *c, const char *mask) {
     int m = 0;
@@ -107,11 +108,12 @@ static void merge(Col *c, int i) { /* element i + 1 into i */
     int j = i + 1;
     double wi = c->ice[i] + 1e-9, wj = c->ice[j] + 1e-9, w = wi + wj;
 #define AV(f) c->f[i] = (c->f[i] * wi + c->f[j] * wj) / w;
-    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar)
+    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar) AV(bond) AV(fage)
 #undef AV
     if (!(c->dz[i] >= c->dz[j])) {
         c->hard0[i] = c->hard0[j];
         c->rho0[i] = c->rho0[j];
+        c->frho[i] = c->frho[j];
     }
     if (c->dz[j] > c->dz[i]) {
         c->cls[i] = c->cls[j];
@@ -134,6 +136,7 @@ static int append(Col *c, double dz, double ice, double T, int k) {
     c->T[i] = T;
     c->hard0[i] = c->rho0[i] = NAN;
     c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = 0.0;
+    c->bond[i] = c->frho[i] = c->fage[i] = 0.0;
     c->nw[i] = 1.0;
     c->cls[i] = c->code[i] = k;
     c->code2[i] = -1;
@@ -355,6 +358,26 @@ static double melt_top(Col *c, double melt) {
 
 /* ------------------------------------------------------------------------------------------------ settlement */
 
+static double bond_ref(const Env *e, int k) {
+    return k == PP || k == DF ? G(col_bond_ref_new) : k == RG ? G(col_bond_ref_rg) : k == FC ? G(col_bond_ref_fc)
+           : k == DH ? G(col_bond_ref_dh) : 0.0;
+}
+
+/* Ideas 25 and 26, state only. bond: hours of dry bonding at -10 C and 0.5 mm grains (8x slower per 20 K colder, speed
+ * ~ size^-3: facets 1 mm 1/8, depth hoar 2 mm 1/64); wet snow starts again. frho, fage: density when the element
+ * turned to facets, and hours since. */
+static void bonding(const Env *e, Col *c) {
+    (void)e;
+    for (int i = 0; i < c->n; i++) {
+        int k = c->cls[i], f = k == FC || k == DH;
+        if (c->water[i] > 1e-6) c->bond[i] = 0.0;
+        else c->bond[i] += exp(0.10397 * (c->T[i] + 10.0)) * (k == FC ? 0.125 : k == DH ? 0.015625 : 1.0);
+        if (!f) c->frho[i] = c->fage[i] = 0.0;
+        else if (c->frho[i] <= 0.0) c->frho[i] = rho_of(c, i), c->fage[i] = 0.0;
+        else c->fage[i] += 1.0;
+    }
+}
+
 static void settle(const Env *e, Col *c) {
     int n = c->n, any = 0;
     double rho[CAP], mass[CAP], above[CAP], cold[CAP], x1[CAP], x3[CAP], x4[CAP], xf[CAP], e1[CAP], e3[CAP], e4[CAP],
@@ -396,6 +419,10 @@ static void settle(const Env *e, Col *c) {
         if (facet[i]) eta = eta * (fmult * ef[i]);
         if (pv != 1.0 && pit) eta = eta * pv;
         if (deep_w > 0.0 && !young && (pit || G(deep_visc_pit) == 0.0)) eta = eta * deep_f;
+        if (G(col_bond_settle) != 0.0) { /* idea 25: snow with stronger bonds than usual for its grain settles slower */
+            double ref = bond_ref(e, c->cls[i]);
+            if (ref > 0.0) eta = eta * clip(pow(MAX2(c->bond[i], 1.0) / ref, G(col_bond_exp)), 0.5, 2.0);
+        }
         double cr = sigma / eta, dm = 0.0;
         if (young) {
             dm = 2.778e-6 * (rho[i] > 150.0 ? e3[i] : 1.0) * (c->water[i] > 1e-6 ? 2.0 : 1.0) * e4[i]
@@ -753,7 +780,7 @@ int fastcol_cap(void) { return CAP; }
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version).
  * hs: NULL, or nh doubles for the snow depth after each hour. at: ``nat`` hours in increasing order at which a copy
- * of the column is wanted (the regional map); copy k goes to snap (14 x CAP doubles), snap_int (cls, code, code2:
+ * of the column is wanted (the regional map); copy k goes to snap (NR x CAP doubles), snap_int (cls, code, code2:
  * 3 x CAP ints) and snap_n (its element count). Neither changes the run. */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
                 double *state, int *cls, int *code, int *code2, int n0, double *notes, double *hs, const int *at,
@@ -768,9 +795,9 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
                  *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *St = wx + 9 * nh, *Gs = wx + 10 * nh;
     if (n0 > CAP) return -1;
     c->n = n0;
-    double *rows[14] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
-                        c->frz, c->nw, c->gbar};
-    for (int k = 0; k < 14; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
+    double *rows[NR] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
+                        c->frz, c->nw, c->gbar, c->bond, c->frho, c->fage};
+    for (int k = 0; k < NR; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
     memcpy(c->cls, cls, (size_t)n0 * sizeof(int));
     memcpy(c->code, code, (size_t)n0 * sizeof(int));
     memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
@@ -853,6 +880,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         settle(e, c);
         if (process) process_metamorphism(e, c, ts, tg_h, &sp, ta, rain, Sw[i], station);
         else metamorphism(e, c, ts, tg_h);
+        bonding(e, c);
         if (process && G(on_wind) != 0.0) wind_pack(e, c, vw, q_melt);
         /* 7 surface hoar */
         int m = c->n - 1, top_sh = c->cls[m] == SH;
@@ -882,16 +910,16 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     hour_done:
         if (hs) hs[i] = depth_of(c);
         if (k_at < nat && at[k_at] == i) {
-            double *to = snap + (size_t)k_at * 14 * CAP;
+            double *to = snap + (size_t)k_at * NR * CAP;
             int *ti = snap_int + (size_t)k_at * 3 * CAP;
-            for (int k = 0; k < 14; k++) memcpy(to + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+            for (int k = 0; k < NR; k++) memcpy(to + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
             memcpy(ti, c->cls, (size_t)c->n * sizeof(int));
             memcpy(ti + CAP, c->code, (size_t)c->n * sizeof(int));
             memcpy(ti + 2 * CAP, c->code2, (size_t)c->n * sizeof(int));
             snap_n[k_at++] = c->n;
         }
     }
-    for (int k = 0; k < 14; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+    for (int k = 0; k < NR; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
     memcpy(cls, c->cls, (size_t)c->n * sizeof(int));
     memcpy(code, c->code, (size_t)c->n * sizeof(int));
     memcpy(code2, c->code2, (size_t)c->n * sizeof(int));

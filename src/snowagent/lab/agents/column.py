@@ -162,6 +162,9 @@ class Column:
     new: np.ndarray  # fell during the run (after the start pit)
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
+    bond: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    frho: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    fage: np.ndarray = field(default_factory=lambda: np.zeros(0))
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
 
     @classmethod
@@ -182,13 +185,13 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar", "bond", "frho", "fage")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
-               new: bool = True, code2: str | None = None) -> None:
+               new: bool = True, code2: str | None = None, bond: float = 0.0, frho: float = 0.0) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0, "bond": bond, "frho": frho, "fage": 0.0}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -383,6 +386,19 @@ def mixed_start(ly, c: str, mix: tuple[float, float]) -> tuple[float, float]:
     return fac, dhp
 
 
+# usual bonding clock by grain (h); set by the test. A pit's layers start at it: the observer's hardness holds that far.
+BOND_REF: dict[str, float] = {}
+
+
+def bond_steps(col: Column, i: int, g: dict) -> float:
+    """Idea 25: hand-hardness steps above or below a layer of usual age for its grain: force ~ time^0.18
+    (van Herwijnen and Miller 2013), 2.66 times the force per hand-hardness step (ram numbers of the IACS code)."""
+    ref = BOND_REF.get(col.cls[i], 0.0)
+    if ref <= 0.0:
+        return 0.0
+    return float(np.clip(g.get("col_bond_exp", 0.18) * math.log(max(col.bond[i], 1.0) / ref) / math.log(2.66), -1.0, 1.0))
+
+
 def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float, tg: float,
           mix: tuple[float, float] = (0.0, 0.0)) -> None:
     code = ly.grain_primary or "UNKNOWN"
@@ -405,7 +421,8 @@ def _fill(col: Column, z0: float, z1: float, ly, hs: float, temps, t_air: float,
         col.append(b - a, (b - a) * rho, min(T, 0.0), c, reported, hard, rho,
                    age=0.0 if c == "PP" else 48.0 if c == "DF" else 240.0,
                    fac=fac0, dhp=dhp0, rnd=1.0 if c == "RG" else 0.0, new=False,
-                   code2=getattr(ly, "grain_secondary", None))
+                   code2=getattr(ly, "grain_secondary", None), bond=float(BOND_REF.get(c, 0.0)),
+                   frho=rho if c in ("FC", "DH") else 0.0)
 
 
 def stable_factor(ta: float, ts: float, vw: float, b: float) -> float:
@@ -1047,6 +1064,15 @@ def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot
             hard = hardness_from_density(rho[i]) + (g["col_hard_facet_offset"] if c in ("FC", "DH") else 0.0)
             if c == "SH":
                 hard = 1.0
+        if g.get("col_fc_tough", 0.0) and c in ("FC", "DH"):  # idea 26: softer than its density says, tougher with time
+            gain = float(g["col_fc_tough"]) * float(col.fage[i]) / 504.0
+            if np.isfinite(col.hard0[i]):
+                hard = col.hard0[i] + min(gain, 1.0)
+            else:
+                hard = min(hardness_from_density(rho[i]), hardness_from_density(max(col.frho[i], 1.0)) + gain) \
+                    + g["col_hard_facet_offset"]
+        elif g.get("col_bond_hard", 0.0):
+            hard += bond_steps(col, i, g)
         if c == "MFcr":
             hard = max(hard, CRUST_MIN_HARD)
         hard = float(np.clip(hard, 1.0, 6.0))

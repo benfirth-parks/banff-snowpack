@@ -47,10 +47,11 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "e5319820ae7687c9"
+REFERENCE_SHA = "fdf8954dbd855d65"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
-ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+        "bond", "frho", "fage")
 
 # Genes read as they are (a missing one is an error, as in Python), and those with the reference's own default.
 GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old", "col_albedo_fresh",
@@ -59,7 +60,9 @@ GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old
          "col_max_density_kg_m3", "col_facet_gradient_k_m", "col_facet_hours", "col_dh_gradient_k_m",
          "col_dh_hours", "col_round_hours", "col_pp_hours", "col_df_hours", "col_temp_coeff",
          "col_sh_max_wind_ms", "col_sh_destroy_wind_ms", "col_sh_growth_m_h")
-GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_visc_mult": 1.0,
+GENE_DEFAULTS = {"col_bond_settle": 0.0, "col_bond_exp": 0.18, "col_bond_ref_new": 1.0, "col_bond_ref_rg": 1.0,
+                 "col_bond_ref_fc": 1.0, "col_bond_ref_dh": 1.0,
+                 "col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_visc_mult": 1.0,
                  "col_facet_visc_cold": 0.0, "col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0,
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,
@@ -251,7 +254,7 @@ def same(a: tuple, b: tuple) -> str:
     (ca, na), (cb, nb) = a, b
     if len(ca) != len(cb):
         return f"elements {len(ca)} / {len(cb)}"
-    for k in ROWS:
+    for k in ROWS[:14]:  # the bonding state is kept by the compiled loop only
         x, y = getattr(ca, k), getattr(cb, k)
         if not np.array_equal(x, y, equal_nan=x.dtype.kind == "f"):
             return k
