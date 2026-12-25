@@ -34,6 +34,7 @@ class Side:
 SIDES = {s.key: s for s in (
     Side("P", "pits only", None),
     Side("I", "pits and your records, as in the first training", "train:observed"),
+    Side("F", "pits and your records, scored more fairly", "train:observed", "fair:fair_record_score"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
 )}
 
