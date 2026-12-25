@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 Profiles page: fix for an undated reported surface hoar layer; reading of "fracture on surface hoar"
+- The Tak Falls profile stopped loading: a reported layer seen on the surface, with no burial date yet, was under new snow,
+  and the page tried to print the missing date. Such a layer is now labelled by the day it was seen ("SH seen 22 Dec").
+  The one-page plot sheet says the same instead of "undated".
+- The sighting behind it ("Strong planar fracture at 40cm on surface hoar layer") was read as hoar on the surface. Words that
+  say something broke or slid on surface hoar now mean buried, at the depth given (report reader `min-read-2`). This changes
+  the reported layers from the next build. No model, score or forecast change.
+
 ## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
 - `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
   as not encrypted, so every real vault was refused. The check now also asks about the disk image (macOS's list of open
