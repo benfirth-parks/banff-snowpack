@@ -16,6 +16,7 @@ leave-one-winter-out on open winters, apart for runs with and without a start pi
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -24,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-ODDS_FILE = Path("config/layer_thickness_odds.json")
+ODDS_FILE = Path(__file__).resolve().parents[4] / "config" / "layer_thickness_odds.json"
 KINDS = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "IF", "MFcr", "other")
 SH = KINDS.index("SH")
 NEAR = {("PP", "DF"), ("DF", "RG"), ("RG", "FC"), ("FC", "DH"), ("MF", "MFcr")}
@@ -53,6 +54,12 @@ def kind(grain: str | None) -> int:
 
 def odds_file() -> Path:
     return Path(os.environ.get("SNOWAGENT_LAYER_ODDS") or ODDS_FILE)
+
+
+def odds_hash() -> str:
+    """sha256 (16 hex) of the odds file in use, '' when there is none."""
+    f = odds_file()
+    return hashlib.sha256(f.read_bytes()).hexdigest()[:16] if f.is_file() else ""
 
 
 @lru_cache(maxsize=64)
@@ -187,4 +194,4 @@ def draw(layers: list, hs: float, nopit: bool, plot: str) -> list:
     return out
 
 
-__all__ = ["best_cuts", "draw", "kind", "odds", "odds_file"]
+__all__ = ["best_cuts", "draw", "kind", "odds", "odds_file", "odds_hash"]

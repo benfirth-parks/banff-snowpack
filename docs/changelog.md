@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25 blind test: the fourth 2026-27 freeze, and the code it needs (ADR-801, switches off)
+- Frozen: today's main model with Hedstrom new-snow density, the steady grain blend and the layer cuts (`process_settle-eca70207d4`).
+  It is scored on Banff plot pits dug after the freeze, beside the 3 December entry. It decides nothing by itself.
+- `proc_grain_blend` (off): the tested network blend as a gene, in numpy, with its 21 networks in `config/grain_blend_v1.npz`.
+- The blind test scores an entry with the layer thickness odds it was frozen with, as it does the hardness fix.
+- Off everywhere else: no site, map or forecast change.
+
 ## 2026-12-25 lab: drawn layers as one best set of cuts (ADR-790, switch off)
 - `col_layer_cuts` weighs every set of layer cuts at once, priced by how thick real pit layers usually are, in place of the six joining rules.
 - 95 stored models on winters hidden from them, ours, Banff weather-only / from a pit / Parker: +0.69 / +0.45 / +0.59 / +1.01; published +0.58 / +0.27 /
