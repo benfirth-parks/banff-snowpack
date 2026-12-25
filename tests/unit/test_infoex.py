@@ -4,6 +4,7 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 """
 
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -1117,3 +1118,26 @@ def test_the_random_start_stays_in_the_vault(tmp_path, monkeypatch):
     assert set(json.loads(text)["runs"]) == {"A-h-P", "A-h-Ix"} and secret not in text + r.output
     _run_all(v, pack, files)
     assert (v / "training" / "hidden-start").read_text() == secret and len(used) == 2
+
+
+def test_a_version_shared_by_two_sides_is_scored_on_the_pits_once(tmp_path, monkeypatch):
+    def folder(on: bool) -> tuple[dict, list]:
+        v, pack, files = _run_vault(tmp_path / str(on), monkeypatch, [{"test": "train", "sides": ["P", "I"], "hidden_start": False}])
+        scored = []
+
+        def score(task):
+            scored.extend(json.dumps(g, sort_keys=True) for g in task[2])
+            return [0.5 + int(hashlib.sha256(json.dumps(g, sort_keys=True).encode()).hexdigest()[:6], 16) / 2**26 for g in task[2]]
+
+        monkeypatch.setattr(train, "_case_scores", score)
+        real = train.pit_scores
+        with monkeypatch.context() as m:
+            if not on:
+                m.setattr(train, "pit_scores", lambda *a: real(*a[:4]))
+            assert _run_all(v, pack, files).exit_code == 0
+        return {f.name: json.loads(f.read_text()) for f in v.glob("training/*/A-*.json")}, scored
+
+    (fast, few), (full, many) = folder(True), folder(False)
+    assert fast == full and len(fast) == 2  # the same trainings, to the last digit
+    cases = len(many) - len(few)
+    assert cases > 0 and max(few.count(g) for g in few) < max(many.count(g) for g in many)

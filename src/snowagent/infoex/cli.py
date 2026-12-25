@@ -432,6 +432,31 @@ def run_all(path: Path,
         raise typer.Exit(1)
 
 
+@app.command("spring")
+def spring(path: Path,
+           model_file: Annotated[Path, typer.Option("--model", help="the frozen model's weak layers of the test winter (public)")],
+           show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """After the season, once: do the frozen model's weak layers fit the 2026-27 records better than other winters'? Stays in <vault>/spring/."""
+    from snowagent.infoex import spring as S
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        S.may_open(v.fake)
+        out = S.existing(v.root)
+        if out is None:
+            data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+            _say_exclusions(counts, undated)
+            out = S.answer(v.root, data, st, model_file.expanduser())
+        else:
+            typer.echo("This check is read once, and it has been. This is the same answer.")
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
 @app.command("answers")
 def answers(path: Path) -> None:
     """Print the last run's private answers on this screen. They are for you, not for any AI tool."""

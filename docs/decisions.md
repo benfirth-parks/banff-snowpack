@@ -8178,3 +8178,20 @@ not that real records help.
 **Outcome (2026-12-25).** `L` is not run on the records. Ranking was not enough: picking a version on pits plus 0.25 of the score gained +0.02 points
 on other winters' invented pits over pits alone, and +0.04 over the wrong winter's records (each needed +0.10). More weight made the pick
 worse. Only the `storms` report goes into the owner's run.
+
+## ADR-893: the spring InfoEx check, fixed before the winter's records are read; trainings share pit scores (2026-12-25)
+**Context.** The spring pass rules cover pits, not InfoEx. The records of 2026-27 must not be looked at before their marks are fixed. Also, the
+sides of a vault training share their random draws, so many of the versions they try are the same.
+**Decision.**
+- *`snowagent-infoex spring` (`infoex/spring.py`).* One question: does the frozen model fit the 2026-27 records better than they would fit
+  another winter's? The number is ADR-812's layer score over the plots. It passes only if it is above zero and beats every open winter's records
+  (2012-13 to 2022-23) moved to the same dates. Needs 5 recorded layers and 9 other winters. It opens on 1 July 2027, reads once, skips the locked
+  winters 2023-26, applies the fatality list, and leaves its answer in the vault. The model file holds one frozen model's buried weak layers
+  and is built from public weather after the season.
+- *What it can say.* On invented records luck passed 9 to 10% of the time and a good model only 18% (dates off by a typical 6 days) to 32%
+  (2 days). So it is weak evidence either way and decides nothing alone. One winter puts the better of two versions ahead only 55 to 57% of the
+  time, so the check never compares models.
+- *Speed.* `train.pit_scores` keeps each version's pit score in the vault, per start and per version of the model code. Every version is averaged
+  by itself, so its score no longer depends in the last digit on which others are scored with it. Trained states are identical with and without.
+**Not built.** Weighting layers by how suspect the visited places are (idea 78) ranked no better than plain mention shares (+0.331 against +0.330).
+A reader for profiles held in InfoEx (idea 80): at the size of today's training, 80 extra pits improved the pick by 0.03 points.

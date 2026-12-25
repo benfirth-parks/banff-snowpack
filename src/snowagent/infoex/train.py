@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import time
 from collections import defaultdict
@@ -50,21 +51,22 @@ class Observed:
         return {s for _, s in (*self.layers, *self.depth)}
 
 
-def observed(data: dict[str, pd.DataFrame], st: Settings, join: bool = False) -> Observed:
-    """Weak layers and snow depths at the plots, open winters only. ``data`` has already passed the fatality list.
+def observed(data: dict[str, pd.DataFrame], st: Settings, join: bool = False, ok: Callable[[str], bool] = lambda s: s <= LAST_OPEN) -> Observed:
+    """Weak layers and snow depths at the plots, open winters only (``ok``; only the spring check asks for another). ``data``
+    has already passed the fatality list.
     ``join`` dates unnamed layers (ADR-795); it is off here so that trainings started before it stay valid."""
     layers: dict = defaultdict(list)
     lay = infoex_layers(data["pwl"], join) if "pwl" in data else pd.DataFrame()
     if not lay.empty:
         for r in place(lay, st, region_wide=True).to_dict("records"):
-            if r["season"] <= LAST_OPEN and not r["basal"] and r["family"] != "CR":
+            if ok(r["season"]) and not r["basal"] and r["family"] != "CR":
                 item = (r["burial"], r["family"])
                 if item not in layers[(r["plot"], r["season"])]:
                     layers[(r["plot"], r["season"])].append(item)
     depth: dict = defaultdict(dict)
     if "weather" in data and "hs_cm" in data["weather"]:
         for r in place(data["weather"], st).to_dict("records"):
-            if r["season"] <= LAST_OPEN and r["hs_cm"] is not None and not pd.isna(r["hs_cm"]):
+            if ok(r["season"]) and r["hs_cm"] is not None and not pd.isna(r["hs_cm"]):
                 depth[(r["plot"], r["season"])][r["date_local"]] = float(r["hs_cm"])
     return Observed(dict(layers), dict(depth))
 
@@ -276,12 +278,26 @@ def start_genome(folder: Path, group: str, spec):
     return make_genome(d["family"], d["genes"], spec)
 
 
-def pit_scores(pool, pack: dict, group: str, genomes: list[dict]) -> list[float]:
-    """Mean pit score (0-100) of each version on the pits this start may see."""
-    hidden = set(pack["groups"][group])
-    rows = list(pool.map(_case_scores, [(c["id"], f"fix-{group}.json", genomes) for c in pack["cases"] if c["season"] not in hidden],
-                         chunksize=4))
-    return [float(p) for p in 100.0 * np.mean(rows, axis=0)]
+def pit_scores(pool, pack: dict, group: str, genomes: list[dict], seen: Path | None = None) -> list[float]:
+    """Mean pit score (0-100) of each version on the pits this start may see. ``seen`` keeps the scores: the sides of a
+    training share their random draws, so many versions come up in several of them and need scoring only once."""
+    keys = [hashlib.sha256(json.dumps(g, sort_keys=True).encode()).hexdigest() for g in genomes]
+    known = {}
+    if seen and seen.is_file():
+        try:
+            known = json.loads(seen.read_text())
+        except ValueError:
+            pass  # a damaged file only costs time
+    new = {k: g for k, g in zip(keys, genomes, strict=True) if k not in known}
+    if new:
+        hidden = set(pack["groups"][group])
+        rows = list(pool.map(_case_scores, [(c["id"], f"fix-{group}.json", list(new.values())) for c in pack["cases"]
+                                            if c["season"] not in hidden], chunksize=4))
+        # version by version, so that the last digit does not depend on which others are scored with it
+        known |= {k: 100.0 * math.fsum(r[i] for r in rows) / len(rows) for i, k in enumerate(new)}
+        if seen:
+            _save(seen, known)
+    return [known[k] for k in keys]
 
 
 def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, obs: Observed | None, state_file: Path,
@@ -289,6 +305,7 @@ def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, o
     """One training, resumed from its last finished round. The state file (in the vault) is the only record of scores.
     ``score`` is the score against the records (as ``record_score``) and ``weight`` its share beside the pits."""
     from snowagent.lab.genome import make_genome
+    from snowagent.lab.training.cache import code_hash
     from snowagent.lab.training.evolve import children
 
     spec = _spec(folder, pack["free"])
@@ -296,9 +313,11 @@ def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, o
     seasons = [s for s in pack["seasons"] if s["season"] not in hidden]
     winters = {s["season"] for s in seasons}
     fix = f"fix-{group}.json"
+    # beside the trainings, in the vault; a change of the model code starts a new file
+    seen = state_file.parent / "pits" / f"{group}-{code_hash()[:8]}.json"
 
     def evaluate(genomes: list[dict]) -> list[tuple[float, float | None]]:
-        pits = pit_scores(pool, pack, group, genomes)
+        pits = pit_scores(pool, pack, group, genomes, seen)
         if arm == "P" or obs is None:
             return [(p, None) for p in pits]
         runs = list(pool.map(_season_runs, [(s["name"], s["code"], fix, genomes) for s in seasons]))

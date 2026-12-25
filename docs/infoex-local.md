@@ -133,6 +133,13 @@ name fits clearly best. `check` says how many layers were dated each way, and ho
 A side of the training with fewer than all its starts finished is not copied out. Each side can have a control, trained on another winter's records:
 if the control does as well, the gain was not from what your records say.
 
+## After the season: does the frozen model fit this winter's records? (ADR-893)
+
+From 1 July 2027, with 2026-27 downloaded into the vault: `snowagent-infoex spring /Volumes/InfoEx --model ~/spring-model.json --show`
+
+Its rules were fixed in December 2026. It is read once, and giving the command again shows the same answer. The answer is weak evidence either way:
+on invented records a good model passed only 2 to 3 times in ten, and luck passed once in ten. It is for you: nothing asks you to share it.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

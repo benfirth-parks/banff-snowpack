@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: the spring check fixed in advance, and faster trainings (ADR-893)
+- `snowagent-infoex spring` opens on 1 July 2027 and asks once whether the frozen model fits the 2026-27 records better than other winters' records.
+  Its rules are set now. On invented records it is weak evidence, so it decides nothing alone. The answer stays in the vault.
+- Vault trainings score a version shared by several sides on the pits only once, with identical results.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: do recorded layers last in the model, and a storm-total report (ADR-862)
 - A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
   new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.
