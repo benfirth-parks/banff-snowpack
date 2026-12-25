@@ -8174,4 +8174,7 @@ Rank match with invented pits over 42 model versions: old score -0.16, this scor
   winter's records, and the model has one rounding speed for all grains.
 **Test.** Invented records only, marks written first. On three deciding truth models, `L` ranked 42 versions at +0.40 against invented pits
 (old score -0.15, another winter's records +0.08); among the better half of the versions alone, +0.19. This shows the score can work,
-not that real records help. That is read on hidden pits after the owner's run.
+not that real records help.
+**Outcome (2026-12-25).** `L` is not run on the records. Ranking was not enough: picking a version on pits plus 0.25 of the score gained +0.02 points
+on other winters' invented pits over pits alone, and +0.04 over the wrong winter's records (each needed +0.10). More weight made the pick
+worse. Only the `storms` report goes into the owner's run.
