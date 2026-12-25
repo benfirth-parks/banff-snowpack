@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
+- `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
+  as not encrypted, so every real vault was refused. The check now also asks about the disk image file. A plain image, or no
+  answer from macOS, is still refused. Tested on imitated macOS answers. No model, score, site or forecast change.
+
 ## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
 - The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
   before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.

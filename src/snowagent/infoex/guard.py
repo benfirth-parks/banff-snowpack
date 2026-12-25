@@ -105,17 +105,53 @@ def path_problems(path: Path, home: Path | None = None, repo: Path | None = None
     return out
 
 
+def _mac_plist(*cmd: str) -> dict | None:
+    """The answer of a macOS disk command that writes a plist, or None when it cannot be had."""
+    try:
+        out = subprocess.run(list(cmd), capture_output=True, timeout=30, check=True)
+        info = plistlib.loads(out.stdout)
+    except (OSError, subprocess.SubprocessError, plistlib.InvalidFileException, ValueError):
+        return None
+    return info if isinstance(info, dict) else None
+
+
+def _mount_point(path: Path) -> Path:
+    """The top folder of the volume holding ``path``."""
+    path = path.resolve()
+    while not path.is_mount() and path != path.parent:
+        path = path.parent
+    return path
+
+
+def _image_of(mount: Path, node: str | None) -> str | None:
+    """The disk image file mounted at ``mount`` (or on device ``node``), None when it is not a disk image."""
+    info = _mac_plist("hdiutil", "info", "-plist") or {}
+    for img in info.get("images") or []:
+        for e in img.get("system-entities") or []:
+            if e.get("mount-point") == str(mount) or (node and e.get("dev-entry") == node):
+                return img.get("image-path")
+    return None
+
+
 def volume_encrypted(path: Path) -> bool | None:
-    """True when macOS reports the volume holding ``path`` as encrypted, False when it reports it is not, None when
-    this cannot be checked (not macOS, or diskutil missing)."""
+    """True when macOS reports the volume holding ``path``, or the disk image that volume was opened from, as
+    encrypted; False when it reports neither is; None when this cannot be checked (not macOS, or no answer).
+
+    An encrypted disk image encrypts the image file, not the volume inside it, so ``diskutil`` alone calls the
+    vault's volume unencrypted: the image itself has to be asked about."""
     if platform.system() != "Darwin":
         return None
-    try:
-        out = subprocess.run(["diskutil", "info", "-plist", str(path)], capture_output=True, timeout=30, check=True)
-        info = plistlib.loads(out.stdout)
-    except (OSError, subprocess.SubprocessError, plistlib.InvalidFileException):
+    mount = _mount_point(path)
+    vol = _mac_plist("diskutil", "info", "-plist", str(mount))
+    if vol is None:
         return None
-    return bool(info.get("Encryption") or info.get("FileVault"))
+    if vol.get("Encryption") or vol.get("FileVault"):
+        return True
+    image = _image_of(mount, vol.get("DeviceNode"))
+    if image is None:
+        return False
+    enc = _mac_plist("hdiutil", "isencrypted", "-plist", image)
+    return None if enc is None else enc.get("encrypted") is True
 
 
 def read_marker(root: Path) -> str:
