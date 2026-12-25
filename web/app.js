@@ -411,7 +411,7 @@ function drawProfile(box, layers, opt) {
     const yl = y(r.height);
     labelY = Math.max(yl - 4, labelY + 12);
     svg.append(sv("line", { class: "hoar-line", x1: m.l, x2: x0, y1: yl, y2: yl }),
-      sv("text", { class: "hoar-label", x: m.l + 4, y: labelY }, `${hoarDay(r)} SH, ${Math.round(r.depth)} cm`));
+      sv("text", { class: "hoar-label", x: m.l + 4, y: labelY }, `${r.day ? `${hoarDay(r)} SH` : `SH ${hoarDay(r)}`}, ${Math.round(r.depth)} cm`));
   }
   // where the last pit's tests broke (ADR-444): dotted lines with a cross, labelled on the right, never a layer of the model
   labelY = -99;
@@ -462,7 +462,11 @@ function drawProfile(box, layers, opt) {
   box.append(svg);
 }
 const pitDay = (pit) => { const d = fmtLocal(new Date(pit.t + ":00Z"), false); return d.split(",")[0]; };
-const hoarDay = (r) => `${r.about ? "about " : ""}${Number(r.day.slice(8, 10))} ${MONTHS[Number(r.day.slice(5, 7)) - 1]}`;
+// a layer the file has not dated yet can already be buried here (new snow since, or forecast snow): say when it was seen
+const hoarDay = (r) => {
+  const d = r.day || r.seen[0].t;
+  return `${r.day ? (r.about ? "about " : "") : "seen "}${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+};
 function layerTip(L, kind, hr) {
   const [top, bot, g, h, rho, T, w, f] = L;
   const g2 = MixedLayers.second(L);
@@ -951,7 +955,7 @@ function renderHoar(sim) {
     "From public reports and the plot's own pits, not from the model. " + (lines ? "Dashed lines (SH) on the main model's profile show where each layer would sit." : "None can be drawn on the profile at this time.") +
       (sim.kind === "forecast" ? " Depths include the forecast snow." : "");
   for (const r of rows) {
-    const li = el("li"), name = r.state === "surface" ? "On the surface" : r.day ? `${hoarDay(r)} surface hoar` : "Surface hoar";
+    const li = el("li"), name = r.state === "surface" ? "On the surface" : r.day ? `${hoarDay(r)} surface hoar` : `Surface hoar ${hoarDay(r)}`;
     const gk = grainKey(r.grain), gname = gk && (HOAR_SNOW[gk] || GRAIN[gk][1].toLowerCase());
     if (r.state === "buried") li.append(el("span", { class: "hoar-key" }));
     li.append(el("strong", {}, name), document.createTextNode(r.state === "gone" ? " · the model's snow at that level has melted" :
