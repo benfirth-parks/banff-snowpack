@@ -8098,3 +8098,6 @@ days. Crews log the layers they worry about, and our weather-only layer dates mi
 Rank match with invented pits over 42 model versions: old score -0.16, this score +0.33, and +0.15 with another winter's records.
 **Limit.** The truth models share this model's equations. Simply preferring fewer model layers ranked the versions about as well
 (+0.35), so part of the gain is that the score stops rewarding extra layers. Whether real records help is for hidden pits to say.
+**Follow-up, same day: not used.** A better ranking did not become a better pick. On invented records, picking on pits plus 0.25 of this
+score gained -0.01 points on held-back pits over pits alone and +0.05 over another winter's records (both needed +0.1). The function
+stays as an option; no training uses it.
