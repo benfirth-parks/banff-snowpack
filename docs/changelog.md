@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 lab: odds of which layer sits on which, tested and not adopted
+- Added to the ADR-790 drawing: mean of four +0.11 (mark +0.3), Banff +0.14 weather-only / +0.19 from a pit; order adds nothing over how common each kind is.
+- Record only: no code, site or forecast change. Report: layer-stacks-2026-12-25.
+
 ## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
 - `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
   as not encrypted, so every real vault was refused. The check now also asks about the disk image (macOS's list of open
