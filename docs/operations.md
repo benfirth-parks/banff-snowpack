@@ -102,7 +102,7 @@ The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/
 It also keeps the newest run's ten-day weather of 11 members (`archive/forecasts/gefs_ten_day`, about 40 s and 85 kB a
 day, 1 November to 5 April; commit it too); the main-model step turns it into `web/data/ten_day_range.json` (ADR-690).
 
-The fetch also stores, once a day after 06 UTC from November to April, nine weather models' hourly precipitation
+The fetch also stores, once a day from November to April, nine weather models' hourly precipitation
 at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small
 file a day, never rewritten; commit it with the other archives). `update build` uses their scaled average as the
 snowfall of hours 48-72 of the main model's forecast (ADR-405, `config/forecast_blend.json`). Open-Meteo's free limit
@@ -114,6 +114,11 @@ all five plots (`archive/forecasts/model_runs`, one file of about 50 kB a day; c
 `update build` steps the main model's newest 3-day forecast once on each model (`models` of that issue in
 `<season>_main_forecasts.json`) and the Today page shows how far they are apart (ADR-611, `config/model_runs.json`).
 When the request is refused, the page shows no spread for that day's forecast.
+
+Both requests run on their own at 00:05 UTC, just after Open-Meteo's daily limit starts again (ADR-790):
+`snowagent update fetch-models`, then commit `archive/forecasts/model_blend` and `archive/forecasts/model_runs`. The
+morning fetch finds the day's files and does not ask again; without them it tries as before. To go back to the morning
+only: stop the evening run and set `from_hour_utc` to 6 in `config/model_runs.json` and `config/forecast_blend.json`.
 
 Parker Ridge (ADR-139) has a `new_sites` part of the fetch: Big Bend and Tangle Ridge from FTS360 (archived in
 `archive/fts360/<key>`, converted to `data/interim/new_sites/stations`), GFS and HRDPS at `parker_ridge_plot` into

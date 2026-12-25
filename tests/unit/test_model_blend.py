@@ -1,4 +1,6 @@
 """Day-3 snowfall water from the average of several weather models (ADR-405)."""
+import json
+
 import pandas as pd
 import pytest
 
@@ -34,9 +36,13 @@ def test_fetch_keeps_one_raw_file_a_day_and_never_rewrites_it(tmp_path):
     assert calls[0]["hourly"] == "precipitation" and calls[0]["latitude"].count(",") == len(cfg["plots"]) - 1
     assert mb.day_path(ISSUE, tmp_path).exists() and (tmp_path / "blend_20261223.provenance.json").exists()
     assert mb.fetch_blend(NOW, tmp_path, get=get)["added"] is None and len(calls) == 1
-    early = mb.fetch_blend(pd.Timestamp("2026-12-24T03:00Z"), tmp_path, get=get)  # the 00 UTC runs are not out yet
     summer = mb.fetch_blend(pd.Timestamp("2027-07-01T14:00Z"), tmp_path, get=get)  # outside the checked months
-    assert early["added"] is None and summer["added"] is None and len(calls) == 1
+    assert summer["added"] is None and len(calls) == 1
+    late = tmp_path / "from6.json"  # from_hour_utc 6: the old rule, not before the 00 UTC runs are out (ADR-790)
+    late.write_text(json.dumps({**cfg, "from_hour_utc": 6}))
+    evening = pd.Timestamp("2026-12-24T00:05Z")
+    assert mb.fetch_blend(evening, tmp_path, late, get=get)["added"] is None and len(calls) == 1
+    assert mb.fetch_blend(evening, tmp_path, get=get)["added"] == "2026-12-24" and len(calls) == 2
 
 
 def test_a_failed_fetch_is_a_note_and_the_forecast_keeps_gfs(tmp_path):

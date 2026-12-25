@@ -22,7 +22,7 @@ import requests
 CONFIG = Path("config/model_runs.json")
 ARCHIVE = Path("archive/forecasts/model_runs")
 URL = "https://api.open-meteo.com/v1/forecast"
-READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then
+READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-790)
 LEADS = (24, 48, 72)
 # Open-Meteo's name -> the file's column. Precipitation and sun are over the hour before the stamp, the rest at it.
 VARS = {"temperature_2m": "ta_c", "relative_humidity_2m": "rh_pct", "wind_speed_10m": "wind_ms",
@@ -67,14 +67,14 @@ def parse(answer: list[dict] | dict, plots: list[str], models: list[str]) -> pd.
 
 def fetch_runs(now: pd.Timestamp | None = None, archive: Path = ARCHIVE, config: Path = CONFIG,
                get=requests.get) -> dict:
-    """Today's weather of every model at the plots, once (after 06 UTC, in the configured months)."""
+    """Today's weather of every model at the plots, once (from the config's hour, in the configured months)."""
     from snowagent.ops.update import warning
 
     now = now or pd.Timestamp.now(tz="UTC")
     cfg = load_config(config)
     day = now.floor("D")
     f = day_path(day, archive)
-    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < READY_HOUR or f.exists():
+    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < cfg.get("from_hour_utc", READY_HOUR) or f.exists():
         return {"added": None, "warnings": []}
     pts, models = _points(), list(cfg["models"])
     params = {"latitude": ",".join(str(v[0]) for v in pts.values()),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 the nine weather models are fetched in the evening (ADR-790)
+- `snowagent update fetch-models` makes only the two Open-Meteo requests, for a run at 00:05 UTC when the service's daily limit
+  starts again; the 13 UTC run was refused on its first two days. `from_hour_utc` in the two configs sets the earliest hour
+  (6 brings the old rule back). The forecasts used are about 12 hours older. Tests in `tests/unit/test_model_runs.py`.
+
 ## 2026-12-25 Profiles page: fix for an undated reported surface hoar layer; reading of "fracture on surface hoar"
 - The Tak Falls profile stopped loading: a reported layer seen on the surface, with no burial date yet, was under new snow,
   and the page tried to print the missing date. Such a layer is now labelled by the day it was seen ("SH seen 22 Dec").

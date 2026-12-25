@@ -25,7 +25,7 @@ CONFIG = Path("config/forecast_blend.json")
 PLOT_CONFIG = Path("config/plot_forcing.yaml")
 ARCHIVE = Path("archive/forecasts/model_blend")
 URL = "https://api.open-meteo.com/v1/forecast"
-READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then
+READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-790)
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -58,14 +58,14 @@ def parse(answer: list[dict] | dict, plots: list[str], models: list[str]) -> pd.
 
 def fetch_blend(now: pd.Timestamp | None = None, archive: Path = ARCHIVE, config: Path = CONFIG,
                 get=requests.get) -> dict:
-    """Today's model precipitation at the plots, once (after 06 UTC, in the checked months)."""
+    """Today's model precipitation at the plots, once (from the config's hour, in the checked months)."""
     from snowagent.ops.update import warning
 
     now = now or pd.Timestamp.now(tz="UTC")
     cfg = load_config(config)
     day = now.floor("D")
     f = day_path(day, archive)
-    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < READY_HOUR or f.exists():
+    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < cfg.get("from_hour_utc", READY_HOUR) or f.exists():
         return {"added": None, "warnings": []}
     pts = _points(cfg["plots"])
     params = {"latitude": ",".join(str(v[0]) for v in pts.values()),

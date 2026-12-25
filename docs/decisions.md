@@ -8051,3 +8051,12 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-790: the nine weather models are fetched just after 00 UTC (2026-12-25)
+**Context.** Open-Meteo's free limit is counted per internet address and starts again at 00 UTC. The daily run at 13 UTC was
+refused on 24 and 25 December, so neither ADR-405's day-3 snowfall nor ADR-611's spread reached the site. The cloud's addresses
+are probably shared with others: on 25 December one small request passed and the next ten were refused.
+**Decision.** `update fetch-models` makes the two requests and nothing else, at 00:05 UTC. `from_hour_utc` (0) in the two configs
+replaces the fixed 06 UTC; the morning fetch still asks when a day's file is missing. No repeated tries to get round the limit.
+**Cost.** The files hold runs started 6 to 12 hours before the 00 UTC issue in place of the 00 UTC runs. ADR-405's test took
+values forecast 48 to 72 hours ahead, so day 3 is now up to 12 hours further out than tested; not tested on past winters.
