@@ -8051,3 +8051,19 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-880: our own instability measure, first round (2026-12-25, tested, not adopted)
+**Context.** The owner asked for an instability measure of our own, apart from the snowpack model, in three parts (storm,
+persistent, deep slab), each built from published signs, with likelihood and size as outputs.
+**Decision.** `scripts/instability_measure/` holds a separate research tool: the regional column model at 96 steep start-zone
+spots, published signs with their direction fixed, weights and turning points evolved leaving one winter out (2012-13 to
+2021-22), judged against Avalanche Canada's public bulletins (problem listed at "possible to likely" or higher; avalanches
+described the next day). It changes no model rule, score or page.
+**Result.** All three parts miss marks written beforehand (0.50 is a coin toss): storm 0.687 against 0.694 for plain weather,
+persistent 0.579 against 0.627, deep 0.543 against 0.648. Evolving beat the unevolved rules for storm and persistent only.
+Joining winters on each version's own scale penalised the deep part; put on a common scale afterwards it scores 0.671, still
+inside chance of plain weather. The skier stability index alone gave 0.659 and 0.668, found after scoring, so a lead only. The deep slab page (ADR-246) read at
+12 of the spots scores 0.665, so the new deep part does not beat it either.
+**Consequences.** Nothing is shown to users. Settings were evolved with an answer key whose keyword search counted "Sunshine" as
+sun on 19 of 1,542 storm days; all scores use the corrected key. The winters are now well used: a next round needs new marks and,
+for proof, 2026-27 bulletins scored once.

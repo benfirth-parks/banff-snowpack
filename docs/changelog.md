@@ -14,6 +14,11 @@
   images, the image's own header, then `hdiutil isencrypted`, which gave no answer for an open vault). A plain image, or no
   answer from macOS, is still refused. Tested on imitated macOS answers. No model, score, site or forecast change.
 
+## 2026-12-25 our own instability measure, first round (ADR-880, research only)
+- New separate tool in `scripts/instability_measure/`: storm, persistent and deep slab parts from published signs, evolved with
+  each winter hidden in turn and judged on public bulletins. All three parts miss their pass marks against plain weather.
+  Not shown anywhere; no model, score, site or forecast change. Decision support research, not an avalanche forecast.
+
 ## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
 - The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
   before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
