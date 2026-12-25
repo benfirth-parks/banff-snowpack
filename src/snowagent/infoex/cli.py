@@ -8,6 +8,8 @@
     snowagent-infoex score /Volumes/InfoEx                # results written inside the vault, nothing shown
     snowagent-infoex score /Volumes/InfoEx --show         # ... and the summary printed on your screen
     snowagent-infoex bank /Volumes/InfoEx --pack PACK --models FILE   # do the records rank models as hidden pits do?
+    snowagent-infoex run-all /Volumes/InfoEx              # every queued test in one go, then closes the vault
+    snowagent-infoex answers /Volumes/InfoEx              # reads you the answers that stayed in the vault
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -287,11 +289,10 @@ def score(path: Path,
 Pack = Annotated[Path, typer.Option("--pack", help="the unzipped training pack")]
 
 
-def _training(path: Path, pack: Path, need_data: bool = True, join: bool = False):
-    """(vault, records for training or None, this training's folder name)."""
+def _records(v: guard.Vault, pack: Path):
+    """(settings, records past the fatality list, name of these inputs, exclusion counts)."""
     from snowagent.infoex import train as T
 
-    v = _open(path)
     st = _settings(v)
     try:
         T.load_pack(pack)
@@ -302,6 +303,15 @@ def _training(path: Path, pack: Path, need_data: bool = True, join: bool = False
     files = sorted(x["sha256"] or "" for x in _inputs(tables, v.incoming)["files"])
     keep = st.model_dump(mode="json", include={"plots", "region_wide_plots", "locations", "matching", "first_season", "last_season"})
     name = hashlib.sha256(json.dumps([files, keep, exclude.list_hash(st)], sort_keys=True).encode()).hexdigest()[:12]
+    return st, data, name, counts, undated
+
+
+def _training(path: Path, pack: Path, need_data: bool = True, join: bool = False):
+    """(vault, records for training or None, this training's folder name)."""
+    from snowagent.infoex import train as T
+
+    v = _open(path)
+    st, data, name, counts, undated = _records(v, pack)
     return v, (T.observed(data, st, join) if need_data else None), name, counts, undated
 
 
@@ -363,6 +373,69 @@ def bank(path: Path, pack: Pack,
     typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
     if show:
         typer.echo(out.read_text())
+
+
+@app.command("run-all")
+def run_all(path: Path,
+            pack: Annotated[Path, typer.Option("--pack", help="the unzipped training pack")] = Path("~/infoex-training-pack"),
+            files: Annotated[Path, typer.Option("--files", help="the unzipped folder with run.json")] = Path("~/infoex-run"),
+            out: Annotated[Path, typer.Option("--out", help="file for the settings, outside the vault")] = Path("~/infoex-run-settings.json"),
+            keep_open: Annotated[bool, typer.Option("--keep-open", help="do not close the vault at the end")] = False,
+            only_check: Annotated[bool, typer.Option("--only-check", help="check that everything is ready, then stop")] = False,
+            workers: Annotated[int, typer.Option(help="model runs at a time (default: all cores but two)")] = 0) -> None:
+    """Run every queued test, copy out the trained settings, close the vault. Answers and scores stay in the vault."""
+    from snowagent.infoex import queue as Q
+
+    pack, files, out = (p.expanduser().resolve() for p in (pack, files, out))
+    v, say = _open(path), Q.quiet_say(typer.echo)
+    if guard._inside(out, v.root):
+        _fail("Choose a place outside the vault for --out: the settings are the part you share.")
+    try:
+        plan = Q.load_plan(files, pack)
+    except guard.VaultError as e:
+        _fail(str(e))
+    st, data, name, counts, undated = _records(v, pack)
+    _say_exclusions(counts, undated)
+    say(f"Everything is in place for {len(plan)} tests: " + "; ".join(Q.TESTS[t["test"]].title for t in plan))
+    if only_check:
+        say("Checked only: nothing was run, and the vault is still open.")
+        return
+    say("You can leave it now. Ctrl-C stops it tidily, and the same command carries on later.")
+    n = workers or max(1, (os.cpu_count() or 4) - 2)
+
+    def ctx_of(opts: dict, place: Path) -> Q.Context:
+        return Q.Context(v, st, data, name, pack, files, opts, n, say, place)
+
+    Q.hangup_as_ctrl_c()
+    if out.is_file():
+        out.replace(out.with_suffix(".old.json"))  # so that an earlier file is not taken for this run's
+    try:
+        status = Q.run_all(ctx_of, plan, v.root, pack, out, say)
+    finally:
+        if keep_open:
+            say("The vault is still open, as you asked.")
+        else:
+            Q.close_vault(v, say)
+    done = sum(t["status"] == "finished" for t in status)
+    say(f"{done} of {len(plan)} tests finished." + (f" Settings to share: {out} (no record, score or count in it)."
+        if out.is_file() else " No side was finished, so there are no settings to share yet."))
+    if any(t["answer"] for t in status):
+        say("Some answers stayed in the vault for you alone: open it with every AI tool closed, then `snowagent-infoex answers`.")
+    if done < len(plan):
+        raise typer.Exit(1)
+
+
+@app.command("answers")
+def answers(path: Path) -> None:
+    """Print the last run's private answers on this screen. They are for you, not for any AI tool."""
+    from snowagent.infoex import queue as Q
+
+    v = _open(path)
+    try:
+        for title, text in Q.answers(v.root):
+            typer.echo(f"\n===== {title} =====\n{text}")
+    except guard.VaultError as e:
+        _fail(str(e))
 
 
 @app.command("export-summary")

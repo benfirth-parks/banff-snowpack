@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 from snowagent.infoex.checks import infoex_layers
-from snowagent.infoex.guard import VaultError
+from snowagent.infoex.guard import Stopped, VaultError
 from snowagent.infoex.match import place
 from snowagent.infoex.settings import Settings
 
@@ -228,10 +228,10 @@ def pack_id(folder: Path) -> str:
     return hashlib.sha256((folder / PACK_FILE).read_bytes()).hexdigest()[:12]
 
 
-def objective(arm: str, pit: float, rec: float | None, start_pit: float) -> float:
+def objective(arm: str, pit: float, rec: float | None, start_pit: float, weight: float = WEIGHT) -> float:
     if pit < start_pit - PIT_FLOOR:
         return float("-inf")
-    return pit + WEIGHT * rec if arm == "I" and rec is not None else pit
+    return pit + weight * rec if arm != "P" and rec is not None else pit
 
 
 def _save(f: Path, obj: dict) -> None:
@@ -247,49 +247,63 @@ def _spec(folder: Path, free: list[str]):
     return load_lab_config(folder / "lab.yaml").genome.trimmed_spec({"process_settle": free})
 
 
+def _plain(g) -> dict:
+    return {"schema_version": g.schema_version, "family": g.family.value, "genes": g.genes}
+
+
+def start_genome(folder: Path, group: str, spec):
+    from snowagent.lab.genome import make_genome
+
+    d = json.loads((folder / "starts" / f"{group}.json").read_text())
+    return make_genome(d["family"], d["genes"], spec)
+
+
+def pit_scores(pool, pack: dict, group: str, genomes: list[dict]) -> list[float]:
+    """Mean pit score (0-100) of each version on the pits this start may see."""
+    hidden = set(pack["groups"][group])
+    rows = list(pool.map(_case_scores, [(c["id"], f"fix-{group}.json", genomes) for c in pack["cases"] if c["season"] not in hidden],
+                         chunksize=4))
+    return [float(p) for p in 100.0 * np.mean(rows, axis=0)]
+
+
 def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, obs: Observed | None, state_file: Path,
-              say: Callable[[str], None]) -> dict:
-    """One training, resumed from its last finished round. The state file (in the vault) is the only record of scores."""
+              say: Callable[[str], None], score: Callable = record_score, weight: float = WEIGHT) -> dict:
+    """One training, resumed from its last finished round. The state file (in the vault) is the only record of scores.
+    ``score`` is the score against the records (as ``record_score``) and ``weight`` its share beside the pits."""
     from snowagent.lab.genome import make_genome
     from snowagent.lab.training.evolve import children
 
     spec = _spec(folder, pack["free"])
     hidden = set(pack["groups"][group])
-    cases = [c for c in pack["cases"] if c["season"] not in hidden]
     seasons = [s for s in pack["seasons"] if s["season"] not in hidden]
     winters = {s["season"] for s in seasons}
     fix = f"fix-{group}.json"
 
     def evaluate(genomes: list[dict]) -> list[tuple[float, float | None]]:
-        rows = list(pool.map(_case_scores, [(c["id"], fix, genomes) for c in cases], chunksize=4))
-        pits = 100.0 * np.mean(rows, axis=0)
+        pits = pit_scores(pool, pack, group, genomes)
         if arm == "P" or obs is None:
-            return [(float(p), None) for p in pits]
+            return [(p, None) for p in pits]
         runs = list(pool.map(_season_runs, [(s["name"], s["code"], fix, genomes) for s in seasons]))
         keys = [(s["plot"], s["season"]) for s in seasons]
-        return [(float(p), record_score({k: r[i] for k, r in zip(keys, runs, strict=True)}, obs, winters))
+        return [(p, score({k: r[i] for k, r in zip(keys, runs, strict=True)}, obs, winters))
                 for i, p in enumerate(pits)]
 
     if state_file.is_file():
         state = json.loads(state_file.read_text())
     else:
-        start = json.loads((folder / "starts" / f"{group}.json").read_text())
-        g = make_genome(start["family"], start["genes"], spec)
-        state = {"round": 0, "pool": [], "seen": [], "genomes": [{"schema_version": g.schema_version,
-                 "family": g.family.value, "genes": g.genes}]}
-        (pit, rec), = evaluate(state["genomes"])
-        state |= {"start_pit": pit, "pool": [{"g": state["genomes"][0], "pit": pit, "rec": rec}], "seen": [g.genome_hash]}
-        del state["genomes"]
+        g = start_genome(folder, group, spec)
+        (pit, rec), = evaluate([_plain(g)])
+        state = {"round": 0, "start_pit": pit, "pool": [{"g": _plain(g), "pit": pit, "rec": rec}], "seen": [g.genome_hash]}
         _save(state_file, state)
     for r in range(state["round"] + 1, pack["rounds"] + 1):
         t0 = time.time()
         best = [make_genome(x["g"]["family"], x["g"]["genes"], spec) for x in state["pool"][: pack["survivors"]]]
         kids = [k for k, _ in children(best, pack["population"] - len(best), r, seed, pack["mutation_strength"],
                                        pack["crossover_share"], spec, set(state["seen"]))]
-        new = [{"schema_version": k.schema_version, "family": k.family.value, "genes": k.genes} for k in kids]
+        new = [_plain(k) for k in kids]
         rows = [{"g": g, "pit": p, "rec": q} for g, (p, q) in zip(new, evaluate(new), strict=True)]
         pool_now = state["pool"][: pack["survivors"]] + rows
-        pool_now.sort(key=lambda x: -objective(arm, x["pit"], x["rec"], state["start_pit"]))  # ties keep the older one
+        pool_now.sort(key=lambda x: -objective(arm, x["pit"], x["rec"], state["start_pit"], weight))  # ties keep the older one
         state |= {"round": r, "pool": pool_now[: pack["survivors"]], "seen": state["seen"] + [k.genome_hash for k in kids]}
         _save(state_file, state)
         say(f"  round {r} of {pack['rounds']} done ({time.time() - t0:.0f} s)")
@@ -321,7 +335,7 @@ def run(folder: Path, vault_root: Path, obs: Observed, inputs: str, workers: int
             say(f"Training {i} of {len(todo)}")
             train_one(pool, folder, pack, g, s, a, obs, f, say)
     except KeyboardInterrupt:
-        raise VaultError("Stopped. The same command carries on from the last finished round.") from None
+        raise Stopped("Stopped. The same command carries on from the last finished round.") from None
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
     return out

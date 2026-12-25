@@ -41,6 +41,10 @@ class VaultError(Exception):
     """A refusal with a message that is safe to print (it never contains a record's content)."""
 
 
+class Stopped(VaultError):
+    """The owner pressed Ctrl-C."""
+
+
 @dataclass
 class Vault:
     root: Path
