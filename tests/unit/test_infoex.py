@@ -6,6 +6,7 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 import datetime as dt
 import json
 import shutil
+import signal
 import subprocess
 import warnings
 from pathlib import Path
@@ -657,13 +658,12 @@ def _pack(folder: Path, winters=("2014-2015", "2015-2016")) -> Path:
 
 class _Here:  # a pool that runs in this process
     def __init__(self, n, initializer=None, initargs=()):
+        keep = signal.getsignal(signal.SIGINT)
         initializer(*initargs)
+        signal.signal(signal.SIGINT, keep)
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
+    def shutdown(self, **k):
+        pass
 
     def map(self, fn, items, chunksize=1):
         return map(fn, items)

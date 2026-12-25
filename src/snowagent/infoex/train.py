@@ -117,11 +117,16 @@ _W: dict = {}
 
 def _worker(pack: str) -> None:
     """Workers get model settings and public files, never a record."""
+    import signal
     import warnings
 
     from snowagent.lab.settings import load_lab_config
 
     warnings.filterwarnings("ignore")
+    try:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl-C is answered once, by the main process
+    except ValueError:  # not the main thread (tests)
+        pass
     _W.update(pack=Path(pack), seasons={}, weights=load_lab_config(Path(pack) / "lab.yaml").scoring_weights)
 
 
@@ -300,7 +305,8 @@ def run(folder: Path, vault_root: Path, obs: Observed, inputs: str, workers: int
     out = vault_root / "training" / f"{pack_id(folder)}-{inputs}"
     todo = plan(pack)
     say(f"{len(todo)} trainings of {pack['rounds']} rounds, {workers} at a time on this computer.")
-    with ProcessPoolExecutor(workers, initializer=_worker, initargs=(str(folder),)) as pool:
+    pool = ProcessPoolExecutor(workers, initializer=_worker, initargs=(str(folder),))
+    try:
         for i, (g, s, a) in enumerate(todo, 1):
             f = out / f"{_name(g, s, a)}.json"
             if f.is_file() and json.loads(f.read_text())["round"] >= pack["rounds"]:
@@ -308,6 +314,10 @@ def run(folder: Path, vault_root: Path, obs: Observed, inputs: str, workers: int
                 continue
             say(f"Training {i} of {len(todo)}")
             train_one(pool, folder, pack, g, s, a, obs, f, say)
+    except KeyboardInterrupt:
+        raise VaultError("Stopped. The same command carries on from the last finished round.") from None
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
     return out
 
 
