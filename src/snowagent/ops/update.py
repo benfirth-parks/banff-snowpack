@@ -712,7 +712,7 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
 
 def fetch_models(now: pd.Timestamp | None = None) -> dict:
     """Only the two nine-model requests (ADR-405, ADR-611), for a run just after 00 UTC, when Open-Meteo's daily limit
-    starts again (ADR-790). A day that is already stored is not asked for twice."""
+    starts again (ADR-845). A day that is already stored is not asked for twice."""
     from snowagent.ops.model_blend import fetch_blend
     from snowagent.ops.model_runs import fetch_runs
 

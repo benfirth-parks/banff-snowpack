@@ -115,7 +115,7 @@ all five plots (`archive/forecasts/model_runs`, one file of about 50 kB a day; c
 `<season>_main_forecasts.json`) and the Today page shows how far they are apart (ADR-611, `config/model_runs.json`).
 When the request is refused, the page shows no spread for that day's forecast.
 
-Both requests run on their own at 00:05 UTC, just after Open-Meteo's daily limit starts again (ADR-790):
+Both requests run on their own at 00:05 UTC, just after Open-Meteo's daily limit starts again (ADR-845):
 `snowagent update fetch-models`, then commit `archive/forecasts/model_blend` and `archive/forecasts/model_runs`. The
 morning fetch finds the day's files and does not ask again; without them it tries as before. To go back to the morning
 only: stop the evening run and set `from_hour_utc` to 6 in `config/model_runs.json` and `config/forecast_blend.json`.

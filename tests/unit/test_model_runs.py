@@ -111,7 +111,7 @@ def test_too_few_models_means_no_spread(tmp_path):
 
 
 def test_the_evening_run_stores_the_new_day_once_and_reports_a_refusal(tmp_path, monkeypatch):
-    """ADR-790: just after 00 UTC both requests are made for the day that has begun; the morning does not ask again."""
+    """ADR-845: just after 00 UTC both requests are made for the day that has begun; the morning does not ask again."""
     from snowagent.ops import model_blend as mb
     from snowagent.ops import update
 

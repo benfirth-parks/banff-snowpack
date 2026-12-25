@@ -22,7 +22,7 @@ import requests
 CONFIG = Path("config/model_runs.json")
 ARCHIVE = Path("archive/forecasts/model_runs")
 URL = "https://api.open-meteo.com/v1/forecast"
-READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-790)
+READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-845)
 LEADS = (24, 48, 72)
 # Open-Meteo's name -> the file's column. Precipitation and sun are over the hour before the stamp, the rest at it.
 VARS = {"temperature_2m": "ta_c", "relative_humidity_2m": "rh_pct", "wind_speed_10m": "wind_ms",

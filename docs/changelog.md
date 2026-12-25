@@ -21,7 +21,7 @@
   say something broke or slid on surface hoar now mean buried, at the depth given (report reader `min-read-2`). This changes
   the reported layers from the next build. No model, score or forecast change.
 
-## 2026-12-25 the nine weather models are fetched in the evening (ADR-790)
+## 2026-12-25 the nine weather models are fetched in the evening (ADR-845)
 - `snowagent update fetch-models` makes only the two Open-Meteo requests, for a run at 00:05 UTC when the service's daily limit
   starts again; the 13 UTC run was refused on its first two days. `from_hour_utc` in the two configs sets the earliest hour
   (6 brings the old rule back). The forecasts used are about 12 hours older. Tests in `tests/unit/test_model_runs.py`.

@@ -25,7 +25,7 @@ CONFIG = Path("config/forecast_blend.json")
 PLOT_CONFIG = Path("config/plot_forcing.yaml")
 ARCHIVE = Path("archive/forecasts/model_blend")
 URL = "https://api.open-meteo.com/v1/forecast"
-READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-790)
+READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-845)
 
 
 def load_config(path: Path = CONFIG) -> dict:

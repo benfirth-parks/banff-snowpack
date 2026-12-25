@@ -38,7 +38,7 @@ def test_fetch_keeps_one_raw_file_a_day_and_never_rewrites_it(tmp_path):
     assert mb.fetch_blend(NOW, tmp_path, get=get)["added"] is None and len(calls) == 1
     summer = mb.fetch_blend(pd.Timestamp("2027-07-01T14:00Z"), tmp_path, get=get)  # outside the checked months
     assert summer["added"] is None and len(calls) == 1
-    late = tmp_path / "from6.json"  # from_hour_utc 6: the old rule, not before the 00 UTC runs are out (ADR-790)
+    late = tmp_path / "from6.json"  # from_hour_utc 6: the old rule, not before the 00 UTC runs are out (ADR-845)
     late.write_text(json.dumps({**cfg, "from_hour_utc": 6}))
     evening = pd.Timestamp("2026-12-24T00:05Z")
     assert mb.fetch_blend(evening, tmp_path, late, get=get)["added"] is None and len(calls) == 1
