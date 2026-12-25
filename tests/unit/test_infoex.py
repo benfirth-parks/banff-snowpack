@@ -91,6 +91,56 @@ def test_real_vault_needs_terminal_and_encryption(tmp_path):
     assert guard.open_vault(v, env={}, is_tty=True, encrypted=True).kind == "real"
 
 
+@pytest.mark.parametrize(("volume", "mounted_at", "image", "want"), [
+    ({}, "vault", {"encrypted": True}, True),         # encrypted image, plain volume inside it: the normal vault
+    ({}, "vault", {"encrypted": False}, False),       # plain disk image
+    ({}, "vault", None, None),                        # image found but macOS gives no answer
+    ({}, "elsewhere", {"encrypted": True}, False),    # some other encrypted image is open, not this volume's
+    ({"FileVault": True}, "elsewhere", None, True),   # an encrypted volume that is not an image
+    (None, "vault", {"encrypted": True}, None),
+])
+def test_encryption_is_read_from_the_disk_image(tmp_path, monkeypatch, volume, mounted_at, image, want):
+    root = (tmp_path / "vault").resolve()
+    (root / "incoming").mkdir(parents=True)
+    answers = {
+        ("diskutil", "info"): volume,
+        ("hdiutil", "info"): {"images": [{"image-path": "/x/InfoEx.sparsebundle", "system-entities": [
+            {"dev-entry": "/dev/disk5"}, {"dev-entry": "/dev/disk6s1", "mount-point": str(tmp_path.resolve() / mounted_at)}]}]},
+        ("hdiutil", "isencrypted"): image,
+    }
+
+    def run(cmd, **kw):
+        ans = answers[tuple(cmd[:2])]
+        if ans is None:
+            raise subprocess.CalledProcessError(1, cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=guard.plistlib.dumps(ans))
+
+    monkeypatch.setattr(guard.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(guard.subprocess, "run", run)
+    monkeypatch.setattr(Path, "is_mount", lambda p: p == root)
+    assert guard.volume_encrypted(root / "incoming") is want
+
+
+@pytest.mark.parametrize(("listed", "token", "want"), [
+    (True, None, True),                       # macOS lists the open image as encrypted
+    (None, b"encrcdsa\0\0\0\2 keys", True),   # its header says so
+    (None, b"keys" * 9 + b"cdsaencr\0\0\0\1", True),
+    (None, b"", False),                       # a plain bundle has an empty token
+    (False, None, False),
+    (None, b"something else", None),
+    (None, None, None),
+])
+def test_open_image_that_isencrypted_cannot_answer_for(tmp_path, monkeypatch, listed, token, want):
+    """``hdiutil isencrypted`` gave no answer for the owner's open vault."""
+    monkeypatch.setattr(guard, "_mac_plist", lambda *cmd: None)
+    if token is not None:
+        (tmp_path / "token").write_bytes(token)
+    img = {"image-path": str(tmp_path)} | ({} if listed is None else {"image-encrypted": listed})
+    notes = []
+    assert guard._image_encrypted(img, notes) is want
+    assert notes and str(tmp_path) not in " ".join(notes)
+
+
 def test_real_vault_refused_in_repo_or_cloud_folder(tmp_path):
     assert guard.path_problems(ROOT / "data" / "infoex")
     home = tmp_path / "home"
