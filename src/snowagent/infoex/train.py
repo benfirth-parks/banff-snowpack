@@ -187,10 +187,14 @@ def season_run(season: dict, code: str, genome) -> dict:
         e.doy = float(min(times[0].dayofyear, 365))
         return e
 
-    depth, cols = fastcol.run_at(wx, None, g, ext, code, float(wx.t[-1]), np.flatnonzero(times.hour == DAY_HOUR))
-    now = []
+    noon = np.flatnonzero(times.hour == DAY_HOUR)
+    depth, cols = fastcol.run_at(wx, None, g, ext, code, float(wx.t[-1]), noon)
+    now, marks = [], np.full((len(noon), len(noon)), np.nan, np.float32)
     for col, i in cols:
-        ts = times[i]
+        ts, n = times[i], int(np.searchsorted(noon, i))
+        # the snow younger than an old surface lies above it (a merged element carries its snow's mean age)
+        above = np.concatenate([[0.0], np.cumsum(col.dz[::-1])]) * 100.0
+        marks[n, : n + 1] = above[np.searchsorted(np.maximum.accumulate(col.age[::-1]), wx.t[i] - wx.t[noon[: n + 1]])]
         now.append({"t": ts.strftime("%Y-%m-%dT%H"), "hs": round(col.hs * 100, 1),
                     "L": site_rows(col, g, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
     hs = pd.Series(depth, index=times)
@@ -209,7 +213,9 @@ def season_run(season: dict, code: str, genome) -> dict:
             # every followed layer and what it was on each day it was there: depth to its top (cm), thickness (cm),
             # hand hardness, skier index
             "tracks": [{"buried": dt.date.fromisoformat(t["buried"]), "kind": t["kind"], "basal": t["basal"], "weak": t["weak"],
-                        "days": days[t["id"]]} for t in tracks]}
+                        "days": days[t["id"]]} for t in tracks],
+            # how deep (cm) the snow surface of each earlier day sits: row = day, column = the day it was the surface
+            "marks": {"days": [d.date() for d in times[noon]], "cm": marks}}
 
 
 def _season_runs(task: tuple[str, str, str, list[dict]]) -> list[dict]:
