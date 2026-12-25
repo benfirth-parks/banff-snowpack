@@ -40,6 +40,7 @@ SIDES = {s.key: s for s in (
          "fair:fair_record_score", prepare="tidy:tidy"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
     Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
+    Side("B", "pits, your records scored more fairly, and a weak layer at the depth where avalanches broke", "breaks:observed", "breaks:score"),
 )}
 
 
