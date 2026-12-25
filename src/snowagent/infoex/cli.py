@@ -10,6 +10,7 @@
     snowagent-infoex bank /Volumes/InfoEx --pack PACK --models FILE   # do the records rank models as hidden pits do?
     snowagent-infoex run-all /Volumes/InfoEx              # every queued test in one go, then closes the vault
     snowagent-infoex answers /Volumes/InfoEx              # reads you the answers that stayed in the vault
+    snowagent-infoex pieces /Volumes/InfoEx --versions FILE           # do the records favour the freeze pieces?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -442,6 +443,27 @@ def answers(path: Path) -> None:
             typer.echo(f"\n===== {title} =====\n{text}")
     except guard.VaultError as e:
         _fail(str(e))
+
+
+@app.command("pieces")
+def pieces(path: Path,
+           versions: Annotated[Path, typer.Option("--versions", help="freeze-pieces.json (public)")],
+           show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """Do the records favour the pieces proposed for the next frozen model? The answer stays in <vault>/pieces/."""
+    from snowagent.infoex import pieces as P
+    from snowagent.infoex import train as T
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+        _say_exclusions(counts, undated)
+        out = P.answer(versions.expanduser(), T.observed(data, st, True), v.root / "pieces", typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
 
 
 @app.command("export-summary")

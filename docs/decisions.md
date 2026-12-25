@@ -8112,3 +8112,14 @@ have been at a plot, so scoring the model on it teaches it nothing useful.
 - *Unchanged.* Dates, half credit, crusts, snow depth, weight, starts and random draws are as in ADR-790, and layers are not joined by ADR-795,
   so the rule is the only difference. `check` also counts how much of the grades and treeline aspects it understood.
 **Test.** Invented files only. The marks were written before the code. A pass earns one repeat from a new random start, not a change to the site.
+
+
+## ADR-866: check the freeze pieces against the InfoEx records, for the owner's eyes only (2026-12-25)
+The pieces proposed for the next frozen model (Hedstrom new-snow density, eight rules, grain blend, layer cuts, Banff published pick) were judged on
+pits only. `snowagent-infoex pieces` compares past winters run with the pieces on and off, from public weather, with the vault's weak layers and snow
+depths.
+- The model runs are made beforehand from public data (`freeze-pieces.json`), each winter by stored models that never saw it. No model runs in the
+  vault, and the pieces that are not in the main code need no merge first.
+- The score is the training's own (ADR-790). Whole winters are redrawn for the range. The pieces draw about a third fewer weak layers, which costs
+  points against any records, so what other winters' records give is taken off each gain.
+- The marks were set on invented records. One row decides; the rest are shown. The answer stays in the vault and changes no model.

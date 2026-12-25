@@ -18,7 +18,7 @@ import subprocess
 import time
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pandas as pd
@@ -187,7 +187,20 @@ def run_bank(ctx: Context) -> Path:
     return bank.answer(ctx.pack, ctx.file("models"), obs, base / "runs", base / ctx.inputs, ctx.workers, lambda m: ctx.say("  " + m))
 
 
+def _pieces_check(pack: Path, files: Path, opts: dict) -> None:
+    from snowagent.infoex import pieces
+
+    pieces.load(files / pieces.FILE)
+
+
+def run_pieces(ctx: Context) -> Path:
+    from snowagent.infoex import pieces
+
+    return pieces.run(replace(ctx, pack=ctx.files, say=lambda m: ctx.say("  " + m)))
+
+
 TESTS = {
+    "pieces": Test("do your records favour the freeze pieces?", "nothing", run_pieces, _pieces_check),
     "bank": Test("do models that fit your records also fit hidden pits?", "nothing", run_bank, _bank_check),
     "train": Test("train with your records in different ways", "settings", run_training, _train_check),
 }
