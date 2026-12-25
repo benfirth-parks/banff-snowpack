@@ -8085,3 +8085,16 @@ seeing a record: he runs the training himself and only the trained settings come
 - *Code hash.* `infoex/` joins `CODE_EXCLUDE`, since no prediction module imports it (a test checks), so editing the tools re-runs nothing.
 **Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
 changes on the site unless they are met.
+
+## ADR-812: a second weak-layer score for the InfoEx training: unrecorded is unknown, credit fades with days (2026-12-25)
+**Context.** The training's layer score (ADR-790) counts every model layer the records do not name as wrong and stops credit at 3
+days. Crews log the layers they worry about, and our weather-only layer dates miss observer-dated pit layers by a typical 7 days.
+**Decision.** `snowagent.infoex.fair.fair_record_score`, beside `record_score` and with the same arguments; the old score is unchanged.
+- *Credit* halves every 7 days, none after 21. Another weak grain type earns half, as before.
+- *Unnamed model layers* cost nothing themselves. Credit counts only above what the same model layers earn on random dates from
+  1 November to 15 April, so filling the winter with layers does not pay.
+- Snow depth, the 70/30 split, the winters used and everything left out are as in ADR-790.
+**Test, invented records only** (marks written first; six truth models, three to choose between four fairer scores, three to decide).
+Rank match with invented pits over 42 model versions: old score -0.16, this score +0.33, and +0.15 with another winter's records.
+**Limit.** The truth models share this model's equations. Simply preferring fewer model layers ranked the versions about as well
+(+0.35), so part of the gain is that the score stops rewarding extra layers. Whether real records help is for hidden pits to say.

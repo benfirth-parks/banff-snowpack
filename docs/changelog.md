@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: a fairer weak-layer score (ADR-812)
+- `snowagent.infoex.fair.fair_record_score`: a model layer the records do not name is unknown, not wrong, and credit fades with days.
+  Built and tested on invented records only; no command uses it yet. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-790)
 - `snowagent-infoex train` trains the snowpack model on the pits and the vault's weak layers and snow depths. `train-export` copies out the
   model settings and nothing else. No model on the site has changed.
