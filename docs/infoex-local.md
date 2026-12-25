@@ -86,7 +86,7 @@ from `results/` and run `score` again. The list stays in the vault. Do not paste
 3. Read `/Volumes/InfoEx/results/<time>/summary.md`
 4. `snowagent-infoex vault close`
 
-## Training with the records (ADR-790)
+## Training with the records (ADR-791)
 
 The records can help choose between versions of the model. You run it; no AI sees a record or a score.
 

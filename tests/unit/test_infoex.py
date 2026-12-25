@@ -610,7 +610,7 @@ def test_check_and_score_with_both_problem_tables_and_layers_named_elsewhere(tmp
     assert summ["pwl"]["n"] == 1 and summ["pwl"]["found_same_grain"] == 1.0
 
 
-# ------------------------------------------------------------------------------------ training with the records (ADR-790)
+# ------------------------------------------------------------------------------------ training with the records (ADR-791)
 
 def test_layer_f_and_depth_fit():
     d = dt.date(2015, 1, 10)
@@ -834,7 +834,7 @@ def test_bank_keeps_the_answer_in_the_vault(tmp_path, monkeypatch):
 
 
 def test_no_prediction_module_imports_the_infoex_tools():
-    """The tools stay outside the prediction-code hash, so editing them re-runs no cached forecast (ADR-790). If a
+    """The tools stay outside the prediction-code hash, so editing them re-runs no cached forecast (ADR-791). If a
     hashed module ever imports them, they must come back into the hash."""
     import re
 

@@ -66,6 +66,7 @@ import math
 import numpy as np
 
 from snowagent.lab.agents import column as cm
+from snowagent.lab.agents import grain_blend as gb
 from snowagent.lab.agents import hardness_fix as hf
 from snowagent.lab.agents.column import Column, ColumnExt, Hour
 from snowagent.lab.agents.common import block_defaults, build_prediction, insufficient, latest_season_pit
@@ -556,7 +557,14 @@ class ProcessAgent:
         if case.forecast_source == ForecastSource.archived_gfs:
             limits.append("forecast hours are raw GFS at the plot (no correction)")
         notes["processes_on"] = ",".join(k for k, v in sorted(ext.on.items()) if v)
-        return build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits, meta | notes)
+        blend = str(g.get("proc_grain_blend", "off"))
+        if blend != "off":
+            limits.append("grain type of some layers from a small averaged network (ADR-801)")
+        pred = build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits, meta | notes)
+        if blend != "off":
+            pred, n = gb.apply(pred, case, _pitless(case), blend)
+            pred.model_metadata["grain_blend_layers"] = n
+        return pred
 
 
 __all__ = ["ProcessAgent", "ProcessExt", "genes_of"]

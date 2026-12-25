@@ -5,7 +5,7 @@
 - `snowagent-infoex bank` compares how about 100 stored models rank on the records and on hidden pits. The answer stays in the vault.
 - Built and tested on invented files only. No model, score, site or forecast change.
 
-## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-790)
+## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-791)
 - `snowagent-infoex train` trains the snowpack model on the pits and the vault's weak layers and snow depths. `train-export` copies out the
   model settings and nothing else. No model on the site has changed.
 
@@ -18,6 +18,19 @@
   columns are filled in, without showing any cell.
 - Where the weak layer table has no dated layer names in a winter, the names used in the other tables stand in.
 - A blank avalanche trigger is no longer taken for a natural release when the column is missing from another winter's file.
+
+## 2026-12-25 blind test: the fourth 2026-27 freeze, and the code it needs (ADR-801, switches off)
+- Frozen: today's main model with Hedstrom new-snow density, the steady grain blend and the layer cuts (`process_settle-eca70207d4`).
+  It is scored on Banff plot pits dug after the freeze, beside the 3 December entry. It decides nothing by itself.
+- `proc_grain_blend` (off): the tested network blend as a gene, in numpy, with its 21 networks in `config/grain_blend_v1.npz`.
+- The blind test scores an entry with the layer thickness odds it was frozen with, as it does the hardness fix.
+- Off everywhere else: no site, map or forecast change.
+
+## 2026-12-25 lab: drawn layers as one best set of cuts (ADR-790, switch off)
+- `col_layer_cuts` weighs every set of layer cuts at once, priced by how thick real pit layers usually are, in place of the six joining rules.
+- 95 stored models on winters hidden from them, ours, Banff weather-only / from a pit / Parker: +0.69 / +0.45 / +0.59 / +1.01; published +0.58 / +0.27 /
+  +1.04 / +0.54. Best cuts alone (+0.08 mean) and thickness odds alone (+0.12) fail. On the site model alone about level.
+- Off by default: no site, map or forecast change. Report: best-layer-cuts-2026-12-25.
 
 ## 2026-12-25 Profiles page: fix for an undated reported surface hoar layer; reading of "fracture on surface hoar"
 - The Tak Falls profile stopped loading: a reported layer seen on the surface, with no burial date yet, was under new snow,

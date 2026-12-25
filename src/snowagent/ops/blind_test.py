@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,6 +38,7 @@ LABEL = ("Blind test: agents frozen before these pits were dug, scored on them a
          "support only, not an avalanche forecast.")
 KEY = ("case_id", "agent_id", "scoring_version")
 FROZEN_FIX = Path("config/blind_test_hardfix")  # ADR-218: the hardness-fix file each entry was frozen with
+FROZEN_ODDS = Path("config/blind_test_layer_odds")  # ADR-801: the layer thickness odds, likewise
 KEEP = ("composite", "snow_depth", "layer_structure", "critical_layers", "uncertainty", "robustness", "status",
         "depth_error_m", "depth_covered")
 
@@ -57,6 +59,35 @@ def frozen_fix(repo: Path, season: str, aid: str, genome) -> Path | None:
     if not f.is_file():
         raise FileNotFoundError(f"blind-test entry {aid} uses the hardness fix but {f} is missing")
     return f
+
+
+def frozen_odds(repo: Path, season: str, aid: str, genome) -> Path | None:
+    """The layer thickness odds an entry was frozen with (ADR-801): ``config/blind_test_layer_odds/<season>/<agent_id>.json``,
+    for an entry whose genome draws its layers with them (``col_layer_cuts``, ADR-790). As ``frozen_fix``: a later
+    refit must not change what was frozen."""
+    if getattr(genome, "genes", {}).get("col_layer_cuts") != "on":
+        return None
+    f = Path(repo) / FROZEN_ODDS / season / f"{aid}.json"
+    if not f.is_file():
+        raise FileNotFoundError(f"blind-test entry {aid} draws layers with thickness odds but {f} is missing")
+    return f
+
+
+@contextmanager
+def _frozen_files(fix: Path | None, odds: Path | None):
+    """The variables that name an entry's frozen files, set for its scoring and put back after it."""
+    want = {"SNOWAGENT_HARDFIX": fix, "SNOWAGENT_LAYER_ODDS": odds}
+    want = {k: str(Path(f).resolve()) for k, f in want.items() if f is not None}
+    before = {k: os.environ.get(k) for k in want}
+    os.environ.update(want)
+    try:
+        yield
+    finally:
+        for k, v in before.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def season_pits(season: str, observed: Path = OBSERVED, season_start: str = "09-15") -> list[dict]:
@@ -214,32 +245,24 @@ def score_new(entries: list[tuple[str, object]], pit_ids: list[str], store_path:
                 and any((r.manifest.case_id, names[g.agent_id][0], version) not in seen for g in genomes)]
         if not todo:
             continue
-        def context(version: str = version) -> EvalContext:  # ADR-271: built once SNOWAGENT_HARDFIX names the file
+        def context(version: str = version) -> EvalContext:  # ADR-271: built once the variables name the files
             return EvalContext(paths=paths, case_set=cfg.splits.case_set(), seed=0, weights=cfg.scoring_weights,
                                config_hash=cfg.config_hash(),
                                engine=engine or EngineSpec(kind="auto", source_root=str(repo)),
                                scoring_version=version)
-        # ADR-218: an entry frozen with a hardness-fix file is scored with that file (SNOWAGENT_HARDFIX, whose hash
-        # joins the prediction cache key), apart from the others; the rest share one run under the current file.
-        runs: dict[Path | None, list] = {}
+        # ADR-218, ADR-801: an entry is scored with the hardness-fix and layer-odds files it was frozen with (named by
+        # environment variables, whose files' hashes join the prediction cache key), apart from entries with other
+        # files; the rest share one run under the current files.
+        runs: dict[tuple[Path | None, Path | None], list] = {}
         for g in genomes:
             aid = names[g.agent_id][0]
             e = next((e for i, e in group if i == aid), None)
-            fix = frozen_fix(repo, e.season, aid, g) if e is not None else None
-            runs.setdefault(fix, []).append(g)
+            files = (None, None) if e is None else (frozen_fix(repo, e.season, aid, g), frozen_odds(repo, e.season, aid, g))
+            runs.setdefault(files, []).append(g)
         records = []
-        for fix, gs in runs.items():
-            before = os.environ.get("SNOWAGENT_HARDFIX")
-            if fix is not None:
-                os.environ["SNOWAGENT_HARDFIX"] = str(Path(fix).resolve())
-            try:
+        for files, gs in runs.items():
+            with _frozen_files(*files):
                 records += evaluate_population(todo, gs, context(), workers).scores.to_dict("records")
-            finally:
-                if fix is not None:
-                    if before is None:
-                        os.environ.pop("SNOWAGENT_HARDFIX", None)
-                    else:
-                        os.environ["SNOWAGENT_HARDFIX"] = before
         by_case = {r.manifest.case_id: r.manifest for r in todo}
         rows = []
         for x in records:

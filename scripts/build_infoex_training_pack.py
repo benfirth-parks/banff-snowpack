@@ -1,4 +1,4 @@
-"""The public half of the InfoEx training (ADR-790): starting models, open-winter pit cases and plot-winter weather.
+"""The public half of the InfoEx training (ADR-791): starting models, open-winter pit cases and plot-winter weather.
 
 usage: python scripts/build_infoex_training_pack.py OUT_DIR STARTS_DIR PLAN.json [--workers 4]
 

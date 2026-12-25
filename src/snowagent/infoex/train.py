@@ -1,4 +1,4 @@
-"""Train the snowpack model against the vault's records as well as the pits, on the owner's own computer (ADR-790).
+"""Train the snowpack model against the vault's records as well as the pits, on the owner's own computer (ADR-791).
 
 The owner runs ``snowagent-infoex train`` in his own terminal. Everything about the records stays in the vault: the
 scores against them are written to ``<vault>/training/`` and never shown. ``train-export`` copies out the trained model
