@@ -1,0 +1,70 @@
+  20/412 cases
+  40/412 cases
+  60/412 cases
+  80/412 cases
+  100/412 cases
+  120/412 cases
+  140/412 cases
+  160/412 cases
+  180/412 cases
+  200/412 cases
+  220/412 cases
+  240/412 cases
+  260/412 cases
+  280/412 cases
+  300/412 cases
+  320/412 cases
+  340/412 cases
+  360/412 cases
+  380/412 cases
+  400/412 cases
+  412/412 cases
+run pr2-P-1-41-banff-pits: 412 cases, 1 agents (0 cases resumed) -> data/lab/outputs/competitions/pr2-P-1-41-banff-pits  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+
+Leaderboard (all cases)
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.649  0.634   0.610  0.691  0.671   0.647    412     0     0   0.120
+
+forecast source: archived_gfs
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.646  0.711   0.558  0.687  0.731   0.640     34     0     0   0.190
+
+forecast source: measured_standin
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.650  0.627   0.615  0.691  0.665   0.648    378     0     0   0.114
+
+weather source: era5_only
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.655  0.629   0.622  0.701  0.662   0.653    309     0     0   0.097
+
+weather source: mixed
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.460  0.443   0.481  0.374  0.567   0.496      8     0     0   0.101
+
+weather source: station
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.646  0.667   0.583  0.684  0.709   0.638     95     0     0   0.196
+
+plot: BOW
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.667  0.652   0.627  0.705  0.687   0.678    208     0     0   0.115
+
+plot: GOAT
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.644  0.634   0.598  0.690  0.663   0.643    180     0     0   0.113
+
+plot: SIMP
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.567  0.476   0.547  0.574  0.591   0.665     24     0     0   0.217
+
+case type: forecast_h72
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.633  0.606   0.601  0.673  0.662   0.612    220     0     0   0.116
+
+case type: next_pit
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r60-x01-process_settle              0.667  0.667   0.620  0.712  0.681   0.675    192     0     0   0.124
+
+Beside the tougher bars (mean score per forecast, 0-100):
+  r60-x01-process_settle against the usual pit, our score: 65.0 vs 47.7, +17.3 (90% range +15.2 to +19.2; ahead; 412 cases)
+  r60-x01-process_settle against a real pit up to two weeks earlier, our score: 66.2 vs 60.5, +5.7 (90% range +4.1 to +7.2; ahead; 190 cases)

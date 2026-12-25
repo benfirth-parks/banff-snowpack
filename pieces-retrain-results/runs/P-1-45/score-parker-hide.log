@@ -1,0 +1,39 @@
+  20/101 cases
+  40/101 cases
+  60/101 cases
+  80/101 cases
+  100/101 cases
+  101/101 cases
+run pr-P-1-45-parker-hide: 101 cases, 1 agents (0 cases resumed) -> data/lab_jasper/outputs/competitions/pr-P-1-45-parker-hide  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+
+Leaderboard (all cases)
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.658  0.490   0.627  0.778  0.608   0.650    101     0     0   0.067
+
+forecast source: measured_standin
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.658  0.490   0.627  0.778  0.608   0.650    101     0     0   0.067
+
+weather source: era5_only
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.661  0.571   0.624  0.760  0.632   0.630     83     0     0   0.061
+
+weather source: mixed
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.647  0.121   0.639  0.861  0.496   0.784     18     0     0   0.096
+
+plot: PARK
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.658  0.490   0.627  0.778  0.608   0.650    101     0     0   0.067
+
+case type: forecast_h72
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.658  0.493   0.626  0.781  0.605   0.647     55     0     0   0.067
+
+case type: next_pit
+agent                                comp  depth  struct   crit    unc  robust  cases  skip  fail  s/case
+r55-m04-process_settle              0.659  0.488   0.627  0.775  0.611   0.668     46     0     0   0.067
+
+Beside the tougher bars (mean score per forecast, 0-100):
+  r55-m04-process_settle against the usual pit, our score: 65.9 vs 42.7, +23.2 (90% range +18.3 to +28.2; ahead; 101 cases)
+  r55-m04-process_settle against a real pit up to two weeks earlier, our score: 63.9 vs 65.5, -1.6 (90% range -5.8 to +4.1; could be chance; 38 cases)
