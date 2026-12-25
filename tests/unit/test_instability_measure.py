@@ -70,3 +70,16 @@ def test_avalanche_words(mods):
     assert L.WET.search("loose wet on solar aspects")
     assert L.WORDS["deep"].search("one stepped down to the ground")
     assert "facet" not in L.NOTHING.sub(" ", "No new avalanches observed today on the facet layer.")
+
+
+def test_swiss_goals_reward_weak_failed_layers():
+    """A number that is high on the failed layer of unstable pits scores 1 on both goals; its opposite scores 0."""
+    import swiss
+
+    D = {"pit": np.array([0, 0, 1, 1, 2, 2]), "first": np.array([True, False] * 3), "cls": np.array([1, 2, 3]),
+         "sim": np.ones(3, bool)}
+    x = np.array([0.9, 0.1, 0.7, 0.2, 0.5, 0.3])
+    every = np.ones(3, bool)
+    assert swiss.goals(x, D, every) == (1.0, 1.0)
+    assert swiss.goals(-x, D, every) == (0.0, 0.0)
+    assert swiss.goals(np.zeros(6), D, every) == (0.5, 0.5)

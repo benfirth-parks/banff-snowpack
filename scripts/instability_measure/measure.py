@@ -55,6 +55,8 @@ STRUCT = [
 ]
 PERS = STRUCT + [("age", -1, 30, 10, 90, 20, "young layer (Horton 2020)")]
 DEEP = STRUCT + [("depth", +1, 0.8, 0.6, 1.4, 0.3, "80 cm down or more (Conlan and Jamieson 2017)")]
+# round two: structure alone, learned from Swiss pits (swiss.py), with the skier index added
+BURIED = STRUCT + [("sk", -1, 1.0, 0.4, 2.0, 0.5, "skier index near or below 1 (Foehn 1987; Jamieson and Johnston 1998)")]
 TRIG = [
     ("w24", +1, 12, 4, 30, 10, "24 h load (Conlan and Jamieson 2016)"),
     ("w72", +1, 25, 8, 60, 20, "3-day load (Conlan and Jamieson 2016)"),
@@ -64,7 +66,7 @@ TRIG = [
     ("tmax24", +1, 0.0, -8.0, 6.0, 5.0, "thaw (Marienthal 2015)"),
     ("early", -1, 130, 50, 250, 80, "thin early winter (Marienthal 2015)"),
 ]
-BAND = {"persistent": (0.15, 1.0), "deep": (0.6, 2.5)}  # where each part looks for its layer (m below the surface)
+BAND = {"persistent": (0.15, 1.0), "deep": (0.6, 2.5), "buried": (0.15, 2.5)}  # where each part looks for its layer (m below the surface)
 
 
 def ramp(x, d, t, w):

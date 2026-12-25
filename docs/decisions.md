@@ -8067,3 +8067,15 @@ inside chance of plain weather. The skier stability index alone gave 0.659 and 0
 **Consequences.** Nothing is shown to users. Settings were evolved with an answer key whose keyword search counted "Sunshine" as
 sun on 19 of 1,542 storm days; all scores use the corrected key. The winters are now well used: a next round needs new marks and,
 for proof, 2026-27 bulletins scored once.
+
+## ADR-881: buried-layer instability learned from Swiss pits (2026-12-25, tested, not adopted)
+**Context.** Round one (ADR-880) failed and the owner chose to learn from the open Swiss block-test pits (EnviDat
+10.16904/envidat.351, ODbL), a new source he approved for this.
+**Decision.** `swiss.py` learns the structure signs on the Davos pits, reading the simulated Swiss layers through our own formulas, and
+`retest.py` scores the frozen result on the bulletins. The pit files are not committed.
+**Result.** On pits from the rest of Switzerland it separates unstable from stable pits at 0.789 and finds the failed layer at 0.858
+(skier index 0.572, 0.644). On our bulletins it misses the written marks: persistent 0.561 and deep 0.677, against 0.627 and 0.648
+for plain weather (deep better in 4 of 10 winters only). Added to plain weather it gains +0.039 (+0.011 to +0.071) for persistent and
++0.036 (-0.002 to +0.068) for deep, repeated on 48 held-back spots and absent when the number is taken from another winter.
+**Consequences.** The combination is a lead on well-used winters, listed on the test card as information and not as a pass mark. It
+needs one frozen test on unseen days before it is shown.

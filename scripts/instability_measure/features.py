@@ -12,7 +12,7 @@ SPOT = ["season", "day", "spot", "hs", "h24", "h72", "load72", "rho72", "rho_top
         "w24", "w72", "w168", "vmax24", "drift24_4", "drift72_4", "drift24_3", "drift72_3", "ta24", "dta", "tmax24", "sw24",
         "rh24", "pu_max", "sk_min", "rate6", "early", "t_new", "loose"]
 LAYER = ["row", "depth", "thick", "hard", "slab_rho", "slab_hard", "step_above", "step_below", "crust_below", "age", "tau",
-         "ratio", "rc", "pu", "gbar", "load", "dh", "wet"]
+         "ratio", "rc", "pu", "gbar", "load", "dh", "wet", "sk"]
 
 
 def one(a):
@@ -80,7 +80,8 @@ def one(a):
                 L.append([row, e[j, TOP], e[k, DZ].sum(), e[j, HARD], e[j, LOAD] / max(e[j, TOP], 0.01), sh, sh - e[j, HARD],
                           bh - e[j, HARD], float((e[be, CLS] >= MF).any()), e[j, AGE] / 24, e[j, TAU], ratio[j],
                           e[j, RC] if np.isfinite(e[j, RC]) else 2.0, np.nan_to_num(e[j, PU]), e[j, GBAR], e[j, LOAD],
-                          float(e[j, CLS] == DH), e[j, WET]])
+                          float(e[j, CLS] == DH), e[j, WET],
+                          e[j, SK]])
     return np.array(S, "f4"), np.array(L, "f4").reshape(-1, len(LAYER))
 
 
