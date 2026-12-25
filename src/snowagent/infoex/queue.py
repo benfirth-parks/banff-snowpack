@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from snowagent.infoex import guard, sides, storms
+from snowagent.infoex import guard, picks, sides, storms
 from snowagent.infoex import train as T
 from snowagent.infoex.guard import Stopped, Vault, VaultError
 from snowagent.infoex.settings import Settings
@@ -229,6 +229,7 @@ TESTS = {
     "pieces": Test("do your records favour the freeze pieces?", "nothing", run_pieces, _pieces_check),
     "bank": Test("do models that fit your records also fit hidden pits?", "nothing", run_bank, _bank_check),
     "storms": Test("when a layer sits at the wrong depth, is new snow or settling to blame?", "nothing", storms.run, storms.check),
+    "picks": Test("do your records choose better ways of drawing layers?", "settings", picks.run, picks.check),
     "train": Test("train with your records in different ways", "settings", run_training, _train_check),
 }
 

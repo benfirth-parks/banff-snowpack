@@ -8206,3 +8206,14 @@ the most possible was +0.14). It is offered for the vault run because the owner 
 
 **Not built.** Failed-layer grain, quiet periods, largest avalanches, storm-problem length, first wet avalanche, wind-slab layers left out, and problem
 trends were tested the same way and are closed as training scores. Avalanche days passed the ranking marks but not the pick; only one side was allowed.
+
+## ADR-897: InfoEx records choose between ready ways of drawing layers (2026-12-25)
+**Context.** Some uses of the records change a few settings of the drawing step, not the model: how sure the grain blend must be for each grain type, or
+the facet growing time of cold and mild winters. A full training is not needed for those.
+**Decision.** `snowagent.infoex.picks`, test `picks` in `run-all`. Each idea is a menu of ready versions. The model runs and pit scores are made beforehand on
+public data (`picks.json`), so the test takes seconds and runs no model in the vault.
+- *Choice.* For each start, the best of pit score + 0.25 x the fair weak-layer score (ADR-812), on the winters that start may see. A tie keeps today's version.
+- *Control.* The same choice with another winter's records (ADR-835), from the start kept in the vault.
+- *What comes out.* One version number per idea, start and side. No score or count is written or shown.
+- *Too few.* Under 15 dated layers or 5 winters the test stops.
+**Test.** Invented records only. Every version's score on hidden real pits is known before the vault is opened, so the choices can be judged at once.
