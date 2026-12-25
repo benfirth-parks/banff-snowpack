@@ -8067,7 +8067,7 @@ per area, open winters only; `SNOWAGENT_LAYER_ODDS` names a file with winters le
 Hedstrom new-snow density (ADR-153), the steady grain blend, the published-score pick for Banff, and the layer cuts (ADR-790). The pick
 chooses between several finished trainings of one recipe. The site's model came from a single finished training, so there is nothing to
 pick from; asked again, the owner chose to freeze the three others and keep the pick for the next set of trainings.
-**Decision.** Entry `process_settle-eca70207d4` = the main model of ADR-680 (`4a58533d4e`) with `proc_sw_newsnow: hedstrom`,
+**Decision.** Frozen 2026-12-25 15:19:42 UTC (code commit ce2e342d, `site-agents` 060931c4). Entry `process_settle-eca70207d4` = the main model of ADR-680 (`4a58533d4e`) with `proc_sw_newsnow: hedstrom`,
 `proc_grain_blend: v1` and `col_layer_cuts: on`. Nothing else differs.
 - *Grain blend as a gene.* It was a script on finished forecasts. `agents/grain_blend.py` does the same inside the agent, with numpy
   instead of torch. The 21 stored networks are in `config/grain_blend_v1.npz` (half precision, hash checked in the code; a new set of
