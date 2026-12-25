@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -260,6 +261,63 @@ def score(path: Path,
                + (":" if show else "; add --show to print the summary on this screen."))
     if show:
         typer.echo((out / "summary.md").read_text())
+
+
+Pack = Annotated[Path, typer.Option("--pack", help="the unzipped training pack")]
+
+
+def _training(path: Path, pack: Path, need_data: bool = True):
+    """(vault, records for training or None, this training's folder name)."""
+    from snowagent.infoex import train as T
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        T.load_pack(pack)
+        tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data, counts, undated = exclude.apply(formats.combine(tables), st)
+    except guard.VaultError as e:
+        _fail(str(e))
+    files = sorted(x["sha256"] or "" for x in _inputs(tables, v.incoming)["files"])
+    keep = st.model_dump(mode="json", include={"plots", "region_wide_plots", "locations", "matching", "first_season", "last_season"})
+    name = hashlib.sha256(json.dumps([files, keep, exclude.list_hash(st)], sort_keys=True).encode()).hexdigest()[:12]
+    return v, (T.observed(data, st) if need_data else None), name, counts, undated
+
+
+@app.command("train")
+def train(path: Path, pack: Pack,
+          workers: Annotated[int, typer.Option(help="model runs at a time (default: all cores but two)")] = 0) -> None:
+    """Train the snowpack model against the pits and the vault's records. Every score stays in <vault>/training/."""
+    from snowagent.infoex import train as T
+
+    pack = pack.expanduser()
+    v, obs, name, counts, undated = _training(path, pack)
+    _say_exclusions(counts, undated)
+    if not obs.layers and not obs.depth:
+        _fail("No dated weak layer or snow depth in the open winters could be matched to a plot. Run `check` first.")
+    typer.echo(f"Records used: weak layers in {len({s for _, s in obs.layers})} winters, snow depth in "
+               f"{len({s for _, s in obs.depth})}. 2023-24 onward is left out.")
+    try:
+        T.run(pack, v.root, obs, name, workers or max(1, (os.cpu_count() or 4) - 2), typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo("Training finished. Next: snowagent-infoex train-export (the settings only).")
+
+
+@app.command("train-export")
+def train_export(path: Path, pack: Pack,
+                 out: Annotated[Path, typer.Option("--out", help="file for the settings, outside the vault")]) -> None:
+    """Copy out the trained model settings only: no record, score or count."""
+    from snowagent.infoex import train as T
+
+    pack, out = pack.expanduser(), out.expanduser()
+    v, _, name, _, _ = _training(path, pack, need_data=False)
+    try:
+        res = T.export(v.root / "training" / f"{T.pack_id(pack)}-{name}", pack)
+    except guard.VaultError as e:
+        _fail(str(e))
+    out.write_text(json.dumps(res, indent=1))
+    typer.echo(f"{len(res['runs'])} sets of model settings written to {out}. It holds no InfoEx record, score or count.")
 
 
 @app.command("export-summary")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-790)
+- `snowagent-infoex train` trains the snowpack model on the pits and the vault's weak layers and snow depths. `train-export` copies out the
+  model settings and nothing else. No model on the site has changed.
+
 ## 2026-12-24 InfoEx local tools read InfoEx's own download (ADR-785)
 - InfoEx gives one file with several tables stacked in it. The tools now read that layout, drop records repeated across files,
   and list place names in the vault (`snowagent-infoex locations`) for the owner to match to plots. `check` reports every file

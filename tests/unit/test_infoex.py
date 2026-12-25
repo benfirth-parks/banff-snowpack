@@ -5,6 +5,7 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 
 import datetime as dt
 import json
+import shutil
 import subprocess
 import warnings
 from pathlib import Path
@@ -26,6 +27,7 @@ from snowagent.infoex import (
     samples,
     settings,
     terms,
+    train,
 )
 from snowagent.infoex.cli import app
 
@@ -61,8 +63,8 @@ def _model_dir(tmp: Path) -> Path:
 
 
 def _settings(**kw) -> settings.Settings:
-    return settings.Settings(first_season=SEASON, plots=["bow_summit"], region_wide_plots=["bow_summit"],
-                             locations={"Plot A": "bow_summit"}, **kw)
+    return settings.Settings(**({"first_season": SEASON, "plots": ["bow_summit"], "region_wide_plots": ["bow_summit"],
+                                "locations": {"Plot A": "bow_summit"}} | kw))
 
 
 def _real_vault(tmp: Path) -> Path:
@@ -592,3 +594,115 @@ def test_check_and_score_with_both_problem_tables_and_layers_named_elsewhere(tmp
     assert r.exit_code == 0, r.output
     summ = json.loads(next((v / "results").glob("*/summary.json")).read_text())["checks"]
     assert summ["pwl"]["n"] == 1 and summ["pwl"]["found_same_grain"] == 1.0
+
+
+# ------------------------------------------------------------------------------------ training with the records (ADR-790)
+
+def test_layer_f_and_depth_fit():
+    d = dt.date(2015, 1, 10)
+    day = lambda n: d + dt.timedelta(days=n)  # noqa: E731
+    assert train.layer_f([([(d, "FC")], [(day(2), "FC")])]) == 1.0
+    assert train.layer_f([([(d, "FC")], [(day(4), "FC")])]) == 0.0
+    # the wrong weak grain is half a find; an extra model layer costs precision
+    assert train.layer_f([([(d, "SH")], [(d, "FC")])]) == pytest.approx(2 * 0.5 / 1.5)
+    assert train.layer_f([([(d, None)], [(d, "FC"), (day(20), "DH")])]) == pytest.approx(2 * 0.5 / 1.5)
+    assert train.layer_f([]) is None and train.layer_f([([(d, "FC")], [])]) == 0.0
+    # a constant ratio between two places costs nothing, a wrong shape does
+    assert train.depth_fit([("a", 100, 50), ("a", 200, 100)]) == 1.0
+    assert train.depth_fit([("a", 100, 100), ("a", 200, 100)]) < 0.8
+
+
+def test_training_takes_open_winters_only():
+    st = _settings(first_season="2012-2013", last_season="2025-2026", plots=["bow_summit"], region_wide_plots=["bow_summit"],
+                   locations={"Plot A": "bow_summit"})
+    pwl = pd.DataFrame([{"date_local": d, "layer_name": n, "grain": g, "location": None} for d, n, g in [
+        (dt.date(2015, 1, 20), "Jan 10 FC", None), (dt.date(2015, 2, 20), "Feb 1 crust", None),
+        (dt.date(2024, 1, 20), "Jan 10 FC", None), (dt.date(2026, 12, 20), "Dec 10 FC", None)]])
+    wx = pd.DataFrame([{"date_local": dt.date(y, 1, 5), "location": "Plot A", "hs_cm": 90.0} for y in (2015, 2023, 2024, 2027)])
+    o = train.observed({"pwl": pwl, "weather": wx}, st)
+    assert o.layers == {("bow_summit", "2014-2015"): [(dt.date(2015, 1, 10), "FC")]}
+    assert o.winters() == {"2014-2015", "2022-2023"}
+
+
+def test_objective_keeps_the_pits_in_charge():
+    assert train.objective("P", 60.0, 90.0, 60.0) == 60.0
+    assert train.objective("I", 60.0, 40.0, 60.0) == 70.0
+    assert train.objective("I", 59.4, 100.0, 60.0) == float("-inf")
+
+
+def _pack(folder: Path, winters=("2014-2015", "2015-2016")) -> Path:
+    """A small pack around the site's main model: no pit cases (stubbed), two invented plot-winters."""
+    n = 24 * 200
+    t = np.arange(n, dtype=float)
+    rng = np.random.default_rng(3)
+    (folder / "starts").mkdir(parents=True)
+    (folder / "seasons").mkdir()
+    main = json.loads((ROOT / "config" / "site_main_model.json").read_text())["genome"]
+    (folder / "starts" / "A.json").write_text(json.dumps({k: main[k] for k in ("schema_version", "family", "genes")}))
+    shutil.copy(ROOT / "config" / "hardness_fix.json", folder / "starts" / "fix-A.json")
+    for f in ("lab.yaml", "plot_forcing.yaml"):
+        shutil.copy(ROOT / "config" / f, folder / f)
+    for w in winters:
+        np.savez(folder / "seasons" / f"bow_summit_{w}.npz", start=f"{w[:4]}-10-01T00:00:00+00:00", t=t,
+                 ta=-8 + 5 * np.sin(t / 24 * 2 * np.pi), rh=np.full(n, 0.8), vw=np.full(n, 2.0),
+                 sw=np.clip(300 * np.sin((t - 13) / 24 * 2 * np.pi), 0, None), lw=np.full(n, 220.0),
+                 psum=np.where(rng.random(n) < 0.05, 1.5, 0.0), measured=np.ones(n, bool))
+    (folder / "pack.json").write_text(json.dumps({
+        "format": 1, "groups": {"A": ["2016-2017"]}, "free": ["col_facet_hours", "snow_mult_bow", "col_dh_hours"], "seeds": [1],
+        "rounds": 2, "population": 4, "survivors": 2, "mutation_strength": 0.3, "crossover_share": 0.25,
+        "cases": [{"id": "x", "area": "banff", "season": "2014-2015"}],
+        "seasons": [{"name": f"bow_summit_{w}", "plot": "bow_summit", "season": w, "code": "BOW", "mode": "station"} for w in winters]}))
+    return folder
+
+
+class _Here:  # a pool that runs in this process
+    def __init__(self, n, initializer=None, initargs=()):
+        initializer(*initargs)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def map(self, fn, items, chunksize=1):
+        return map(fn, items)
+
+
+def test_train_and_export_let_only_settings_out(tmp_path, monkeypatch):
+    v = _download_vault(tmp_path)
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace(f"first_season: {SEASON}", "first_season: 2012-2013") + 'locations: {"Plot A": bow_summit}\n')
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    _download(v / "incoming" / "operationData.csv", {
+        "weather": [f"w{i},2015-01-{i:02d},Plot A,{SECRET},{100 + i},0,-4,-9," for i in range(10, 20)],
+        "pwlAssessment": [f"q1,L1,Region,2015-01-20,{SECRET},FC,,40,30,Dec 10 2014,Active"]})
+    pack = _pack(tmp_path / "pack")
+    monkeypatch.setattr(train, "ProcessPoolExecutor", _Here)
+    monkeypatch.setattr(train, "_case_scores", lambda task: [0.6] * len(task[2]))
+    run = CliRunner()
+    out = tmp_path / "settings.json"
+    r = run.invoke(app, ["train-export", str(v), "--pack", str(pack), "--out", str(out)])
+    assert r.exit_code == 2 and "not finished" in r.output and not out.exists()
+    r = run.invoke(app, ["train", str(v), "--pack", str(pack)])
+    assert r.exit_code == 0, r.output
+    assert "Training 2 of 2" in r.output and "score" not in r.output.lower() and SECRET not in r.output
+    states = sorted((v / "training").glob("*/*.json"))
+    assert [f.name for f in states] == ["A-1-I.json", "A-1-P.json"]
+    side = {f.name[4]: json.loads(f.read_text()) for f in states}
+    assert side["P"]["pool"][0]["rec"] is None and side["I"]["pool"][0]["rec"] is not None
+    r = run.invoke(app, ["train", str(v), "--pack", str(pack)])
+    assert r.output.count("already finished") == 2
+    r = run.invoke(app, ["train-export", str(v), "--pack", str(pack), "--out", str(out)])
+    assert r.exit_code == 0, r.output
+    res = json.loads(out.read_text())
+    assert set(res) == {"what", "pack", "runs"} and set(res["runs"]) == {"A-1-P", "A-1-I"}
+    assert all(set(x) == {"schema_version", "family", "genes"} for x in res["runs"].values())
+    assert "pit" not in {k for x in res["runs"].values() for k in x} and SECRET not in out.read_text()
+
+
+def test_a_pack_with_a_locked_winter_is_refused(tmp_path):
+    p = _pack(tmp_path / "pack", winters=("2014-2015", "2023-2024"))
+    with pytest.raises(guard.VaultError, match="2023-2024"):
+        train.load_pack(p)

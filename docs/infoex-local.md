@@ -16,7 +16,7 @@ never should.
   is read and are never kept.
 - Fatality-related records are left out. You list the dates in the vault, and nothing is scored until you have filled in
   the list (`[]` if there are none).
-- Results are written inside the vault only. The screen shows nothing about them unless you add `--show`.
+- Results are written inside the vault only. The one exception is the trained model settings, which you copy out yourself. The screen shows nothing about them unless you add `--show`.
 - A shareable summary is switched off. Only you can switch it on (in the vault's `settings.yaml`), and even then it
   holds aggregate numbers only, hides any number built from fewer than 10 records, and stays in the vault until you
   read it and decide what to do with it.
@@ -85,6 +85,19 @@ from `results/` and run `score` again. The list stays in the vault. Do not paste
 2. `snowagent-infoex score /Volumes/InfoEx` (add `--show` to read the summary on screen)
 3. Read `/Volumes/InfoEx/results/<time>/summary.md`
 4. `snowagent-infoex vault close`
+
+## Training with the records (ADR-790)
+
+The records can help choose between versions of the model. You run it; no AI sees a record or a score.
+
+1. Unzip the training pack (public pits and weather, no InfoEx data) in your home folder.
+2. Open the vault, then start: `caffeinate -i snowagent-infoex train /Volumes/InfoEx --pack ~/infoex-training-pack`
+   It shows progress only. Ctrl-C stops it. The same command carries on from the last finished round.
+3. Copy out the trained settings: `snowagent-infoex train-export /Volumes/InfoEx --pack ~/infoex-training-pack --out ~/Downloads/infoex-settings.json`
+4. Close the vault.
+
+`infoex-settings.json` holds model settings only: no record, score or count. They were chosen partly by the records, so they carry a faint trace of them; sharing the file is your choice. The scores stay in the vault's `training` folder.
+Winters from 2023-24 on, and everything on the fatality list, are left out. Changing the files or the list starts a new training.
 
 ## What the checks measure
 

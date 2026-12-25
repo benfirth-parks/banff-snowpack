@@ -8069,3 +8069,18 @@ out the column names; no record was seen, so how cells are written is still unkn
   dated name, dated names in the `pwls` columns of the other tables are used; they carry no dormant status.
 **Limit.** `check` prints how much of each key column was understood; the owner describes low figures in words. The download's
 snow profile column is not read.
+
+## ADR-790: train with the InfoEx records on the owner's computer only (owner, 2026-12-24)
+**Context.** ADR-280 kept InfoEx for checking only. The owner decided to use his operation's records in training, with no AI
+seeing a record: he runs the training himself and only the trained settings come out.
+**Decision.** `snowagent-infoex train` and `train-export` (`snowagent.infoex.train`).
+- *The records choose, they are not an input.* Two trainings from the same start and random draws: `P` picks versions on the pit
+  score, `I` on the pit score plus 0.25 of an InfoEx score (0-100). A version more than 0.5 below its start on the pits cannot be picked.
+- *InfoEx score.* 70% buried weak layers (F score, 3 days, half credit for another weak grain type, no crusts), 30% snow depth after one
+  ratio per plot, because the weather plots stand elsewhere.
+- *Left out.* 2023-26 (locked), 2026-27 (blind), the fatality list, and each start's hidden winters, for pits and records alike.
+- *Pack.* `scripts/build_infoex_training_pack.py` gathers the public half (starts, pit cases, weather) on another computer.
+- *What comes out.* `train-export` writes settings only. Scores stay in `<vault>/training/` and are never printed. Settings chosen with the
+  records do carry a faint trace of them, a few dozen numbers per training; the owner is told so before he exports.
+**Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
+changes on the site unless they are met.
