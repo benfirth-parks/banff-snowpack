@@ -107,6 +107,14 @@ It scores about 100 stored models against your weak layers and snow depths, and 
 trained on. If the two don't go together, choosing versions on the records cannot help. Ctrl-C stops it, and the same command carries on.
 The answer is written to the vault's `bank` folder. Add `--show` to read it on screen. It is for you: nothing asks you to share it.
 
+## Do the records favour the freeze pieces? (ADR-866)
+
+`snowagent-infoex pieces /Volumes/InfoEx --versions ~/freeze-pieces.json --show`
+
+It compares past winters run with and without the pieces proposed for the next frozen model with your weak layers and snow depths. It takes under a
+minute and trains nothing. The first row decides: for, against, or can't tell. The answer is written to the vault's `pieces` folder, and
+`--show` also prints it. It is for you: nothing asks you to share it.
+
 ## Weak layers without a name (ADR-795)
 
 InfoEx's layer table can come with a blank name column. The tools then look for each layer's date in the other tables: first by the
