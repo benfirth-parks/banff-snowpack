@@ -45,12 +45,11 @@ def test_parts_of_a_layers_life():
     assert "woken" not in lifetimes.parts(b, seen[:3])
 
 
-@pytest.mark.parametrize("by", ["date", "surface"])
-def test_credit_fades_with_the_date_and_ends_with_the_layer(by):
-    c = lifetimes.credit(_run([(60, "FC", 60, 90)]), "FC", by)
+def test_credit_fades_with_the_date_and_ends_with_the_layer():
+    c = lifetimes.credit(_run([(60, "FC", 60, 90)]), "FC")
     assert c[80, 60] == 1 and c[91, 60] > 0 and c[100, 60] == 0 and c[57].max() == 0
-    assert c[80, 67] == pytest.approx(0.5 if by == "date" else 0.5 ** (4 / 7), abs=0.12) and c[80, 30] == 0
-    assert lifetimes.credit(_run([(60, "FC", 60, 90)]), "SH", by)[80, 60] == 0.5
+    assert c[80, 67] == pytest.approx(0.5) and c[80, 30] == 0
+    assert lifetimes.credit(_run([(60, "FC", 60, 90)]), "SH")[80, 60] == 0.5
 
 
 def _lives(n: int = 12, last: int = 45) -> tuple[dict, lifetimes.Lives]:
@@ -71,28 +70,14 @@ def test_held_rewards_layers_that_last_and_not_weak_snow_everywhere():
     short = lifetimes.held_parts(_lives(last=12)[0], obs, every)
     assert short["young"] > 0.8 and short["middle"] < 0.05
     flood = {k: _run([(b, "FC", b, N - 1) for b in range(10, 190, 7)], int(k[1][:4])) for k in runs}
-    assert abs(lifetimes.held(flood, obs, every)) < 0.1
-    assert lifetimes.held(runs, obs, set(sorted(every)[:9])) is None  # under 10 layers
+    assert all(abs(v) < 0.1 for v in lifetimes.held_parts(flood, obs, every).values())
+    assert lifetimes.held_parts(runs, obs, set(sorted(every)[:9])) == {}  # under 10 layers
+    assert lifetimes.score(runs, obs, every) > 95 > 60 > lifetimes.score(flood, obs, every)
+    k = min(runs)
+    deep = lifetimes.Lives(obs.layers, {k: {d: 2 * v for d, v in runs[k]["hs"].items()}}, obs.life)
+    assert lifetimes.score(flood, deep, every) == pytest.approx(0.7 * lifetimes.score(flood, obs, every) + 30)  # depth keeps its share
     moved = sides.wrong_winter(obs, list(runs), 1)
     assert isinstance(moved, lifetimes.Lives) and all(b.year == int(k[1][:4]) for k, v in moved.life.items() for b, *_ in v)
-
-
-def test_survival_counts_an_open_end_as_at_least_this_long():
-    s = lifetimes.surviving([10, 20, 20, 40], [True, False, True, False])
-    assert s[0] == 1 and s[10 - 5] == 0.75 and s[-1] == pytest.approx(0.5)
-
-
-def test_healing_prefers_the_right_order_of_grains():
-    runs, life = {}, {}
-    for i in range(12):
-        y, k = 2008 + i, ("bow_summit", f"{2008 + i}-{2009 + i}")
-        runs[k] = _run([(40, "FC", 40, 100), (110, "SH", 110, 130)], y)
-        life[k] = [(day(b, y), g, ((day(b + 1, y), "active"), (day(b + n, y), "active"), (day(b + n + 2, y), "dormant")))
-                   for b, g, n in ((40, "FC", 50), (110, "SH", 15))]
-    obs, every = lifetimes.Lives({}, {}, life), {s for _, s in runs}
-    right = lifetimes.healing(runs, obs, every)
-    swapped = {k: _run([(40, "FC", 40, 60), (110, "SH", 110, 170)], int(k[1][:4])) for k in runs}
-    assert right > 0.9 and lifetimes.healing(swapped, obs, every) < right - 0.2
 
 
 def test_too_few_layers_stop_the_side(tmp_path):

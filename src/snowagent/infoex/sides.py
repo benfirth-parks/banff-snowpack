@@ -35,6 +35,7 @@ SIDES = {s.key: s for s in (
     Side("P", "pits only", None),
     Side("I", "pits and your records, as in the first training", "train:observed"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
+    Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
 )}
 
 

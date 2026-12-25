@@ -8112,3 +8112,22 @@ have been at a plot, so scoring the model on it teaches it nothing useful.
 - *Unchanged.* Dates, half credit, crusts, snow depth, weight, starts and random draws are as in ADR-790, and layers are not joined by ADR-795,
   so the rule is the only difference. `check` also counts how much of the grades and treeline aspects it understood.
 **Test.** Invented files only. The marks were written before the code. A pass earns one repeat from a new random start, not a change to the site.
+
+## ADR-862: a training side that asks whether InfoEx layers last, and a storm-total report (2026-12-25)
+**Context.** The layer table follows a weak layer for weeks. The first training (ADR-790) used only its burial date.
+**Decision.**
+- *Shared.* `train.season_run` also returns each followed layer's days (`tracks`) and how deep every earlier day's surface sits (`marks`).
+  `checks.infoex_layers` rows carry the layer's entries (`history`). Existing outputs are unchanged.
+- *Side `L` (`lifetimes.py`).* On days a dated layer is recorded as active, does the model hold a weak layer of that burial date? The first two
+  weeks, 20 to 50 days, and layers that woke up after going dormant count equally, each with 10 or more layers. Credit halves for every 7 days
+  of date gap, ends after 21, and is half for another weak grain. The credit for the same layer moved 4, 6 or 8 weeks is taken off, so weak
+  snow everywhere earns nothing. Layers no record names cost nothing. Dormant entries of a layer that stays dormant are not scored, because
+  dormant can mean bridged. Layers are dated by ADR-795. Under 15 layers or 5 winters the side is left out. Depth keeps its 30%.
+- *Report `storms` (`storms.py`).* One stored model against the records: 24-hour new snow, depth above dated layers after 3 to 10 days, and the
+  change of that gap by 21 to 60 days. A part counts as wrong at 10% or more with a 90% range over winters that leaves out zero. The answer
+  stays in the vault.
+- *Not built in.* Survival curves by grain passed the invented check narrowly, but among good versions did no better than another
+  winter's records, and the model has one rounding speed for all grains.
+**Test.** Invented records only, marks written first. On three deciding truth models, `L` ranked 42 versions at +0.40 against invented pits
+(old score -0.15, another winter's records +0.08); among the better half of the versions alone, +0.19. This shows the score can work,
+not that real records help. That is read on hidden pits after the owner's run.

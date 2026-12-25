@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: do recorded layers last in the model, and a storm-total report (ADR-862)
+- A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
+  new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: score only widespread, plot-like weak layers (ADR-798)
 - A second way to use the records in training counts only layers graded widespread, at treeline and on more than sunny slopes. Other recorded
   layers neither help nor hurt a version. Built and tested on invented files only. No model, score, site or forecast change.
