@@ -87,6 +87,21 @@ def _depths(g: pd.DataFrame) -> dict:
             "depth_last_cm": None if d.empty else float(d["depth_cm"].iloc[-1])}
 
 
+def _history(g: pd.DataFrame) -> list[tuple]:
+    """The layer's entries in date order: (date, "active", "dormant" or None without a status, depth from, depth to in cm)."""
+    def cm(v):
+        return None if v is None or pd.isna(v) else float(v)
+
+    out = []
+    for r in g.to_dict("records"):
+        d = r.get("date_local")
+        if d is not None and not pd.isna(d):
+            has = r.get("status") is not None and not pd.isna(r["status"]) and str(r["status"]).strip()
+            state = None if not has else "dormant" if r["dormant"] else "active"
+            out.append((d, state, cm(r.get("depth_min_cm")), cm(r.get("depth_max_cm"))))
+    return sorted(out, key=lambda x: (x[0], str(x[1:])))
+
+
 def infoex_layers(pwl: pd.DataFrame, join: bool = True) -> pd.DataFrame:
     """One row per InfoEx persistent weak layer: name, burial date, grain family, last active and dormant dates.
     ``join`` first gives unnamed layers their date from the other tables (ADR-795)."""
@@ -137,7 +152,7 @@ def infoex_layers(pwl: pd.DataFrame, join: bool = True) -> pd.DataFrame:
                     "entries": int(len(g)), "last_active": max(act) if len(act) else None,
                     "dormant_from": min(dor) if len(dor) else None,
                     "last_entry": max(dates) if len(dates) else None, "joined": next(iter(g["joined"].dropna()), None),
-                    **_depths(g)})
+                    "history": _history(g), **_depths(g)})
     return pd.DataFrame(out)
 
 

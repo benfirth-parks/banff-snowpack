@@ -174,7 +174,7 @@ def load_season(f: Path) -> dict:
 
 
 def season_run(season: dict, code: str, genome) -> dict:
-    """One weather-only winter: the buried weak layers (burial date, grain) and the daily snow depth."""
+    """One weather-only winter: the buried weak layers (burial date, grain), the daily snow depth, and each layer's days."""
     from snowagent.lab.agents import fastcol
     from snowagent.ops.main_model import model_parts, site_rows
     from snowagent.web.weak_layers import DAY_HOUR, track_season
@@ -194,11 +194,22 @@ def season_run(season: dict, code: str, genome) -> dict:
         now.append({"t": ts.strftime("%Y-%m-%dT%H"), "hs": round(col.hs * 100, 1),
                     "L": site_rows(col, g, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
     hs = pd.Series(depth, index=times)
-    tracks = track_season(now)["tracks"]
+    season_log = track_season(now)
+    tracks = season_log["tracks"]
+    when = [dt.date.fromisoformat(d) for d in season_log["dates"]]
+    days: dict[int, dict] = {t["id"]: {} for t in tracks}
+    for d, day in zip(when, season_log["days"], strict=True):
+        for x in day["layers"]:
+            if x["id"] in days:
+                days[x["id"]][d] = (x["depth"], x["dz"], x["hard"], x["sk38"])
     daily = hs.resample("D").mean().dropna() * 100.0
     return {"layers": [(dt.date.fromisoformat(t["buried"]), t["kind"]) for t in tracks
                        if t["weak"] and not t["basal"] and t["kind"] in WEAK],
-            "hs": {d.date(): float(v) for d, v in daily.items()}}
+            "hs": {d.date(): float(v) for d, v in daily.items()},
+            # every followed layer and what it was on each day it was there: depth to its top (cm), thickness (cm),
+            # hand hardness, skier index
+            "tracks": [{"buried": dt.date.fromisoformat(t["buried"]), "kind": t["kind"], "basal": t["basal"], "weak": t["weak"],
+                        "days": days[t["id"]]} for t in tracks]}
 
 
 def _season_runs(task: tuple[str, str, str, list[dict]]) -> list[dict]:
