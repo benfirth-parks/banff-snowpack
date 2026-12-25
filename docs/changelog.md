@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: tidy doubled and shifted layer dates before a training (ADR-871)
+- A new way to use the records in training counts a layer entered twice once, and moves all recorded dates by the one shift that lines them up
+  best with the starting model. Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: do recorded layers last in the model, and a storm-total report (ADR-862)
 - A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
   new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.

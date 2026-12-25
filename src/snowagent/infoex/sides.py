@@ -29,12 +29,15 @@ class Side:
     score: str = "train:record_score"  # "module:function" of (runs, Observed, winters) -> 0-100 or None
     weight: float = T.WEIGHT
     control: bool = False
+    prepare: str | None = None       # "module:function" of (Observed, the start's runs) -> Observed, once before a training
 
 
 SIDES = {s.key: s for s in (
     Side("P", "pits only", None),
     Side("I", "pits and your records, as in the first training", "train:observed"),
     Side("F", "pits and your records, scored more fairly", "train:observed", "fair:fair_record_score"),
+    Side("D", "pits and your records, scored more fairly, with doubled and shifted dates tidied", "train:observed",
+         "fair:fair_record_score", prepare="tidy:tidy"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
     Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
 )}
