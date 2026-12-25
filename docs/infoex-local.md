@@ -107,11 +107,31 @@ It scores about 100 stored models against your weak layers and snow depths, and 
 trained on. If the two don't go together, choosing versions on the records cannot help. Ctrl-C stops it, and the same command carries on.
 The answer is written to the vault's `bank` folder. Add `--show` to read it on screen. It is for you: nothing asks you to share it.
 
+## Do the records favour the freeze pieces? (ADR-866)
+
+`snowagent-infoex pieces /Volumes/InfoEx --versions ~/freeze-pieces.json --show`
+
+It compares past winters run with and without the pieces in the frozen model of 25 December with your weak layers and snow depths. It takes under a
+minute and trains nothing. The first row decides: for, against, or can't tell. The answer is written to the vault's `pieces` folder, and
+`--show` also prints it. It is for you: nothing asks you to share it.
+
 ## Weak layers without a name (ADR-795)
 
 InfoEx's layer table can come with a blank name column. The tools then look for each layer's date in the other tables: first by the
 layer's ID, where a cell holds both the ID and the name, then by the days it was in use. The second way is an inference, used only when one
 name fits clearly best. `check` says how many layers were dated each way, and how many were left without a date and not used.
+
+## Several tests in one go (ADR-835)
+
+1. Unzip the run folder (`run.json` and public model files, no InfoEx data) as `~/infoex-run`. The training pack stays in `~/infoex-training-pack`.
+2. Close every AI tool, open the vault, then: `caffeinate -i snowagent-infoex run-all /Volumes/InfoEx`
+   It first checks that everything is in place, then shows progress only. Add `--only-check` to do just the first part.
+3. At the end it writes `~/infoex-run-settings.json` (model settings only) and closes the vault. If it says the vault is still open, close it yourself.
+   Ctrl-C ends the run the same way. To carry on, open the vault and give the same command.
+4. Some answers stay in the vault, for you alone. With every AI tool closed, open the vault and give: `snowagent-infoex answers /Volumes/InfoEx`
+
+A side of the training with fewer than all its starts finished is not copied out. Each side can have a control, trained on another winter's records:
+if the control does as well, the gain was not from what your records say.
 
 ## What the checks measure
 

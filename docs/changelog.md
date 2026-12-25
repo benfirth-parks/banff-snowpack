@@ -4,15 +4,28 @@
 - A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
   new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.
 - Built and tested on invented files only. No model, score, site or forecast change.
+## 2026-12-25 InfoEx local tools: every queued test in one vault opening, with wrong-winter controls (ADR-835)
+- `snowagent-infoex run-all` checks everything first, runs the tests listed in `run.json`, copies out the settings of finished trainings and
+  closes the vault. `answers` prints the answers that stayed in the vault on the owner's screen.
+- Any training side can have a control that gets another winter's records. The records part of a training runs about five times faster, with the
+  same results. Built and tested on invented files only. No model, score, site or forecast change.
 
 ## 2026-12-25 InfoEx local tools: score only widespread, plot-like weak layers (ADR-798)
 - A second way to use the records in training counts only layers graded widespread, at treeline and on more than sunny slopes. Other recorded
   layers neither help nor hurt a version. Built and tested on invented files only. No model, score, site or forecast change.
 
+## 2026-12-25 InfoEx local tools: the freeze pieces against the records (ADR-866)
+- `snowagent-infoex pieces` tells the owner, in the vault only, whether the records favour the pieces in the frozen model of 25 December.
+  Built and tested on invented records. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)
 - The tools now give layers with a blank name their date, from the layer's ID or the days it was in use. `check` counts them.
 - `snowagent-infoex bank` compares how about 100 stored models rank on the records and on hidden pits. The answer stays in the vault.
 - Built and tested on invented files only. No model, score, site or forecast change.
+
+## 2026-12-25 InfoEx local tools: a fairer weak-layer score (ADR-812)
+- `snowagent.infoex.fair.fair_record_score`: a model layer the records do not name is unknown, not wrong, and credit fades with days.
+  Built and tested on invented records only; no command uses it yet. No model, score, site or forecast change.
 
 ## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-790)
 - `snowagent-infoex train` trains the snowpack model on the pits and the vault's weak layers and snow depths. `train-export` copies out the
@@ -562,7 +575,6 @@
   on public weather alone, for the checks to compare against.
 - Built and tested on invented sample files only (`tests/unit/test_infoex.py`). No model or site change, so
   verification numbers are unchanged.
-
 
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and

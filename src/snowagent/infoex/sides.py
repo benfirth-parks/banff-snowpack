@@ -34,6 +34,7 @@ class Side:
 SIDES = {s.key: s for s in (
     Side("P", "pits only", None),
     Side("I", "pits and your records, as in the first training", "train:observed"),
+    Side("F", "pits and your records, scored more fairly", "train:observed", "fair:fair_record_score"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
     Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
 )}
@@ -54,7 +55,7 @@ def side(key: str) -> Side:
     base = SIDES.get(key.removesuffix(CONTROL))
     if base is None or base.observe is None or key == base.key:
         raise VaultError(f"No training side called {key}.")
-    return replace(base, key=key, title=f"the control for that, with another winter's records ({base.title})", control=True)
+    return replace(base, key=key, title=f"control, with another winter's records ({base.title})", control=True)
 
 
 # ------------------------------------------------------------------------------------------------- wrong-winter control

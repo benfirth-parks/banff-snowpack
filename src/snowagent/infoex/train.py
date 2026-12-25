@@ -180,6 +180,7 @@ def season_run(season: dict, code: str, genome) -> dict:
     from snowagent.web.weak_layers import DAY_HOUR, track_season
 
     g, new_ext, _ = model_parts(genome)
+    look = {**g, "proc_sw_hardfix": "off"}  # three quarters of the time, and it changes hardness only, which is not used here
     wx, times = season["wx"], season["times"]
 
     def ext():  # as step_season: the calendar settings need the date of hour 0
@@ -196,7 +197,7 @@ def season_run(season: dict, code: str, genome) -> dict:
         above = np.concatenate([[0.0], np.cumsum(col.dz[::-1])]) * 100.0
         marks[n, : n + 1] = above[np.searchsorted(np.maximum.accumulate(col.age[::-1]), wx.t[i] - wx.t[noon[: n + 1]])]
         now.append({"t": ts.strftime("%Y-%m-%dT%H"), "hs": round(col.hs * 100, 1),
-                    "L": site_rows(col, g, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
+                    "L": site_rows(col, look, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
     hs = pd.Series(depth, index=times)
     season_log = track_season(now)
     tracks = season_log["tracks"]
@@ -211,7 +212,7 @@ def season_run(season: dict, code: str, genome) -> dict:
                        if t["weak"] and not t["basal"] and t["kind"] in WEAK],
             "hs": {d.date(): float(v) for d, v in daily.items()},
             # every followed layer and what it was on each day it was there: depth to its top (cm), thickness (cm),
-            # hand hardness, skier index
+            # hand hardness (without the hardness fit), skier index
             "tracks": [{"buried": dt.date.fromisoformat(t["buried"]), "kind": t["kind"], "basal": t["basal"], "weak": t["weak"],
                         "days": days[t["id"]]} for t in tracks],
             # how deep (cm) the snow surface of each earlier day sits: row = day, column = the day it was the surface

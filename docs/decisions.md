@@ -8113,6 +8113,48 @@ have been at a plot, so scoring the model on it teaches it nothing useful.
   so the rule is the only difference. `check` also counts how much of the grades and treeline aspects it understood.
 **Test.** Invented files only. The marks were written before the code. A pass earns one repeat from a new random start, not a change to the site.
 
+
+## ADR-866: check the freeze pieces against the InfoEx records, for the owner's eyes only (2026-12-25)
+The pieces weighed for the frozen model of 25 December (Hedstrom new-snow density, eight rules, grain blend, layer cuts, Banff published pick) were judged on
+pits only. `snowagent-infoex pieces` compares past winters run with the pieces on and off, from public weather, with the vault's weak layers and snow
+depths.
+- The model runs are made beforehand from public data (`freeze-pieces.json`), each winter by stored models that never saw it. No model runs in the
+  vault, and the pieces that are not in the main code need no merge first.
+- The score is the training's own (ADR-790). Whole winters are redrawn for the range. The pieces draw about a third fewer weak layers, which costs
+  points against any records, so what other winters' records give is taken off each gain.
+- The marks were set on invented records. One row decides; the rest are shown. The answer stays in the vault and changes no model.
+- It is a blunt check. On 320 invented sets it said "can't tell" 84% of the time, "for" in 10% of the sets made to side with the pieces (6% of those that
+  took no side), and "against" in 21% of those made to side against them (9% of those that took no side). The answer file says so.
+
+## ADR-835: several InfoEx tests in one vault opening, each training side with a wrong-winter control (2026-12-25)
+**Context.** No AI tool may work on the owner's computer while the vault is open, and each test was started by hand. The first training with the
+records had no control, so it could not show whether a change came from what the records say.
+**Decision.** `snowagent-infoex run-all` (`infoex/queue.py`, `infoex/sides.py`).
+- *One command.* `run.json` lists the tests. Every file and name in it is checked before the first test starts. A test that fails does not hold up
+  the next one. Ctrl-C, or closing the window, ends the run tidily, and the same command carries on.
+- *The vault is closed at the end*, whatever happened. It is never forced: if something still uses it, the command says it is open.
+- *What comes out.* Settings of sides with every start finished, through one gate: known setting names, plain values the model accepts, and only the
+  trained ones changed. Answers of other tests stay in the vault.
+- *Sides.* A side is a way to read the records and a way to score against them. Its control (key plus `x`) gives every training winter another
+  training winter's records, all plots together, layers and depths, on the same day of the season. Hidden winters are never used. The swap is
+  fixed by the start, and among random swaps the one that leaves most plot-winters with records is taken.
+- *Reuse.* Finished trainings count if one stored start still gets the same pit score. A pits-only training counts whatever the records.
+- *Speed.* Season runs leave out the hardness fit, which changes nothing the records are compared with (66 of 66 runs identical).
+**Test.** Invented files only. The marks were written before the code: a side must beat pits alone and its own control.
+
+## ADR-812: a second weak-layer score for the InfoEx training: unrecorded is unknown, credit fades with days (2026-12-25)
+**Context.** The training's layer score (ADR-790) counts every model layer the records do not name as wrong and stops credit at 3
+days. Crews log the layers they worry about, and our weather-only layer dates miss observer-dated pit layers by a typical 7 days.
+**Decision.** `snowagent.infoex.fair.fair_record_score`, beside `record_score` and with the same arguments; the old score is unchanged.
+- *Credit* halves every 7 days, none after 21. Another weak grain type earns half, as before.
+- *Unnamed model layers* cost nothing themselves. Credit counts only above what the same model layers earn on random dates from
+  1 November to 15 April, so filling the winter with layers does not pay.
+- Snow depth, the 70/30 split, the winters used and everything left out are as in ADR-790.
+**Test, invented records only** (marks written first; six truth models, three to choose between four fairer scores, three to decide).
+Rank match with invented pits over 42 model versions: old score -0.16, this score +0.33, and +0.15 with another winter's records.
+**Limit.** The truth models share this model's equations. Simply preferring fewer model layers ranked the versions about as well
+(+0.35), so part of the gain is that the score stops rewarding extra layers. Whether real records help is for hidden pits to say.
+
 ## ADR-862: a training side that asks whether InfoEx layers last, and a storm-total report (2026-12-25)
 **Context.** The layer table follows a weak layer for weeks. The first training (ADR-790) used only its burial date.
 **Decision.**

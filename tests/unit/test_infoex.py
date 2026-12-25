@@ -5,12 +5,14 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 
 import datetime as dt
 import json
+import os
 import shutil
 import signal
 import subprocess
 import warnings
 from concurrent.futures import Future
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -37,6 +39,14 @@ from snowagent.infoex import (
     train,
 )
 from snowagent.infoex.cli import app
+
+
+@pytest.fixture(autouse=True)
+def _environment_put_back():
+    """Tests that run a worker in this process set the hardness fix file; later tests must not see it."""
+    with mock.patch.dict(os.environ):
+        yield
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SEASON = "2025-2026"
@@ -1065,3 +1075,29 @@ def test_closing_the_vault(tmp_path, monkeypatch, image, codes, want):
     monkeypatch.setattr(queue.subprocess, "run", lambda c, **k: calls.append(c) or subprocess.CompletedProcess(c, left.pop(0)))
     assert queue.close_vault(guard.Vault(tmp_path, "real"), said.append, tries=3, wait=0) is want
     assert ("STILL OPEN" in said[-1]) is not want and all("-force" not in c for c in calls)
+
+
+def test_season_run_skips_only_the_hardness(tmp_path, monkeypatch):
+    """The hardness fit is left out of the season runs for speed: the layers and depths used must not change."""
+    from snowagent.ops import main_model
+
+    folder = _pack(tmp_path / "pack")
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", str(folder / "starts" / "fix-A.json"))
+    season = train.load_season(folder / "seasons" / "bow_summit_2014-2015.npz")
+    genome = train._genome(json.loads((folder / "starts" / "A.json").read_text()))
+    real, seen = main_model.site_rows, []
+
+    def with_hardness(col, g, *a, **k):
+        seen.append(g["proc_sw_hardfix"])
+        return real(col, {**g, "proc_sw_hardfix": "on"}, *a, **k)
+
+    fast = train.season_run(season, "BOW", genome)
+    monkeypatch.setattr(main_model, "site_rows", with_hardness)
+    full = train.season_run(season, "BOW", genome)
+    assert set(seen) == {"off"} and all(full[k] == fast[k] for k in ("layers", "hs"))
+    np.testing.assert_array_equal(full["marks"]["cm"], fast["marks"]["cm"])
+
+    def without_hardness(run):
+        return [{**t, "days": {d: (z, dz, sk) for d, (z, dz, _, sk) in t["days"].items()}} for t in run["tracks"]]
+
+    assert without_hardness(full) == without_hardness(fast)
