@@ -87,9 +87,10 @@ def best_cuts(
     d = np.asarray(bottom, float) - np.asarray(top, float)
     h, k = np.asarray(hard, float), np.asarray(kinds, int)
     z = np.r_[float(top[0]), np.asarray(bottom, float)]
-    cum = lambda x: np.concatenate(
-        [np.zeros((1, *x.shape[1:])), np.cumsum(x, axis=0)]
-    )  # noqa: E731
+
+    def cum(x: np.ndarray) -> np.ndarray:
+        return np.concatenate([np.zeros((1, *x.shape[1:])), np.cumsum(x, axis=0)])
+
     w, wh, whh, mm = cum(d), cum(d * h), cum(d * h * h), cum(d[:, None] * MISMATCH[k])
     hoar, lhs = cum((k == SH).astype(float)), math.log(hs)
     count = cum((k[:, None] == np.arange(len(KINDS))).astype(float))
