@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 lab: drawn layers as one best set of cuts (ADR-790, switch off)
+- `col_layer_cuts` weighs every set of layer cuts at once, priced by how thick real pit layers usually are, in place of the six joining rules.
+- 95 stored models on winters hidden from them, ours, Banff weather-only / from a pit / Parker: +0.69 / +0.45 / +0.59 / +1.01; published +0.58 / +0.27 /
+  +1.04 / +0.54. Best cuts alone (+0.08 mean) and thickness odds alone (+0.12) fail. On the site model alone about level.
+- Off by default: no site, map or forecast change. Report: best-layer-cuts-2026-12-25.
+
 ## 2026-12-25 Profiles page: fix for an undated reported surface hoar layer; reading of "fracture on surface hoar"
 - The Tak Falls profile stopped loading: a reported layer seen on the surface, with no burial date yet, was under new snow,
   and the page tried to print the missing date. Such a layer is now labelled by the day it was seen ("SH seen 22 Dec").
