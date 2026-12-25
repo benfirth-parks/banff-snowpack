@@ -83,3 +83,20 @@ def test_swiss_goals_reward_weak_failed_layers(mods):
     assert swiss.goals(x, D, every) == (1.0, 1.0)
     assert swiss.goals(-x, D, every) == (0.0, 0.0)
     assert swiss.goals(np.zeros(6), D, every) == (0.5, 0.5)
+
+
+def test_fixed_spring_numbers_read_only_past_winters(mods):
+    """The version fixed for spring 2027 was fitted on 2012-13 to 2021-22 and still matches the signs the code reads."""
+    import json
+
+    import spring
+
+    z = json.loads((HERE.parents[1] / "config" / "instability_measure_2026-12-25.json").read_text())
+    assert z["winters"] == list(range(2012, 2022))
+    assert z["signs"] == [c[0] for c in spring.M.BURIED]
+    n = len(spring.WX) + 2
+    for p in spring.PARTS:
+        assert [len(m["coef"]) for m in z["models"][p]["weather"]] == [n, n]
+        assert all(len(m["coef"]) == n + 1 and m["coef"][-1] > 0 for m in z["models"][p]["combined"])
+    m = z["models"]["deep"]["weather"][0]
+    assert 0 < spring.read(m, np.array([m["mean"]]))[0] < 1

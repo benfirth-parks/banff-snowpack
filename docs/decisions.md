@@ -8079,3 +8079,9 @@ for plain weather (deep better in 4 of 10 winters only). Added to plain weather 
 +0.036 (-0.002 to +0.068) for deep, repeated on 48 held-back spots and absent when the number is taken from another winter.
 **Consequences.** The combination is a lead on well-used winters, listed on the test card as information and not as a pass mark. It
 needs one frozen test on unseen days before it is shown.
+
+## ADR-882: the weather plus snowpack instability number is fixed for one spring test (owner, 2026-12-25)
+**Context.** The combination in ADR-881 is a lead on well-used winters. The owner chose to fix it now and test it once in spring.
+**Decision.** Numbers in `config/instability_measure_2026-12-25.json`, rules and marks in `docs/lab/instability_spring_2027.md`, scorer
+`spring.py`. Rehearsed on the ten past winters. This is apart from the five blind-test freezes of the snowpack agents.
+**Consequences.** No tuning on 2026-27 bulletins. One winter decides little: past winters would mostly have read "unclear".

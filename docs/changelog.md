@@ -23,6 +23,10 @@
 - The buried-layer parts now learn from open Swiss block-test pits. They still miss their marks alone; added to plain weather they
   help a little, which needs a test on unseen days. Not shown anywhere; no model, score, site or forecast change.
 
+## 2026-12-25 instability measure fixed for one spring test (ADR-882, research only)
+- Weather plus our buried-layer number, with its rules, pass marks and scorer, fixed before any 2026-27 bulletin is read. Not shown
+  anywhere; no model, score, site or forecast change.
+
 ## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
 - The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
   before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
