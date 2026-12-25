@@ -1847,3 +1847,17 @@ No promotion is claimed. The site stays on the current main model (`config/site_
 
 Research and decision support only, not an avalanche forecast.
 
+
+## Clean reduced check of the seed-121 winner, and seed 122 (2026-12-25)
+
+**Seed-121 clean reduced check** (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`, genome `train-early-main-s121-2026-12-25/10/1`, `--engine auto` on the three fixed winters 2020-21, 2021-22 and 2022-23, 5 rounds of 6, 3 survivors, `--hardfix` on the clean refit `hardfix-refit-clean-s118-s119-2026-12-24`; code `93db5c10`): **PASS** against SNOWPACK. Pooled 0.6482 against 0.4334 on 50 held-out cases (+0.2148); 3 wins of 3, 0 losses. By winter: 2020-21 0.7179 against 0.4642 (+0.2537, fold winner `r03-x01-process_settle`); 2021-22 0.6080 against 0.3943 (+0.2136, `r03-x01-process_settle`); 2022-23 0.6522 against 0.5004 (+0.1518, `r05-x01-process_settle`). Against today's main model the same rule gives **FAIL**: pooled -0.3, 1 win and 2 losses. Published measure (shown, not used for picking): evolved 55.7 against SNOWPACK 50.2 (+5.4, 90% range +2.4 to +8.2); against the main model 55.7 against 58.4 (-2.7, 90% range -5.1 to -0.5). Ran 18:08 to 18:23 UTC on 25 December, about 15 min.
+
+The check's own caveats apply: it is a reduced run (5 rounds of 6, a weaker test of the training run), and the start genomes' training history is not recorded, so the folds may start from agents that saw the held-out winters. The main model was trained on these winters, so the comparison against it is against an in-sample incumbent. No promotion is claimed.
+
+**Seed-122 early-season retrain** (`train-early-main-s122-2026-12-25`, same family and start as seeds 120 and 121, start genome `ce78241e6f`, 10 rounds of 12, 3 survivors, `forecast_h72`, pits hidden, Jasper training area; code `93db5c10`): finished 18:44 UTC on 25 December, about 20 min of training. Winner `r05-m04-process_settle`, training composite 0.6444 (in sample, 468 cases; not a held-out score). That is level with seeds 116 to 120 (0.6447 to 0.6454). The round-10 locked test on 2023-24, 2024-25 and 2025-26 (38 cases) gives 0.5846 for the winner. The run's monitor-season gap on 2022-23 is -0.0735; the run itself marks that as a warning only, because the monitor season is training data.
+
+Queued on the Mac: the clean reduced check of the seed-122 winner (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, rule b), and seed 123 of the same family (`train-early-main-s123-2026-12-25`, rule c).
+
+Docs only. No model, score, site or config change.
+
+Research and decision support only, not an avalanche forecast.
