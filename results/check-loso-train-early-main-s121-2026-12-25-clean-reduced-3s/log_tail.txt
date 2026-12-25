@@ -1,0 +1,81 @@
+
+=== 2026-12-25T18:08:20+00:00 step 1/1: check-loso
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab check-loso --genome train-early-main-s121-2026-12-25/10/1 --engine auto --season 2020-2021 --season 2021-2022 --season 2022-2023 --rounds 5 --population 6 --source . --hardfix /Users/benfirth/banff-snowpack/data/lab/outputs/hardness_fit/hardfix-refit-clean-s118-s119-2026-12-24/hardness_fix.json --check-id check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+caveat: the run started from given genomes (basemerge-main, start-m01-process_settle, start-m02-process_settle, start-m03-process_settle, start-m04-process_settle, start-m05-process_settle, start-m06-process_settle, start-m07-process_settle, start-m08-process_settle, start-m09-process_settle, start-m10-process_settle, start-m11-process_settle) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them
+note: this check trains with other options than the training run (rounds 5 instead of 10, population 6 instead of 12): it checks that cheaper procedure, a weaker test of the run
+kept out of every fold (the locked test winters): 2023-2024, 2024-2025, 2025-2026
+check-loso estimate (measured timings, 6 workers): 3 folds, 0 case sets to build (0 s), total about 6 min
+fold 1/3: training without 2020-2021 (run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2020-2021)
+  [2020-2021] estimate (measured timings, 6 workers): round 1 32 s (5424 of 5424 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 15 s-15 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 90 s
+  [2020-2021] training run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2020-2021: 452 cases of case set loso_2020-2021 (seasons 1997-1998 to 2022-2023), 5 rounds, population 6, survivors 3, seed 121 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2020-2021  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2020-2021] round 1/5: 12 agents (0 survivors), 5424 of 5424 pairs to run, estimate 32 s
+  [2020-2021] round 1 committed: best basemerge-main composite 0.6409; next survivors basemerge-main, start-m05-process_settle, start-m03-process_settle; gap -0.070 on 2022-2023; cache hit rate 0%, 0 engine runs, 2 min
+  [2020-2021] round 2/5: 6 agents (3 survivors), 1356 of 2712 pairs to run, estimate 14 s
+  [2020-2021] round 2 committed: best r02-x01-process_settle composite 0.6418; next survivors r02-x01-process_settle, basemerge-main, start-m03-process_settle; gap -0.073 on 2022-2023; cache hit rate 50%, 0 engine runs, 41 s
+  [2020-2021] round 3/5: 6 agents (3 survivors), 1356 of 2712 pairs to run, estimate 14 s
+  [2020-2021] round 3 committed: best r03-x01-process_settle composite 0.6413; next survivors r03-x01-process_settle, basemerge-main, r03-m01-process_settle; gap -0.073 on 2022-2023; cache hit rate 50%, 0 engine runs, 42 s
+  [2020-2021] round 4/5: 6 agents (3 survivors), 1356 of 2712 pairs to run, estimate 14 s
+  [2020-2021] round 4 committed: best r03-x01-process_settle composite 0.6413; next survivors r03-x01-process_settle, r04-x01-process_settle, r03-m01-process_settle; gap -0.073 on 2022-2023; cache hit rate 50%, 0 engine runs, 43 s
+  [2020-2021] round 5/5: 6 agents (3 survivors), 1356 of 2712 pairs to run, estimate 14 s
+  [2020-2021] round 5 committed: best r03-x01-process_settle composite 0.6413; next survivors r03-x01-process_settle, r04-x01-process_settle, r03-m01-process_settle; gap -0.073 on 2022-2023; cache hit rate 50%, 0 engine runs, 41 s
+  [2020-2021] finished: winner r03-x01-process_settle (process_settle) composite 0.6413; cache hit rate 33%
+fold 2020-2021: 16 held-out cases; winner r03-x01-process_settle 0.7179 vs SNOWPACK 0.4642; main model 0.7212 (in-sample) -> win
+fold 2/3: training without 2021-2022 (run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2021-2022)
+  [2021-2022] estimate (measured timings, 6 workers): round 1 31 s (5376 of 5376 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 14 s-14 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 88 s
+  [2021-2022] training run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2021-2022: 448 cases of case set loso_2021-2022 (seasons 1997-1998 to 2022-2023), 5 rounds, population 6, survivors 3, seed 121 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2021-2022  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2021-2022] round 1/5: 12 agents (0 survivors), 5376 of 5376 pairs to run, estimate 31 s
+  [2021-2022] round 1 committed: best basemerge-main composite 0.6453; next survivors basemerge-main, start-m05-process_settle, start-m03-process_settle; gap -0.066 on 2022-2023; cache hit rate 0%, 0 engine runs, 73 s
+  [2021-2022] round 2/5: 6 agents (3 survivors), 1344 of 2688 pairs to run, estimate 14 s
+  [2021-2022] round 2 committed: best r02-x01-process_settle composite 0.6464; next survivors r02-x01-process_settle, basemerge-main, start-m05-process_settle; gap -0.069 on 2022-2023; cache hit rate 50%, 0 engine runs, 35 s
+  [2021-2022] round 3/5: 6 agents (3 survivors), 1344 of 2688 pairs to run, estimate 14 s
+  [2021-2022] round 3 committed: best r03-x01-process_settle composite 0.6458; next survivors r03-x01-process_settle, basemerge-main, r03-m01-process_settle; gap -0.069 on 2022-2023; cache hit rate 50%, 0 engine runs, 32 s
+  [2021-2022] round 4/5: 6 agents (3 survivors), 1344 of 2688 pairs to run, estimate 14 s
+  [2021-2022] round 4 committed: best r03-x01-process_settle composite 0.6458; next survivors r03-x01-process_settle, r04-x01-process_settle, r03-m01-process_settle; gap -0.069 on 2022-2023; cache hit rate 50%, 0 engine runs, 36 s
+  [2021-2022] round 5/5: 6 agents (3 survivors), 1344 of 2688 pairs to run, estimate 14 s
+  [2021-2022] round 5 committed: best r03-x01-process_settle composite 0.6458; next survivors r03-x01-process_settle, r04-x01-process_settle, r03-m01-process_settle; gap -0.069 on 2022-2023; cache hit rate 50%, 0 engine runs, 40 s
+  [2021-2022] finished: winner r03-x01-process_settle (process_settle) composite 0.6458; cache hit rate 33%
+fold 2021-2022: 20 held-out cases; winner r03-x01-process_settle 0.608 vs SNOWPACK 0.3943; main model 0.5932 (in-sample) -> win
+fold 3/3: training without 2022-2023 (run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2022-2023)
+  [2022-2023] estimate (measured timings, 6 workers): round 1 31 s (5448 of 5448 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-5 about 14 s-14 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 89 s
+  [2022-2023] training run check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2022-2023: 454 cases of case set loso_2022-2023 (seasons 1997-1998 to 2021-2022), 5 rounds, population 6, survivors 3, seed 121 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s-2022-2023  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [2022-2023] round 1/5: 12 agents (0 survivors), 5448 of 5448 pairs to run, estimate 31 s
+  [2022-2023] round 1 committed: best start-m05-process_settle composite 0.6419; next survivors start-m05-process_settle, basemerge-main, start-m03-process_settle; gap +0.027 on 2021-2022; cache hit rate 0%, 0 engine runs, 84 s
+  [2022-2023] round 2/5: 6 agents (3 survivors), 1362 of 2724 pairs to run, estimate 14 s
+  [2022-2023] round 2 committed: best basemerge-main composite 0.6418; next survivors basemerge-main, start-m05-process_settle, r02-x01-process_settle; gap +0.027 on 2021-2022; cache hit rate 50%, 0 engine runs, 46 s
+  [2022-2023] round 3/5: 6 agents (3 survivors), 1362 of 2724 pairs to run, estimate 14 s
+  [2022-2023] round 3 committed: best start-m05-process_settle composite 0.6419; next survivors start-m05-process_settle, basemerge-main, r03-m01-process_settle; gap +0.027 on 2021-2022; cache hit rate 50%, 0 engine runs, 46 s
+  [2022-2023] round 4/5: 6 agents (3 survivors), 1362 of 2724 pairs to run, estimate 14 s
+  [2022-2023] round 4 committed: best r03-m01-process_settle composite 0.6442; next survivors r03-m01-process_settle, start-m05-process_settle, basemerge-main; gap +0.029 on 2021-2022; cache hit rate 50%, 0 engine runs, 43 s
+  [2022-2023] round 5/5: 6 agents (3 survivors), 1362 of 2724 pairs to run, estimate 14 s
+  [2022-2023] round 5 committed: best r05-x01-process_settle composite 0.6438; next survivors r05-x01-process_settle, start-m05-process_settle, r03-m01-process_settle; gap +0.029 on 2021-2022; cache hit rate 50%, 0 engine runs, 43 s
+  [2022-2023] finished: winner r05-x01-process_settle (process_settle) composite 0.6438; cache hit rate 33%
+fold 2022-2023: 14 held-out cases; winner r05-x01-process_settle 0.6522 vs SNOWPACK 0.5004; main model 0.6694 (in-sample) -> win
+
+Leave-one-season-out check check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+season      cases  fold winner                 evolved  SNOWPACK    diff  outcome
+2020-2021      16  r03-x01-process_settle       0.7179    0.4642  0.2537  win
+2021-2022      20  r03-x01-process_settle       0.6080    0.3943  0.2136  win
+2022-2023      14  r05-x01-process_settle       0.6522    0.5004  0.1518  win
+pooled over 50 held-out cases: evolved 0.6482 vs SNOWPACK 0.4334; wins 3, losses 0, ties 0
+rule: PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL
+published measure (Herla 2021, x100; shown, not used for picking): evolved 55.7, SNOWPACK 50.2, main model 58.4; evolved vs SNOWPACK +5.4 (90% range +2.4 to +8.2); evolved vs main model -2.7 (90% range -5.1 to -0.5)
+
+Beside the tougher bars (shown, not used for picking):
+  evolved against the usual pit, our score: 64.8 vs 50.1, +14.7 (90% range +10.4 to +19.2; ahead; 50 cases)
+  evolved against the usual pit, published measure: 55.7 vs 54.4, +1.3 (90% range -2.8 to +5.0; could be chance; 50 cases)
+  evolved against a real pit up to two weeks earlier, our score: 66.7 vs 66.9, -0.1 (90% range -6.5 to +6.5; could be chance; 11 cases)
+  evolved against a real pit up to two weeks earlier, published measure: 57.5 vs 61.0, -3.5 (90% range -9.9 to +2.9; could be chance; 11 cases)
+  SNOWPACK against the usual pit, our score: 42.8 vs 50.1, -7.3 (90% range -12.5 to -1.9; behind; 50 cases)
+  SNOWPACK against the usual pit, published measure: 50.2 vs 54.4, -4.1 (90% range -8.3 to -0.1; behind; 50 cases)
+  SNOWPACK against a real pit up to two weeks earlier, our score: 43.1 vs 66.9, -23.7 (90% range -34.2 to -12.6; behind; 11 cases)
+  SNOWPACK against a real pit up to two weeks earlier, published measure: 53.8 vs 61.0, -7.2 (90% range -13.1 to -2.7; behind; 11 cases)
+  main model against the usual pit, our score: 65.4 vs 50.1, +15.3 (90% range +11.4 to +19.3; ahead; 50 cases)
+  main model against the usual pit, published measure: 58.4 vs 54.4, +4.0 (90% range -0.2 to +7.9; could be chance; 50 cases)
+  main model against a real pit up to two weeks earlier, our score: 68.5 vs 66.9, +1.6 (90% range -5.7 to +9.1; could be chance; 11 cases)
+  main model against a real pit up to two weeks earlier, published measure: 61.7 vs 61.0, +0.7 (90% range -7.9 to +8.5; could be chance; 11 cases)
+note: reduced configuration (rounds 5 instead of 10, population 6 instead of 12): the check tests that cheaper procedure, a weaker test of the training run
+RESULT: PASS against SNOWPACK
+against today's main model (same rule; it trained on these winters): FAIL, pooled -0.3, wins 1, losses 2
+caveat: the run started from given genomes (basemerge-main, start-m01-process_settle, start-m02-process_settle, start-m03-process_settle, start-m04-process_settle, start-m05-process_settle, start-m06-process_settle, start-m07-process_settle, start-m08-process_settle, start-m09-process_settle, start-m10-process_settle, start-m11-process_settle) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them
+
+=== 2026-12-25T18:23:48+00:00 job finished
