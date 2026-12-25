@@ -111,7 +111,7 @@ The answer is written to the vault's `bank` folder. Add `--show` to read it on s
 
 `snowagent-infoex pieces /Volumes/InfoEx --versions ~/freeze-pieces.json --show`
 
-It compares past winters run with and without the pieces proposed for the next frozen model with your weak layers and snow depths. It takes under a
+It compares past winters run with and without the pieces in the frozen model of 25 December with your weak layers and snow depths. It takes under a
 minute and trains nothing. The first row decides: for, against, or can't tell. The answer is written to the vault's `pieces` folder, and
 `--show` also prints it. It is for you: nothing asks you to share it.
 

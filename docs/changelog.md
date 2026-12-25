@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-25 InfoEx local tools: the freeze pieces against the records (ADR-866)
-- `snowagent-infoex pieces` tells the owner, in the vault only, whether the records favour the pieces proposed for the next frozen model.
+- `snowagent-infoex pieces` tells the owner, in the vault only, whether the records favour the pieces in the frozen model of 25 December.
   Built and tested on invented records. No model, score, site or forecast change.
 
 ## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)

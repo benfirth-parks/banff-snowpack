@@ -370,7 +370,7 @@ def bank(path: Path, pack: Pack,
 def pieces(path: Path,
            versions: Annotated[Path, typer.Option("--versions", help="freeze-pieces.json (public)")],
            show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
-    """Do the records favour the pieces proposed for the next frozen model? The answer stays in <vault>/pieces/."""
+    """Do the records favour the pieces in the frozen model? The answer stays in <vault>/pieces/."""
     from snowagent.infoex import pieces as P
     from snowagent.infoex import train as T
 
