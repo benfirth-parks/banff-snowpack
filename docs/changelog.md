@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 clean full-strength checks of the seed-117 and seed-120 early-season winners (docs and lab only, no model change)
+- Both full checks were run again on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three fixed held-out winters; ADR-246). Against SNOWPACK both PASS, each winning all three winters: seed 117 pooled 0.6547 against 0.4334 (+0.2213), seed 120 pooled 0.6476 (+0.2142).
+- Against the main model: seed 117 PASS on the check's rule (pooled +0.0034, 2 wins 1 loss); seed 120 FAIL (pooled -0.0037, although it won all three winters). The main model trained on these winters, so that comparison is against an in-sample incumbent.
+- No promotion is claimed. The start-genome caveat in the check logs still applies. No model, site or score change.
+
 ## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)
 - The tools now give layers with a blank name their date, from the layer's ID or the days it was in use. `check` counts them.
 - `snowagent-infoex bank` compares how about 100 stored models rank on the records and on hidden pits. The answer stays in the vault.
