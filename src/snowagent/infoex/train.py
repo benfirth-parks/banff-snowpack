@@ -180,6 +180,7 @@ def season_run(season: dict, code: str, genome) -> dict:
     from snowagent.web.weak_layers import DAY_HOUR, track_season
 
     g, new_ext, _ = model_parts(genome)
+    look = {**g, "proc_sw_hardfix": "off"}  # three quarters of the time, and it changes hardness only, which is not used here
     wx, times = season["wx"], season["times"]
 
     def ext():  # as step_season: the calendar settings need the date of hour 0
@@ -192,7 +193,7 @@ def season_run(season: dict, code: str, genome) -> dict:
     for col, i in cols:
         ts = times[i]
         now.append({"t": ts.strftime("%Y-%m-%dT%H"), "hs": round(col.hs * 100, 1),
-                    "L": site_rows(col, g, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
+                    "L": site_rows(col, look, None, (wx, float(wx.t[i]), code, ts.dayofyear + ts.hour / 24.0))})
     hs = pd.Series(depth, index=times)
     tracks = track_season(now)["tracks"]
     daily = hs.resample("D").mean().dropna() * 100.0

@@ -1075,3 +1075,22 @@ def test_closing_the_vault(tmp_path, monkeypatch, image, codes, want):
     monkeypatch.setattr(queue.subprocess, "run", lambda c, **k: calls.append(c) or subprocess.CompletedProcess(c, left.pop(0)))
     assert queue.close_vault(guard.Vault(tmp_path, "real"), said.append, tries=3, wait=0) is want
     assert ("STILL OPEN" in said[-1]) is not want and all("-force" not in c for c in calls)
+
+
+def test_season_run_skips_only_the_hardness(tmp_path, monkeypatch):
+    """The hardness fit is left out of the season runs for speed: the layers and depths used must not change."""
+    from snowagent.ops import main_model
+
+    folder = _pack(tmp_path / "pack")
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", str(folder / "starts" / "fix-A.json"))
+    season = train.load_season(folder / "seasons" / "bow_summit_2014-2015.npz")
+    genome = train._genome(json.loads((folder / "starts" / "A.json").read_text()))
+    real, seen = main_model.site_rows, []
+
+    def with_hardness(col, g, *a, **k):
+        seen.append(g["proc_sw_hardfix"])
+        return real(col, {**g, "proc_sw_hardfix": "on"}, *a, **k)
+
+    fast = train.season_run(season, "BOW", genome)
+    monkeypatch.setattr(main_model, "site_rows", with_hardness)
+    assert train.season_run(season, "BOW", genome) == fast and set(seen) == {"off"}

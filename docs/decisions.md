@@ -8123,3 +8123,19 @@ depths.
 - The score is the training's own (ADR-790). Whole winters are redrawn for the range. The pieces draw about a third fewer weak layers, which costs
   points against any records, so what other winters' records give is taken off each gain.
 - The marks were set on invented records. One row decides; the rest are shown. The answer stays in the vault and changes no model.
+
+## ADR-835: several InfoEx tests in one vault opening, each training side with a wrong-winter control (2026-12-25)
+**Context.** No AI tool may work on the owner's computer while the vault is open, and each test was started by hand. The first training with the
+records had no control, so it could not show whether a change came from what the records say.
+**Decision.** `snowagent-infoex run-all` (`infoex/queue.py`, `infoex/sides.py`).
+- *One command.* `run.json` lists the tests. Every file and name in it is checked before the first test starts. A test that fails does not hold up
+  the next one. Ctrl-C, or closing the window, ends the run tidily, and the same command carries on.
+- *The vault is closed at the end*, whatever happened. It is never forced: if something still uses it, the command says it is open.
+- *What comes out.* Settings of sides with every start finished, through one gate: known setting names, plain values the model accepts, and only the
+  trained ones changed. Answers of other tests stay in the vault.
+- *Sides.* A side is a way to read the records and a way to score against them. Its control (key plus `x`) gives every training winter another
+  training winter's records, all plots together, layers and depths, on the same day of the season. Hidden winters are never used. The swap is
+  fixed by the start, and among random swaps the one that leaves most plot-winters with records is taken.
+- *Reuse.* Finished trainings count if one stored start still gets the same pit score. A pits-only training counts whatever the records.
+- *Speed.* Season runs leave out the hardness fit, which changes nothing the records are compared with (66 of 66 runs identical).
+**Test.** Invented files only. The marks were written before the code: a side must beat pits alone and its own control.

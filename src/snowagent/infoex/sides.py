@@ -53,7 +53,7 @@ def side(key: str) -> Side:
     base = SIDES.get(key.removesuffix(CONTROL))
     if base is None or base.observe is None or key == base.key:
         raise VaultError(f"No training side called {key}.")
-    return replace(base, key=key, title=f"the control for that, with another winter's records ({base.title})", control=True)
+    return replace(base, key=key, title=f"control, with another winter's records ({base.title})", control=True)
 
 
 # ------------------------------------------------------------------------------------------------- wrong-winter control
