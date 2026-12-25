@@ -5,12 +5,14 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 
 import datetime as dt
 import json
+import os
 import shutil
 import signal
 import subprocess
 import warnings
 from concurrent.futures import Future
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -37,6 +39,14 @@ from snowagent.infoex import (
     train,
 )
 from snowagent.infoex.cli import app
+
+
+@pytest.fixture(autouse=True)
+def _environment_put_back():
+    """Tests that run a worker in this process set the hardness fix file; later tests must not see it."""
+    with mock.patch.dict(os.environ):
+        yield
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SEASON = "2025-2026"
