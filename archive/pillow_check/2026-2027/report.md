@@ -1,6 +1,6 @@
 # Main model snow load vs the snow pillow, 2026-2027
 
-Updated 2026-12-25T13:22:35+00:00. Decision support only, not an avalanche forecast.
+Updated 2026-12-25T14:31:51+00:00. Decision support only, not an avalanche forecast.
 
 A snow pillow weighs all the snow on it: total water, average density and the load a storm adds, never single layers. The model does not read the pillow. At Goat's Eye its depth follows the depth sensor beside the pillow, so only water and density are independent checks. One spot, about 2 km from the plot. "Usual gap" is the 5-95% range of days in seven past winters, model on weather alone; the model ran 7% light from December to April, so a small shortfall in midwinter is normal. Days above freezing are left out of the daily gains, since rain and melt drain through the pillow.
 

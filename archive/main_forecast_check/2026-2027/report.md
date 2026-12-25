@@ -1,6 +1,6 @@
 # Main model 3-day forecasts vs station sensors, 2026-2027
 
-Updated 2026-12-25T13:22:35+00:00. Decision support only, not an avalanche forecast.
+Updated 2026-12-25T14:31:51+00:00. Decision support only, not an avalanche forecast.
 
 Each day's forecast is kept as first seen, then checked against the plot's snow depth sensor and temperature station once its hours have passed. "Day 1" is the first 24 hours after the forecast starts (00 UTC, 6 pm the evening before in Banff), "day 3" the 48-72 hours. Depth change is counted from the forecast start, so a day-3 error includes days 1 and 2. The morning update makes each forecast about 13 hours after its start, so on the site part of day 1 has already happened; the check still scores the whole day. A snow day caught means the forecast gave at least half of what the sensor measured that day. Days picked because the sensor rose always look short for any forecast (the forecast is low on storms it under-calls or misses), so the days the forecast itself called are shown too: there forecast and sensor should match (ADR-311).
 
