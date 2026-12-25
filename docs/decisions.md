@@ -8192,3 +8192,31 @@ did not help. The records may still be useful in another role than that of a sec
 - `"starts": 2` in `run.json` gives every side a second random start, after every side has had its first.
 - Without a way, a training is the same as before. Model runs at the spots where records were made (idea 62) are not built.
 **Test.** Invented files only. No model, site or forecast change.
+
+## ADR-871 — InfoEx training side D: doubled and shifted layer dates tidied first (2026-12-25)
+**Decision.** Side `D` is side `F` (ADR-812) with the recorded dates tidied before the training starts (`tidy.py`).
+- Entries up to 3 days apart with the same grain, or no grain, count once, on their mean date.
+- One shift of up to 10 days either way is added to every recorded date: the one that best lines the records up with the starting model's
+  layers, each winter counting once. Only winters the training may see are used. It is found once, so every version meets the same dates.
+- The shift is not shown or kept. The control `Dx` finds its own shift on the other winter's records.
+
+**Test.** Invented records only, three deciding truth models. When dates ran 6 days early, the shift raised the rank match with invented pits
+from 0.30 to 0.37; at 3 days early by 0.01, and with no shift planted by 0.01. The shift was right within a day in only 41 to 48% of draws,
+under the 80% mark set beforehand, so the idea FAILED its card. Joining doubles added 0.01. The pick check of side F, which F fails, was not
+run on D. It is built because the owner asked to try the training ideas on the real records; hidden pits decide.
+
+## ADR-884: a training side that looks for a weak layer where avalanches broke (2026-12-25)
+**Decision.** Side `B` (`breaks.py`) uses persistent avalanches at the plots that have a slab thickness.
+- Credit is 1 when the model has a weak layer at that depth on that day and halves for every 40% it is off. Layers in the top 10 cm don't count.
+- What the model would earn that day for the thicknesses of all recorded avalanches is taken off, so weak snow at many depths earns nothing.
+- The result and the fair layer score (ADR-812) count half each in the weak-layer share. Snow depth keeps its 30%.
+- Records on the fatality list are dropped first, by report day and by the day the avalanche ran. A day without an avalanche is never used,
+  so a listed day cannot be read as a quiet one.
+- Under 30 such avalanches or 5 winters the side is left out. `Bx` is its wrong-winter control.
+
+**Test.** Invented records, three deciding truth models: rank match with invented pits +0.48 (fair score +0.32, another winter's records +0.13).
+It falls to +0.32 when thickness is off by a typical 60% instead of 35%. It does not improve the pick over pits alone (+0.01 points, +0.10 wanted;
+the most possible was +0.14). It is offered for the vault run because the owner chose to keep trying training ideas on real records.
+
+**Not built.** Failed-layer grain, quiet periods, largest avalanches, storm-problem length, first wet avalanche, wind-slab layers left out, and problem
+trends were tested the same way and are closed as training scores. Avalanche days passed the ranking marks but not the pick; only one side was allowed.

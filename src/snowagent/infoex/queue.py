@@ -120,7 +120,7 @@ def _train_check(pack: Path, files: Path, opts: dict) -> None:
         raise VaultError(f"{PLAN_FILE}: the training has no sides.")
     for k in opts["sides"]:
         sd = sides.side(k)
-        for ref in (sd.observe, sd.score):
+        for ref in (sd.observe, sd.score, sd.prepare):
             if ref:
                 sides.load(ref)
 
@@ -154,6 +154,9 @@ def run_training(ctx: Context) -> None:
                         seen[sd.observe] = sides.load(sd.observe)(ctx.data, ctx.settings)
                     obs = sides.records_for(sd, seen[sd.observe], pack, g, seeds[s] if hidden else 835) if sd.observe else None
                     ctx.say(f"  training {i} of {len(runs)}: {sd.title}")
+                    if sd.prepare:
+                        start = T.start_runs(pool, pack, g, T._plain(T.start_genome(ctx.pack, g, spec)))
+                        obs = sides.load(sd.prepare)(obs, start)
                     st = T.train_one(pool, ctx.pack, pack, g, seeds[s], sd.key, obs, f, lambda m: ctx.say("  " + m),
                                      sides.load(sd.score), sd.weight, sd.way)
                 except Stopped:

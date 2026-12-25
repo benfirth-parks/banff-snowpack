@@ -30,6 +30,7 @@ class Side:
     weight: float = T.WEIGHT
     control: bool = False
     way: str | None = None           # another way for the records to steer (``ways.WAYS``); None = as in the first training
+    prepare: str | None = None       # "module:function" of (Observed, the start's runs) -> Observed, once before a training
 
 
 def _way(key: str, title: str, way: str) -> Side:
@@ -40,6 +41,8 @@ SIDES = {s.key: s for s in (
     Side("P", "pits only", None),
     Side("I", "pits and your records, as in the first training", "train:observed"),
     Side("F", "pits and your records, scored more fairly", "train:observed", "fair:fair_record_score"),
+    Side("D", "pits and your records, scored more fairly, with doubled and shifted dates tidied", "train:observed",
+         "fair:fair_record_score", prepare="tidy:tidy"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
     Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
     # the twelfth list's ideas 55 to 61: the fairer score of side F, used in another way (ADR-880)
@@ -51,6 +54,7 @@ SIDES = {s.key: s for s in (
     _way("F60", "your records count more where pits are few", "few"),
     _way("F61", "a different half of your winters each round", "halves"),
     Side("P57", "pits only, and only the layer settings may move", None, way="layers"),  # what F57 must also beat
+    Side("B", "pits, your records scored more fairly, and a weak layer at the depth where avalanches broke", "breaks:observed", "breaks:score"),
 )}
 
 

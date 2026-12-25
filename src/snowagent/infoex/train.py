@@ -290,6 +290,13 @@ def pit_scores(pool, pack: dict, group: str, genomes: list[dict]) -> list[float]
     return [float(p) for p in 100.0 * np.mean(pit_table(pool, pack, group, genomes)[1], axis=0)]
 
 
+def start_runs(pool, pack: dict, group: str, genome: dict) -> dict[tuple[str, str], dict]:
+    """One version's weather-only winters, without the winters hidden from this start."""
+    seasons = [s for s in pack["seasons"] if s["season"] not in set(pack["groups"][group])]
+    runs = pool.map(_season_runs, [(s["name"], s["code"], f"fix-{group}.json", [genome]) for s in seasons])
+    return {(s["plot"], s["season"]): r[0] for s, r in zip(seasons, runs, strict=True)}
+
+
 def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, obs: Observed | None, state_file: Path,
               say: Callable[[str], None], score: Callable = record_score, weight: float = WEIGHT, way: str | None = None) -> dict:
     """One training, resumed from its last finished round. The state file (in the vault) is the only record of scores.
