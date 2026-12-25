@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: how deep each earlier snow surface sits
+- A model winter in the training tools now also reports, for each day, how deep the snow surface of every earlier day sits. Scores of layer depth
+  and layer life built on it failed on invented records (twelfth list 23 to 27), so no training side was added. No model, score or site change.
+
 ## 2026-12-25 InfoEx local tools: score only widespread, plot-like weak layers (ADR-798)
 - A second way to use the records in training counts only layers graded widespread, at treeline and on more than sunny slopes. Other recorded
   layers neither help nor hurt a version. Built and tested on invented files only. No model, score, site or forecast change.
