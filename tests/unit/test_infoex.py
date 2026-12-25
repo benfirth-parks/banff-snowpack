@@ -986,7 +986,7 @@ def _run_all(v, pack, files, *more):
 
 
 def test_run_all_goes_on_after_a_failed_test_and_lets_only_settings_out(tmp_path, monkeypatch):
-    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "bad"}, {"test": "own"}, {"test": "train", "sides": ["P", "I", "W", "Ix"]}])
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "bad"}, {"test": "own"}, {"test": "train", "sides": ["P", "I", "W", "Ix"], "hidden_start": False}])
 
     def bad(ctx):
         raise ValueError(SECRET)
@@ -1013,7 +1013,7 @@ def test_run_all_goes_on_after_a_failed_test_and_lets_only_settings_out(tmp_path
 
 
 def test_run_all_carries_on_from_the_first_training(tmp_path, monkeypatch):
-    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "I"]}])
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "I"], "hidden_start": False}])
     assert CliRunner().invoke(app, ["train", str(v), "--pack", str(pack)]).exit_code == 0
     r = _run_all(v, pack, files)
     assert r.output.count("already finished") == 2, r.output
@@ -1043,7 +1043,7 @@ def test_run_all_stops_tidily_and_leaves_an_unfinished_side_in_the_vault(tmp_pat
     monkeypatch.setattr(queue, "close_vault", lambda *a: closed.append(1))
     r = _run_all(v, pack, files)
     assert r.exit_code == 1 and "stopped" in r.output and "Test 2" not in r.output and closed == [1]
-    assert set(json.loads((files / "out.json").read_text())["runs"]) == {"A-1-P"}
+    assert set(json.loads((files / "out.json").read_text())["runs"]) == {"A-h-P"}
 
 
 def test_run_all_checks_everything_before_it_starts(tmp_path, monkeypatch):
@@ -1059,7 +1059,10 @@ def test_only_trained_settings_pass_the_gate(tmp_path):
     pack = train.load_pack(folder)
     spec = train._spec(folder, pack["free"])
     g = train._plain(train.start_genome(folder, "A", spec))
-    assert queue.clean(g | {"pit": 61.2}, folder, "A", pack, spec) == g
+    assert queue.clean(g | {"pit": 61.2}, folder, "A", pack, spec, 17) == g
+    gene = "snow_mult_bow"
+    out = queue.clean(g | {"genes": g["genes"] | {gene: 1.0234567}}, folder, "A", pack, spec)
+    assert out["genes"][gene] == 1.02 and all(out["genes"][k] == v for k, v in g["genes"].items() if k not in pack["free"])
     fixed = next(k for k, v in g["genes"].items() if k not in pack["free"] and isinstance(v, float))
     for genes in (g["genes"] | {"note": SECRET}, g["genes"] | {fixed: g["genes"][fixed] + 1e-3}, g["genes"] | {fixed: SECRET}):
         with pytest.raises((guard.VaultError, ValueError)):
@@ -1101,3 +1104,16 @@ def test_season_run_skips_only_the_hardness(tmp_path, monkeypatch):
         return [{**t, "days": {d: (z, dz, sk) for d, (z, dz, _, sk) in t["days"].items()}} for t in run["tracks"]]
 
     assert without_hardness(full) == without_hardness(fast)
+
+
+def test_the_random_start_stays_in_the_vault(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "Ix"]}])
+    used, real = [], train.train_one
+    monkeypatch.setattr(train, "train_one", lambda pool, f, pk, g, s, *a, **k: used.append(s) or real(pool, f, pk, g, s, *a, **k))
+    r = _run_all(v, pack, files)
+    secret = (v / "training" / "hidden-start").read_text()
+    assert used == [int(secret)] * 2 and int(secret) > 2**64
+    text = (files / "out.json").read_text()
+    assert set(json.loads(text)["runs"]) == {"A-h-P", "A-h-Ix"} and secret not in text + r.output
+    _run_all(v, pack, files)
+    assert (v / "training" / "hidden-start").read_text() == secret and len(used) == 2

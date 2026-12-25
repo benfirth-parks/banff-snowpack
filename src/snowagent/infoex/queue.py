@@ -12,7 +12,9 @@ A test is a function of a ``Context``. It may write only to ``ctx.out`` (in the 
 from __future__ import annotations
 
 import json
+import math
 import os
+import secrets
 import signal
 import subprocess
 import time
@@ -30,6 +32,7 @@ from snowagent.infoex.settings import Settings
 
 PLAN_FILE = "run.json"
 STATUS_DIR = "run-all"
+DIGITS = 3  # figures kept of each trained setting that leaves the vault
 WHAT = "Trained snowpack model settings. No InfoEx record, score or count is in this file."
 
 
@@ -87,6 +90,19 @@ def _training_folder(ctx: Context, pool, pack: dict, spec) -> Path:
     return base / f"{name}-{ctx.inputs}"
 
 
+HIDDEN = "h"  # start label of the trainings whose random draws are known to the vault only
+
+
+def hidden_start(folder: Path) -> int:
+    """A random start drawn once in the vault and kept there: never printed, never exported. With a public start, anyone
+    could replay every version a training tried and see which ones the records chose."""
+    f = folder / "hidden-start"
+    if not f.is_file():
+        folder.mkdir(parents=True, exist_ok=True)
+        f.write_text(str(secrets.randbits(128)))
+    return int(f.read_text())
+
+
 def _reuse_pits_only(folder: Path, name: str, rounds: int) -> None:
     """A finished pits-only training does not depend on the records, so one kept under other records counts too."""
     code = folder.name.partition("-code-")[2]
@@ -114,13 +130,15 @@ def run_training(ctx: Context) -> None:
     pack = T.load_pack(ctx.pack)
     rounds = pack["rounds"]
     todo = [sides.side(k) for k in ctx.opts["sides"]]
-    runs = [(sd, g, s) for sd in todo for s in pack["seeds"] for g in sorted(pack["groups"])]
+    starts = [HIDDEN] if ctx.opts.get("hidden_start", True) else pack["seeds"]
+    runs = [(sd, g, s) for sd in todo for s in starts for g in sorted(pack["groups"])]
     spec = T._spec(ctx.pack, pack["free"])
     seen: dict[str, T.Observed] = {}
     unusable: set[str] = set()
     pool = ProcessPoolExecutor(ctx.workers, initializer=T._worker, initargs=(str(ctx.pack),))
     try:
         folder = _training_folder(ctx, pool, pack, spec)
+        secret = hidden_start(ctx.vault.root / "training") if starts == [HIDDEN] else None
         for i, (sd, g, s) in enumerate(runs, 1):
             name = T._name(g, s, sd.key)
             f = folder / f"{name}.json"
@@ -131,9 +149,9 @@ def run_training(ctx: Context) -> None:
                 try:
                     if sd.observe and sd.observe not in seen:
                         seen[sd.observe] = sides.load(sd.observe)(ctx.data, ctx.settings)
-                    obs = sides.records_for(sd, seen[sd.observe], pack, g) if sd.observe else None
+                    obs = sides.records_for(sd, seen[sd.observe], pack, g, secret or 835) if sd.observe else None
                     ctx.say(f"  training {i} of {len(runs)}: {sd.title}")
-                    st = T.train_one(pool, ctx.pack, pack, g, s, sd.key, obs, f, lambda m: ctx.say("  " + m),
+                    st = T.train_one(pool, ctx.pack, pack, g, secret or s, sd.key, obs, f, lambda m: ctx.say("  " + m),
                                      sides.load(sd.score), sd.weight)
                 except Stopped:
                     raise
@@ -143,23 +161,28 @@ def run_training(ctx: Context) -> None:
             elif st:
                 ctx.say(f"  training {i} of {len(runs)}: already finished")
             if st:
-                ctx.settings_out[name] = clean(st["pool"][0]["g"], ctx.pack, g, pack, spec)
+                ctx.settings_out[name] = clean(st["pool"][0]["g"], ctx.pack, g, pack, spec, ctx.opts.get("digits", DIGITS))
     except KeyboardInterrupt:
         raise Stopped("Stopped.") from None
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
-        whole = {(sd.key, s) for sd in todo for s in pack["seeds"]
+        whole = {(sd.key, str(s)) for sd in todo for s in starts
                  if all(T._name(g, s, sd.key) in ctx.settings_out for g in pack["groups"])}
-        for k in [k for k in ctx.settings_out if (k.split("-")[2], int(k.split("-")[1])) not in whole]:
+        for k in [k for k in ctx.settings_out if (k.split("-")[2], k.split("-")[1]) not in whole]:
             del ctx.settings_out[k]  # an unfinished side is not read, so it does not leave the vault
 
 
-def clean(genome: dict, folder: Path, group: str, pack: dict, spec) -> dict:
-    """The gate for what leaves the vault: a known set of settings, each a plain value the model accepts, and only the
-    trained ones different from the stored start."""
+def _round(v, digits: int):
+    return float(f"{v:.{digits}g}") if isinstance(v, float) and math.isfinite(v) else v
+
+
+def clean(genome: dict, folder: Path, group: str, pack: dict, spec, digits: int = DIGITS) -> dict:
+    """The gate for what leaves the vault: a known set of settings, each a plain value the model accepts, only the trained
+    ones different from the stored start, and those rounded, so that they say less about the records."""
     from snowagent.lab.genome import make_genome
 
-    out = {k: genome[k] for k in ("schema_version", "family", "genes")}
+    genes = {k: _round(v, digits) if k in pack["free"] else v for k, v in genome["genes"].items()}
+    out = {"schema_version": genome["schema_version"], "family": genome["family"], "genes": genes}
     start = T.start_genome(folder, group, spec)
     ok = set(out["genes"]) == set(start.genes) and T._plain(make_genome(out["family"], out["genes"], spec)) == out
     ok = ok and all(isinstance(v, int | float | str | bool) for v in out["genes"].values())

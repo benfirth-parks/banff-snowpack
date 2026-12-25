@@ -8139,6 +8139,8 @@ records had no control, so it could not show whether a change came from what the
   training winter's records, all plots together, layers and depths, on the same day of the season. Hidden winters are never used. The swap is
   fixed by the start, and among random swaps the one that leaves most plot-winters with records is taken.
 - *Reuse.* Finished trainings count if one stored start still gets the same pit score. A pits-only training counts whatever the records.
+- *Hidden start.* Trainings draw their random start once in the vault and keep it there; with a public start anyone could replay the versions tried
+  and see which ones the records chose. Trained settings are rounded to 3 figures before they leave. Every side, pits only included, uses that start.
 - *Speed.* Season runs leave out the hardness fit, which changes nothing the records are compared with (66 of 66 runs identical).
 **Test.** Invented files only. The marks were written before the code: a side must beat pits alone and its own control.
 

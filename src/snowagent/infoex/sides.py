@@ -108,10 +108,10 @@ def wrong_winter(obs: T.Observed, want: list[tuple[str, str]], seed: int) -> T.O
     return replace(obs, **out)
 
 
-def records_for(sd: Side, obs: T.Observed | None, pack: dict, group: str) -> T.Observed | None:
-    """What one training of this side is judged on beside the pits."""
+def records_for(sd: Side, obs: T.Observed | None, pack: dict, group: str, seed: int = 835) -> T.Observed | None:
+    """What one training of this side is judged on beside the pits. ``seed`` fixes which winters a control swaps."""
     if not sd.control:
         return obs
     hidden = set(pack["groups"][group])
     want = [(s["plot"], s["season"]) for s in pack["seasons"] if s["season"] not in hidden]
-    return wrong_winter(obs, want, seed=835 + sorted(pack["groups"]).index(group))
+    return wrong_winter(obs, want, seed=seed + sorted(pack["groups"]).index(group))
