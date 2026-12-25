@@ -8111,4 +8111,5 @@ have been at a plot, so scoring the model on it teaches it nothing useful.
 - *Too few.* Under 15 layers or 5 winters the training stops before it starts. The rule is not loosened afterwards.
 - *Unchanged.* Dates, half credit, crusts, snow depth, weight, starts and random draws are as in ADR-790, and layers are not joined by ADR-795,
   so the rule is the only difference. `check` also counts how much of the grades and treeline aspects it understood.
-**Test.** Invented files only. The marks were written before the code. A pass earns one repeat from a new random start, not a change to the site.
+**Test.** Invented records only: picking versions on pits plus this score did 0.08 points worse than on pits alone (needed +0.1), and 0.02 better than
+with another winter's records (needed +0.1). **Fails.** The side is not trained on real records; the code stays, unused.
