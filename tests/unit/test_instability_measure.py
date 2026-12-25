@@ -72,7 +72,7 @@ def test_avalanche_words(mods):
     assert "facet" not in L.NOTHING.sub(" ", "No new avalanches observed today on the facet layer.")
 
 
-def test_swiss_goals_reward_weak_failed_layers():
+def test_swiss_goals_reward_weak_failed_layers(mods):
     """A number that is high on the failed layer of unstable pits scores 1 on both goals; its opposite scores 0."""
     import swiss
 
