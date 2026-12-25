@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from snowagent.infoex import train as T
-from snowagent.infoex.guard import VaultError
+from snowagent.infoex.guard import Stopped, VaultError
 
 FORMAT = 1
 SEED = 795
@@ -89,7 +89,7 @@ def run_models(folder: Path, bank: dict, out: Path, workers: int, say: Callable[
                 if i % 10 == 0 or i == len(bank["models"]):
                     say(f"  {i} of {len(bank['models'])} models done")
         except KeyboardInterrupt:
-            raise VaultError("Stopped. The same command carries on from the last finished model.") from None
+            raise Stopped("Stopped. The same command carries on from the last finished model.") from None
         finally:
             pool.shutdown(wait=True, cancel_futures=True)
     return {m["id"]: _runs(json.loads((out / f"{m['id']}.json").read_text())["runs"]) for m in bank["models"]}

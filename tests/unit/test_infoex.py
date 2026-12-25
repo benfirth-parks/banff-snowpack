@@ -27,9 +27,12 @@ from snowagent.infoex import (
     guard,
     layerlink,
     model,
+    plotlike,
+    queue,
     report,
     samples,
     settings,
+    sides,
     terms,
     train,
 )
@@ -711,6 +714,78 @@ def test_a_pack_with_a_locked_winter_is_refused(tmp_path):
         train.load_pack(p)
 
 
+# ------------------------------------------------------------------------------------ widespread, plot-like layers (ADR-798)
+
+@pytest.mark.parametrize(("cell", "want"), [
+    ("N NE", {"N", "NE"}), ('["N","SW"]', {"N", "SW"}), ('{"N": true, "S": false}', {"N"}), ("north-east, South", {"NE", "S"}),
+    ("N,NE,E", {"N", "NE", "E"}), ("true", set()), (None, set())])
+def test_aspects(cell, want):
+    assert plotlike.aspects(cell) == want
+
+
+@pytest.mark.parametrize(("change", "want"), [
+    ({}, True), ({"distribution": "Specific"}, False), ({"distribution": None}, False), ({"distribution": "SPECIFIC_WIDESPREAD"}, True),
+    ({"problem": "Wind Slab"}, False), ({"treeline": "S SW"}, False), ({"treeline": "S W"}, True), ({"treeline": None}, False),
+    ({"treeline": '{"N": false}'}, False), ({"treeline": "true"}, True), ({"treeline": None, "banded": False}, True)])
+def test_which_assessments_fit_the_plots(change, want):
+    row = {"distribution": "Widespread", "problem": "Persistent Slab", "banded": True, "treeline": "N NE"}
+    assert plotlike.fits({**row, **change}) is want
+
+
+def _graded_vault(tmp: Path, years=range(2013, 2018)) -> Path:
+    """Each winter: three widespread treeline layers, one isolated, one only alpine, and one no assessment names."""
+    v = _download_vault(tmp)
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace(f"first_season: {SEASON}", "first_season: 2012-2013"))
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    bands = "aspectElevation_Alpine,aspectElevation_Treeline"
+    heads = {**HEAD, "avProblems": f"uuid,obDate,locations,character,sensitivity,distribution,pwls,{bands}",
+             "hazardRating": "uuid,obDate,locations," + ",".join(f"avProblem2_{c}" for c in (
+                 "uuid,character,sensitivity,distribution,pwls," + bands).split(",")),
+             "snowpackDescription": "uuid,obDate,locations,pwls"}
+    av, hz, sp = [], [], []
+    for y in years:
+        p = f"{y}-03-01,Region"
+        av += [f"a{y},{p},Persistent Slab,Reactive,Widespread,Dec 1 FC; Dec 20 SH,N,N NE",
+               f"b{y},{p},Persistent Slab,Reactive,Isolated,Jan 10 FC,N,N", f"c{y},{p},Persistent Slab,Reactive,Widespread,Jan 25 FC,N,"]
+        hz.append(f"h{y},{p},q{y},Deep Persistent Slab,Stubborn,Widespread,Feb 5 SH,,E")
+        sp.append(f"d{y},{p},Feb 20 FC")
+    _download(v / "incoming" / "operationData.csv", {"avProblems": av, "hazardRating": hz, "snowpackDescription": sp}, heads)
+    return v
+
+
+def test_only_widespread_plot_like_layers_are_scored(tmp_path):
+    v = _graded_vault(tmp_path)
+    st = settings.load(v / "settings.yaml")
+    data = formats.combine(formats.read_folder(v / "incoming", fake=True))
+    o = plotlike.observed(data, st)
+    k = ("bow_summit", "2013-2014")
+    D = dt.date
+    assert sorted(o.layers[k]) == [(D(2013, 12, 1), "FC"), (D(2013, 12, 20), "SH"), (D(2014, 2, 5), "SH")]
+    assert sorted(o.aside[k]) == [D(2014, 1, 10), D(2014, 1, 25), D(2014, 2, 20)]
+    every = train.observed(data, st)
+    assert len(every.layers[k]) == 6 and {x for x, _ in every.layers[k]} == {x for x, _ in o.layers[k]} | set(o.aside[k])
+    # a set-aside layer neither helps nor hurts; a model layer no record names still costs
+    found, w = list(o.layers[k]), {k[1]}
+    whole = plotlike.score({k: {"layers": found, "hs": {}}}, o, w)
+    assert whole == 100.0
+    assert plotlike.score({k: {"layers": [*found, (D(2014, 1, 11), "FC")], "hs": {}}}, o, w) == whole
+    assert plotlike.score({k: {"layers": [*found, (D(2014, 3, 25), "FC")], "hs": {}}}, o, w) < whole
+
+
+def test_too_few_plot_like_layers_stop_the_training(tmp_path):
+    v = _graded_vault(tmp_path, years=range(2013, 2017))
+    st = settings.load(v / "settings.yaml")
+    with pytest.raises(guard.VaultError, match="Too few"):
+        plotlike.observed(formats.combine(formats.read_folder(v / "incoming", fake=True)), st)
+
+
+def test_check_counts_the_grades_without_showing_them(tmp_path):
+    r = CliRunner().invoke(app, ["check", str(_graded_vault(tmp_path))])
+    assert r.exit_code == 0, r.output
+    assert "how widespread: 100% understood" in r.output and "aspects at treeline: 100% understood" in r.output
+    assert "Dec 1" not in r.output and "Region" not in r.output
 # ------------------------------------------------------------------- layer table joined to its dates, model bank (ADR-795)
 
 ID1, ID2 = "0a1b2c3d-1111-4222-8333-444455556666", "20251209-1111-4222-8333-444455556667"
@@ -836,3 +911,157 @@ def test_no_prediction_module_imports_the_infoex_tools():
               if not (r := f.relative_to(cache_mod.SRC).as_posix()).startswith(cache_mod.CODE_EXCLUDE)
               and r not in cache_mod.CODE_EXCLUDE and "__pycache__" not in r]
     assert hashed and not [f for f in hashed if imports.search(f.read_text())]
+
+
+# ----------------------------------------------------------------------------- several tests in one vault opening (ADR-835)
+
+def test_wrong_winter_moves_whole_winters_and_never_uses_a_hidden_one():
+    winters = [f"{y}-{y + 1}" for y in range(2012, 2019)]
+    layers, depth = {}, {}
+    for i, s in enumerate(winters):
+        for p in ("bow_summit", "goats_eye"):
+            layers[(p, s)] = [(dt.date(int(s[:4]) + 1, 2, 1 + i), "FC")]  # the day of February names the winter
+            depth[(p, s)] = {dt.date(int(s[:4]) + 1, 1, 1): 100.0 + i}
+    obs = plotlike.PlotLike(layers, depth, {("bow_summit", winters[0]): [dt.date(2013, 3, 1)]})
+    want = [(p, s) for p in ("bow_summit", "goats_eye") for s in winters[1:]]  # the first winter is hidden
+    out = sides.wrong_winter(obs, want, 835)
+    assert isinstance(out, plotlike.PlotLike) and not out.aside
+    assert set(out.layers) == set(out.depth) == set(want)
+    used = []
+    for i, s in enumerate(winters):
+        if not i:
+            continue
+        (d, _), = out.layers[("bow_summit", s)]
+        donor = d.day - 1 if d.year == int(s[:4]) + 1 and d.month == 2 else pytest.fail("the date left its season")
+        assert donor not in (0, i) and out.layers[("goats_eye", s)] == out.layers[("bow_summit", s)]
+        assert list(out.depth[("bow_summit", s)].values()) == [100.0 + donor]
+        used.append(donor)
+    assert sorted(used) == [1, 2, 3, 4, 5, 6]
+    assert sides.wrong_winter(obs, want, 835) == out  # fixed, not drawn again on a restart
+    with pytest.raises(guard.VaultError):
+        sides.wrong_winter(obs, want[:1], 835)
+
+
+def test_side_names():
+    assert sides.side("Ix").control and sides.side("Ix").observe == sides.side("I").observe
+    for bad in ("Px", "Ixx", "Q", "x"):
+        with pytest.raises(guard.VaultError):
+            sides.side(bad)
+
+
+def _run_vault(tmp_path, monkeypatch, tests) -> tuple[Path, Path, Path]:
+    """An invented vault with two winters of records, a small pack and a run.json."""
+    v = _download_vault(tmp_path)
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace(f"first_season: {SEASON}", "first_season: 2012-2013") + 'locations: {"Plot A": bow_summit}\n')
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    _download(v / "incoming" / "operationData.csv", {
+        "weather": [f"w{y}{i},{y}-01-{i:02d},Plot A,{SECRET},{100 + i},0,-4,-9," for y in (2015, 2016) for i in range(10, 20)],
+        "pwlAssessment": [f"q1,L1,Region,2015-01-20,{SECRET},FC,,40,30,Dec 10 2014,Active",
+                          f"q2,L2,Region,2016-01-20,{SECRET},FC,,40,30,Jan 5 2016,Active"]})
+    pack, files = _pack(tmp_path / "pack"), tmp_path / "files"
+    files.mkdir()
+    (files / "run.json").write_text(json.dumps({"format": 1, "tests": tests}))
+    monkeypatch.setattr(train, "ProcessPoolExecutor", _Here)
+    monkeypatch.setattr(queue, "ProcessPoolExecutor", _Here)
+    monkeypatch.setattr(queue, "hangup_as_ctrl_c", lambda: None)
+    monkeypatch.setattr(train, "_case_scores", lambda task: [0.6] * len(task[2]))
+    return v, pack, files
+
+
+def _run_all(v, pack, files, *more):
+    return CliRunner().invoke(app, ["run-all", str(v), "--pack", str(pack), "--files", str(files),
+                                    "--out", str(files / "out.json"), *more])
+
+
+def test_run_all_goes_on_after_a_failed_test_and_lets_only_settings_out(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "bad"}, {"test": "own"}, {"test": "train", "sides": ["P", "I", "W", "Ix"]}])
+
+    def bad(ctx):
+        raise ValueError(SECRET)
+
+    def own(ctx):
+        ctx.out.mkdir(parents=True)
+        (ctx.out / "answer.md").write_text("PRIVATE-ANSWER")
+        return ctx.out / "answer.md"
+
+    ok = lambda *a: None  # noqa: E731
+    monkeypatch.setitem(queue.TESTS, "bad", queue.Test("a broken one", "nothing", bad, ok))
+    monkeypatch.setitem(queue.TESTS, "own", queue.Test("an answer for the owner", "nothing", own, ok))
+    r = _run_all(v, pack, files, "--only-check")
+    assert r.exit_code == 0 and not (v / "run-all").exists(), r.output
+    r = _run_all(v, pack, files)
+    assert "unexpected ValueError" in r.output and "2 of 3 tests finished" in r.output
+    assert SECRET not in r.output and "PRIVATE-ANSWER" not in r.output and "Too few widespread" in r.output
+    res = json.loads((files / "out.json").read_text())
+    assert set(res) == {"what", "pack", "runs"} and set(res["runs"]) == {"A-1-P", "A-1-I", "A-1-Ix"}  # W had too few layers
+    assert all(set(x) == {"schema_version", "family", "genes"} for x in res["runs"].values())
+    assert "PRIVATE-ANSWER" in CliRunner().invoke(app, ["answers", str(v)]).output
+    r = _run_all(v, pack, files)
+    assert r.output.count("already finished") == 3
+
+
+def test_run_all_carries_on_from_the_first_training(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "I"]}])
+    assert CliRunner().invoke(app, ["train", str(v), "--pack", str(pack)]).exit_code == 0
+    r = _run_all(v, pack, files)
+    assert r.output.count("already finished") == 2, r.output
+    # other records: the pits-only training still counts, the one with records is run again
+    f = v / "incoming" / "operationData.csv"
+    f.write_text(f.read_text().replace(",110,0,", ",111,0,"))
+    r = _run_all(v, pack, files)
+    assert r.output.count("already finished") == 1, r.output
+    # another model: nothing is reused
+    monkeypatch.setattr(train, "_case_scores", lambda task: [0.7] * len(task[2]))
+    r = _run_all(v, pack, files)
+    assert "model code has changed" in r.output and "already finished" not in r.output
+    r = _run_all(v, pack, files)
+    assert r.output.count("already finished") == 2, r.output
+
+
+def test_run_all_stops_tidily_and_leaves_an_unfinished_side_in_the_vault(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "I"]}, {"test": "train", "sides": ["Ix"]}])
+    closed, real = [], train.train_one
+
+    def one(pool, folder, pk, g, s, arm, *a, **k):
+        if arm == "I":
+            raise KeyboardInterrupt
+        return real(pool, folder, pk, g, s, arm, *a, **k)
+
+    monkeypatch.setattr(train, "train_one", one)
+    monkeypatch.setattr(queue, "close_vault", lambda *a: closed.append(1))
+    r = _run_all(v, pack, files)
+    assert r.exit_code == 1 and "stopped" in r.output and "Test 2" not in r.output and closed == [1]
+    assert set(json.loads((files / "out.json").read_text())["runs"]) == {"A-1-P"}
+
+
+def test_run_all_checks_everything_before_it_starts(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P"]}, {"test": "bank", "models": "missing.json"}])
+    r = _run_all(v, pack, files)
+    assert r.exit_code == 2 and "No models file" in r.output and not (v / "training").exists()
+    r = CliRunner().invoke(app, ["run-all", str(v), "--pack", str(pack), "--files", str(files), "--out", str(v / "x.json")])
+    assert r.exit_code == 2 and "outside the vault" in r.output
+
+
+def test_only_trained_settings_pass_the_gate(tmp_path):
+    folder = _pack(tmp_path / "pack")
+    pack = train.load_pack(folder)
+    spec = train._spec(folder, pack["free"])
+    g = train._plain(train.start_genome(folder, "A", spec))
+    assert queue.clean(g | {"pit": 61.2}, folder, "A", pack, spec) == g
+    fixed = next(k for k, v in g["genes"].items() if k not in pack["free"] and isinstance(v, float))
+    for genes in (g["genes"] | {"note": SECRET}, g["genes"] | {fixed: g["genes"][fixed] + 1e-3}, g["genes"] | {fixed: SECRET}):
+        with pytest.raises((guard.VaultError, ValueError)):
+            queue.clean(g | {"genes": genes}, folder, "A", pack, spec)
+
+
+@pytest.mark.parametrize("image,codes,want", [(None, [], False), ({"image-path": "x"}, [0], True), ({"image-path": "x"}, [1, 0], True),
+                                              ({"image-path": "x"}, [1, 1, 1], False)])
+def test_closing_the_vault(tmp_path, monkeypatch, image, codes, want):
+    said, calls, left = [], [], list(codes)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(guard, "_image_of", lambda *a: image)
+    monkeypatch.setattr(queue.subprocess, "run", lambda c, **k: calls.append(c) or subprocess.CompletedProcess(c, left.pop(0)))
+    assert queue.close_vault(guard.Vault(tmp_path, "real"), said.append, tries=3, wait=0) is want
+    assert ("STILL OPEN" in said[-1]) is not want and all("-force" not in c for c in calls)

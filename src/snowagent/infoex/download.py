@@ -262,6 +262,7 @@ def _shapes(name: str, recs: list[dict]) -> dict[str, dict[str, int]]:
 
 
 def read_download(path: Path) -> list:
+    from snowagent.infoex import plotlike
     from snowagent.infoex.formats import Table, parse_size
 
     tables, odd = _read(path)
@@ -283,6 +284,8 @@ def read_download(path: Path) -> list:
         named = _mentions(name, recs)
         if named and name != "snowpackDescription":
             out.append(Table("pwl", path.name, pd.DataFrame(named), [], {}))
+        if name in ("hazardRating", "avProblems") and (graded := plotlike.assessments(name, recs)):
+            out.append(Table(plotlike.KIND, path.name, pd.DataFrame(graded), [], {}))
         if name == "snowpackDescription":
             recs, bad = named, {}
         elif name == "snowpack":
