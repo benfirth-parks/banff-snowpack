@@ -1,4 +1,4 @@
-"""Do the records favour the pieces proposed for the next frozen model? (ADR-866)
+"""Do the records favour the pieces in the frozen model of 25 Dec 2026? (ADR-866)
 
 The pieces (new-snow density, eight rules, grain blend, layer cuts) were judged on pits only. Here the same past winters, already run in
 every combination from public weather (``freeze-pieces.json``), are compared with the vault's weak layers and snow depths. Nothing is
@@ -140,10 +140,48 @@ def comparisons(runs: dict) -> list[dict]:
     out.append(c("alone-E", PIECES["E"], (("rebuild", "E"), ("rebuild", ""))))
     for p in "HBC":
         out.append(c(f"alone-{p}", PIECES[p], (("rebuild", "".join(x for x in FULL if x in p + "E")), ("rebuild", "E"))))
-    out.append(c("site", "All the pieces on today's site model", (("site", FULL), ("site", SITE))))
+    out.append(c("site", "All the pieces on today's site model (the frozen version)", (("site", FULL), ("site", SITE))))
     blocks = sorted(b[5:] for b in runs if b.startswith("pick-"))
     out.append(c("pick", "Banff published pick, against today's way of choosing", *(((f"pick-{b}", FULL), (f"today-{b}", FULL)) for b in blocks)))
     return out
+
+
+def _near(d: dt.date, layers: list) -> bool:
+    return any(abs((d - b).days) <= T.TOL_DAYS for b, _ in layers)
+
+
+def dropped(models: list[tuple[Runs, Runs]], obs: T.Observed, wrong: list[T.Observed], winters: list[str], w: np.ndarray) -> dict:
+    """Of the weak layers drawn without the pieces (second of each pair), how often do the records name those the pieces keep, and
+    those they drop? And those they add. ``chance`` is the same with the wrong winters' records. ``w``: winter weights, one row a draw."""
+    keys = {k for _, a in models for k in a}
+    many = {k: sum(k in a for _, a in models) for k in keys}
+    lists = [(k, 1.0 / many[k], b[k]["layers"], a[k]["layers"]) for b, a in models for k in a]
+    lots = [(k, share, [d for d, _ in old if _near(d, new)], [d for d, _ in old if not _near(d, new)], [d for d, _ in new if not _near(d, old)])
+            for k, share, new, old in lists if k[1] in winters]
+
+    def tally(o: T.Observed) -> np.ndarray:
+        n = np.zeros((len(winters), 3, 2))
+        for k, share, *kinds in lots:
+            if rec := o.layers.get(k):
+                for j, days in enumerate(kinds):
+                    n[winters.index(k[1]), j] += share * np.array([sum(_near(d, rec) for d in days), len(days)])
+        return n
+
+    def rates(n: np.ndarray) -> np.ndarray:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            t = np.tensordot(w, n, 1)
+            return 100.0 * t[..., 0] / t[..., 1]
+
+    real = rates(tally(obs))
+    gap = real[:, 0] - real[:, 1]
+    boot = gap[1:][np.isfinite(gap[1:])]
+    chance = rates(sum(tally(o) for o in wrong))[0] if wrong else np.full(3, np.nan)
+    span = [float(x) for x in np.percentile(boot, [5, 95])] if len(boot) and np.isfinite(gap[0]) else None
+    names = ("kept", "dropped", "added")
+    return {**{n: None if np.isnan(x) else float(x) for n, x in zip(names, real[0], strict=True)},
+            "chance": {n: None if np.isnan(x) else float(x) for n, x in zip(names, chance, strict=True)},
+            "kept_less_dropped": None if span is None else float(gap[0]), "range_90": span,
+            "reading": "no answer" if span is None else "drops weaker ones" if span[0] > 0 else "drops better ones" if span[1] < 0 else "can't tell"}
 
 
 def _mean_gap(pairs: list, scores: dict) -> np.ndarray:
@@ -153,12 +191,12 @@ def _mean_gap(pairs: list, scores: dict) -> np.ndarray:
     return np.where(n > 0, np.nansum(d, 0) / np.maximum(n, 1), np.nan)
 
 
-def verdict(net: float | None, rng: list[float] | None) -> str:
+def verdict(net: float | None, rng: list[float] | None, beats: int, sets: int) -> str:
     if net is None or rng is None:
         return "no answer"
-    if net >= MARK and rng[0] > 0:
+    if net >= MARK and rng[0] > 0 and beats == sets:
         return "for"
-    return "against" if net <= -MARK and rng[1] < 0 else "can't tell"
+    return "against" if net <= -MARK and rng[1] < 0 and beats == 0 else "can't tell"
 
 
 def compare(runs: dict, obs: T.Observed, draws: int = DRAWS) -> dict:
@@ -166,7 +204,7 @@ def compare(runs: dict, obs: T.Observed, draws: int = DRAWS) -> dict:
     have = {s for vs in runs.values() for r in vs.values() for _, s in r}
     winters = sorted(obs.winters() & have)
     layered = sorted({s for (_, s), v in obs.layers.items() if v} & have)
-    res = {"mark": MARK, "winters": len(winters), "winters_with_layers": len(layered), "rows": []}
+    res = {"mark": MARK, "winters": len(winters), "winters_with_layers": len(layered), "rows": [], "dropped": []}
     if len(layered) < MIN_WINTERS:
         return res | {"answer": "no answer"}
     comps, n = comparisons(runs), len(winters)
@@ -190,20 +228,27 @@ def compare(runs: dict, obs: T.Observed, draws: int = DRAWS) -> dict:
     def num(x: float) -> float | None:
         return float(x) if np.isfinite(x) else None
 
-    real, wrong = scores(obs), [scores(o) for o in wrong_winters(obs, winters)]
+    others = wrong_winters(obs, winters)
+    real, wrong = scores(obs), [scores(o) for o in others]
     parts = [scores(obs, i, slice(0, 1)) for i in (0, 1)]
     for c in comps:
         g = _mean_gap(c["pairs"], real)
         alt = np.array([_mean_gap(c["pairs"], x) for x in wrong])
         k = np.isfinite(alt).sum(0)
         ctl = np.where(k > 0, np.nansum(alt, 0) / np.maximum(k, 1), np.nan)
-        net = g - ctl
+        net, each = g - ctl, alt[np.isfinite(alt[:, 0]), 0]
+        beats = int((g[0] > each).sum())  # a true gain should top every wrong winter's
         boot = net[1 + n:][np.isfinite(net[1 + n:])]
         span = [float(x) for x in np.percentile(boot, [5, 95])] if len(boot) and np.isfinite(net[0]) else None
         single = net[1:1 + n][np.isfinite(net[1:1 + n])]
         res["rows"].append({"key": c["key"], "name": c["name"], "net": num(net[0]), "range_90": span, "gain": num(g[0]), "wrong_winter": num(ctl[0]),
                             "layers": num(_mean_gap(c["pairs"], parts[0])[0]), "depth": num(_mean_gap(c["pairs"], parts[1])[0]),
-                            "ahead": int((single > 0).sum()), "winters": len(single), "reading": verdict(num(net[0]), span)})
+                            "ahead": int((single > 0).sum()), "winters": len(single), "beats": beats, "wrong_sets": len(each),
+                            "reading": verdict(num(net[0]), span, beats, len(each))})
+    draw = w[[0, *range(1 + n, len(w))]]
+    for key, name, less in [("set", "All the pieces", SITE), *((f"in-{p}", PIECES[p], FULL.replace(p, "")) for p in PIECES)]:
+        pairs = list(zip(models(STORED, FULL), models(STORED, less), strict=True))
+        res["dropped"].append({"key": key, "name": name, **dropped(pairs, obs, others, winters, draw)})
     return res | {"answer": res["rows"][0]["reading"]}
 
 
@@ -214,6 +259,10 @@ ANSWER = {
     "against": "**Your records speak against the freeze pieces.** With all of them on, the model fits your weak layers and snow depths worse.",
     "can't tell": "**Your records can't tell.** Any difference the pieces make is too small or too uneven to see. This is not a vote against them.",
     "no answer": "**No answer.** Too few winters have dated weak layers that could be matched to a plot."}
+# the first row's readings on 320 sets of invented records (40 of each kind and quality), before any real one was read
+BLUNT = ("**This is a blunt check, so read it as a hint.** On 320 sets of invented records it said can't tell 84% of the time. It said \"for\" in 10% of the "
+         "sets that truly sided with the pieces, and in 6% of those that took no side. It said \"against\" in 21% of the sets that truly sided "
+         "against them, and in 9% of those that took no side.")
 SECTIONS = [("The set (this row decides)", ("set",)), ("Each piece: the full set with it, against the full set without it", tuple(f"in-{p}" for p in PIECES)),
             ("Each piece alone: rules on the plain model, the others on top of the rules", ("alone-E", "alone-H", "alone-B", "alone-C")),
             ("Other checks", ("site", "pick"))]
@@ -226,6 +275,7 @@ def markdown(s: dict) -> str:
     out = ["# Do your records favour the freeze pieces?", "", "Research and decision support only, not an avalanche forecast.", "", ANSWER[s["answer"]], ""]
     if not s["rows"]:
         return "\n".join(out)
+    out += [BLUNT, ""]
     by = {r["key"]: r for r in s["rows"]}
     for title, keys in SECTIONS:
         out += [f"## {title}", "", "| | Net gain | 90% range | Before the correction | Weak layers | Snow depth | Wrong winters | Winters better | Reading |", "|---|---|---|---|---|---|---|---|---|"]
@@ -234,12 +284,26 @@ def markdown(s: dict) -> str:
             out.append(f"| {r['name']} | {n(r['net'])} | {span} | {n(r['gain'])} | {n(r['layers'])} | {n(r['depth'])} | {n(r['wrong_winter'])} | "
                        f"{r['ahead']} of {r['winters']} | {r['reading']} |")
         out.append("")
-    out += ["## How to read it", "",
+
+    def pc(x: float | None) -> str:
+        return "-" if x is None else f"{x:.0f}%"
+
+    out += ["## Which weak layers do the pieces drop?", "",
+            "Share of the model's weak layers that your records name within 3 days. In brackets: the same with other winters' records, which is luck.", "",
+            "| | Layers kept | Layers dropped | Layers added | Kept less dropped | 90% range | Reading |", "|---|---|---|---|---|---|---|"]
+    for r in s["dropped"]:
+        cells = " | ".join(f"{pc(r[k])} ({pc(r['chance'][k])})" for k in ("kept", "dropped", "added"))
+        span = "-" if r["range_90"] is None else f"{n(r['range_90'][0])} to {n(r['range_90'][1])}"
+        out.append(f"| {r['name']} | {cells} | {n(r['kept_less_dropped'])} | {span} | {r['reading']} |")
+    out += ["", "- **Drops better ones** would count against the pieces: your records name the dropped layers more often than the kept ones.",
+            "- **Drops weaker ones** is expected, and is not proof for the pieces. On invented records it came up often whether the pieces were right or not.",
+            "- A dropped share near its bracket means those layers were no better than luck. One well above it means some real layers went too.", "",
+            "## How to read it", "",
             "- Points out of 100. Plus means the pieces fit your records better. The score is 70% weak layers and 30% snow depth.",
             "- **Net gain** is the gain less what other winters' records give. The pieces draw fewer weak layers, which costs points against any records. "
             "The net gain takes that off.",
-            f"- **For** needs a net gain of at least {s['mark']:.0f} and a range wholly above 0. **Against** needs a net loss of at least {s['mark']:.0f} and a "
-            "range wholly below 0. Anything else is **can't tell**.",
+            f"- **For** needs a net gain of at least {s['mark']:.0f}, a range wholly above 0, and more than any other winter's records give. **Against** needs a net loss of at least {s['mark']:.0f}, "
+            "a range wholly below 0, and less than any other winter's records give. Anything else is **can't tell**.",
             "- Only the first row decides. With ten more rows, one can read for or against by luck.",
             f"- {s['winters']} winters had records to compare, {s['winters_with_layers']} of them with dated weak layers. 2023-24 onward and your fatality list are left out.",
             "- Your records name the layers people were watching over a wide area, not every layer at the plots. Pits still decide.", ""]

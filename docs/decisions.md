@@ -8115,7 +8115,7 @@ have been at a plot, so scoring the model on it teaches it nothing useful.
 
 
 ## ADR-866: check the freeze pieces against the InfoEx records, for the owner's eyes only (2026-12-25)
-The pieces proposed for the next frozen model (Hedstrom new-snow density, eight rules, grain blend, layer cuts, Banff published pick) were judged on
+The pieces weighed for the frozen model of 25 December (Hedstrom new-snow density, eight rules, grain blend, layer cuts, Banff published pick) were judged on
 pits only. `snowagent-infoex pieces` compares past winters run with the pieces on and off, from public weather, with the vault's weak layers and snow
 depths.
 - The model runs are made beforehand from public data (`freeze-pieces.json`), each winter by stored models that never saw it. No model runs in the
@@ -8123,6 +8123,8 @@ depths.
 - The score is the training's own (ADR-790). Whole winters are redrawn for the range. The pieces draw about a third fewer weak layers, which costs
   points against any records, so what other winters' records give is taken off each gain.
 - The marks were set on invented records. One row decides; the rest are shown. The answer stays in the vault and changes no model.
+- It is a blunt check. On 320 invented sets it said "can't tell" 84% of the time, "for" in 10% of the sets made to side with the pieces (6% of those that
+  took no side), and "against" in 21% of those made to side against them (9% of those that took no side). The answer file says so.
 
 ## ADR-835: several InfoEx tests in one vault opening, each training side with a wrong-winter control (2026-12-25)
 **Context.** No AI tool may work on the owner's computer while the vault is open, and each test was started by hand. The first training with the

@@ -80,12 +80,14 @@ def test_answer_follows_the_records(tmp_path, good, want):
     truth = _truth()
     s = pieces.compare(pieces.load(_file(tmp_path, truth, good)), _obs(truth), draws=200)
     assert s["answer"] == want
-    assert pieces.ANSWER[want] in pieces.markdown(s)
+    text = pieces.markdown(s)
+    assert pieces.ANSWER[want] in text and "nan" not in text and len(s["dropped"]) == 5
 
 
 def test_verdict():
-    assert pieces.verdict(5.0, [1.0, 9.0]) == "for" and pieces.verdict(-5.0, [-9.0, -1.0]) == "against"
-    assert pieces.verdict(5.0, [-1.0, 9.0]) == "can't tell" and pieces.verdict(0.5, [0.1, 0.9]) == "can't tell"
+    assert pieces.verdict(5.0, [1.0, 9.0], 10, 10) == "for" and pieces.verdict(-5.0, [-9.0, -1.0], 0, 10) == "against"
+    assert pieces.verdict(5.0, [-1.0, 9.0], 10, 10) == "can't tell" and pieces.verdict(0.5, [0.1, 0.9], 10, 10) == "can't tell"
+    assert pieces.verdict(5.0, [1.0, 9.0], 9, 10) == "can't tell"  # one wrong winter's records gave as much
 
 
 def test_drawing_more_layers_is_not_a_gain_by_itself(tmp_path):
@@ -100,6 +102,16 @@ def test_drawing_more_layers_is_not_a_gain_by_itself(tmp_path):
     f.write_text(json.dumps(d))
     row = pieces.compare(pieces.load(f), _obs(truth), draws=200)["rows"][0]
     assert row["gain"] > 5 and row["wrong_winter"] > 5 and abs(row["net"]) < 0.6 * row["gain"]
+
+
+def test_dropped_layers_are_checked_against_the_records():
+    w = WINTERS[:2]
+    old = {("bow_summit", x): {"layers": [(dt.date(int(x[:4]), 12, d), "FC") for d in (1, 10, 20)], "hs": {}} for x in w}
+    new = {k: {"layers": [r["layers"][0], (dt.date(int(k[1][:4]), 12, 30), "SH")], "hs": {}} for k, r in old.items()}
+    obs = train.Observed({k: [(r["layers"][0][0], "FC"), (r["layers"][1][0], "FC")] for k, r in old.items()}, {})
+    d = pieces.dropped([(new, old)], obs, pieces.wrong_winters(obs, w), w, np.ones((3, 2)))
+    assert (d["kept"], d["dropped"], d["added"]) == (100.0, 50.0, 0.0) and d["kept_less_dropped"] == 50.0
+    assert d["reading"] == "drops weaker ones" and d["chance"]["kept"] == 100.0  # the invented winters are alike
 
 
 def test_wrong_winters_move_every_record_to_this_winters_dates():
