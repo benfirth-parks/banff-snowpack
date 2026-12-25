@@ -8051,3 +8051,13 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-790: drawn layers as one best set of cuts, priced by real layer thickness (2026-12-25, lab switch, off)
+**Context.** Eleventh list, ideas 67 and 68. The column's thin elements were joined into drawn layers step by step, by six rules added one at a
+time. Every single join rule tried on top gave little, and usually lost at Parker.
+**Decision.** `col_layer_cuts` (fixed, default off) replaces all six joins (element, facet split, thin melt, base, thin, late/deep cap). Dynamic
+programming weighs every set of cuts and draws the cheapest: grain mismatch and hardness spread inside each layer, a price per layer, and how
+unusual the layer's thickness is for its grain class, depth and snow depth. Those odds come from past pits (`config/layer_thickness_odds.json`,
+per area, open winters only; `SNOWAGENT_LAYER_ODDS` names a file with winters left out). Nothing else in the physics or the output rules changes.
+**Result.** Test card first; numbers picked and odds fitted without the winter being scored. See the changelog and best-layer-cuts-2026-12-25.
+**Limits.** The hardness fix was fitted on the old drawing. The same open winters have been used for many tests. The regional map was not tested.
