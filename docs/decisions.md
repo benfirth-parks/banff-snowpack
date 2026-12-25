@@ -8191,7 +8191,11 @@ did not help. The records may still be useful in another role than that of a sec
 - The result is always chosen on pits, or on pits and records together. The floor of 0.5 points below the start holds except where stated.
 - `"starts": 2` in `run.json` gives every side a second random start, after every side has had its first.
 - Without a way, a training is the same as before. Model runs at the spots where records were made (idea 62) are not built.
-**Test.** Invented files only. No model, site or forecast change.
+
+**Test.** Invented records, three deciding truth models, picking on invented pits with observer noise. No way beat pits alone (needed +0.10): `F59` 0.00,
+`F58` -0.10, `F55` -0.12, `F61` -0.23, `F56` -0.28, `F60` -0.31, `F57` -0.70; side `F` itself -0.23. Records at the right spot (62) gave -0.31. The check can show
+a gain: extra pits in place of the records gave +0.13. Flawless records still gave -0.15. The sides are offered for the vault run because the owner
+chose to try the training ideas on real records; hidden pits decide. No model, site or forecast change.
 
 ## ADR-871 — InfoEx training side D: doubled and shifted layer dates tidied first (2026-12-25)
 **Decision.** Side `D` is side `F` (ADR-812) with the recorded dates tidied before the training starts (`tidy.py`).
