@@ -8051,3 +8051,19 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-785: InfoEx local tools read the stacked data download (2026-12-24)
+**Context.** The readers expected one table per file with guessed headings (ADR-280). InfoEx's download, `operationData.csv`,
+stacks ten tables, each after a line such as `****avalanche****`, and their columns differ between winters. The owner read
+out the column names; no record was seen, so how cells are written is still unknown.
+**Decision.** `snowagent.infoex.download` maps the columns of six tables to the existing record types.
+- *Only listed columns are kept.* A stability test's wording is turned into code, score, depth and grain family, then dropped.
+- *Repeats.* Records carry an ID; one found in several files counts once.
+- *Dates* are read year first or with the month as a word. `03/04/2020` could be two days, so it is reported, not guessed.
+- *No likelihood column.* Sensitivity (1-4) plus distribution (1-3) gives a rank for the rank correlation only. It is not the
+  published likelihood scale.
+- *Assessments without a persistent problem* count as days without one, in winters where any problem is named.
+- *Places.* The download has names, not coordinates. `locations` lists them in the vault for the owner to match to plots.
+- *Fatality list.* An avalanche is left out if it was reported or happened on a listed date.
+**Limit.** `check` prints how much of each key column was understood; the owner describes low figures in words. The download's
+snow profile column is not read.

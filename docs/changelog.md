@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 InfoEx local tools read InfoEx's own download (ADR-785)
+- InfoEx gives one file with several tables stacked in it. The tools now read that layout, drop records repeated across files,
+  and list place names in the vault (`snowagent-infoex locations`) for the owner to match to plots. `check` reports every file
+  it cannot read, not only the first, and how much of each key column it understood.
+- Column names came from the owner; built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
 - `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
   as not encrypted, so every real vault was refused. The check now also asks about the disk image (macOS's list of open

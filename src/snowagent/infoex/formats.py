@@ -206,21 +206,35 @@ def read_table(path: Path, extra=None, kind: str | None = None) -> Table:
 
 
 def read_folder(folder: Path, fake: bool, extra=None) -> list[Table]:
+    from snowagent.infoex.download import is_download, read_download
     from snowagent.infoex.guard import check_fake_file
 
-    out = []
+    out, unread = [], []
     for p in sorted(folder.glob("**/*.csv")):
         if fake:
             check_fake_file(p)
-        out.append(read_table(p, extra))
+        try:
+            out += read_download(p) if is_download(p) else [read_table(p, extra)]
+        except VaultError as e:  # one message for all files, not only the first
+            unread.append(str(e))
+    if unread:
+        raise VaultError("\n".join(unread))
     return out
 
 
 def combine(tables: list[Table]) -> dict[str, pd.DataFrame]:
+    """All records per type. InfoEx's download gives each record an ID (``rec``): one that is in several files counts once."""
     out: dict[str, list[pd.DataFrame]] = {}
     for t in tables:
-        out.setdefault(t.kind, []).append(t.frame)
-    return {k: pd.concat(v, ignore_index=True) for k, v in out.items()}
+        if not t.frame.empty:
+            out.setdefault(t.kind, []).append(t.frame)
+    joined = {}
+    for k, v in out.items():
+        df = pd.concat(v, ignore_index=True)
+        if "rec" in df:
+            df = df[df["rec"].isna() | ~df["rec"].duplicated(keep="last")].drop(columns="rec").reset_index(drop=True)
+        joined[k] = df
+    return joined
 
 
 def write_fake_csv(path: Path, rows: list[dict], headings: list[str]) -> None:

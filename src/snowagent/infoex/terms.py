@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 
 MONTHS = {m: i for i, m in enumerate(
@@ -40,26 +41,28 @@ def persistent(text) -> bool:
 
 
 def date_in_name(name, season: str) -> dt.date | None:
-    """The date in a layer name such as ``Dec 9 SH``, ``Feb 14/26 crust`` or ``2025-12-09 SH``."""
+    """The date in a layer name such as ``Dec 9 SH``, ``9 December``, ``Feb 14/26 crust``, ``20251209`` or
+    ``2025-12-09 SH``. A name without a year takes it from the winter it was reported in."""
     if name is None:
         return None
     s = str(name)
-    m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
-    if m:
-        try:
-            return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        except ValueError:
-            return None
-    m = re.search(r"\b([A-Za-z]{3})[a-z]*\.?\s*(\d{1,2})\b", s)
-    if not m or m.group(1).lower() not in MONTHS:
-        return None
-    mon, day = MONTHS[m.group(1).lower()], int(m.group(2))
+    found = [(int(y), int(m), int(d)) for y, m, d in
+             re.findall(r"(?<!\d)((?:19|20)\d\d)[-/]?(\d{1,2})[-/]?(\d{1,2})(?!\d)", s)]
+    words = [(y, m, d) for m, d, y in
+             re.findall(r"\b([A-Za-z]{3})[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s*((?:19|20)\d\d)\b)?", s)]
+    words += [(y, m, d) for d, m, y in
+              re.findall(r"\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*([A-Za-z]{3})[a-z]*\b\.?(?:,?[\s-]*((?:19|20)\d\d)\b)?", s)]
     y0 = int(season[:4])
-    year = y0 if mon >= 9 else y0 + 1
-    try:
-        return dt.date(year, mon, day)
-    except ValueError:
-        return None
+    for y, m, d in words:
+        if m.lower() in MONTHS:
+            mon = MONTHS[m.lower()]
+            found.append((int(y) if y else (y0 if mon >= 9 else y0 + 1), mon, int(d)))
+    for y, mon, d in found:
+        try:
+            return dt.date(y, mon, d)
+        except ValueError:
+            continue
+    return None
 
 
 def likelihood(text) -> int | None:
@@ -71,6 +74,23 @@ def likelihood(text) -> int | None:
         return LIKELIHOOD[s]
     m = re.fullmatch(r"\s*([1-5])\s*", str(text))
     return int(m.group(1)) if m else None
+
+
+SENSITIVITY = {"unreactive": 1, "stubborn": 2, "touchy": 4, "reactive": 3}
+DISTRIBUTION = {"isolated": 1, "specific": 2, "widespread": 3}
+
+
+def problem_rank(sensitivity, distribution) -> float | None:
+    """A rank for how likely an avalanche problem is, from its sensitivity to triggers (1-4) plus its distribution
+    (1-3). InfoEx's download has no likelihood column; this keeps the order only and is not the published likelihood
+    scale. A cell naming two steps takes their middle."""
+    ranks = []
+    for text, scale in ((sensitivity, SENSITIVITY), (distribution, DISTRIBUTION)):
+        hit = [scale[w] for w in re.findall("|".join(scale), str(text or "").lower())]
+        if not hit:
+            return None
+        ranks.append(sum(hit) / len(hit))
+    return sum(ranks)
 
 
 def problem_kind(text) -> str | None:
@@ -87,6 +107,10 @@ def problem_kind(text) -> str | None:
         if word in s:
             return kind
     return None
+
+
+def known_character(text) -> bool:
+    return problem_kind(text) is not None or bool(re.search(r"dry|slab|sluff|unknown", str(text).lower()))
 
 
 def natural(trigger) -> bool:
@@ -110,3 +134,37 @@ def test_outcome(test_type, result, fracture=None) -> tuple[bool, bool]:
     failed = bool(re.search(r"\d", t)) or "CTV" in t
     reactive = failed and bool(re.search(r"\b(SP|SC|PC|RP|Q1|SDN|SDNSP)\b", f) or re.search(r"SP|SC|Q1", f))
     return failed, reactive
+
+
+_TEST = re.compile(r"(?<![A-Za-z])(ECT|PST|CT|DT|RB)(?:\s*(PV|[PNXEMHV])(?![A-Za-z]))?(?![A-Za-z])[\s,:]*(\d{1,3})?")
+
+
+def _json_order(key: str) -> int:
+    return 0 if "type" in key else 1 if "result" in key or "score" in key else 2
+
+
+def split_tests(text) -> list[dict]:
+    """The stability tests in one cell, written as observers do (``CTM 15 (SP) down 45 on SH``; ``ECTP12 @ 30 cm``) or as
+    JSON. Only the code, score, fracture type, depth and grain family are returned, never the wording."""
+    s = str(text)
+    if s.lstrip()[:1] in "[{":
+        try:
+            items = json.loads(s)
+            items = items if isinstance(items, list) else [items]
+            s = "\n".join(" ".join(f"depth {v}" if "depth" in str(k).lower() else str(v) for k, v in
+                                   sorted(x.items(), key=lambda kv: _json_order(str(kv[0]).lower())) if v is not None)
+                          if isinstance(x, dict) else str(x) for x in items)
+        except ValueError:
+            pass
+    starts = list(_TEST.finditer(s))
+    out = []
+    for m, nxt in zip(starts, [*starts[1:], None], strict=False):
+        seg = s[m.end():nxt.start() if nxt else len(s)]
+        kind, letter, num = m.group(1), m.group(2) or "", m.group(3) or ""
+        end = " End" if kind == "PST" and re.search(r"\bend\b", seg, re.I) else ""
+        frac = re.search(r"\b(SP|SC|SDN|PC|RP|RES|BRK|Q1)\b", seg)
+        dep = re.search(r"(?:\bdown\b|\bdn\b|@|\bat\b|\bdepth\b|\u2193)\D{0,6}?(\d{1,3})(?!\d)", seg, re.I) \
+            or re.search(r"(?<!\d)(\d{1,3})\s*cm\b", seg, re.I)
+        out.append({"test_type": kind, "result": f"{kind}{letter}{num}{end}", "fracture": frac.group(1) if frac else None,
+                    "depth_cm": float(dep.group(1)) if dep else None, "layer_grain": grain_family(seg)})
+    return out

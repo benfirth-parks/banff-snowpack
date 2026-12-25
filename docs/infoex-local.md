@@ -48,8 +48,13 @@ In Terminal, from the code folder, with the lab's Python set up as usual:
    This lists each file's table type, row count and any column headings it did not use. If a heading the checks
    need is listed (for example your export calls slab thickness something else), add it under `columns:` in
    `/Volumes/InfoEx/settings.yaml`; the file explains how.
-8. In `settings.yaml`, map InfoEx location names to plots under `locations:` (for example your Bow Summit study
-   plot's InfoEx name to `bow_summit`). Records with coordinates are also matched to the nearest plot within 15 km.
+   InfoEx's own download (`operationData.csv`, several tables in one file) needs no headings mapped. For it, `check`
+   shows how many records each table has and how much of each key column was understood.
+8. Match places to plots: `snowagent-infoex locations /Volumes/InfoEx` lists the place names in your files, most used
+   first, in `/Volumes/InfoEx/locations.yaml`. Open that file and write `bow_summit`, `goats_eye`, `simpson`,
+   `parker_ridge` or `all` after the places that stand for a plot. Leave the rest blank. Running it again keeps your
+   answers. Avalanches, tests and weather at a blank place are not scored; weak layers and hazard assessments at a blank
+   place count for the plots in `region_wide_plots`. Do not share this file: it holds place names.
 
 ## Leaving out fatality-related records
 

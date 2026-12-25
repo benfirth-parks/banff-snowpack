@@ -95,14 +95,15 @@ def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
         if burial is None:
             continue
         fam = grain_family(r.get("grain")) or grain_family(r.get("layer_name"))
+        lid = r.get("layer_id")
         status = str(r.get("status") or "").lower()
         rows.append({**r, "burial": burial, "season": season_of(burial), "family": fam,
                      "basal": "basal" in str(r.get("layer_name") or "").lower(),
-                     "dormant": any(w in status for w in DORMANT)})
+                     "dormant": any(w in status for w in DORMANT),
+                     "key": lid if lid is not None and not pd.isna(lid) else f"{burial}|{fam or '?'}"})
     if not rows:
         return pd.DataFrame()
     df = pd.DataFrame(rows)
-    df["key"] = df["burial"].astype(str) + "|" + df["family"].fillna("?")
     out = []
     for key, g in df.groupby("key"):
         dates = g["date_local"].dropna() if "date_local" in g else pd.Series(dtype=object)
@@ -110,7 +111,7 @@ def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
         dor = g.loc[g["dormant"], "date_local"].dropna() if "date_local" in g else pd.Series(dtype=object)
         first = g.iloc[0]
         out.append({"key": key, "layer_name": first.get("layer_name"), "burial": first["burial"],
-                    "season": first["season"], "family": first["family"], "basal": bool(g["basal"].any()),
+                    "season": first["season"], "family": next(iter(g["family"].dropna()), None), "basal": bool(g["basal"].any()),
                     "location": first.get("location"), "lat": first.get("lat"), "lon": first.get("lon"),
                     "elev_m": first.get("elev_m"), "date_local": first["burial"],
                     "entries": int(len(g)), "last_active": max(act) if len(act) else None,
@@ -326,7 +327,13 @@ def hazard_check(hz: pd.DataFrame, md: ModelData, st: Settings) -> tuple[dict, p
     if placed.empty or md.signals.empty:
         return {"n": 0}, pd.DataFrame()
     placed["kind"] = placed["problem"].map(problem_kind)
-    placed["lik"] = placed["likelihood"].map(likelihood)
+    placed["lik"] = placed["likelihood"].map(likelihood) if "likelihood" in placed else np.nan
+    if "likelihood_rank" in placed:  # InfoEx's own download: sensitivity and distribution instead of a likelihood
+        placed["lik"] = placed["lik"].astype(float).fillna(placed["likelihood_rank"].astype(float))
+        named = set(placed.loc[placed["kind"].notna(), "season"])
+        placed = placed[placed["season"].isin(named)]  # a winter that never names a problem says nothing about them
+        if placed.empty:
+            return {"n": 0}, pd.DataFrame()
     bands = ["all"] + sorted(b for b in placed.get("elev_band", pd.Series(dtype=object)).dropna().unique())
     summ: dict = {"n_records": int(len(placed))}
     sig = _season_days(md.signals)

@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from snowagent.infoex import (
     FAKE_MARKER,
     checks,
+    download,
     exclude,
     formats,
     guard,
@@ -422,3 +423,138 @@ def test_no_infoex_records_tracked_in_repo():
 def test_gitignore_blocks_vaults():
     gi = (ROOT / ".gitignore").read_text()
     assert ".infoex-vault.json" in gi and "*.sparsebundle" in gi
+
+
+# ------------------------------------------------------------------------------------ InfoEx's own stacked download
+
+HEAD = {
+    "avalanche": "uuid,obDate,operation,locations,observers,num,trigger,comments,character,depth,size,grainForm,pwls,occurrenceFrom",
+    "snowpack": "uuid,obDate,operation,locations,exactLocations,elevation,hs,depth,snowProfile,snowStabilityTests,observers",
+    "weather": "uuid,obDate,locations,observers,hs,hn24,tempMax,tempMin,comments",
+    "hazardRating": "uuid,obDate,locations,comment,avProblem1_uuid,avProblem1_character,avProblem1_sensitivity,"
+                    "avProblem1_distribution,avProblem1_aspectElevation_Alpine,avProblem1_aspectElevation_Treeline",
+    "pwlAssessment": "uuid,pwlUUID,locations,obDate,comment,crystalType,crystalType2,depthMax,depthMin,pwl,status",
+}
+
+
+def _download(path: Path, tables: dict[str, list[str]], heads: dict | None = None) -> None:
+    text = FAKE_MARKER + "\n\n"
+    for name, rows in tables.items():
+        text += f"****{name}****\n" + "\n".join([(heads or HEAD).get(name, "uuid,comments"), *rows]) + "\n\n"
+    path.write_text(text.replace("\n", "\r\n"), newline="")
+
+
+def _download_vault(tmp: Path) -> Path:
+    v = tmp / "vault"
+    (v / "incoming").mkdir(parents=True)
+    (v / guard.MARKER).write_text(json.dumps({"kind": "fake-samples"}))
+    (v / "settings.yaml").write_text(f"fatality_exclusions: []\nfirst_season: {SEASON}\nplots: [bow_summit]\n"
+                                     f"region_wide_plots: [bow_summit]\nmodel_dir: {_model_dir(tmp)}\n")
+    first = {
+        "avalanche": [f'a1,2026-01-10,Op,"Plot A; Zone 9",{SECRET},2,Na,"{SECRET}\nsecond line, with a comma",Persistent slab,80-120,2.5,,Dec 10 FC,',
+                      f"a2,2026/01/12,Op,Plot A,{SECRET},1,Sa,,Storm slab,40,1.5,,,2026-01-11"],
+        "fieldSummary": [f"f1,{SECRET}"],
+        "snowpack": [f's1,2026-01-10,Op,Zone 9,Plot A,2040,150,,,"CTM 15 (SP) down 33 on FC 2 mm {SECRET}\nECTN12 @ 90 cm",{SECRET}'],
+        "weather": [f"w1,2026-01-10,Plot A,{SECRET},148,3,-4,-12.5,"],
+        "hazardRating": [f"h1,2026-01-10,Region,{SECRET},p1,PERSISTENT_SLAB,Reactive,Specific,N NE,",
+                         f"h2,2026-01-11,Region,{SECRET},,,,,,"],
+        "pwlAssessment": [f"q1,L1,Region,2026-01-02,{SECRET},FC,,40,30,Dec 10 2025,Active",
+                          f"q2,L1,Region,2026-02-02,{SECRET},FCxr,,60,50,Dec 10 2025,Dormant"],
+    }
+    _download(v / "incoming" / "operationData.csv", first)
+    _download(v / "incoming" / "operationData (1).csv", {"avalanche": first["avalanche"][:1], "weather": first["weather"]})
+    return v
+
+
+def test_download_reads_each_table_and_keeps_no_wording(tmp_path):
+    v = _download_vault(tmp_path)
+    tables = formats.read_folder(v / "incoming", fake=True)
+    data = formats.combine(tables)
+    assert SECRET not in "".join(t.frame.to_csv() for t in tables)
+    av = data["avalanche"]
+    assert len(av) == 2 and av["slab_cm"].tolist() == [40.0, 100.0] or av["slab_cm"].tolist() == [100.0, 40.0]
+    assert sorted(av["date_local"]) == [dt.date(2026, 1, 10), dt.date(2026, 1, 12)]
+    t = data["test"]
+    assert t["result"].tolist() == ["CTM15", "ECTN12"] and t["depth_cm"].tolist() == [33.0, 90.0]
+    assert t["fracture"].tolist() == ["SP", None] and t["layer_grain"].tolist() == ["FC", None]
+    assert data["weather"]["tmin_c"].tolist() == [-12.5]
+    hz = data["hazard"]
+    assert hz[hz["problem"].notna()][["elev_band", "likelihood_rank"]].to_numpy().tolist() == [["Alp", 5.0]]
+    assert len(hz) == 6  # three bands on each of two assessments
+
+
+def test_download_columns_may_change_between_files(tmp_path):
+    f = tmp_path / "x.csv"
+    _download(f, {"avalanche": ["a1,2026-01-10,3,Na"]}, {"avalanche": "uuid,obDate,sizeMax,trigger"})
+    assert formats.combine(formats.read_folder(tmp_path, fake=True))["avalanche"]["size"].tolist() == [3.0]
+
+
+def test_download_with_an_open_quote_is_refused_without_quoting_it(tmp_path):
+    f = tmp_path / "x.csv"
+    _download(f, {"weather": [f'w1,2026-01-10,Plot A,"{SECRET},1,1,1,1,'], "avalanche": ["a1,2026-01-10,,,,,,,,,,,,"]})
+    with pytest.raises(guard.VaultError, match="not closed") as e:
+        formats.read_folder(tmp_path, fake=True)
+    assert SECRET not in str(e.value)
+
+
+def test_download_on_the_command_line(tmp_path):
+    v = _download_vault(tmp_path)
+    run = CliRunner()
+    r = run.invoke(app, ["locations", str(v)])
+    assert r.exit_code == 0, r.output
+    assert "Plot A" not in r.output and "3 place names" not in r.output  # Plot A and Zone 9
+    f = v / "locations.yaml"
+    assert '"Plot A":' in f.read_text() and '"Zone 9":' in f.read_text()
+    f.write_text(f.read_text().replace('"Plot A": ', '"Plot A": bow_summit '))
+    assert run.invoke(app, ["locations", str(v)]).exit_code == 0
+    assert settings.load(v / "settings.yaml").locations == {"Plot A": "bow_summit"}  # kept when listed again
+    r = run.invoke(app, ["check", str(v)])
+    assert r.exit_code == 0, r.output
+    assert "avalanche: 2 rows (1 repeats across files dropped)" in r.output
+    assert "burial date in the layer name: 100% understood" in r.output
+    assert SECRET not in r.output and "Zone 9" not in r.output
+    r = run.invoke(app, ["score", str(v)])
+    assert r.exit_code == 0, r.output
+    summ = json.loads(next((v / "results").glob("*/summary.json")).read_text())["checks"]
+    assert summ["pwl"]["n"] == 1 and summ["pwl"]["found_same_grain"] == 1.0
+    assert summ["test"]["n"] == 2 and summ["weather"]["hs_bias_cm"] == 2.0
+    assert summ["avalanche"]["n_records"] == 2 and summ["hazard"]["n_records"] == 6
+    f.write_text('"Plot A": bow_sumit\n')
+    r = run.invoke(app, ["check", str(v)])
+    assert r.exit_code == 2 and "bow_sumit" not in r.output
+
+
+def test_exclusion_also_uses_the_day_it_happened(tmp_path):
+    v = _download_vault(tmp_path)
+    data = formats.combine(formats.read_folder(v / "incoming", fake=True))
+    st = _settings(fatality_exclusions=[{"date": "2026-01-11", "place": "Plot A"}])
+    kept, counts, _ = exclude.apply(data, st)
+    assert kept["avalanche"]["date_local"].tolist() == [dt.date(2026, 1, 10)]
+    assert counts[0] >= 1
+
+
+@pytest.mark.parametrize(("name", "want"), [
+    ("9 December SH", dt.date(2025, 12, 9)), ("20251209 SH", dt.date(2025, 12, 9)), ("Dec 9th, 2025", dt.date(2025, 12, 9)),
+    ("Layer 2 Dec 9", dt.date(2025, 12, 9)), ("2025/12/9", dt.date(2025, 12, 9)), ("Dec 2025 basal", None), ("Basal facets", None)])
+def test_layer_name_dates(name, want):
+    assert terms.date_in_name(name, SEASON) == want
+
+
+@pytest.mark.parametrize(("text", "want"), [
+    ("ECT P 12 @ 45cm FCxr", [("ECT", "ECTP12", 45.0, "FC")]),
+    ("CTH22 RP at 60, CTN", [("CT", "CTH22", 60.0, None), ("CT", "CTN", None, None)]),
+    ("PST 45/100 End down 50 on SH", [("PST", "PST45 End", 50.0, "SH")]),
+    ('[{"depth": 40, "type": "CT", "result": "M 13", "crystal": "DH"}]', [("CT", "CTM13", 40.0, "DH")]),
+    ("no result", [])])
+def test_split_tests(text, want):
+    assert [(t["test_type"], t["result"], t["depth_cm"], t["layer_grain"]) for t in terms.split_tests(text)] == want
+
+
+def test_download_values():
+    assert [download.parse_date(x) for x in ("2026-01-05T23:10:00Z", "5 Jan 2026", "03/04/2020", "x")] == \
+        [dt.date(2026, 1, 5), dt.date(2026, 1, 5), None, None]
+    assert [download.measure(x) for x in ("30-60", "2,100 m", "80", "deep")] == [45.0, 2100.0, 80.0, None]
+    assert terms.problem_rank("Reactive", "Widespread") > terms.problem_rank("Unreactive", "Isolated") == 2
+    assert terms.problem_rank(None, "Specific") is None
+    assert download.location_names('["A", "B, west"]') == ["A", "B, west"]
+    assert download.count_names(["A", "A, B", "Peak, north side"]) == [("A", 2), ("B", 1), ("Peak, north side", 1)]

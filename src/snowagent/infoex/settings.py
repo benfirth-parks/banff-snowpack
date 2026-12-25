@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import yaml
@@ -131,11 +132,44 @@ model_dir:
 """
 
 
+LOCATIONS_FILE = "locations.yaml"
+LOCATIONS_HELP = """# InfoEx location names found in your files, most used first. This file stays in the vault.
+# After the colon, write the plot a place stands for: bow_summit, goats_eye, simpson, parker_ridge or all.
+# Leave the rest blank. Avalanches, tests and weather at a blank place are not scored.
+"""
+
+
+def load_locations(vault: Path) -> dict[str, str]:
+    """The owner's place list (``snowagent-infoex locations`` writes it): name -> plot, blanks left out."""
+    f = vault / LOCATIONS_FILE
+    if not f.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        items = [(str(k), str(v).strip()) for k, v in data.items() if v is not None and str(v).strip()]
+    except Exception as e:
+        raise VaultError(f"{LOCATIONS_FILE} could not be read ({type(e).__name__}).") from None
+    wrong = sorted({v for _, v in items} - {*PLOTS, "all"})
+    if wrong:
+        raise VaultError(f"{LOCATIONS_FILE}: {len(wrong)} plot name(s) not known. Use {', '.join(PLOTS)} or all.")
+    return dict(items)
+
+
+def write_locations(vault: Path, names: list[tuple[str, int]]) -> None:
+    """List place names with how often each is used, keeping the plots already filled in."""
+    have = load_locations(vault)
+    rows = names + [(n, 0) for n in have if n not in dict(names)]
+    body = "".join(f"{json.dumps(n, ensure_ascii=False)}: {have.get(n, '')}  # {c}\n" for n, c in rows)
+    (vault / LOCATIONS_FILE).write_text(LOCATIONS_HELP + body, encoding="utf-8")
+
+
 def load(path: Path) -> Settings:
     if not path.is_file():
         return Settings()
     try:
         data = yaml.safe_load(path.read_text()) or {}
-        return Settings.model_validate(data)
+        st = Settings.model_validate(data)
     except Exception as e:
         raise VaultError(f"{path.name} has a setting that could not be read ({type(e).__name__}).") from None
+    st.locations = {**load_locations(path.parent), **st.locations}
+    return st

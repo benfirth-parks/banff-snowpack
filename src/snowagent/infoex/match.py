@@ -6,6 +6,7 @@ import math
 
 import pandas as pd
 
+from snowagent.infoex.download import location_names
 from snowagent.infoex.settings import PLOTS, Settings
 from snowagent.infoex.terms import season_of
 
@@ -20,11 +21,16 @@ def km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def plots_for(row: dict, st: Settings, region_wide: bool = False) -> list[str]:
     """Plots one record belongs to (possibly none)."""
     loc = row.get("location")
-    if loc is not None and loc in st.locations:
-        v = st.locations[loc]
-        if v == "all":
-            return list(st.plots)
-        return [p for p in ([v] if isinstance(v, str) else v) if p in st.plots]
+    if loc is not None and not pd.isna(loc):
+        hits: set[str] = set()
+        known = False
+        for name in location_names(loc):  # a record may name several places: it belongs to every plot they stand for
+            v = st.locations.get(name)
+            if v is not None:
+                known = True
+                hits |= set(st.plots) if v == "all" else {v} if isinstance(v, str) else set(v)
+        if known:
+            return [p for p in st.plots if p in hits]
     lat, lon = row.get("lat"), row.get("lon")
     if lat is not None and lon is not None and not (pd.isna(lat) or pd.isna(lon)):
         best = None

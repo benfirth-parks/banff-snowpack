@@ -24,8 +24,9 @@ from typing import Annotated
 
 import typer
 
-from snowagent.infoex import TOOL_VERSION, exclude, formats, guard, model, report, samples, settings
+from snowagent.infoex import TOOL_VERSION, exclude, formats, guard, model, report, samples, settings, terms
 from snowagent.infoex import checks as C
+from snowagent.infoex.download import count_names, location_names
 
 app = typer.Typer(add_completion=False, help=__doc__, no_args_is_help=True, pretty_exceptions_enable=False)
 vault_app = typer.Typer(add_completion=False, help="Create, open, set up and close the encrypted vault.",
@@ -41,6 +42,14 @@ def _fail(msg: str) -> None:
 def _open(path: Path) -> guard.Vault:
     try:
         return guard.open_vault(path)
+    except guard.VaultError as e:
+        _fail(str(e))
+        raise
+
+
+def _settings(v: guard.Vault) -> settings.Settings:
+    try:
+        return settings.load(v.settings_file)
     except guard.VaultError as e:
         _fail(str(e))
         raise
@@ -108,12 +117,15 @@ def make_samples(out: Annotated[Path, typer.Argument(help="Folder for the invent
 def check(path: Path) -> None:
     """Which table each CSV was read as, how many rows, and any headings not used. Shows no record content."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     try:
         tables = formats.read_folder(v.incoming, v.fake, st.columns)
     except guard.VaultError as e:
         _fail(str(e))
-    for t in tables:
+    downloads = [t for t in tables if t.frame.empty or "rec" in t.frame]
+    if downloads:
+        _say_download(downloads, st)
+    for t in [t for t in tables if t not in downloads]:
         typer.echo(f"{t.file}: read as {t.kind}, {len(t.frame)} rows")
         if t.unknown_headings:
             typer.echo(f"  headings not used (skipped): {', '.join(t.unknown_headings)}")
@@ -127,6 +139,66 @@ def check(path: Path) -> None:
         _say_exclusions(counts, undated)
     if not tables:
         typer.echo(f"No CSV files in {v.incoming}.")
+
+
+def _say_download(tables: list[formats.Table], st: settings.Settings) -> None:
+    """What was understood in InfoEx's own download, as counts and shares only."""
+    typer.echo(f"InfoEx download files read: {len({t.file for t in tables})}")
+    joined = formats.combine(tables)
+    for kind, df in joined.items():
+        parts = [t for t in tables if t.kind == kind]
+        n = sum(len(t.frame) for t in parts)
+        typer.echo(f"{kind}: {len(df)} rows" + (f" ({n - len(df)} repeats across files dropped)" if n > len(df) else ""))
+        for label, share in checks_of(kind, df, st):
+            typer.echo(f"  {label}: {'none filled in' if share is None else f'{share:.0%} understood'}")
+    bad: dict[tuple[str, str], int] = {}
+    for t in tables:
+        for f, k in t.bad_cells.items():
+            bad[(t.kind, f)] = bad.get((t.kind, f), 0) + k
+    for (kind, f), k in bad.items():
+        typer.echo(f"  {kind}: {k} not readable in '{f}' (repeats counted)")
+
+
+def checks_of(kind: str, df, st: settings.Settings) -> list[tuple[str, float | None]]:
+    """(field, share of its filled-in cells the checks can use) for the fields that matter; None when all are blank."""
+    def share(col, ok):
+        cells = [] if col not in df else [v for v in df[col] if not exclude._blank(v)]
+        return None if not cells else sum(bool(ok(v)) for v in cells) / len(cells)
+
+    placed = ("place matched to a plot", share("location", lambda v: any(n in st.locations for n in location_names(v))))
+    if kind == "avalanche":
+        return [placed, ("character", share("character", terms.known_character))]
+    if kind == "test":
+        return [placed, ("depth found in the test", None if df.empty else float(df["depth_cm"].notna().mean()))]
+    if kind == "weather":
+        return [placed]
+    if kind == "pwl":
+        return [("burial date in the layer name", share("layer_name", lambda v: terms.date_in_name(v, "2000-2001"))),
+                ("layer type", share("grain", terms.grain_family))]
+    if kind == "hazard":
+        named = df[df["problem"].notna()]
+        return [("problem type", share("problem", terms.known_character)),
+                ("sensitivity and distribution", float(named["likelihood_rank"].notna().mean()) if len(named) else None)]
+    return []
+
+
+@app.command("locations")
+def locations(path: Path) -> None:
+    """List the place names in your files in <vault>/locations.yaml, for you to match to plots. Prints no names."""
+    v = _open(path)
+    st = _settings(v)
+    try:
+        tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data = formats.combine(tables)
+        exclude.require_list(st)
+        cells = [c for k in ("avalanche", "test", "weather", "profile") if k in data and "location" in data[k]
+                 for c in data[k]["location"].dropna()]
+        names = count_names(cells)
+        settings.write_locations(v.root, names)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"{len(names)} place names listed in {v.root / settings.LOCATIONS_FILE}. Open it, write a plot after the "
+               "places that stand for one, and save.")
 
 
 def _say_exclusions(counts: list[int], undated: int) -> None:
@@ -153,7 +225,7 @@ def score(path: Path,
                                                          "repository's web/research-data)")] = None) -> None:
     """Check the model against the vault's records. Results go to <vault>/results/<time>/ and nowhere else."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     try:
         tables = formats.read_folder(v.incoming, v.fake, st.columns)
         data, counts, undated = exclude.apply(formats.combine(tables), st)
@@ -183,7 +255,7 @@ def export_summary(path: Path,
                    run: Annotated[str | None, typer.Option(help="Results folder name (default: latest)")] = None) -> None:
     """Write an aggregate summary (small counts suppressed) INSIDE the vault, only if settings allow it."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     if not st.allow_summary_export:
         _fail("Not allowed: allow_summary_export is off in the vault's settings.yaml (your decision; it stays off "
               "unless you change it).")
