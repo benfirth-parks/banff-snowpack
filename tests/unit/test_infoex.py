@@ -121,6 +121,26 @@ def test_encryption_is_read_from_the_disk_image(tmp_path, monkeypatch, volume, m
     assert guard.volume_encrypted(root / "incoming") is want
 
 
+@pytest.mark.parametrize(("listed", "token", "want"), [
+    (True, None, True),                       # macOS lists the open image as encrypted
+    (None, b"encrcdsa\0\0\0\2 keys", True),   # its header says so
+    (None, b"keys" * 9 + b"cdsaencr\0\0\0\1", True),
+    (None, b"", False),                       # a plain bundle has an empty token
+    (False, None, False),
+    (None, b"something else", None),
+    (None, None, None),
+])
+def test_open_image_that_isencrypted_cannot_answer_for(tmp_path, monkeypatch, listed, token, want):
+    """``hdiutil isencrypted`` gave no answer for the owner's open vault."""
+    monkeypatch.setattr(guard, "_mac_plist", lambda *cmd: None)
+    if token is not None:
+        (tmp_path / "token").write_bytes(token)
+    img = {"image-path": str(tmp_path)} | ({} if listed is None else {"image-encrypted": listed})
+    notes = []
+    assert guard._image_encrypted(img, notes) is want
+    assert notes and str(tmp_path) not in " ".join(notes)
+
+
 def test_real_vault_refused_in_repo_or_cloud_folder(tmp_path):
     assert guard.path_problems(ROOT / "data" / "infoex")
     home = tmp_path / "home"

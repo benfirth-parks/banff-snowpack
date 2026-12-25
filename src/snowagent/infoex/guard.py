@@ -123,35 +123,64 @@ def _mount_point(path: Path) -> Path:
     return path
 
 
-def _image_of(mount: Path, node: str | None) -> str | None:
-    """The disk image file mounted at ``mount`` (or on device ``node``), None when it is not a disk image."""
+def _image_of(mount: Path, node: str | None) -> dict | None:
+    """macOS's entry for the disk image open at ``mount`` (or on device ``node``), None when it is not an image."""
     info = _mac_plist("hdiutil", "info", "-plist") or {}
     for img in info.get("images") or []:
         for e in img.get("system-entities") or []:
             if e.get("mount-point") == str(mount) or (node and e.get("dev-entry") == node):
-                return img.get("image-path")
+                return img
     return None
 
 
-def volume_encrypted(path: Path) -> bool | None:
+def _token_says(image: Path) -> bool | None:
+    """Whether a sparse bundle's ``token`` file holds an encryption header (``encrcdsa`` first, or ``cdsaencr`` near the
+    end in the older layout). The file is empty in a plain bundle. None when it cannot be read or is something else."""
+    try:
+        data = (image / "token").read_bytes()
+    except OSError:
+        return None
+    if data.startswith(b"encrcdsa") or b"cdsaencr" in data[-4096:]:
+        return True
+    return None if data else False
+
+
+def _image_encrypted(img: dict, notes: list[str]) -> bool | None:
+    """Whether an open disk image is encrypted. ``hdiutil isencrypted`` may not answer while the image is open, so the
+    list of open images and the image's own header are asked first. Any clear yes is enough."""
+    path = str(img.get("image-path") or "")
+    asked = {"open image list": img.get("image-encrypted"),
+             "image header": _token_says(Path(path)) if path else None}
+    if True not in asked.values() and path:
+        asked["isencrypted"] = (_mac_plist("hdiutil", "isencrypted", "-plist", path) or {}).get("encrypted")
+    notes += [f"{k}: {'yes' if v is True else 'no' if v is False else 'no answer'}" for k, v in asked.items()]
+    if True in asked.values():
+        return True
+    return False if False in asked.values() else None
+
+
+def volume_encrypted(path: Path, notes: list[str] | None = None) -> bool | None:
     """True when macOS reports the volume holding ``path``, or the disk image that volume was opened from, as
     encrypted; False when it reports neither is; None when this cannot be checked (not macOS, or no answer).
 
     An encrypted disk image encrypts the image file, not the volume inside it, so ``diskutil`` alone calls the
-    vault's volume unencrypted: the image itself has to be asked about."""
+    vault's volume unencrypted: the image itself has to be asked about. ``notes`` collects what each question
+    returned, for the refusal message (yes, no or no answer only)."""
+    notes = notes if notes is not None else []
     if platform.system() != "Darwin":
         return None
     mount = _mount_point(path)
     vol = _mac_plist("diskutil", "info", "-plist", str(mount))
     if vol is None:
+        notes.append("volume: no answer")
         return None
     if vol.get("Encryption") or vol.get("FileVault"):
         return True
     image = _image_of(mount, vol.get("DeviceNode"))
     if image is None:
+        notes.append("volume: no; no open disk image found for it")
         return False
-    enc = _mac_plist("hdiutil", "isencrypted", "-plist", image)
-    return None if enc is None else enc.get("encrypted") is True
+    return _image_encrypted(image, notes)
 
 
 def read_marker(root: Path) -> str:
@@ -186,13 +215,15 @@ def open_vault(root: Path, env: dict[str, str] | None = None, is_tty: bool | Non
     probs = path_problems(vault.root)
     if probs:
         raise VaultError("Refused: the vault cannot be used because " + "; and ".join(probs) + ".")
-    enc = volume_encrypted(vault.root) if encrypted == "check" else encrypted
+    notes: list[str] = []
+    enc = volume_encrypted(vault.root, notes) if encrypted == "check" else encrypted
+    said = f" (macOS answers: {'; '.join(notes)})" if notes else ""
     if enc is None:
         raise VaultError("Refused: could not confirm the vault is on an encrypted volume (this check needs macOS). "
-                         "Create the vault with `snowagent-infoex vault create`.")
+                         "Create the vault with `snowagent-infoex vault create`." + said)
     if not enc:
         raise VaultError("Refused: the vault's volume is not encrypted. Create it with `snowagent-infoex vault "
-                         "create` (an encrypted disk image) and move the files there.")
+                         "create` (an encrypted disk image) and move the files there." + said)
     return vault
 
 
