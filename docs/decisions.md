@@ -8178,3 +8178,17 @@ not that real records help.
 **Outcome (2026-12-25).** `L` is not run on the records. Ranking was not enough: picking a version on pits plus 0.25 of the score gained +0.02 points
 on other winters' invented pits over pits alone, and +0.04 over the wrong winter's records (each needed +0.10). More weight made the pick
 worse. Only the `storms` report goes into the owner's run.
+
+## ADR-880: other ways for the InfoEx records to steer a training, and more than one random start (2026-12-25)
+**Context.** The first training with the records ranked versions on pits plus a quarter of the record score, in every round and every winter, and
+did not help. The records may still be useful in another role than that of a second score.
+**Decision.** `infoex/ways.py` holds seven ways, each one change to that recipe, all with the fairer record score (ADR-812). They are sides of
+`run-all`, each with a wrong-winter control (key plus `x`).
+- `F55` ignores the records in a round where they rank the versions against the pits. `F56` lets them choose only among versions within one paired
+  standard error of the best on pits. `F57` frees only 15 layer settings; `P57` is the same without records. `F58` lets the records choose alone in
+  the first third of the rounds, at most 2 points below the start on pits, and the pits after that. `F59` keeps two survivors on pits and one on
+  records. `F60` counts a plot-winter's records 1 / (1 + its training pits). `F61` reads a random half of the winters each round and all in the last.
+- The result is always chosen on pits, or on pits and records together. The floor of 0.5 points below the start holds except where stated.
+- `"starts": 2` in `run.json` gives every side a second random start, after every side has had its first.
+- Without a way, a training is the same as before. Model runs at the spots where records were made (idea 62) are not built.
+**Test.** Invented files only. No model, site or forecast change.

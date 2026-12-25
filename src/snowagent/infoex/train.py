@@ -20,6 +20,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -276,53 +277,78 @@ def start_genome(folder: Path, group: str, spec):
     return make_genome(d["family"], d["genes"], spec)
 
 
+def pit_table(pool, pack: dict, group: str, genomes: list[dict]) -> tuple[list[str], np.ndarray]:
+    """The winter of each pit this start may see, and its score (0-1): a row per pit, a column per version."""
+    hidden = set(pack["groups"][group])
+    cases = [c for c in pack["cases"] if c["season"] not in hidden]
+    rows = list(pool.map(_case_scores, [(c["id"], f"fix-{group}.json", genomes) for c in cases], chunksize=4))
+    return [c["season"] for c in cases], np.array(rows)
+
+
 def pit_scores(pool, pack: dict, group: str, genomes: list[dict]) -> list[float]:
     """Mean pit score (0-100) of each version on the pits this start may see."""
-    hidden = set(pack["groups"][group])
-    rows = list(pool.map(_case_scores, [(c["id"], f"fix-{group}.json", genomes) for c in pack["cases"] if c["season"] not in hidden],
-                         chunksize=4))
-    return [float(p) for p in 100.0 * np.mean(rows, axis=0)]
+    return [float(p) for p in 100.0 * np.mean(pit_table(pool, pack, group, genomes)[1], axis=0)]
 
 
 def train_one(pool, folder: Path, pack: dict, group: str, seed: int, arm: str, obs: Observed | None, state_file: Path,
-              say: Callable[[str], None], score: Callable = record_score, weight: float = WEIGHT) -> dict:
+              say: Callable[[str], None], score: Callable = record_score, weight: float = WEIGHT, way: str | None = None) -> dict:
     """One training, resumed from its last finished round. The state file (in the vault) is the only record of scores.
-    ``score`` is the score against the records (as ``record_score``) and ``weight`` its share beside the pits."""
+    ``score`` is the score against the records (as ``record_score``) and ``weight`` its share beside the pits. ``way``
+    names another way for the records to steer (``ways.WAYS``); without one, nothing differs from the first training."""
+    from snowagent.infoex import ways
     from snowagent.lab.genome import make_genome
     from snowagent.lab.training.evolve import children
 
-    spec = _spec(folder, pack["free"])
+    how = ways.WAYS[way] if way else None
+    spec = _spec(folder, [k for k in pack["free"] if how is None or how.free is None or k in how.free])
     hidden = set(pack["groups"][group])
     seasons = [s for s in pack["seasons"] if s["season"] not in hidden]
     winters = {s["season"] for s in seasons}
     fix = f"fix-{group}.json"
 
-    def evaluate(genomes: list[dict]) -> list[tuple[float, float | None]]:
-        pits = pit_scores(pool, pack, group, genomes)
+    keys = [(s["plot"], s["season"]) for s in seasons]
+    if how and how.by_pits:
+        score = partial(score, shares=ways.pit_weights(pack["cases"], keys, hidden))
+
+    def evaluate(genomes: list[dict]) -> list[dict]:
+        """What each version earns: ``pit``, ``rec``, and what its way of using the records also needs."""
+        years, table = pit_table(pool, pack, group, genomes)
+        rows = [{"g": g, "pit": float(p), "rec": None} for g, p in zip(genomes, 100.0 * np.mean(table, axis=0), strict=True)]
         if arm == "P" or obs is None:
-            return [(p, None) for p in pits]
+            return rows
         runs = list(pool.map(_season_runs, [(s["name"], s["code"], fix, genomes) for s in seasons]))
-        keys = [(s["plot"], s["season"]) for s in seasons]
-        return [(p, score({k: r[i] for k, r in zip(keys, runs, strict=True)}, obs, winters))
-                for i, p in enumerate(pits)]
+        have = sorted(winters & obs.winters())
+        for i, x in enumerate(rows):
+            mine = {k: r[i] for k, r in zip(keys, runs, strict=True)}
+            x["rec"] = score(mine, obs, winters)
+            if how and how.rule == "ties":
+                x["pit_w"] = {w: [100.0 * float(sum(col)), len(col)] for w in sorted(set(years))
+                              for col in ([v for v, y in zip(table[:, i], years, strict=True) if y == w],)}
+            if how and how.halves:  # one score for each round's winters, as survivors are ranked again in later rounds
+                x["by_round"] = [score(mine, obs, ways.half(have, seed, r, pack["rounds"])) for r in range(1, pack["rounds"] + 1)]
+        return rows
+
+    def keep(rows: list[dict], start_pit: float, r: int) -> list[dict]:
+        if how is None or arm == "P" or obs is None:
+            return sorted(rows, key=lambda x: -objective(arm, x["pit"], x["rec"], start_pit, weight))[: pack["survivors"]]  # ties keep the older one
+        if how.halves:
+            rows = [x | {"rec": x["by_round"][r - 1]} for x in rows]
+        return ways.survivors(how.rule, rows, start_pit, r, pack["rounds"], weight, pack["survivors"])
 
     if state_file.is_file():
         state = json.loads(state_file.read_text())
     else:
         g = start_genome(folder, group, spec)
-        (pit, rec), = evaluate([_plain(g)])
-        state = {"round": 0, "start_pit": pit, "pool": [{"g": _plain(g), "pit": pit, "rec": rec}], "seen": [g.genome_hash]}
+        first = evaluate([_plain(g)])
+        state = {"round": 0, "start_pit": first[0]["pit"], "pool": first, "seen": [g.genome_hash]}
         _save(state_file, state)
     for r in range(state["round"] + 1, pack["rounds"] + 1):
         t0 = time.time()
         best = [make_genome(x["g"]["family"], x["g"]["genes"], spec) for x in state["pool"][: pack["survivors"]]]
         kids = [k for k, _ in children(best, pack["population"] - len(best), r, seed, pack["mutation_strength"],
                                        pack["crossover_share"], spec, set(state["seen"]))]
-        new = [_plain(k) for k in kids]
-        rows = [{"g": g, "pit": p, "rec": q} for g, (p, q) in zip(new, evaluate(new), strict=True)]
-        pool_now = state["pool"][: pack["survivors"]] + rows
-        pool_now.sort(key=lambda x: -objective(arm, x["pit"], x["rec"], state["start_pit"], weight))  # ties keep the older one
-        state |= {"round": r, "pool": pool_now[: pack["survivors"]], "seen": state["seen"] + [k.genome_hash for k in kids]}
+        rows = state["pool"][: pack["survivors"]] + evaluate([_plain(k) for k in kids])
+        state |= {"round": r, "pool": keep(rows, state["start_pit"], r), "seen": state["seen"] + [k.genome_hash for k in kids]}
         _save(state_file, state)
         say(f"  round {r} of {pack['rounds']} done ({time.time() - t0:.0f} s)")
     return state

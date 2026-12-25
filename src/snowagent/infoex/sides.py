@@ -29,6 +29,11 @@ class Side:
     score: str = "train:record_score"  # "module:function" of (runs, Observed, winters) -> 0-100 or None
     weight: float = T.WEIGHT
     control: bool = False
+    way: str | None = None           # another way for the records to steer (``ways.WAYS``); None = as in the first training
+
+
+def _way(key: str, title: str, way: str) -> Side:
+    return Side(key, f"pits and your records: {title}", "train:observed", "fair:fair_record_score", way=way)
 
 
 SIDES = {s.key: s for s in (
@@ -37,6 +42,15 @@ SIDES = {s.key: s for s in (
     Side("F", "pits and your records, scored more fairly", "train:observed", "fair:fair_record_score"),
     Side("W", "pits and only your widespread, plot-like layers", "plotlike:observed", "plotlike:score"),
     Side("L", "pits and whether layers last while your records call them active", "lifetimes:observed", "lifetimes:score"),
+    # the twelfth list's ideas 55 to 61: the fairer score of side F, used in another way (ADR-880)
+    _way("F55", "your records count only when they agree with the pits", "agree"),
+    _way("F56", "your records only break ties between versions the pits can't separate", "ties"),
+    _way("F57", "only the layer settings may move", "layers"),
+    _way("F58", "your records choose first, then the pits", "first"),
+    _way("F59", "keep the best on pits and the best on your records", "two"),
+    _way("F60", "your records count more where pits are few", "few"),
+    _way("F61", "a different half of your winters each round", "halves"),
+    Side("P57", "pits only, and only the layer settings may move", None, way="layers"),  # what F57 must also beat
 )}
 
 

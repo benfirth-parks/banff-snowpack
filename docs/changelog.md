@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: seven other ways for the records to steer a training (ADR-880)
+- New training sides for `run-all`: count the records only when they agree with the pits, only to break ties, only for layer settings, before the
+  pits, as a second kind of survivor, more where pits are few, or half the winters at a time. `run.json` can ask for more than one random start.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: do recorded layers last in the model, and a storm-total report (ADR-862)
 - A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
   new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.

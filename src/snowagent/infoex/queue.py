@@ -130,29 +130,32 @@ def run_training(ctx: Context) -> None:
     pack = T.load_pack(ctx.pack)
     rounds = pack["rounds"]
     todo = [sides.side(k) for k in ctx.opts["sides"]]
-    starts = [HIDDEN] if ctx.opts.get("hidden_start", True) else pack["seeds"]
-    runs = [(sd, g, s) for sd in todo for s in starts for g in sorted(pack["groups"])]
+    hidden = ctx.opts.get("hidden_start", True)
+    # idea 64: more than one random start for every side, the second only after every side has had its first
+    starts = [HIDDEN + (str(i) if i > 1 else "") for i in range(1, int(ctx.opts.get("starts", 1)) + 1)] if hidden else pack["seeds"]
+    runs = [(sd, g, s) for s in starts for sd in todo for g in sorted(pack["groups"])]
     spec = T._spec(ctx.pack, pack["free"])
     seen: dict[str, T.Observed] = {}
     unusable: set[str] = set()
     pool = ProcessPoolExecutor(ctx.workers, initializer=T._worker, initargs=(str(ctx.pack),))
     try:
         folder = _training_folder(ctx, pool, pack, spec)
-        secret = hidden_start(ctx.vault.root / "training") if starts == [HIDDEN] else None
+        secret = hidden_start(ctx.vault.root / "training") if hidden else None
+        seeds = {s: secret + i if hidden else s for i, s in enumerate(starts)}
         for i, (sd, g, s) in enumerate(runs, 1):
             name = T._name(g, s, sd.key)
             f = folder / f"{name}.json"
-            if sd.key == "P":
+            if sd.observe is None:
                 _reuse_pits_only(folder, f.name, rounds)
             st = _finished(f, rounds)
             if st is None and sd.key not in unusable:
                 try:
                     if sd.observe and sd.observe not in seen:
                         seen[sd.observe] = sides.load(sd.observe)(ctx.data, ctx.settings)
-                    obs = sides.records_for(sd, seen[sd.observe], pack, g, secret or 835) if sd.observe else None
+                    obs = sides.records_for(sd, seen[sd.observe], pack, g, seeds[s] if hidden else 835) if sd.observe else None
                     ctx.say(f"  training {i} of {len(runs)}: {sd.title}")
-                    st = T.train_one(pool, ctx.pack, pack, g, secret or s, sd.key, obs, f, lambda m: ctx.say("  " + m),
-                                     sides.load(sd.score), sd.weight)
+                    st = T.train_one(pool, ctx.pack, pack, g, seeds[s], sd.key, obs, f, lambda m: ctx.say("  " + m),
+                                     sides.load(sd.score), sd.weight, sd.way)
                 except Stopped:
                     raise
                 except VaultError as e:  # a side that cannot use these records does not hold up the others
@@ -166,10 +169,11 @@ def run_training(ctx: Context) -> None:
         raise Stopped("Stopped.") from None
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+        # an unfinished side is not read, so it does not leave the vault
         whole = {(sd.key, str(s)) for sd in todo for s in starts
                  if all(T._name(g, s, sd.key) in ctx.settings_out for g in pack["groups"])}
         for k in [k for k in ctx.settings_out if (k.split("-")[2], k.split("-")[1]) not in whole]:
-            del ctx.settings_out[k]  # an unfinished side is not read, so it does not leave the vault
+            del ctx.settings_out[k]
 
 
 def _round(v, digits: int):
