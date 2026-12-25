@@ -31,7 +31,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-READER_VERSION = "min-read-1"
+READER_VERSION = "min-read-2"
 ELEV_TOL_M = 300.0  # a report this far above or below the plot is listed, not compared
 PROFILE_MAX_H = 12.0  # the simulated profile used is the nearest one within this many hours of the report
 HS_TOL_CM, HS_TOL_FRAC = 15.0, 0.35  # snow depth agrees within the larger of these (slopes vary a lot)
@@ -95,9 +95,14 @@ _DOWN = re.compile(r"(?:(\d{1,3})\s*cm\s*(?:down|dn|below\s+(?:the\s+)?surface)|
                    re.I)
 _DATED = re.compile(r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?\s+"
                     r"(?:\w+\s+){0,1}?(?:surface\s*hoar|SH|crust|facet\w*|layer|interface)", re.I)
-_SURFACE_WORDS = re.compile(r"\b(?:on\s+(?:the\s+)?(?:top|surface)|surface\s+hoar\s+(?:is\s+|was\s+)?(?:forming|growing)|"
-                            r"forming|growing|on\s+top|at\s+the\s+surface|on\s+the\s+snow\s+surface)\b", re.I)
+# "on surface hoar" names the layer something failed on, not the snow surface
+_SURFACE_WORDS = re.compile(r"\b(?:on\s+(?:the\s+)?(?:top|surface(?!\s*hoar))|surface\s+hoar\s+(?:is\s+|was\s+)?(?:forming|growing)|"
+                            r"forming|growing|on\s+top|at\s+the\s+surface(?!\s*hoar)|on\s+the\s+snow\s+surface)\b", re.I)
 _BURIED_WORDS = re.compile(r"\b(?:buried|under(?:neath)?|below|beneath|down)\b", re.I)
+# a fracture or slide on surface hoar means the hoar is buried; "at 40cm on" then gives its depth
+_BROKE_ON = re.compile(r"\b(?:fractur\w*|fail\w*|shear\w*|results?|planar|collaps\w*|slid\w*|ran)\b[^.;]{0,40}?"
+                       r"(?:(?:\bat|@)\s*(\d{1,3})\s*cm\s+)?\bon\s+(?:the\s+|a\s+)?(?:buried\s+)?"
+                       r"(?:surface\s*hoar|(?-i:SH)\b)", re.I)
 _UNDER_CRUST = re.compile(r"\b(?:crust\w*\s+(?:\w+\s+){0,6}?(?:over|above|on(?:\s+top\s+of)?)\s+(?:\w+\s+){0,3}?"
                           r"(?:facet\w*|sugar\w*)|(?:facet\w*|sugar\w*)\s+(?:\w+\s+){0,3}?(?:under|below|beneath)\s+"
                           r"(?:\w+\s+){0,4}?crust|crust\w*\s+(?:\w+\s+){0,4}?with\s+(?:\w+\s+){0,2}?(?:facet\w*|sugar\w*)"
@@ -138,6 +143,11 @@ def read_text(text: str) -> tuple[list[ReportStatement], float | None]:
         if key not in seen:
             seen.add(key)
             out.append(st)
+        elif st.kind == "surface_hoar" and st.depth_cm is not None:  # a later sentence gives the depth the first lacked
+            for i, x in enumerate(out):
+                if (x.kind, x.present, x.where) == key and x.depth_cm is None:
+                    out[i] = st
+                    break
 
     for s in _sentences(text):
         if elev is None and (m := _ELEV.search(s)):
@@ -160,11 +170,13 @@ def read_text(text: str) -> tuple[list[ReportStatement], float | None]:
                 if not _SH_CODE.fullmatch(m.group(0)):
                     continue
             neg = _negated(s, m.start())
-            where = "buried" if re.search(r"\bburied\b", s, re.I) or _DATED.search(s) else (
+            broke = _BROKE_ON.search(s)
+            down = _depth(s) or (float(broke.group(1)) if broke and broke.group(1) else None)
+            where = "buried" if broke or re.search(r"\bburied\b", s, re.I) or _DATED.search(s) else (
                 "surface" if _SURFACE_WORDS.search(s) else ("buried" if _BURIED_WORDS.search(s[m.end():m.end() + 30])
-                                                            or _depth(s) else "unknown"))
+                                                            or down else "unknown"))
             add(ReportStatement(kind="surface_hoar", present=not neg, where=where,
-                                depth_cm=_depth(s) if where == "buried" else None, quote=_quote(s)))
+                                depth_cm=down if where == "buried" else None, quote=_quote(s)))
             break
         for m in _CRUST.finditer(s):
             if not _negated(s, m.start()) and not m.group(1) and any(x.kind == "crust" and x.present for x in out):
