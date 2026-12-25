@@ -1,6 +1,7 @@
 """One worktree's scores -> TABLE-<NAME>.parquet and TRAINING-<NAME>.csv. python table.py RUNS_DIR NAME RUN...  (from that worktree; needs R + Herla).
 Reads the named finished runs SIDE-BLOCK-SEED (each worktree keeps its competitions in its own data copy)."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -21,8 +22,8 @@ def main(runs: Path, only: str, names: list[str]) -> None:
         where = {s: g for g, ss in blocks["blocks"][b].items() for s in ss}
         cs = "loso_" + "+".join(sorted(where))
         for area, root in (("banff", Path("data/lab")), ("parker", Path("data/lab_jasper"))):
-            for mode in ("hide", "pits"):
-                rid = f"pr-{name}-{area}-{mode}"
+            for mode in os.environ.get("MODES", "hide pits").split():
+                rid = f"{os.environ.get('PREFIX', 'pr')}-{name}-{area}-{mode}"
                 d = root / "outputs/competitions" / rid
                 for r in pd.read_parquet(d / "scores.parquet").to_dict("records"):
                     rows.append({"side": side, "block": b, "group": where[r["season"]], "seed": int(seed), "area": area, "mode": mode,
