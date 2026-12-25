@@ -706,3 +706,18 @@ def test_a_pack_with_a_locked_winter_is_refused(tmp_path):
     p = _pack(tmp_path / "pack", winters=("2014-2015", "2023-2024"))
     with pytest.raises(guard.VaultError, match="2023-2024"):
         train.load_pack(p)
+
+
+def test_no_prediction_module_imports_the_infoex_tools():
+    """The tools stay outside the prediction-code hash, so editing them re-runs no cached forecast (ADR-790). If a
+    hashed module ever imports them, they must come back into the hash."""
+    import re
+
+    from snowagent.lab.training import cache as cache_mod
+
+    assert "infoex/" in cache_mod.CODE_EXCLUDE
+    imports = re.compile(r"^\s*(from|import)\s+(snowagent\.infoex\b|\.+infoex\b|snowagent\s+import\s+.*\binfoex\b)", re.M)
+    hashed = [f for f in sorted(cache_mod.SRC.rglob("*.py"))
+              if not (r := f.relative_to(cache_mod.SRC).as_posix()).startswith(cache_mod.CODE_EXCLUDE)
+              and r not in cache_mod.CODE_EXCLUDE and "__pycache__" not in r]
+    assert hashed and not [f for f in hashed if imports.search(f.read_text())]

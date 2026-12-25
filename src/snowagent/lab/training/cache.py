@@ -52,6 +52,7 @@ CODE_EXCLUDE = ("lab/training/", "lab/ui/", "lab/services/", "lab/cli.py", "cli.
                 "lab/events.py",  # the Arena's event feed (ADR-078): a side channel
                 "ops/",
                 "newsites/",  # plots outside Banff (ADR-108): no prediction module imports it, which a test checks
+                "infoex/",  # the owner's local InfoEx tools (ADR-790): no prediction module imports them, which a test checks
                 "lab/feedback/",  # forecaster notes and rules (ADR-115): no agent applies them yet
                 "web/research_updates.py")  # the research page's daily log (ADR-340): written by the daily routine
 # The scorer: it changes scores, never a prediction or an engine profile, so it has its own hash (ADR-074).

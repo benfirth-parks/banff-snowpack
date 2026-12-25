@@ -8082,5 +8082,6 @@ seeing a record: he runs the training himself and only the trained settings come
 - *Pack.* `scripts/build_infoex_training_pack.py` gathers the public half (starts, pit cases, weather) on another computer.
 - *What comes out.* `train-export` writes settings only. Scores stay in `<vault>/training/` and are never printed. Settings chosen with the
   records do carry a faint trace of them, a few dozen numbers per training; the owner is told so before he exports.
+- *Code hash.* `infoex/` joins `CODE_EXCLUDE`, since no prediction module imports it (a test checks), so editing the tools re-runs nothing.
 **Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
 changes on the site unless they are met.
