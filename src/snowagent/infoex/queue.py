@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from snowagent.infoex import guard, sides
+from snowagent.infoex import guard, sides, storms
 from snowagent.infoex import train as T
 from snowagent.infoex.guard import Stopped, Vault, VaultError
 from snowagent.infoex.settings import Settings
@@ -189,6 +189,7 @@ def run_bank(ctx: Context) -> Path:
 
 TESTS = {
     "bank": Test("do models that fit your records also fit hidden pits?", "nothing", run_bank, _bank_check),
+    "storms": Test("when a layer sits at the wrong depth, is new snow or settling to blame?", "nothing", storms.run, storms.check),
     "train": Test("train with your records in different ways", "settings", run_training, _train_check),
 }
 
