@@ -96,7 +96,8 @@ The records can help choose between versions of the model. You run it; no AI see
 3. Copy out the trained settings: `snowagent-infoex train-export /Volumes/InfoEx --pack ~/infoex-training-pack --out ~/Downloads/infoex-settings.json`
 4. Close the vault.
 
-`infoex-settings.json` holds model settings only: no record, score or count. They were chosen partly by the records, so they carry a faint trace of them; sharing the file is your choice. The scores stay in the vault's `training` folder.
+`infoex-settings.json` holds model settings only: no record, score or count. They were chosen partly by the records. On invented records, someone with this file and the training pack could guess
+recorded weak layers better than from public data alone (31% against 22%), so keep it private. Sharing it is your choice. The scores stay in the vault's `training` folder.
 Winters from 2023-24 on, and everything on the fatality list, are left out. Changing the files or the list starts a new training.
 
 ## Do the records rank models as hidden pits do? (ADR-795)
@@ -129,6 +130,10 @@ name fits clearly best. `check` says how many layers were dated each way, and ho
 3. At the end it writes `~/infoex-run-settings.json` (model settings only) and closes the vault. If it says the vault is still open, close it yourself.
    Ctrl-C ends the run the same way. To carry on, open the vault and give the same command.
 4. Some answers stay in the vault, for you alone. With every AI tool closed, open the vault and give: `snowagent-infoex answers /Volumes/InfoEx`
+
+The settings hold no record, but they were chosen partly by your records and help someone guess them a little better than public data does, more so with
+every side that comes out. Keep the file private. So the controls, and any side `run.json` does not list under `export`, stay in the vault. To add one
+later: `snowagent-infoex run-export /Volumes/InfoEx Fx`. It also closes the vault.
 
 A side of the training with fewer than all its starts finished is not copied out. Each side can have a control, trained on another winter's records:
 if the control does as well, the gain was not from what your records say.

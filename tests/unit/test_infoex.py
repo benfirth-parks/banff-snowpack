@@ -1005,11 +1005,29 @@ def test_run_all_goes_on_after_a_failed_test_and_lets_only_settings_out(tmp_path
     assert "unexpected ValueError" in r.output and "2 of 3 tests finished" in r.output
     assert SECRET not in r.output and "PRIVATE-ANSWER" not in r.output and "Too few widespread" in r.output
     res = json.loads((files / "out.json").read_text())
-    assert set(res) == {"what", "pack", "runs"} and set(res["runs"]) == {"A-1-P", "A-1-I", "A-1-Ix"}  # W had too few layers
+    assert set(res) == {"what", "pack", "runs"} and set(res["runs"]) == {"A-1-P", "A-1-I"}  # W had too few layers
+    assert "kept in the vault: Ix" in r.output
     assert all(set(x) == {"schema_version", "family", "genes"} for x in res["runs"].values())
     assert "PRIVATE-ANSWER" in CliRunner().invoke(app, ["answers", str(v)]).output
     r = _run_all(v, pack, files)
     assert r.output.count("already finished") == 3
+
+
+def test_a_side_kept_in_the_vault_can_be_copied_out_later(tmp_path, monkeypatch):
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "I", "F", "Ix"], "export": ["P", "F"]}])
+    out = files / "out.json"
+    more = lambda *k: CliRunner().invoke(app, ["run-export", str(v), *k, "--pack", str(pack), "--out", str(out)])  # noqa: E731
+    assert more("Ix").exit_code != 0 and not out.exists()  # nothing has run yet
+    assert "kept in the vault: I, Ix" in _run_all(v, pack, files).output
+    assert set(json.loads(out.read_text())["runs"]) == {"A-h-P", "A-h-F"}
+    assert more("W").exit_code != 0 and more("Fx").exit_code != 0
+    r = more("Ix")
+    assert r.exit_code == 0 and SECRET not in r.output, r.output
+    res = json.loads(out.read_text())
+    assert set(res) == {"what", "pack", "runs"} and set(res["runs"]) == {"A-h-P", "A-h-F", "A-h-Ix"}
+    assert all(set(x) == {"schema_version", "family", "genes"} for x in res["runs"].values())
+    (files / "run.json").write_text(json.dumps({"format": 1, "tests": [{"test": "train", "sides": ["P"], "export": ["F"]}]}))
+    assert "exports a side that is not trained" in _run_all(v, pack, files).output
 
 
 def test_run_all_carries_on_from_the_first_training(tmp_path, monkeypatch):
@@ -1114,6 +1132,6 @@ def test_the_random_start_stays_in_the_vault(tmp_path, monkeypatch):
     secret = (v / "training" / "hidden-start").read_text()
     assert used == [int(secret)] * 4 and int(secret) > 2**64
     text = (files / "out.json").read_text()
-    assert set(json.loads(text)["runs"]) == {f"A-h-{k}" for k in ("P", "Ix", "D", "Dx")} and secret not in text + r.output
+    assert set(json.loads(text)["runs"]) == {f"A-h-{k}" for k in ("P", "D")} and secret not in text + r.output
     _run_all(v, pack, files)
     assert (v / "training" / "hidden-start").read_text() == secret and len(used) == 4

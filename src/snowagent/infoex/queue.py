@@ -32,6 +32,7 @@ from snowagent.infoex.settings import Settings
 
 PLAN_FILE = "run.json"
 STATUS_DIR = "run-all"
+FINISHED = "finished.json"  # in the training's folder under STATUS_DIR: which trainings are whole, and where they are
 DIGITS = 3  # figures kept of each trained setting that leaves the vault
 WHAT = "Trained snowpack model settings. No InfoEx record, score or count is in this file."
 
@@ -118,6 +119,8 @@ def _train_check(pack: Path, files: Path, opts: dict) -> None:
     T.load_pack(pack)
     if not opts.get("sides"):
         raise VaultError(f"{PLAN_FILE}: the training has no sides.")
+    if not _may_leave(opts) <= set(opts["sides"]):
+        raise VaultError(f"{PLAN_FILE} exports a side that is not trained.")
     for k in opts["sides"]:
         sd = sides.side(k)
         for ref in (sd.observe, sd.score, sd.prepare):
@@ -130,6 +133,7 @@ def run_training(ctx: Context) -> None:
     pack = T.load_pack(ctx.pack)
     rounds = pack["rounds"]
     todo = [sides.side(k) for k in ctx.opts["sides"]]
+    may_leave = _may_leave(ctx.opts)
     hidden = ctx.opts.get("hidden_start", True)
     # idea 64: more than one random start for every side, the second only after every side has had its first
     starts = [HIDDEN + (str(i) if i > 1 else "") for i in range(1, int(ctx.opts.get("starts", 1)) + 1)] if hidden else pack["seeds"]
@@ -137,6 +141,7 @@ def run_training(ctx: Context) -> None:
     spec = T._spec(ctx.pack, pack["free"])
     seen: dict[str, T.Observed] = {}
     unusable: set[str] = set()
+    folder = None
     pool = ProcessPoolExecutor(ctx.workers, initializer=T._worker, initargs=(str(ctx.pack),))
     try:
         folder = _training_folder(ctx, pool, pack, spec)
@@ -177,6 +182,45 @@ def run_training(ctx: Context) -> None:
                  if all(T._name(g, s, sd.key) in ctx.settings_out for g in pack["groups"])}
         for k in [k for k in ctx.settings_out if (k.split("-")[2], k.split("-")[1]) not in whole]:
             del ctx.settings_out[k]
+        if folder:  # for `run-export`, which has no records to work the folder's name out from
+            T._save(ctx.out / FINISHED, {"folder": folder.name, "pack": T.pack_id(ctx.pack), "runs": sorted(ctx.settings_out)})
+        stay = sorted({k.split("-")[2] for k in ctx.settings_out} - may_leave)
+        if stay:
+            ctx.say(f"  finished, and kept in the vault: {', '.join(stay)}")
+        for k in [k for k in ctx.settings_out if k.split("-")[2] in stay]:
+            del ctx.settings_out[k]
+
+
+def _may_leave(opts: dict) -> set[str]:
+    """Sides whose settings are copied out: those under "export", or else all but the controls. Every export on the same
+    records gives away a little more about them, so the rest wait in the vault until the owner asks for one."""
+    return set(opts.get("export", [k for k in opts["sides"] if not sides.side(k).control]))
+
+
+def export_sides(root: Path, pack: Path, keys: list[str], digits: int = DIGITS) -> dict[str, dict]:
+    """Settings of the named finished sides of the last run, through the same gate."""
+    f = root / STATUS_DIR / "train" / FINISHED
+    if not f.is_file():
+        raise VaultError("No finished training of `run-all` in this vault yet.")
+    done = json.loads(f.read_text())
+    p = T.load_pack(pack)
+    if done["pack"] != T.pack_id(pack):
+        raise VaultError("The last run used another training pack.")
+    spec, out = T._spec(pack, p["free"]), {}
+    for key in keys:
+        names = [n for n in done["runs"] if n.split("-")[2] == key]
+        if not names:
+            raise VaultError(f"No finished side called {key} in the last run.")
+        for n in names:
+            st = json.loads((root / "training" / done["folder"] / f"{n}.json").read_text())
+            out[n] = clean(st["pool"][0]["g"], pack, n.split("-")[0], p, spec, digits)
+    return out
+
+
+def add_to_export(file: Path, pack: Path, runs: dict[str, dict]) -> None:
+    old = json.loads(file.read_text()) if file.is_file() else {}
+    before = old.get("runs", {}) if old.get("pack") == T.pack_id(pack) else {}
+    T._save(file, {"what": WHAT, "pack": T.pack_id(pack), "runs": before | runs})
 
 
 def _round(v, digits: int):

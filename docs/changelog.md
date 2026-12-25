@@ -21,6 +21,7 @@
 ## 2026-12-25 InfoEx local tools: every queued test in one vault opening, with wrong-winter controls (ADR-835)
 - `snowagent-infoex run-all` checks everything first, runs the tests listed in `run.json`, copies out the settings of finished trainings and
   closes the vault. `answers` prints the answers that stayed in the vault on the owner's screen.
+- Controls stay in the vault unless `run-export` is given for one: each export gives away a little more about the records.
 - Any training side can have a control that gets another winter's records. The records part of a training runs about five times faster, with the
   same results. Built and tested on invented files only. No model, score, site or forecast change.
 

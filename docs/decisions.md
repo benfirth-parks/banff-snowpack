@@ -8141,6 +8141,8 @@ records had no control, so it could not show whether a change came from what the
 - *Reuse.* Finished trainings count if one stored start still gets the same pit score. A pits-only training counts whatever the records.
 - *Hidden start.* Trainings draw their random start once in the vault and keep it there; with a public start anyone could replay the versions tried
   and see which ones the records chose. Trained settings are rounded to 3 figures before they leave. Every side, pits only included, uses that start.
+- *Controls stay in.* On invented records each further export let layers be guessed better (22% from public data, 27% with 7 trainings out, 33% with 42),
+  so only the sides under `export` in `run.json` leave, by default all but the controls. `run-export` copies out a named finished side later.
 - *Speed.* Season runs leave out the hardness fit, which changes nothing the records are compared with (66 of 66 runs identical).
 **Test.** Invented files only. The marks were written before the code: a side must beat pits alone and its own control.
 

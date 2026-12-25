@@ -10,6 +10,7 @@
     snowagent-infoex bank /Volumes/InfoEx --pack PACK --models FILE   # do the records rank models as hidden pits do?
     snowagent-infoex run-all /Volumes/InfoEx              # every queued test in one go, then closes the vault
     snowagent-infoex answers /Volumes/InfoEx              # reads you the answers that stayed in the vault
+    snowagent-infoex run-export /Volumes/InfoEx Fx        # later: copies out one more finished side's settings
     snowagent-infoex pieces /Volumes/InfoEx --versions FILE           # do the records favour the freeze pieces?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
@@ -425,11 +426,33 @@ def run_all(path: Path,
             Q.close_vault(v, say)
     done = sum(t["status"] == "finished" for t in status)
     say(f"{done} of {len(plan)} tests finished." + (f" Settings to share: {out} (no record, score or count in it)."
-        if out.is_file() else " No side was finished, so there are no settings to share yet."))
+        if out.is_file() else " No settings were copied out."))
     if any(t["answer"] for t in status):
         say("Some answers stayed in the vault for you alone: open it with every AI tool closed, then `snowagent-infoex answers`.")
     if done < len(plan):
         raise typer.Exit(1)
+
+
+@app.command("run-export")
+def run_export(path: Path, sides: Annotated[list[str], typer.Argument(help="sides to copy out, for example Fx")],
+               pack: Annotated[Path, typer.Option("--pack", help="the unzipped training pack")] = Path("~/infoex-training-pack"),
+               out: Annotated[Path, typer.Option("--out", help="file for the settings, outside the vault")] = Path("~/infoex-run-settings.json"),
+               keep_open: Annotated[bool, typer.Option("--keep-open", help="do not close the vault at the end")] = False) -> None:
+    """Add finished sides that `run-all` kept in the vault to the settings file, then close the vault."""
+    from snowagent.infoex import queue as Q
+
+    pack, out = pack.expanduser().resolve(), out.expanduser().resolve()
+    v = _open(path)
+    if guard._inside(out, v.root):
+        _fail("Choose a place outside the vault for --out: the settings are the part you share.")
+    try:
+        runs = Q.export_sides(v.root, pack, sides)
+        Q.add_to_export(out, pack, runs)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"{len(runs)} sets of model settings added to {out} (no record, score or count in it).")
+    if not keep_open:
+        Q.close_vault(v, typer.echo)
 
 
 @app.command("answers")
