@@ -323,6 +323,7 @@ genome:
       col_late_merge_cap: {min: 0.0, max: 30.0, default: 0.0, fixed: true, unit: "1", doc: "late/deep drawing: while the reported profile has more layers than this, the most alike touching pair is drawn as one (the ADR-258 cap, but only late or deep); 0 = off (ADR-441)"}
       col_late_merge_scope: {kind: choice, choices: ["nopit", "all"], default: "nopit", fixed: true, unit: "-", doc: "late/deep drawing: nopit acts only in runs without a start pit (weather-only forecasts), all in every run (ADR-441)"}
       col_late_merge_where: {kind: choice, choices: ["all", "banff"], default: "all", fixed: true, unit: "-", doc: "late/deep drawing: everywhere, or everywhere but Parker Ridge, where observers draw as many layers in deep snow as the model does (ADR-680)"}
+      col_layer_cuts: {kind: choice, choices: ["off", "on"], default: "off", fixed: true, unit: "-", doc: "on: the drawn layers are the one cheapest set of cuts, priced by how thick real pit layers usually are (config/layer_thickness_odds.json), in place of every joining rule (ADR-790)"}
     col_output:
       col_hard_facet_offset: {min: -1.5, max: 1.0, default: -0.5, unit: hand-hardness index, doc: "added to the density-based hardness of model-made facets and depth hoar"}
       col_new_weak_factor: {min: 0.2, max: 1.0, default: 1.0, unit: "1", doc: "multiplies the presence probability of facet, depth hoar and surface hoar layers in snow that fell since the last pit"}

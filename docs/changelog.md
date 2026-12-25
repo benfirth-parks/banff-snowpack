@@ -6,6 +6,12 @@
   images, the image's own header, then `hdiutil isencrypted`, which gave no answer for an open vault). A plain image, or no
   answer from macOS, is still refused. Tested on imitated macOS answers. No model, score, site or forecast change.
 
+## 2026-12-25 lab: drawn layers as one best set of cuts (ADR-790, switch off)
+- `col_layer_cuts` weighs every set of layer cuts at once, priced by how thick real pit layers usually are, in place of the six joining rules.
+- 95 stored models on winters hidden from them, ours, Banff weather-only / from a pit / Parker: +0.69 / +0.45 / +0.59 / +1.01; published +0.58 / +0.27 /
+  +1.04 / +0.54. Best cuts alone (+0.08 mean) and thickness odds alone (+0.12) fail. On the site model alone about level.
+- Off by default: no site, map or forecast change. Report: best-layer-cuts-2026-12-25.
+
 ## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
 - The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
   before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
