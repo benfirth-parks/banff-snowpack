@@ -27,6 +27,7 @@ from snowagent.infoex import (
     guard,
     layerlink,
     model,
+    plotlike,
     report,
     samples,
     settings,
@@ -711,6 +712,78 @@ def test_a_pack_with_a_locked_winter_is_refused(tmp_path):
         train.load_pack(p)
 
 
+# ------------------------------------------------------------------------------------ widespread, plot-like layers (ADR-798)
+
+@pytest.mark.parametrize(("cell", "want"), [
+    ("N NE", {"N", "NE"}), ('["N","SW"]', {"N", "SW"}), ('{"N": true, "S": false}', {"N"}), ("north-east, South", {"NE", "S"}),
+    ("N,NE,E", {"N", "NE", "E"}), ("true", set()), (None, set())])
+def test_aspects(cell, want):
+    assert plotlike.aspects(cell) == want
+
+
+@pytest.mark.parametrize(("change", "want"), [
+    ({}, True), ({"distribution": "Specific"}, False), ({"distribution": None}, False), ({"distribution": "SPECIFIC_WIDESPREAD"}, True),
+    ({"problem": "Wind Slab"}, False), ({"treeline": "S SW"}, False), ({"treeline": "S W"}, True), ({"treeline": None}, False),
+    ({"treeline": '{"N": false}'}, False), ({"treeline": "true"}, True), ({"treeline": None, "banded": False}, True)])
+def test_which_assessments_fit_the_plots(change, want):
+    row = {"distribution": "Widespread", "problem": "Persistent Slab", "banded": True, "treeline": "N NE"}
+    assert plotlike.fits({**row, **change}) is want
+
+
+def _graded_vault(tmp: Path, years=range(2013, 2018)) -> Path:
+    """Each winter: three widespread treeline layers, one isolated, one only alpine, and one no assessment names."""
+    v = _download_vault(tmp)
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace(f"first_season: {SEASON}", "first_season: 2012-2013"))
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    bands = "aspectElevation_Alpine,aspectElevation_Treeline"
+    heads = {**HEAD, "avProblems": f"uuid,obDate,locations,character,sensitivity,distribution,pwls,{bands}",
+             "hazardRating": "uuid,obDate,locations," + ",".join(f"avProblem2_{c}" for c in (
+                 "uuid,character,sensitivity,distribution,pwls," + bands).split(",")),
+             "snowpackDescription": "uuid,obDate,locations,pwls"}
+    av, hz, sp = [], [], []
+    for y in years:
+        p = f"{y}-03-01,Region"
+        av += [f"a{y},{p},Persistent Slab,Reactive,Widespread,Dec 1 FC; Dec 20 SH,N,N NE",
+               f"b{y},{p},Persistent Slab,Reactive,Isolated,Jan 10 FC,N,N", f"c{y},{p},Persistent Slab,Reactive,Widespread,Jan 25 FC,N,"]
+        hz.append(f"h{y},{p},q{y},Deep Persistent Slab,Stubborn,Widespread,Feb 5 SH,,E")
+        sp.append(f"d{y},{p},Feb 20 FC")
+    _download(v / "incoming" / "operationData.csv", {"avProblems": av, "hazardRating": hz, "snowpackDescription": sp}, heads)
+    return v
+
+
+def test_only_widespread_plot_like_layers_are_scored(tmp_path):
+    v = _graded_vault(tmp_path)
+    st = settings.load(v / "settings.yaml")
+    data = formats.combine(formats.read_folder(v / "incoming", fake=True))
+    o = plotlike.observed(data, st)
+    k = ("bow_summit", "2013-2014")
+    D = dt.date
+    assert sorted(o.layers[k]) == [(D(2013, 12, 1), "FC"), (D(2013, 12, 20), "SH"), (D(2014, 2, 5), "SH")]
+    assert sorted(o.aside[k]) == [D(2014, 1, 10), D(2014, 1, 25), D(2014, 2, 20)]
+    every = train.observed(data, st)
+    assert len(every.layers[k]) == 6 and {x for x, _ in every.layers[k]} == {x for x, _ in o.layers[k]} | set(o.aside[k])
+    # a set-aside layer neither helps nor hurts; a model layer no record names still costs
+    found, w = list(o.layers[k]), {k[1]}
+    whole = plotlike.score({k: {"layers": found, "hs": {}}}, o, w)
+    assert whole == 100.0
+    assert plotlike.score({k: {"layers": [*found, (D(2014, 1, 11), "FC")], "hs": {}}}, o, w) == whole
+    assert plotlike.score({k: {"layers": [*found, (D(2014, 3, 25), "FC")], "hs": {}}}, o, w) < whole
+
+
+def test_too_few_plot_like_layers_stop_the_training(tmp_path):
+    v = _graded_vault(tmp_path, years=range(2013, 2017))
+    st = settings.load(v / "settings.yaml")
+    with pytest.raises(guard.VaultError, match="Too few"):
+        plotlike.observed(formats.combine(formats.read_folder(v / "incoming", fake=True)), st)
+
+
+def test_check_counts_the_grades_without_showing_them(tmp_path):
+    r = CliRunner().invoke(app, ["check", str(_graded_vault(tmp_path))])
+    assert r.exit_code == 0, r.output
+    assert "how widespread: 100% understood" in r.output and "aspects at treeline: 100% understood" in r.output
+    assert "Dec 1" not in r.output and "Region" not in r.output
 # ------------------------------------------------------------------- layer table joined to its dates, model bank (ADR-795)
 
 ID1, ID2 = "0a1b2c3d-1111-4222-8333-444455556666", "20251209-1111-4222-8333-444455556667"
