@@ -52,3 +52,26 @@ hardness fixes, no retraining. Weather-only runs have no pit, so the rule cannot
   readings give different answers on any line, the report says so.
 - The comparison with the long retrain's bundle side also uses the rule on.
 - The pass marks above are unchanged.
+
+## Result, 25 Dec 2026: FAILS, on one line of six marks
+All 18 trainings finished; 12 pairs; none dropped. P minus W, hidden winters, 90% range in brackets. Full table: `result.txt`.
+
+| Line | Needed | Got |
+|---|---|---|
+| Banff, weather only, our score | +0.7 | +1.24 [+0.42..+2.07] pass, 11 of 12 pairs |
+| Banff, from a pit, our score, rule on | 0.0 | +0.43 [-0.43..+1.24] pass |
+| Banff, published, weather only | 0.0 | +0.81 [-0.16..+1.85] pass |
+| Banff, published, from a pit, rule on | 0.0 | **-0.17 [-0.59..+0.25] fail**, 4 of 12 pairs up |
+| Parker, our score, weather only | -1.0 | +0.62 [-0.25..+1.56] pass |
+| Parker, our score, from a pit, rule on | -1.0 | -0.25 [-0.99..+0.56] pass |
+
+- The miss is small and its range spans zero, but the card says all must hold. With the rule off every line gives the same answer
+  (published from a pit -0.19).
+- By the card, the freeze candidate therefore rests on the switched-in result, not on this one.
+- Against the long retrain's bundle side (starts 41-43, rule on): the mean of the four Banff numbers is P +1.01 over B, so P is the
+  better recipe of the two (0.5 was a tie).
+- Not compared here: the site's current main model.
+- Not run: both sides with the grain blend on, and with Banff's version picked by the published score ("shown, deciding nothing").
+- Slips found while scoring: the first print of the table had our score on a 0-1 scale (it showed the +0.7 line failing); the units
+  were fixed, no mark or method changed. The six bundle models had to be rescored in their own folder because their config allows four
+  extra settings.

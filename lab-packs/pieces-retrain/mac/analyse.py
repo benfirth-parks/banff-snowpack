@@ -10,9 +10,9 @@ H = Path.home(); PR = H / "pieces-retrain"; rng = np.random.default_rng(20261225
 rd = lambda fs: pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)  # noqa: E731
 tr = rd([PR / "runs/TABLE-banff-pieces-P.parquet", PR / "runs/TABLE-banff-pieces-W.parquet",
          H / "long-retrain/runs/TABLE-W.parquet", H / "long-retrain/runs/TABLE-B.parquet"])
-on = rd([PR / "rescore/TABLE-P-side.parquet", PR / "rescore/TABLE-W-side.parquet"])
+on = rd([PR / "rescore/TABLE-P-side.parquet", PR / "rescore/TABLE-W-side.parquet", PR / "rescore/TABLE-B-side.parquet"])
 for d in (tr, on):
-    d["block"] = d.block.astype(str); d["seed"] = d.seed.astype(int); d["pub"] = 100 * d.herla
+    d["block"] = d.block.astype(str); d["seed"] = d.seed.astype(int); d["pub"] = 100 * d.herla; d["composite"] = 100 * d.composite  # stored 0-1
 K = ["block", "seed", "area", "season", "case_id"]
 assert not tr.duplicated(["side", "mode", *K]).any() and not on.duplicated(["side", "mode", *K]).any()
 bad = {"2023-2024", "2024-2025", "2025-2026", "2026-2027"}
@@ -71,7 +71,7 @@ print("\nshown only")
 for m, d in (("hide", tr), ("pits", on)):
     show(f"Parker published {m}", pairs(d, "P", "W", "parker", m, "pub", S))
 print("case ids look like", tr[tr.area == "banff"].case_id.head(2).tolist())
-for p in ("bow", "goat", "simpson", "tak"):
+for p in ("BOW_", "GOAT", "SIM", "TAK"):
     for m, d in (("hide", tr), ("pits", on)):
         for c in ("composite", "pub"):
             x = pairs(d, "P", "W", "banff", m, c, S, p)
