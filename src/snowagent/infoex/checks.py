@@ -12,6 +12,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
+from snowagent.infoex import layerlink
 from snowagent.infoex.exclude import day_left_out
 from snowagent.infoex.match import place
 from snowagent.infoex.model import ModelData, hs_on, layers_on
@@ -79,10 +80,20 @@ def auc_by_winter(df: pd.DataFrame, col: str, label: str) -> dict:
 
 # ---------------------------------------------------------------- persistent weak layer tracking vs model tracker
 
-def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
-    """One row per InfoEx persistent weak layer: name, burial date, grain family, last active and dormant dates."""
+def _depths(g: pd.DataFrame) -> dict:
+    """The layer's first and last recorded depth (cm, middle of the range) and how many entries give one."""
+    d = g[g["depth_cm"].notna() & g["date_local"].notna()].sort_values("date_local") if "date_local" in g else g.iloc[:0]
+    return {"depth_entries": int(len(d)), "depth_first_cm": None if d.empty else float(d["depth_cm"].iloc[0]),
+            "depth_last_cm": None if d.empty else float(d["depth_cm"].iloc[-1])}
+
+
+def infoex_layers(pwl: pd.DataFrame, join: bool = True) -> pd.DataFrame:
+    """One row per InfoEx persistent weak layer: name, burial date, grain family, last active and dormant dates.
+    ``join`` first gives unnamed layers their date from the other tables (ADR-795)."""
     if pwl.empty:
         return pd.DataFrame()
+    if join:
+        pwl, _ = layerlink.join(pwl)
     rows = []
     for r in pwl.to_dict("records"):
         ref = r.get("burial_date") or r.get("date_local")
@@ -95,14 +106,24 @@ def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
         if burial is None:
             continue
         fam = grain_family(r.get("grain")) or grain_family(r.get("layer_name"))
+        lid = r.get("layer_id")
         status = str(r.get("status") or "").lower()
+        joined = None if pd.isna(r.get("joined")) else r["joined"]
+        deep = [x for x in (r.get("depth_min_cm"), r.get("depth_max_cm")) if x is not None and not pd.isna(x)]
         rows.append({**r, "burial": burial, "season": season_of(burial), "family": fam,
                      "basal": "basal" in str(r.get("layer_name") or "").lower(),
-                     "dormant": any(w in status for w in DORMANT)})
+                     "dormant": any(w in status for w in DORMANT),
+                     "joined": joined, "depth_cm": sum(deep) / len(deep) if deep else None,
+                     # a joined layer goes by its date: the same layer can have an ID in each of several areas
+                     "key": lid if lid is not None and not pd.isna(lid) and not joined else f"{burial}|{fam or '?'}"})
     if not rows:
         return pd.DataFrame()
-    df = pd.DataFrame(rows)
-    df["key"] = df["burial"].astype(str) + "|" + df["family"].fillna("?")
+    # layers other tables only name stand in where the layer table itself has no dated name for them
+    mine = [r for r in rows if r.get("mention") is not True]
+    own = {r["season"] for r in mine if not r["joined"]}
+    have = {(r["burial"], f) for r in mine if r["joined"] for f in (r["family"], None)}
+    df = pd.DataFrame(mine + [r for r in rows if r.get("mention") is True and r["season"] not in own
+                              and (r["burial"], r["family"]) not in have])
     out = []
     for key, g in df.groupby("key"):
         dates = g["date_local"].dropna() if "date_local" in g else pd.Series(dtype=object)
@@ -110,12 +131,13 @@ def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
         dor = g.loc[g["dormant"], "date_local"].dropna() if "date_local" in g else pd.Series(dtype=object)
         first = g.iloc[0]
         out.append({"key": key, "layer_name": first.get("layer_name"), "burial": first["burial"],
-                    "season": first["season"], "family": first["family"], "basal": bool(g["basal"].any()),
+                    "season": first["season"], "family": next(iter(g["family"].dropna()), None), "basal": bool(g["basal"].any()),
                     "location": first.get("location"), "lat": first.get("lat"), "lon": first.get("lon"),
                     "elev_m": first.get("elev_m"), "date_local": first["burial"],
                     "entries": int(len(g)), "last_active": max(act) if len(act) else None,
                     "dormant_from": min(dor) if len(dor) else None,
-                    "last_entry": max(dates) if len(dates) else None})
+                    "last_entry": max(dates) if len(dates) else None, "joined": next(iter(g["joined"].dropna()), None),
+                    **_depths(g)})
     return pd.DataFrame(out)
 
 
@@ -162,7 +184,8 @@ def pwl_check(pwl: pd.DataFrame, md: ModelData, st: Settings) -> tuple[dict, pd.
         if anyp and r.get("dormant_from") is not None:
             end = anyp["track"].get("gone") or anyp["track"].get("last")
             life = (dt.date.fromisoformat(end) - r["dormant_from"]).days
-        det.append({**{k: r[k] for k in ("key", "layer_name", "burial", "season", "family", "basal", "plot")},
+        det.append({**{k: r[k] for k in ("key", "layer_name", "burial", "season", "family", "basal", "plot", "joined",
+                                       "last_active", "dormant_from", "depth_entries", "depth_first_cm", "depth_last_cm")},
                     "found_same_grain": same is not None, "found_any_weak": anyp is not None,
                     "burial_error_days": None if anyp is None else anyp["err"],
                     "model_name": None if anyp is None else anyp["track"]["name"],
@@ -326,7 +349,13 @@ def hazard_check(hz: pd.DataFrame, md: ModelData, st: Settings) -> tuple[dict, p
     if placed.empty or md.signals.empty:
         return {"n": 0}, pd.DataFrame()
     placed["kind"] = placed["problem"].map(problem_kind)
-    placed["lik"] = placed["likelihood"].map(likelihood)
+    placed["lik"] = placed["likelihood"].map(likelihood) if "likelihood" in placed else np.nan
+    if "likelihood_rank" in placed:  # InfoEx's own download: sensitivity and distribution instead of a likelihood
+        placed["lik"] = placed["lik"].astype(float).fillna(placed["likelihood_rank"].astype(float))
+        named = set(placed.loc[placed["kind"].notna(), "season"])
+        placed = placed[placed["season"].isin(named)]  # a winter that never names a problem says nothing about them
+        if placed.empty:
+            return {"n": 0}, pd.DataFrame()
     bands = ["all"] + sorted(b for b in placed.get("elev_band", pd.Series(dtype=object)).dropna().unique())
     summ: dict = {"n_records": int(len(placed))}
     sig = _season_days(md.signals)

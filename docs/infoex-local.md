@@ -16,7 +16,7 @@ never should.
   is read and are never kept.
 - Fatality-related records are left out. You list the dates in the vault, and nothing is scored until you have filled in
   the list (`[]` if there are none).
-- Results are written inside the vault only. The screen shows nothing about them unless you add `--show`.
+- Results are written inside the vault only. The one exception is the trained model settings, which you copy out yourself. The screen shows nothing about them unless you add `--show`.
 - A shareable summary is switched off. Only you can switch it on (in the vault's `settings.yaml`), and even then it
   holds aggregate numbers only, hides any number built from fewer than 10 records, and stays in the vault until you
   read it and decide what to do with it.
@@ -48,8 +48,13 @@ In Terminal, from the code folder, with the lab's Python set up as usual:
    This lists each file's table type, row count and any column headings it did not use. If a heading the checks
    need is listed (for example your export calls slab thickness something else), add it under `columns:` in
    `/Volumes/InfoEx/settings.yaml`; the file explains how.
-8. In `settings.yaml`, map InfoEx location names to plots under `locations:` (for example your Bow Summit study
-   plot's InfoEx name to `bow_summit`). Records with coordinates are also matched to the nearest plot within 15 km.
+   InfoEx's own download (`operationData.csv`, several tables in one file) needs no headings mapped. For it, `check`
+   shows how many records each table has and how much of each key column was understood.
+8. Match places to plots: `snowagent-infoex locations /Volumes/InfoEx` lists the place names in your files, most used
+   first, in `/Volumes/InfoEx/locations.yaml`. Open that file and write `bow_summit`, `goats_eye`, `simpson`,
+   `parker_ridge` or `all` after the places that stand for a plot. Leave the rest blank. Running it again keeps your
+   answers. Avalanches, tests and weather at a blank place are not scored; weak layers and hazard assessments at a blank
+   place count for the plots in `region_wide_plots`. Do not share this file: it holds place names.
 
 ## Leaving out fatality-related records
 
@@ -80,6 +85,33 @@ from `results/` and run `score` again. The list stays in the vault. Do not paste
 2. `snowagent-infoex score /Volumes/InfoEx` (add `--show` to read the summary on screen)
 3. Read `/Volumes/InfoEx/results/<time>/summary.md`
 4. `snowagent-infoex vault close`
+
+## Training with the records (ADR-791)
+
+The records can help choose between versions of the model. You run it; no AI sees a record or a score.
+
+1. Unzip the training pack (public pits and weather, no InfoEx data) in your home folder.
+2. Open the vault, then start: `caffeinate -i snowagent-infoex train /Volumes/InfoEx --pack ~/infoex-training-pack`
+   It shows progress only. Ctrl-C stops it. The same command carries on from the last finished round.
+3. Copy out the trained settings: `snowagent-infoex train-export /Volumes/InfoEx --pack ~/infoex-training-pack --out ~/Downloads/infoex-settings.json`
+4. Close the vault.
+
+`infoex-settings.json` holds model settings only: no record, score or count. They were chosen partly by the records, so they carry a faint trace of them; sharing the file is your choice. The scores stay in the vault's `training` folder.
+Winters from 2023-24 on, and everything on the fatality list, are left out. Changing the files or the list starts a new training.
+
+## Do the records rank models as hidden pits do? (ADR-795)
+
+`caffeinate -i snowagent-infoex bank /Volumes/InfoEx --pack ~/infoex-training-pack --models ~/infoex-model-bank.json`
+
+It scores about 100 stored models against your weak layers and snow depths, and compares their order with their order on pits they never
+trained on. If the two don't go together, choosing versions on the records cannot help. Ctrl-C stops it, and the same command carries on.
+The answer is written to the vault's `bank` folder. Add `--show` to read it on screen. It is for you: nothing asks you to share it.
+
+## Weak layers without a name (ADR-795)
+
+InfoEx's layer table can come with a blank name column. The tools then look for each layer's date in the other tables: first by the
+layer's ID, where a cell holds both the ID and the name, then by the days it was in use. The second way is an inference, used only when one
+name fits clearly best. `check` says how many layers were dated each way, and how many were left without a date and not used.
 
 ## What the checks measure
 

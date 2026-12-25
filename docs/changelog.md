@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)
+- The tools now give layers with a blank name their date, from the layer's ID or the days it was in use. `check` counts them.
+- `snowagent-infoex bank` compares how about 100 stored models rank on the records and on hidden pits. The answer stays in the vault.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
+## 2026-12-25 InfoEx local tools: training with the records, on the owner's computer only (ADR-791)
+- `snowagent-infoex train` trains the snowpack model on the pits and the vault's weak layers and snow depths. `train-export` copies out the
+  model settings and nothing else. No model on the site has changed.
+
+## 2026-12-24 InfoEx local tools read InfoEx's own download (ADR-785)
+- InfoEx gives one file with several tables stacked in it. The tools now read that layout, drop records repeated across files,
+  and list place names in the vault (`snowagent-infoex locations`) for the owner to match to plots. `check` reports every file
+  it cannot read, not only the first, and how much of each key column it understood.
+- Column names came from the owner; built and tested on invented files only. No model, score, site or forecast change.
+- `check` no longer stops when one file holds both avalanche problem tables. It also counts how the layer and stability-test
+  columns are filled in, without showing any cell.
+- Where the weak layer table has no dated layer names in a winter, the names used in the other tables stand in.
+- A blank avalanche trigger is no longer taken for a natural release when the column is missing from another winter's file.
+
 ## 2026-12-25 blind test: the fourth 2026-27 freeze, and the code it needs (ADR-801, switches off)
 - Frozen: today's main model with Hedstrom new-snow density, the steady grain blend and the layer cuts (`process_settle-eca70207d4`).
   It is scored on Banff plot pits dug after the freeze, beside the 3 December entry. It decides nothing by itself.

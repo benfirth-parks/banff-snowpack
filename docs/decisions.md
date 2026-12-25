@@ -8052,6 +8052,55 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
 
+## ADR-785: InfoEx local tools read the stacked data download (2026-12-24)
+**Context.** The readers expected one table per file with guessed headings (ADR-280). InfoEx's download, `operationData.csv`,
+stacks ten tables, each after a line such as `****avalanche****`, and their columns differ between winters. The owner read
+out the column names; no record was seen, so how cells are written is still unknown.
+**Decision.** `snowagent.infoex.download` maps the columns of six tables to the existing record types.
+- *Only listed columns are kept.* A stability test's wording is turned into code, score, depth and grain family, then dropped.
+- *Repeats.* Records carry an ID; one found in several files counts once.
+- *Dates* are read year first or with the month as a word. `03/04/2020` could be two days, so it is reported, not guessed.
+- *No likelihood column.* Sensitivity (1-4) plus distribution (1-3) gives a rank for the rank correlation only. It is not the
+  published likelihood scale.
+- *Assessments without a persistent problem* count as days without one, in winters where any problem is named.
+- *Places.* The download has names, not coordinates. `locations` lists them in the vault for the owner to match to plots.
+- *Fatality list.* An avalanche is left out if it was reported or happened on a listed date.
+- *Layer names.* The weak layer table's own name column came out blank on the owner's files. In a winter where it has no
+  dated name, dated names in the `pwls` columns of the other tables are used; they carry no dormant status.
+**Limit.** `check` prints how much of each key column was understood; the owner describes low figures in words. The download's
+snow profile column is not read.
+
+## ADR-791: train with the InfoEx records on the owner's computer only (owner, 2026-12-24)
+**Context.** ADR-280 kept InfoEx for checking only. The owner decided to use his operation's records in training, with no AI
+seeing a record: he runs the training himself and only the trained settings come out.
+**Decision.** `snowagent-infoex train` and `train-export` (`snowagent.infoex.train`).
+- *The records choose, they are not an input.* Two trainings from the same start and random draws: `P` picks versions on the pit
+  score, `I` on the pit score plus 0.25 of an InfoEx score (0-100). A version more than 0.5 below its start on the pits cannot be picked.
+- *InfoEx score.* 70% buried weak layers (F score, 3 days, half credit for another weak grain type, no crusts), 30% snow depth after one
+  ratio per plot, because the weather plots stand elsewhere.
+- *Left out.* 2023-26 (locked), 2026-27 (blind), the fatality list, and each start's hidden winters, for pits and records alike.
+- *Pack.* `scripts/build_infoex_training_pack.py` gathers the public half (starts, pit cases, weather) on another computer.
+- *What comes out.* `train-export` writes settings only. Scores stay in `<vault>/training/` and are never printed. Settings chosen with the
+  records do carry a faint trace of them, a few dozen numbers per training; the owner is told so before he exports.
+- *Code hash.* `infoex/` joins `CODE_EXCLUDE`, since no prediction module imports it (a test checks), so editing the tools re-runs nothing.
+**Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
+changes on the site unless they are met.
+
+## ADR-795: InfoEx layer table joined to its dates; stored models ranked on the records (owner, 2026-12-25)
+**Context.** The layer table's name column is blank in the owner's files, so its depths, grain types and status had no date. And before more
+training on the records, we should know whether a good score against them goes with a good score on hidden pits. Both run on the owner's computer only.
+**Decision.**
+- *Join (`layerlink.py`).* By layer ID where another table's cell holds the ID beside a dated name. Otherwise by days: the layer and the name
+  share 3 or more days, balance (F score) 0.5 or more, 0.15 ahead of the next name, grain types agree, and the layer is not assessed before its
+  burial date. Joined layers go by date and grain, so one layer with an ID in several areas counts once. Names not joined still stand in.
+  In invented winters the day join was wrong for 0 to 9% of layers, most often with weekly entries and seldom-used names, where most layers
+  are left undated. `check` prints counts only.
+- *Bank (`bank.py`).* Rank match between the training's InfoEx score on each model's open winters and its Banff weather-only score on its
+  hidden pits, only between models that hid the same winters. Yes: 0.25 or more and 5% or less by shuffling. No: the 90% range is below 0.25.
+  Weights and marks were set before any stored model was scored on the records. The answer stays in the vault.
+- `check`, `score` and `bank` use the join. `train` does not, so trainings started before it stay valid; a new training can turn it on.
+**Test.** Invented files only. The models file reproduces 380 of 380 sampled stored pit scores exactly.
+
 ## ADR-790: drawn layers as one best set of cuts, priced by real layer thickness (2026-12-25, lab switch, off)
 **Context.** Eleventh list, ideas 67 and 68. The column's thin elements were joined into drawn layers step by step, by six rules added one at a
 time. Every single join rule tried on top gave little, and usually lost at Parker.

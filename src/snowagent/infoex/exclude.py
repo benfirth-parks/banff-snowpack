@@ -12,6 +12,7 @@ import json
 
 import pandas as pd
 
+from snowagent.infoex.download import location_names
 from snowagent.infoex.guard import VaultError
 from snowagent.infoex.match import plots_for
 from snowagent.infoex.settings import FatalityExclusion, Settings
@@ -50,9 +51,10 @@ def _named_plots(place: str, st: Settings) -> set[str] | None:
 
 
 def _hit(row: dict, e: FatalityExclusion, plots: set[str] | None, st: Settings) -> bool:
-    if not e.first <= row["date_local"] <= e.last:
+    days = [row["date_local"], row.get("date_occurred")]  # reported on, and happened on where given
+    if not any(e.first <= d <= e.last for d in days if not _blank(d)):
         return False
-    if e.place is None or _blank(row.get("location")) or _key(row["location"]) == _key(e.place):
+    if e.place is None or _blank(row.get("location")) or _key(e.place) in {_key(n) for n in location_names(row["location"])}:
         return True
     at = set(plots_for(row, st))
     return not at or plots is None or bool(at & plots)  # a place that cannot be told apart counts as a match
@@ -63,7 +65,8 @@ def apply(data: dict[str, pd.DataFrame], st: Settings) -> tuple[dict[str, pd.Dat
 
     With a list, a record without a readable date is left out too: it cannot be checked against the list."""
     entries = require_list(st)
-    seen = {_key(v) for df in data.values() if "location" in df for v in df["location"] if not _blank(v)}
+    seen = {_key(v) for df in data.values() if "location" in df for cell in df["location"].dropna().unique()
+            for v in location_names(cell)}
     plots = []
     for i, e in enumerate(entries, 1):
         plots.append(None if e.place is None else _named_plots(e.place, st))
