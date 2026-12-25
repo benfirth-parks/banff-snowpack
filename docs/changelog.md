@@ -4,6 +4,7 @@
 - A new way to use the records in training asks whether the model still has a weak layer on days the records call it active. A new report compares
   new snow and layer depths, to tell a snowfall error from a settling error; its answer stays in the vault.
 - Built and tested on invented files only. No model, score, site or forecast change.
+
 ## 2026-12-25 InfoEx local tools: every queued test in one vault opening, with wrong-winter controls (ADR-835)
 - `snowagent-infoex run-all` checks everything first, runs the tests listed in `run.json`, copies out the settings of finished trainings and
   closes the vault. `answers` prints the answers that stayed in the vault on the owner's screen.
