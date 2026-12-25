@@ -42,3 +42,13 @@ both sides with Banff's version picked by the published score (every round's ver
 - W-41 to 43 were trained and scored before this card. Their scores were not opened by the author. One training log line of the
   bundle side (B-1-41: 0.603 on its hidden Banff cases) was seen while reading the timings; no W score was.
 - 12 pairs: two from-scratch trainings differ by about 1.35 (ours) and 3.3 (published) in one hidden group.
+
+## Dated line, 25 Dec 2026, about 14:20 UTC: all 18 trainings done, no score opened yet
+Another test (24 Dec) found that from-a-pit gains are overstated when the site's pit second-opinion rule (ADR-278) is off. It is off in
+all 24 winners here and in the long retrain's six bundle winners: it was off in the recipe. So every winner is scored again from a pit
+with the rule at the site's values (`proc_pit_second` rgdfmf, frac 0.5, prob 0, keep on), nothing else changed: same genomes, same
+hardness fixes, no retraining. Weather-only runs have no pit, so the rule cannot change them; they are not run again.
+- **The from-a-pit lines are decided with the rule on, on both sides.** The as-trained reading is shown beside it. If the two
+  readings give different answers on any line, the report says so.
+- The comparison with the long retrain's bundle side also uses the rule on.
+- The pass marks above are unchanged.
