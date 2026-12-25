@@ -42,6 +42,17 @@ def test_a_layer_is_found_by_the_water_below_it():
 
 
 @needs_node
+def test_a_layer_without_a_date_can_be_buried_and_the_page_names_it_by_when_it_was_seen():
+    [[r], _] = _at([_layer([["2026-12-05T00", 120]], day=None)])
+    assert (r["state"], r["day"], r["seen"][0]["t"]) == ("buried", None, "2026-12-05T19:00Z")
+    app = (ROOT / "web" / "app.js").read_text()
+    start = app.index("const hoarDay")
+    code = (f"const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];{app[start:app.index(chr(10) + '};', start) + 3]}"
+            f"console.log(hoarDay({json.dumps(r)}));")
+    assert subprocess.run([NODE, "-e", code], capture_output=True, text=True, check=True).stdout == "seen 5 Dec\n"
+
+
+@needs_node
 def test_on_the_surface_melted_and_not_reported_yet():
     assert _at([_layer([["2026-12-05T00", 160]])])[0][0]["state"] == "surface"
     assert _at([_layer([["2026-12-05T00", 160.4]])])[0][0]["state"] == "surface"  # rounding
