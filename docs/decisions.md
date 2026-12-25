@@ -8051,3 +8051,36 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-790: drawn layers as one best set of cuts, priced by real layer thickness (2026-12-25, lab switch, off)
+**Context.** Eleventh list, ideas 67 and 68. The column's thin elements were joined into drawn layers step by step, by six rules added one at a
+time. Every single join rule tried on top gave little, and usually lost at Parker.
+**Decision.** `col_layer_cuts` (fixed, default off) replaces all six joins (element, facet split, thin melt, base, thin, late/deep cap). Dynamic
+programming weighs every set of cuts and draws the cheapest: grain mismatch and hardness spread inside each layer, a price per layer, and how
+unusual the layer's thickness is for its grain class, depth and snow depth. Those odds come from past pits (`config/layer_thickness_odds.json`,
+per area, open winters only; `SNOWAGENT_LAYER_ODDS` names a file with winters left out). Nothing else in the physics or the output rules changes.
+**Result.** Test card first; numbers picked and odds fitted without the winter being scored. See the changelog and best-layer-cuts-2026-12-25.
+**Limits.** The hardness fix was fitted on the old drawing. The same open winters have been used for many tests. The regional map was not tested.
+
+## ADR-801: fourth 2026-27 blind-test freeze: the main model with three pieces (2026-12-25)
+**Context.** The owner chose on 25 December to freeze a candidate built from the pieces that passed on past winters. Four were listed:
+Hedstrom new-snow density (ADR-153), the steady grain blend, the published-score pick for Banff, and the layer cuts (ADR-790). The pick
+chooses between several finished trainings of one recipe. The site's model came from a single finished training, so there is nothing to
+pick from; asked again, the owner chose to freeze the three others and keep the pick for the next set of trainings.
+**Decision.** Frozen 2026-12-25 15:19:42 UTC (code commit ce2e342d, `site-agents` 060931c4). Entry `process_settle-eca70207d4` = the main model of ADR-680 (`4a58533d4e`) with `proc_sw_newsnow: hedstrom`,
+`proc_grain_blend: v1` and `col_layer_cuts: on`. Nothing else differs.
+- *Grain blend as a gene.* It was a script on finished forecasts. `agents/grain_blend.py` does the same inside the agent, with numpy
+  instead of torch. The 21 stored networks are in `config/grain_blend_v1.npz` (half precision, hash checked in the code; a new set of
+  networks is a new version, never a new file under the old name).
+- *Which networks.* On past winters each forecast was read by the three networks that had its winter left out. No network has seen a
+  winter after 2022-23, so the frozen entry averages all 21. That average could not be tested on past winters without a leak.
+- *Frozen files.* The hardness fix and the thickness odds are data the code reads, so copies are kept under
+  `config/blind_test_hardfix/` and `config/blind_test_layer_odds/`, and the entry is always scored with them (ADR-218 extended).
+**Evidence it rests on.** The pieces switched on in models already trained, on winters hidden from them (reports combined-pieces and
+best-layer-cuts, 24-25 December): over today's eight-rule recipe at Banff, seven rebuilds, +1.66 weather-only and +1.46 from a pit on our
+score, +1.51 / +1.53 published. Those winters have been used for many tests; with luck removed the blend and Hedstrom are likelier
++0.4 / +0.7 (true-gains). Training from the start with Hedstrom and the eight rules on met five of six marks and missed the sixth,
+the published score from a pit, by 0.17 (branch claude/project-thread-axebr1, lab-packs/pieces-retrain/test-card.md). By that card
+the candidate therefore rests on the switched-on results only. The layer cuts and the blend were not part of that retrain.
+**Limits.** Parker Ridge is not in the blind test. The hardness fix was fitted on the old drawing. This entry is B11 of the spring pass
+rules: shown beside the official result, never official. One freeze is left for 2026-27.
