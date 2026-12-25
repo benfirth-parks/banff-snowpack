@@ -1794,6 +1794,33 @@ started from have no recorded training history. No promotion is claimed and the 
 
 The seed-119 full-strength check on the same clean fix is queued on the Mac (`check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`).
 
+## Clean full-strength check of the seed-119 early-season winner (2026-12-24)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`, on the
+clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three fixed held-out winters), with the
+settings of the seed-118 clean check (10 rounds of 12, three fixed winters). It ran from 15:55 to 17:34 UTC on 24 December
+(about 1 h 40 min). The winner is `r06-x01-process_settle` (genome `train-early-main-s119-2026-12-20/10/1`); its training
+composite was 0.6449, in sample.
+
+Same 50 held-out cases, pooled composite:
+
+| Check | Evolved | SNOWPACK | Against SNOWPACK | Against the main model |
+|---|---|---|---|---|
+| Full check, fix fitted on the held-out winners (24 Dec, 00:21 UTC) | not recorded here | 0.4334 | PASS | -0.2 as printed, 0 wins 3 losses, FAIL |
+| Clean full check, fix refitted without them (24 Dec) | 0.6569 | 0.4334 | +0.2235, 3 wins 0 losses, PASS | +0.6 as printed, 2 wins 1 loss, PASS |
+
+The check's rule is PASS when the evolved agent's pooled held-out composite beats SNOWPACK's on the same cases and it loses on at
+most floor(n/2) of the n held-out seasons. Against SNOWPACK it wins all three winters: 2020-21 +0.2533, 2021-22 +0.2148 and
+2022-23 +0.1923 (the per-fold margins the check printed). Against the main model,
+the same rule passes with 2 wins and 1 loss. That margin is very small, and the main model was trained on these winters, so the
+comparison is against an in-sample incumbent. The seed-118 clean check against the main model failed (0 wins, 3 losses), so the
+early-season family still shows no clean, measured gain over the main model across seeds.
+
+Caveats, as the check printed them: the start genomes it used (`basemerge-main` and `start-m01` to `start-m12`) have no recorded
+training history, so if they trained on the held-out winters the folds start from agents that already saw them; and the hardness
+fix is refitted without the three fixed winters, so this is a clean fix only for those winters. No promotion is claimed. The
+site stays on `config/site_main_model.json`, and no model, score or site output changes.
+
 ## Clean draw-5296 check of the seed-117 winner, and seed 120 (2026-12-23)
 
 **Hardness refit without the draw's winters** (`hardfix-refit-draw5296-2026-12-22`, approved as `snowpack-104-p22`, code in PR #234): finished 22 Dec 22:33 UTC. The fit leaves out 2000-01, 2003-04 and 2013-14. Hardness error on pits 0.701 to 0.424, in sample.
