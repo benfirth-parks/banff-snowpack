@@ -8100,3 +8100,15 @@ training on the records, we should know whether a good score against them goes w
   Weights and marks were set before any stored model was scored on the records. The answer stays in the vault.
 - `check`, `score` and `bank` use the join. `train` does not, so trainings started before it stay valid; a new training can turn it on.
 **Test.** Invented files only. The models file reproduces 380 of 380 sampled stored pit scores exactly.
+
+## ADR-798: a training side that scores only widespread, plot-like InfoEx layers (2026-12-25)
+**Context.** ADR-790 counts every named weak layer the same. An isolated layer, or one found only on slopes unlike the study plots, may never
+have been at a plot, so scoring the model on it teaches it nothing useful.
+**Decision.** `snowagent.infoex.plotlike`: `observed` and `score` with the same arguments as those in `train.py`.
+- *Counts* when at least one avalanche problem assessment naming the layer grades it widespread, lists it at treeline, lists it there on more
+  than south-east to south-west slopes, and is not a wind slab problem. A blank band or aspect is no reason to set a layer aside; a blank grade is.
+- *Set aside* otherwise: a model layer that matches only such a layer is neither rewarded nor counted as extra.
+- *Too few.* Under 15 layers or 5 winters the training stops before it starts. The rule is not loosened afterwards.
+- *Unchanged.* Dates, half credit, crusts, snow depth, weight, starts and random draws are as in ADR-790, and layers are not joined by ADR-795,
+  so the rule is the only difference. `check` also counts how much of the grades and treeline aspects it understood.
+**Test.** Invented files only. The marks were written before the code. A pass earns one repeat from a new random start, not a change to the site.

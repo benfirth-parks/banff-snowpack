@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,7 @@ from snowagent.infoex import (
     guard,
     layerlink,
     model,
+    plotlike,
     report,
     samples,
     settings,
@@ -211,6 +213,9 @@ def checks_of(kind: str, df, st: settings.Settings) -> list[tuple[str, float | N
             df = df[df["mention"].isna()]
         return [("burial date in the layer name", share("layer_name", lambda v: terms.date_in_name(v, "2000-2001"))),
                 ("layer type", share("grain", terms.grain_family))]
+    if kind == plotlike.KIND:
+        return [("how widespread", share("distribution", lambda v: re.search("isolated|specific|widespread", str(v), re.I))),
+                ("aspects at treeline", share("treeline", plotlike.aspects))]
     if kind == "hazard":
         named = df[df["problem"].notna()]
         return [("problem type", share("problem", terms.known_character)),
@@ -300,7 +305,8 @@ def _records(v: guard.Vault, pack: Path):
         data, counts, undated = exclude.apply(formats.combine(tables), st)
     except guard.VaultError as e:
         _fail(str(e))
-    files = sorted(x["sha256"] or "" for x in _inputs(tables, v.incoming)["files"])
+    # assessment rows repeat what is in the problem tables: leaving them out keeps the names of trainings already done
+    files = sorted(x["sha256"] or "" for x in _inputs([t for t in tables if t.kind != plotlike.KIND], v.incoming)["files"])
     keep = st.model_dump(mode="json", include={"plots", "region_wide_plots", "locations", "matching", "first_season", "last_season"})
     name = hashlib.sha256(json.dumps([files, keep, exclude.list_hash(st)], sort_keys=True).encode()).hexdigest()[:12]
     return st, data, name, counts, undated
