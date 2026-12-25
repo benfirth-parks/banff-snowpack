@@ -1108,16 +1108,16 @@ def test_season_run_skips_only_the_hardness(tmp_path, monkeypatch):
 
 
 def test_the_random_start_stays_in_the_vault(tmp_path, monkeypatch):
-    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "Ix"]}])
+    v, pack, files = _run_vault(tmp_path, monkeypatch, [{"test": "train", "sides": ["P", "Ix", "D", "Dx"]}])
     used, real = [], train.train_one
     monkeypatch.setattr(train, "train_one", lambda pool, f, pk, g, s, *a, **k: used.append(s) or real(pool, f, pk, g, s, *a, **k))
     r = _run_all(v, pack, files)
     secret = (v / "training" / "hidden-start").read_text()
-    assert used == [int(secret)] * 2 and int(secret) > 2**64
+    assert used == [int(secret)] * 4 and int(secret) > 2**64
     text = (files / "out.json").read_text()
-    assert set(json.loads(text)["runs"]) == {"A-h-P", "A-h-Ix"} and secret not in text + r.output
+    assert set(json.loads(text)["runs"]) == {f"A-h-{k}" for k in ("P", "Ix", "D", "Dx")} and secret not in text + r.output
     _run_all(v, pack, files)
-    assert (v / "training" / "hidden-start").read_text() == secret and len(used) == 2
+    assert (v / "training" / "hidden-start").read_text() == secret and len(used) == 4
 
 
 def test_a_version_shared_by_two_sides_is_scored_on_the_pits_once(tmp_path, monkeypatch):
