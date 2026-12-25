@@ -8085,3 +8085,18 @@ seeing a record: he runs the training himself and only the trained settings come
 - *Code hash.* `infoex/` joins `CODE_EXCLUDE`, since no prediction module imports it (a test checks), so editing the tools re-runs nothing.
 **Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
 changes on the site unless they are met.
+
+## ADR-795: InfoEx layer table joined to its dates; stored models ranked on the records (owner, 2026-12-25)
+**Context.** The layer table's name column is blank in the owner's files, so its depths, grain types and status had no date. And before more
+training on the records, we should know whether a good score against them goes with a good score on hidden pits. Both run on the owner's computer only.
+**Decision.**
+- *Join (`layerlink.py`).* By layer ID where another table's cell holds the ID beside a dated name. Otherwise by days: the layer and the name
+  share 3 or more days, balance (F score) 0.5 or more, 0.15 ahead of the next name, grain types agree, and the layer is not assessed before its
+  burial date. Joined layers go by date and grain, so one layer with an ID in several areas counts once. Names not joined still stand in.
+  In invented winters the day join was wrong for 0 to 9% of layers, most often with weekly entries and seldom-used names, where most layers
+  are left undated. `check` prints counts only.
+- *Bank (`bank.py`).* Rank match between the training's InfoEx score on each model's open winters and its Banff weather-only score on its
+  hidden pits, only between models that hid the same winters. Yes: 0.25 or more and 5% or less by shuffling. No: the 90% range is below 0.25.
+  Weights and marks were set before any stored model was scored on the records. The answer stays in the vault.
+- `check`, `score` and `bank` use the join. `train` does not, so trainings started before it stay valid; a new training can turn it on.
+**Test.** Invented files only. The models file reproduces 380 of 380 sampled stored pit scores exactly.

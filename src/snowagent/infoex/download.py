@@ -52,9 +52,9 @@ COLUMNS: dict[str, dict[str, list[str]]] = {
 MEASURES = {"elev_m", "slab_cm", "hs_cm", "hn24_cm", "depth_min_cm", "depth_max_cm", "number"}
 TEMPERATURES = {"tmax_c", "tmin_c"}
 DATES = {"date_local", "date_occurred"}
-SHOWN = {"pwlAssessment": ("layer_name",), "avalanche": ("layer_name",), "snowpack": ("tests", "layers", "snow_profile"),
+SHOWN = {"pwlAssessment": ("layer_name", "layer_id"), "avalanche": ("layer_name",), "snowpack": ("tests", "layers", "snow_profile"),
          "snowpackDescription": ("layers",), "avProblems": ("layers",), "hazardRating": ("layers",)}
-UUID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}", re.I)
+FULL_ID = re.compile(r"(?<![0-9a-z])(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-z])", re.I)
 KIND = {"snowpackDescription": "pwl", "avalanche": "avalanche", "snowpack": "test", "weather": "weather", "pwlAssessment": "pwl",
         "avProblems": "hazard", "hazardRating": "hazard"}
 
@@ -189,13 +189,43 @@ def _tests(recs: list[dict]) -> tuple[list[dict], int]:
     return out, unread
 
 
-def layer_names(cell) -> list[str]:
-    """The weak layer names in one cell, written as JSON or with ``;``, ``|``, line breaks or commas between them."""
+def _ref(text: str) -> tuple[str | None, str | None]:
+    """(layer ID, name) from one entry; either may be missing."""
+    m = FULL_ID.search(text)
+    name = re.sub(r"^[\s:|/(\[\])\"'=-]+|[\s:|/(\[\"'=-]+$|\(\s*\)", "", FULL_ID.sub("", text)).strip()
+    return (m.group(0).lower() if m else None), (name or None)
+
+
+def layer_refs(cell) -> list[tuple[str | None, str | None]]:
+    """(ID, name) of each weak layer in one cell, written as JSON or with ``;``, ``|``, line breaks or commas between them."""
     s = str(cell).strip()
-    if s[:1] == "[":
-        return location_names(s)
-    s = re.sub(r"(\d{1,2}),\s*((?:19|20)\d\d)", r"\1 \2", s)  # the comma in "Dec 10, 2025" does not part two names
-    return list(dict.fromkeys(p for p in (x.strip().strip("\"'") for x in re.split(r"[;|\n,]", s)) if p))
+    items: list = []
+    if s[:1] in "[{":
+        try:
+            v = json.loads(s)
+            items = v if isinstance(v, list) else [v]
+        except ValueError:
+            s = s.strip("[]")
+    if not items:
+        s = re.sub(r"(\d{1,2}),\s*((?:19|20)\d\d)", r"\1 \2", s)  # the comma in "Dec 10, 2025" does not part two names
+        items = [x for x in (x.strip().strip("\"'") for x in re.split(r"[;|\n,]", s)) if x]
+    refs = []
+    for x in items:
+        if isinstance(x, dict):
+            vals = [str(v) for v in x.values() if isinstance(v, str) and v.strip()]
+            lid = next((v for v in vals if FULL_ID.fullmatch(v.strip())), None)
+            name = x.get("name") or next((v for v in vals if v != lid and date_in_name(v, "2000-2001")), None)
+            refs.append((lid.strip().lower() if lid else None, str(name).strip() if name else None))
+        else:
+            refs.append(_ref(str(x)))
+    if len(refs) % 2 == 0 and all(a[0] and not a[1] and b[1] and not b[0] for a, b in zip(refs[::2], refs[1::2], strict=True)):
+        refs = [(a[0], b[1]) for a, b in zip(refs[::2], refs[1::2], strict=True)]  # "ID, name, ID, name"
+    return list(dict.fromkeys(r for r in refs if any(r)))
+
+
+def layer_names(cell) -> list[str]:
+    """The weak layer names in one cell."""
+    return list(dict.fromkeys(n for _, n in layer_refs(cell) if n))
 
 
 def _layer_cells(r: dict) -> list[str]:
@@ -209,10 +239,10 @@ def _mentions(name: str, recs: list[dict]) -> list[dict]:
         if r.get("date_local") is None:
             continue
         cells = [r["layer_name"]] if name == "avalanche" and r.get("layer_name") else _layer_cells(r)
-        for n in dict.fromkeys(n for c in cells for n in layer_names(c)):
+        for lid, n in dict.fromkeys(x for c in cells for x in layer_refs(c)):
             if date_in_name(n, season_of(r["date_local"])):
-                out.append({"rec": f"{r['rec']}|{n}", "date_local": r["date_local"], "location": r["location"],
-                            "layer_name": n, "mention": True})
+                out.append({"rec": f"{r['rec']}|{lid or ''}{n}", "date_local": r["date_local"], "location": r["location"],
+                            "layer_name": n, "ref_id": lid, "mention": True})
     return out
 
 
@@ -223,8 +253,10 @@ def _shapes(name: str, recs: list[dict]) -> dict[str, dict[str, int]]:
         cells = [c for r in recs for c in (_layer_cells(r) if f == "layers" else [r.get(f)]) if c]
         out[f"{name} {COLUMNS[name].get(f, ['pwls'])[0]}"] = {
             "records": len(recs), "filled": len(cells),
-            "with a date": sum(date_in_name(c, "2000-2001") is not None for c in cells),
-            "with an ID": sum(bool(UUID.search(c)) for c in cells),
+            "with a date": sum(date_in_name(FULL_ID.sub(" ", c), "2000-2001") is not None for c in cells),
+            "with an ID": sum(bool(FULL_ID.search(c)) for c in cells),
+            "with an ID beside a date": 0 if f == "tests" else sum(
+                any(i and date_in_name(n, "2000-2001") for i, n in layer_refs(c)) for c in cells),
             "written as a list": sum(c[:1] in "[{" for c in cells)}
     return out
 
@@ -265,6 +297,7 @@ def read_download(path: Path) -> list:
         elif name == "pwlAssessment":
             for r in recs:
                 second = r.pop("grain2")
+                r["layer_id"] = r["layer_id"].strip().lower() if r["layer_id"] else None
                 r["grain"] = r["grain"] if grain_family(r["grain"]) else second
         if odd.get(name):
             bad["records whose cells do not line up (skipped)"] = odd[name]

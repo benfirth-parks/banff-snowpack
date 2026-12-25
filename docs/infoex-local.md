@@ -99,6 +99,20 @@ The records can help choose between versions of the model. You run it; no AI see
 `infoex-settings.json` holds model settings only: no record, score or count. They were chosen partly by the records, so they carry a faint trace of them; sharing the file is your choice. The scores stay in the vault's `training` folder.
 Winters from 2023-24 on, and everything on the fatality list, are left out. Changing the files or the list starts a new training.
 
+## Do the records rank models as hidden pits do? (ADR-795)
+
+`caffeinate -i snowagent-infoex bank /Volumes/InfoEx --pack ~/infoex-training-pack --models ~/infoex-model-bank.json`
+
+It scores about 100 stored models against your weak layers and snow depths, and compares their order with their order on pits they never
+trained on. If the two don't go together, choosing versions on the records cannot help. Ctrl-C stops it, and the same command carries on.
+The answer is written to the vault's `bank` folder. Add `--show` to read it on screen. It is for you: nothing asks you to share it.
+
+## Weak layers without a name (ADR-795)
+
+InfoEx's layer table can come with a blank name column. The tools then look for each layer's date in the other tables: first by the
+layer's ID, where a cell holds both the ID and the name, then by the days it was in use. The second way is an inference, used only when one
+name fits clearly best. `check` says how many layers were dated each way, and how many were left without a date and not used.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

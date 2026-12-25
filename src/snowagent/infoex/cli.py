@@ -7,6 +7,7 @@
     snowagent-infoex check /Volumes/InfoEx                # which tables were recognised (headings only)
     snowagent-infoex score /Volumes/InfoEx                # results written inside the vault, nothing shown
     snowagent-infoex score /Volumes/InfoEx --show         # ... and the summary printed on your screen
+    snowagent-infoex bank /Volumes/InfoEx --pack PACK --models FILE   # do the records rank models as hidden pits do?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -25,7 +26,18 @@ from typing import Annotated
 
 import typer
 
-from snowagent.infoex import TOOL_VERSION, exclude, formats, guard, model, report, samples, settings, terms
+from snowagent.infoex import (
+    TOOL_VERSION,
+    exclude,
+    formats,
+    guard,
+    layerlink,
+    model,
+    report,
+    samples,
+    settings,
+    terms,
+)
 from snowagent.infoex import checks as C
 from snowagent.infoex.download import count_names, location_names
 
@@ -134,12 +146,21 @@ def check(path: Path) -> None:
             typer.echo(f"  {n} cells in field '{f}' could not be read")
     if tables:
         try:
-            _, counts, undated = exclude.apply(formats.combine(tables), st)
+            data, counts, undated = exclude.apply(formats.combine(tables), st)
         except guard.VaultError as e:
             _fail(str(e))
         _say_exclusions(counts, undated)
+        _say_joined(data)
     if not tables:
         typer.echo(f"No CSV files in {v.incoming}.")
+
+
+def _say_joined(data: dict) -> None:
+    """How many layers of the layer table have a date now, as counts only."""
+    n = layerlink.join(data["pwl"])[1] if "pwl" in data else {"layers": 0}
+    if n["layers"]:
+        typer.echo(f"Layer table: {n['layers']} layers. Dated by their own name: {n['own']}. Joined to a dated name by ID: "
+                   f"{n['ID']}, by the days they were in use: {n['days']}. Left without a date: {n['none']}.")
 
 
 def _say_download(tables: list[formats.Table], st: settings.Settings) -> None:
@@ -266,7 +287,7 @@ def score(path: Path,
 Pack = Annotated[Path, typer.Option("--pack", help="the unzipped training pack")]
 
 
-def _training(path: Path, pack: Path, need_data: bool = True):
+def _training(path: Path, pack: Path, need_data: bool = True, join: bool = False):
     """(vault, records for training or None, this training's folder name)."""
     from snowagent.infoex import train as T
 
@@ -281,7 +302,7 @@ def _training(path: Path, pack: Path, need_data: bool = True):
     files = sorted(x["sha256"] or "" for x in _inputs(tables, v.incoming)["files"])
     keep = st.model_dump(mode="json", include={"plots", "region_wide_plots", "locations", "matching", "first_season", "last_season"})
     name = hashlib.sha256(json.dumps([files, keep, exclude.list_hash(st)], sort_keys=True).encode()).hexdigest()[:12]
-    return v, (T.observed(data, st) if need_data else None), name, counts, undated
+    return v, (T.observed(data, st, join) if need_data else None), name, counts, undated
 
 
 @app.command("train")
@@ -318,6 +339,30 @@ def train_export(path: Path, pack: Pack,
         _fail(str(e))
     out.write_text(json.dumps(res, indent=1))
     typer.echo(f"{len(res['runs'])} sets of model settings written to {out}. It holds no InfoEx record, score or count.")
+
+
+@app.command("bank")
+def bank(path: Path, pack: Pack,
+         models: Annotated[Path, typer.Option("--models", help="the models file (public)")],
+         show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False,
+         workers: Annotated[int, typer.Option(help="model runs at a time (default: all cores but two)")] = 0) -> None:
+    """Do stored models that fit the records better also score better on hidden pits? The answer stays in <vault>/bank/."""
+    from snowagent.infoex import bank as B
+    from snowagent.infoex import train as T
+
+    pack, models = pack.expanduser(), models.expanduser()
+    v, obs, name, counts, undated = _training(path, pack, join=True)
+    _say_exclusions(counts, undated)
+    if not obs.layers and not obs.depth:
+        _fail("No dated weak layer or snow depth in the open winters could be matched to a plot. Run `check` first.")
+    base = v.root / "bank" / T.pack_id(pack)
+    try:
+        out = B.answer(pack, models, obs, base / "runs", base / name, workers or max(1, (os.cpu_count() or 4) - 2), typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
 
 
 @app.command("export-summary")

@@ -50,10 +50,11 @@ class Observed:
         return {s for _, s in (*self.layers, *self.depth)}
 
 
-def observed(data: dict[str, pd.DataFrame], st: Settings) -> Observed:
-    """Weak layers and snow depths at the plots, open winters only. ``data`` has already passed the fatality list."""
+def observed(data: dict[str, pd.DataFrame], st: Settings, join: bool = False) -> Observed:
+    """Weak layers and snow depths at the plots, open winters only. ``data`` has already passed the fatality list.
+    ``join`` dates unnamed layers (ADR-795); it is off here so that trainings started before it stay valid."""
     layers: dict = defaultdict(list)
-    lay = infoex_layers(data["pwl"]) if "pwl" in data else pd.DataFrame()
+    lay = infoex_layers(data["pwl"], join) if "pwl" in data else pd.DataFrame()
     if not lay.empty:
         for r in place(lay, st, region_wide=True).to_dict("records"):
             if r["season"] <= LAST_OPEN and not r["basal"] and r["family"] != "CR":
@@ -101,12 +102,17 @@ def depth_fit(rows: list[tuple[str, float, float]]) -> float | None:
     return float(np.average([v for v, _ in vals], weights=[n for _, n in vals])) if vals else None
 
 
-def record_score(runs: dict[tuple[str, str], dict], obs: Observed, winters: set[str]) -> float | None:
-    """0-100 for one version: ``runs`` is (plot, winter) -> its layers and daily depths."""
+def record_parts(runs: dict[tuple[str, str], dict], obs: Observed, winters: set[str]) -> dict[str, float | None]:
+    """The two parts (0-1) for one version: ``runs`` is (plot, winter) -> its layers and daily depths."""
     keys = [k for k in runs if k[1] in winters]
-    lf = layer_f([(obs.layers[k], runs[k]["layers"]) for k in keys if obs.layers.get(k)])
-    df = depth_fit([(k[0], z, runs[k]["hs"][d]) for k in keys for d, z in obs.depth.get(k, {}).items() if d in runs[k]["hs"]])
-    parts = [(v, w) for v, w in ((lf, LAYER_SHARE), (df, 1 - LAYER_SHARE)) if v is not None]
+    return {"layers": layer_f([(obs.layers[k], runs[k]["layers"]) for k in keys if obs.layers.get(k)]),
+            "depth": depth_fit([(k[0], z, runs[k]["hs"][d]) for k in keys for d, z in obs.depth.get(k, {}).items() if d in runs[k]["hs"]])}
+
+
+def record_score(runs: dict[tuple[str, str], dict], obs: Observed, winters: set[str]) -> float | None:
+    """0-100 for one version."""
+    p = record_parts(runs, obs, winters)
+    parts = [(v, w) for v, w in ((p["layers"], LAYER_SHARE), (p["depth"], 1 - LAYER_SHARE)) if v is not None]
     return 100.0 * sum(v * w for v, w in parts) / sum(w for _, w in parts) if parts else None
 
 

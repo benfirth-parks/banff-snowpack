@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import warnings
+from concurrent.futures import Future
 from pathlib import Path
 
 import numpy as np
@@ -18,11 +19,13 @@ from typer.testing import CliRunner
 
 from snowagent.infoex import (
     FAKE_MARKER,
+    bank,
     checks,
     download,
     exclude,
     formats,
     guard,
+    layerlink,
     model,
     report,
     samples,
@@ -706,6 +709,118 @@ def test_a_pack_with_a_locked_winter_is_refused(tmp_path):
     p = _pack(tmp_path / "pack", winters=("2014-2015", "2023-2024"))
     with pytest.raises(guard.VaultError, match="2023-2024"):
         train.load_pack(p)
+
+
+# ------------------------------------------------------------------- layer table joined to its dates, model bank (ADR-795)
+
+ID1, ID2 = "0a1b2c3d-1111-4222-8333-444455556666", "20251209-1111-4222-8333-444455556667"
+
+
+@pytest.mark.parametrize("cell,want", [
+    (f'[{{"uuid": "{ID1}", "name": "Dec 10 SH"}}]', [(ID1, "Dec 10 SH")]),
+    (f'[{{"id": "{ID1.upper()}", "label": "Dec 10 SH", "status": "Active"}}]', [(ID1, "Dec 10 SH")]),
+    (f'["Dec 10 SH ({ID1})", "{ID2}"]', [(ID1, "Dec 10 SH"), (ID2, None)]),
+    (f"{ID1}, Dec 10 SH, {ID2}, Jan 5 crust", [(ID1, "Dec 10 SH"), (ID2, "Jan 5 crust")]),
+    ("Dec 10, 2025 FC; Jan 5 crust", [(None, "Dec 10 2025 FC"), (None, "Jan 5 crust")]),
+])
+def test_layer_cells_give_ids_and_names(cell, want):
+    assert download.layer_refs(cell) == want
+
+
+def _layer_rows(rows: list[tuple]) -> pd.DataFrame:
+    """(day, layer ID or None, grain, name or None, ID beside the name)"""
+    d = dt.date(2025, 12, 1)
+    return pd.DataFrame([{"rec": str(i), "date_local": d + dt.timedelta(days=k), "location": "Region", "layer_id": lid, "grain": g,
+                          "layer_name": n, "status": "Active", "depth_min_cm": 10.0 + k, "depth_max_cm": 20.0 + k, "ref_id": ref,
+                          "mention": True if lid is None else None} for i, (k, lid, g, n, ref) in enumerate(rows)])
+
+
+def test_layer_table_joined_by_id():
+    df = _layer_rows([(10, "L1", "FC", None, None), (20, "L1", "FC", None, None), (12, "L2", "SH", None, None),
+                      (15, None, None, "Dec 9 FC", "L1"), (16, None, None, "Dec 5 crust", None)])
+    out, n = layerlink.join(df)
+    assert n == {"layers": 2, "own": 0, "ID": 1, "days": 0, "none": 1}
+    lay = checks.infoex_layers(df).set_index("family")
+    assert set(lay.index) == {"FC", "CR"}  # joined once, not again as a mention; the crust still stands in
+    assert lay.loc["FC", "burial"] == dt.date(2025, 12, 9) and lay.loc["FC", "last_active"] == dt.date(2025, 12, 21)
+    assert set(checks.infoex_layers(df, join=False)["family"]) == {"FC", "CR"}  # as before: only the names, without a depth
+    assert (lay.loc["FC", "depth_first_cm"], lay.loc["FC", "depth_last_cm"], lay.loc["FC", "depth_entries"]) == (25.0, 35.0, 2)
+
+
+def test_layer_table_joined_by_days_only_when_clear():
+    named = [(k, None, None, "Dec 9 FC", None) for k in range(9, 30)] + [(k, None, None, "Jan 2 SH", None) for k in range(33, 50)]
+    good = [(k, "L1", "FC", None, None) for k in range(9, 30, 2)] + [(k, "L2", "SH", None, None) for k in range(33, 50, 2)]
+    out, n = layerlink.join(_layer_rows(named + good))
+    assert n["days"] == 2 and dict(zip(out["layer_id"], out["layer_name"], strict=True))["L2"] == "Jan 2 SH"
+    twins = [(k, None, None, "Dec 6 FC", None) for k in range(9, 30)]
+    assert layerlink.join(_layer_rows(named + twins + good[:11]))[1] == {"layers": 1, "own": 0, "ID": 0, "days": 0, "none": 1}
+    early = [(k, "L1", "FC", None, None) for k in range(2, 30, 2)]  # assessed a week before the name's date: not that layer
+    assert layerlink.join(_layer_rows(named + early))[1]["days"] == 0
+    wrong = [(k, "L1", "SH", None, None) for k in range(9, 30, 2)]
+    assert layerlink.join(_layer_rows(named + wrong))[1]["days"] == 0
+
+
+def test_check_counts_joined_layers_and_shows_no_id_or_name(tmp_path):
+    v = _download_vault(tmp_path)
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    _download(v / "incoming" / "operationData.csv", {
+        "avalanche": [f"a1,2026-01-10,Op,Plot A,,2,,,Persistent slab,,,,Dec 10 FC {ID1},"],
+        "pwlAssessment": [f"q1,{ID1.upper()},Region,2026-01-02,,FC,,40,30,,Active", f"q2,{ID2},Region,2026-01-02,,SH,,40,30,,Active"]})
+    r = CliRunner().invoke(app, ["check", str(v)])
+    assert r.exit_code == 0, r.output
+    assert "2 layers. Dated by their own name: 0. Joined to a dated name by ID: 1, by the days they were in use: 0. " \
+           "Left without a date: 1." in r.output
+    assert "1 with an ID beside a date" in r.output and "Dec 10" not in r.output and ID1 not in r.output.lower()
+
+
+def test_bank_comparison():
+    rng = np.random.default_rng(0)
+    rows = [{"group": g, "rec": x, "pits": 10 * g + x + rng.normal(0, 0.5), "none": rng.normal()} for g in range(6) for x in rng.normal(size=15)]
+    linked, unlinked = bank.compare(rows, "rec"), bank.compare(rows, "none")
+    assert linked["n"] == 90 and linked["match"] > 0.7 and bank.verdict(linked) == "yes"
+    assert abs(unlinked["match"]) < 0.3 and bank.verdict(unlinked) != "yes"
+    assert bank.compare(rows[:3], "rec")["match"] is None
+    # groups at different levels are not a link by themselves
+    level = [{"group": g, "rec": g + rng.normal(0, 0.1), "pits": g + rng.normal(0, 0.1)} for g in range(8) for _ in range(12)]
+    assert bank.verdict(bank.compare(level, "rec")) != "yes"
+
+
+def test_bank_keeps_the_answer_in_the_vault(tmp_path, monkeypatch):
+    v = _download_vault(tmp_path)
+    st = v / "settings.yaml"
+    st.write_text(st.read_text().replace(f"first_season: {SEASON}", "first_season: 2012-2013") + 'locations: {"Plot A": bow_summit}\n')
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    _download(v / "incoming" / "operationData.csv", {
+        "weather": [f"w{y}{i},{y}-01-{i:02d},Plot A,{SECRET},{100 + i * i % 40},0,-4,-9," for y in (2015, 2016) for i in range(10, 20)]})
+    pack = _pack(tmp_path / "pack")
+    start = json.loads((pack / "starts" / "A.json").read_text())
+    models = [{"id": f"m{i}", "family": "T", "group": "A", "hidden": ["2014-2015"], "fix": "f", "pits": 60.0 + i, "half_a": 60.0 + i,
+               "half_b": 61.0 + i, "genome": start | {"genes": start["genes"] | {"snow_mult_bow": 0.8 + 0.1 * i}}} for i in range(6)]
+    f = tmp_path / "models.json"
+    fix = json.loads((pack / "starts" / "fix-A.json").read_text())
+    f.write_text(json.dumps({"format": 1, "models": models, "fixes": {"f": fix}}))
+
+    class Pool(_Here):
+        def submit(self, fn, *a):
+            j = Future()
+            j.set_result(fn(*a))
+            return j
+
+    monkeypatch.setattr(bank, "ProcessPoolExecutor", Pool)
+    args = ["bank", str(v), "--pack", str(pack), "--models", str(f)]
+    r = CliRunner().invoke(app, args)
+    assert r.exit_code == 0, r.output
+    assert "Done. The answer is in" in r.output and "Match" not in r.output and SECRET not in r.output
+    text = next((v / "bank").glob("**/summary.md")).read_text()
+    assert "Yardstick" in text and SECRET not in text
+    monkeypatch.setattr(bank, "_model_runs", None)  # finished models are not run again
+    r = CliRunner().invoke(app, [*args, "--show"])
+    assert r.exit_code == 0 and "Yardstick" in r.output
+    f.write_text(json.dumps({"format": 1, "models": [models[0] | {"hidden": ["2024-2025"]}], "fixes": {"f": fix}}))
+    r = CliRunner().invoke(app, args)
+    assert r.exit_code == 2 and "2024-2025" in r.output
 
 
 def test_no_prediction_module_imports_the_infoex_tools():
