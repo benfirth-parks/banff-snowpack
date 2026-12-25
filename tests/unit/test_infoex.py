@@ -13,7 +13,18 @@ import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
-from snowagent.infoex import FAKE_MARKER, checks, formats, guard, model, report, samples, settings, terms
+from snowagent.infoex import (
+    FAKE_MARKER,
+    checks,
+    exclude,
+    formats,
+    guard,
+    model,
+    report,
+    samples,
+    settings,
+    terms,
+)
 from snowagent.infoex.cli import app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -78,6 +89,56 @@ def test_real_vault_needs_terminal_and_encryption(tmp_path):
     with pytest.raises(guard.VaultError, match="encrypted volume"):
         guard.open_vault(v, env={}, is_tty=True, encrypted=None)
     assert guard.open_vault(v, env={}, is_tty=True, encrypted=True).kind == "real"
+
+
+@pytest.mark.parametrize(("volume", "mounted_at", "image", "want"), [
+    ({}, "vault", {"encrypted": True}, True),         # encrypted image, plain volume inside it: the normal vault
+    ({}, "vault", {"encrypted": False}, False),       # plain disk image
+    ({}, "vault", None, None),                        # image found but macOS gives no answer
+    ({}, "elsewhere", {"encrypted": True}, False),    # some other encrypted image is open, not this volume's
+    ({"FileVault": True}, "elsewhere", None, True),   # an encrypted volume that is not an image
+    (None, "vault", {"encrypted": True}, None),
+])
+def test_encryption_is_read_from_the_disk_image(tmp_path, monkeypatch, volume, mounted_at, image, want):
+    root = (tmp_path / "vault").resolve()
+    (root / "incoming").mkdir(parents=True)
+    answers = {
+        ("diskutil", "info"): volume,
+        ("hdiutil", "info"): {"images": [{"image-path": "/x/InfoEx.sparsebundle", "system-entities": [
+            {"dev-entry": "/dev/disk5"}, {"dev-entry": "/dev/disk6s1", "mount-point": str(tmp_path.resolve() / mounted_at)}]}]},
+        ("hdiutil", "isencrypted"): image,
+    }
+
+    def run(cmd, **kw):
+        ans = answers[tuple(cmd[:2])]
+        if ans is None:
+            raise subprocess.CalledProcessError(1, cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=guard.plistlib.dumps(ans))
+
+    monkeypatch.setattr(guard.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(guard.subprocess, "run", run)
+    monkeypatch.setattr(Path, "is_mount", lambda p: p == root)
+    assert guard.volume_encrypted(root / "incoming") is want
+
+
+@pytest.mark.parametrize(("listed", "token", "want"), [
+    (True, None, True),                       # macOS lists the open image as encrypted
+    (None, b"encrcdsa\0\0\0\2 keys", True),   # its header says so
+    (None, b"keys" * 9 + b"cdsaencr\0\0\0\1", True),
+    (None, b"", False),                       # a plain bundle has an empty token
+    (False, None, False),
+    (None, b"something else", None),
+    (None, None, None),
+])
+def test_open_image_that_isencrypted_cannot_answer_for(tmp_path, monkeypatch, listed, token, want):
+    """``hdiutil isencrypted`` gave no answer for the owner's open vault."""
+    monkeypatch.setattr(guard, "_mac_plist", lambda *cmd: None)
+    if token is not None:
+        (tmp_path / "token").write_bytes(token)
+    img = {"image-path": str(tmp_path)} | ({} if listed is None else {"image-encrypted": listed})
+    notes = []
+    assert guard._image_encrypted(img, notes) is want
+    assert notes and str(tmp_path) not in " ".join(notes)
 
 
 def test_real_vault_refused_in_repo_or_cloud_folder(tmp_path):
@@ -260,6 +321,84 @@ def test_settings_template_parses():
     st = settings.Settings.model_validate(__import__("yaml").safe_load(settings.TEMPLATE))
     assert st.allow_summary_export is False and st.last_season == "2025-2026"
     assert not st.seasons_ok("2026-2027")
+
+
+# ------------------------------------------------------------------------------------------------ fatality exclusions
+
+def _records() -> dict[str, pd.DataFrame]:
+    d = dt.date(2026, 1, 12)
+    return {"avalanche": pd.DataFrame([
+                {"date_local": d, "location": "Plot A", "size": 2.5},
+                {"date_local": d, "location": "Plot B", "size": 1.0},
+                {"date_local": d, "location": None, "size": 1.5},
+                {"date_local": d, "location": "Unmapped", "size": 3.0},
+                {"date_local": dt.date(2026, 1, 20), "location": "Plot A", "size": 2.0}]),
+            "pwl": pd.DataFrame([{"date_local": pd.NaT, "layer_name": "Dec 11 FC", "status": "Active"},
+                                 {"date_local": d, "layer_name": "Dec 11 FC", "status": "Active"}])}
+
+
+def _excl(*entries) -> settings.Settings:
+    return settings.Settings(first_season=SEASON, plots=["bow_summit", "simpson"],
+                             locations={"Plot A": "bow_summit", "Plot B": "simpson"}, fatality_exclusions=list(entries))
+
+
+def test_exclusion_without_place_drops_the_day_everywhere():
+    out, counts, undated = exclude.apply(_records(), _excl({"date": "2026-01-12"}))
+    assert out["avalanche"]["size"].tolist() == [2.0] and out["pwl"].empty
+    assert counts == [5] and undated == 1
+
+
+@pytest.mark.parametrize("place", ["bow_summit", "Plot A", " plot  a"])
+def test_exclusion_with_place_keeps_only_records_clearly_elsewhere(place):
+    out, _, _ = exclude.apply(_records(), _excl({"first": "2026-01-11", "last": "2026-01-13", "place": place}))
+    assert out["avalanche"]["size"].tolist() == [1.0, 2.0]  # Plot B that day, and Plot A a week later
+
+
+def test_exclusion_list_must_be_filled_in_and_valid():
+    with pytest.raises(guard.VaultError, match="fatality_exclusions"):
+        exclude.apply(_records(), settings.Settings())
+    kept, counts, undated = exclude.apply(_records(), _excl())
+    assert len(kept["avalanche"]) == 5 and counts == [] and undated == 0
+    with pytest.raises(guard.VaultError, match="entry 1") as e:
+        exclude.apply(_records(), _excl({"date": "2026-01-12", "place": "Misspelt"}))
+    assert "Misspelt" not in str(e.value)
+    for bad in ({"date": "2026-01-12", "palce": "x"}, {"first": "2026-01-12"}, {"place": "Plot A"},
+                {"first": "2026-01-12", "last": "2026-01-11"}, {"date": "2026-01-12", "last": "2026-01-14"}):
+        with pytest.raises(ValueError):
+            _excl(bad)
+
+
+def test_excluded_day_leaves_the_avalanche_comparison(tmp_path):
+    md = model.load(_model_dir(tmp_path))
+    av = pd.DataFrame([{"date_local": dt.date(2026, 1, d), "location": "Plot A", "size": 2.5, "trigger": "Na",
+                        "character": "Persistent slab", "slab_cm": 60.0} for d in (8, 12)])
+    st = _settings(fatality_exclusions=[{"date": "2026-01-12"}])
+    kept, _, _ = exclude.apply({"avalanche": av}, st)
+    _, det = checks.avalanche_check(kept["avalanche"], md, st)
+    days = set(det["date"])
+    assert not {dt.date(2026, 1, 11), dt.date(2026, 1, 12)} & days  # 11 Jan looks ahead to 12 Jan
+    assert {dt.date(2026, 1, 10), dt.date(2026, 1, 13)} <= days
+
+
+def test_exclusions_on_the_command_line(tmp_path):
+    v = samples.make(tmp_path / "sv", seasons=(SEASON,))
+    m = _model_dir(tmp_path)
+    r = CliRunner().invoke(app, ["check", str(v)])
+    assert r.exit_code == 0 and "entry 1:" in r.output and "2026-01-15" not in r.output
+    assert CliRunner().invoke(app, ["score", str(v), "--model-dir", str(m)]).exit_code == 0
+    out = sorted((v / "results").iterdir())[-1]
+    for f in out.iterdir():
+        if f.name != "details_pwl.csv":  # weak layer burial and end dates are not record dates
+            assert "2026-01-15" not in f.read_text(), f.name
+    st = v / "settings.yaml"
+    text = st.read_text().replace("allow_summary_export: false", "allow_summary_export: true")
+    st.write_text(text.replace("- date: 2026-01-15", "- date: 2026-01-16"))
+    r = CliRunner().invoke(app, ["export-summary", str(v)])
+    assert r.exit_code == 2 and "score` again" in r.output
+    st.write_text(text.replace("\n  - date: 2026-01-15", ""))
+    r = CliRunner().invoke(app, ["score", str(v), "--model-dir", str(m)])
+    assert r.exit_code == 2 and "fatality_exclusions" in r.output
+    assert len(list((v / "results").iterdir())) == 1
 
 
 # ------------------------------------------------------------------------------------------------ repository safety

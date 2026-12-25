@@ -48,7 +48,7 @@ snowagent lab check-loso --genome <run>/<round>/1 --workers 4                # p
 snowagent lab app                                                            # the lab in your browser
 ```
 
-Complete training on your own Mac from a fresh clone, step by step with times and disk space: `docs/lab/run_locally.md`. The same steps from a web browser (set-up, competitions, training, the promotion check and the Arena that shows them live): `docs/lab/web_interface.md` (ADR-077, ADR-078). Setup on a Mac: `docs/lab/local_setup.md`; tables and fields: `docs/lab/data_dictionary.md`; training and the
+Main model's scores from the raw files in one command, checked against the stored ones: `bash scripts/rebuild_scores.sh` (`docs/lab/rebuild.md`, ADR-760). Complete training on your own Mac from a fresh clone, step by step with times and disk space: `docs/lab/run_locally.md`. The same steps from a web browser (set-up, competitions, training, the promotion check and the Arena that shows them live): `docs/lab/web_interface.md` (ADR-077, ADR-078). Setup on a Mac: `docs/lab/local_setup.md`; tables and fields: `docs/lab/data_dictionary.md`; training and the
 promotion check: `docs/lab/training.md` (ADR-066 to ADR-069).
 
 ---
@@ -289,7 +289,7 @@ Grain forms: PP, MM, DF, RG, FC, DH, SH, MF, IF with subclasses such as FCxr, MF
 | Avalanche Canada weather API | Additional mountain stations | `GET https://weather.prod.avalanche.ca/stations`, `/stations/{id}/measurements?fromDate=&toDate=` ([docs](https://avalanche.ca/api-docs)) |
 | ACIS (Alberta) | Provincial/federal stations | [ACIS](https://acis.alberta.ca/acis/) — manual/export download |
 | MSC GeoMet / Datamart | HRDPS, RDPS live forecasts | [MSC GeoMet](https://www.canada.ca/en/environment-climate-change/services/weather-general-tools-resources/weather-tools-specialized-data/msc-geomet-api-geospatial-web-services.html); [OGC API](https://api.weather.gc.ca/openapi). Archive every run locally — the live feed is not a long archive. |
-| NOAA GEFS (31 runs, 0.5°) | Chance of a big snow day at the plots (ADR-352) | AWS open data `noaa-gefs-pds`; 6-hour precipitation messages only, by byte range; added for the owner's request (2026-12-22) |
+| NOAA GEFS (31 runs, 0.5°) | Chance of a big snow day at the plots (ADR-352); ten-day depth range and typical profile (ADR-690) | AWS open data `noaa-gefs-pds`; 6-hour precipitation, and for the ten-day range temperature, humidity, wind, sun and longwave of 11 runs, by byte range; added for the owner's request (2026-12-22) |
 | Open-Meteo GEM + Historical Forecast API | Convenience point forecasts; archived forecasts since ~2022 | [GEM API](https://open-meteo.com/en/docs/gem-api); [Historical Forecast](https://open-meteo.com/en/docs/historical-forecast-api). Model versions change; flag in metadata. |
 | Open-Meteo forecast API, several models | Precipitation of nine models at the plots for day 3 of the main model's forecast (ADR-405) | [Forecast API](https://open-meteo.com/en/docs); free limit per address and day; every fetch archived; added for the owner's request (2026-12-23) |
 | CaSR v3.2 | 1980–2024 reanalysis for spin-up/back-casting | [ECCC download](https://hpfx.collab.science.gc.ca/~scar700/rcas-casr/download.html); orographic biases persist ([HESS 2026](https://hess.copernicus.org/articles/30/5971/2026/)) |

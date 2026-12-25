@@ -12,6 +12,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
+from snowagent.infoex.exclude import day_left_out
 from snowagent.infoex.match import place
 from snowagent.infoex.model import ModelData, hs_on, layers_on
 from snowagent.infoex.settings import Settings
@@ -308,6 +309,7 @@ def avalanche_check(av: pd.DataFrame, md: ModelData, st: Settings) -> tuple[dict
     covered = set(zip(placed["plot"], placed["season"], strict=True))  # winters and plots with any InfoEx avalanche record
     sig = _season_days(md.signals)
     sig = sig[[(p, s) in covered for p, s in zip(sig["plot"], sig["season"], strict=True)]]
+    sig = sig[[not day_left_out(p, d, m.lead_days, st) for p, d in zip(sig["plot"], sig["date"], strict=True)]]
     if sig.empty:
         return {"n": 0, "note": "no model days in winters with InfoEx avalanche records"}, pd.DataFrame()
     for e, ev in events.items():

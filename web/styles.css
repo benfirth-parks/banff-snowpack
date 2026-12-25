@@ -235,7 +235,42 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .pc-key .bar { display: inline-block; width: 2px; height: 11px; background: var(--text-secondary); margin: 0 5px 0 8px; vertical-align: -1px; }
 .pc-sc { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
 .pc-sc span { white-space: nowrap; }
+.td { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+.td { container-type: inline-size; }
+.td p { margin: 0; }
+.td-h { font-weight: 600; }
+.td-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 6px 0; }
+.td-row { display: grid; grid-template-columns: 82px minmax(30px, 1fr) auto; gap: 8px; white-space: nowrap; align-items: center; line-height: 1.7; }
+.td-row b { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.td-bar { position: relative; height: 10px; background: var(--grid); border-radius: 5px; }
+.td-bar i { position: absolute; top: 0; bottom: 0; }
+.td-rng { background: var(--accent); opacity: .45; border-radius: 5px; }
+.td-mid { width: 3px; margin-left: -1px; background: var(--accent); }
+.td-now { width: 1px; background: var(--text-secondary); }
+.td-col { margin: 0; text-align: center; width: 72px; }
+.td-col .pc-col { height: 84px; min-height: 84px; }
+.td-col figcaption { font-size: 11.5px; line-height: 1.25; color: var(--text-secondary); }
+.td-n { font-size: 12px; color: var(--text-secondary); }
+@container (max-width: 300px) { .td-bar, .td-k { display: none; } .td-mon { display: none; } .td-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px; font-size: 12px; } .td-main { gap: 6px; } .td-col { width: 54px; } }
 .pc-wl { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+/* nine weather models' snow depth in 3 days (ADR-611, nine-models.js) */
+.nm { font-size: 13.5px; border-top: 1px solid var(--grid); padding-top: 8px; margin: 2px 0 0; }
+.nm p { margin: 0; }
+.nm-strip { display: block; width: 100%; max-width: 340px; height: auto; margin: 2px 0; }
+.nm-axis { stroke: var(--axis); stroke-width: 1; }
+.nm-dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 1; }
+.nm-hit { fill: transparent; }
+.nm-site { stroke: var(--text-primary); stroke-width: 2; }
+.nm-lab { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nm-key { font-size: 12px; color: var(--text-secondary); }
+.nm-k-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); margin-right: 5px; }
+.nm-k-line { display: inline-block; width: 2px; height: 11px; background: var(--text-primary); margin: 0 6px 0 14px; vertical-align: -1px; }
+.nm details { margin-top: 4px; font-size: 13px; }
+.nm table { width: 100%; }
+.nm th, .nm td { padding: 3px 3px; }
+.nm tbody th { text-align: left; font-weight: 400; color: var(--text-primary); position: static; line-height: 1.25; }
+.nm thead th:first-child { text-align: left; }
+.nm tbody th span { display: block; font-size: 11px; color: var(--text-secondary); }
 .pc-go { margin: auto 0 0; font-size: 14px; }
 .pc-go a { color: var(--accent); }
 .today-about { margin-top: 18px; }

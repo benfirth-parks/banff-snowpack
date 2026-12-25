@@ -520,6 +520,34 @@ def lab_compete(
         typer.echo(f"warning: {w}")
 
 
+@lab_app.command("rebuild-scores")
+def lab_rebuild_scores(
+    out: Annotated[Path, typer.Option(help="folder for the report, the scores and the logs")] = Path(
+        "data/rebuild"),
+    workers: Annotated[int, typer.Option(help="parallel forecasts")] = 4,
+    reuse: Annotated[bool, typer.Option("--reuse", help="score the test cases already built here (not a rebuild)")]
+    = False,
+    era5_from_mirror: Annotated[bool, typer.Option("--era5-from-mirror", help="extract the Banff ERA5 months from the "
+                                                   "public mirror instead of the repository's copy (hours)")] = False,
+    write_reference: Annotated[bool, typer.Option("--write-reference", help="store this run's scores as the new "
+                                                  "reference (after a main model change)")] = False,
+) -> None:
+    """ADR-760: raw files -> test cases -> the main model's scores on the open past winters, compared number by number
+    with the stored ones. Exit 0 only when every score is exactly the same. On a clean machine start with
+    scripts/rebuild_scores.sh, which also sets up Python. Run from the repository root."""
+    from snowagent.lab.services.rebuild import RebuildError, rebuild
+
+    try:
+        rep = rebuild(out, workers=workers, reuse=reuse, era5_from_mirror=era5_from_mirror,
+                      write_reference=write_reference, say=typer.echo)
+    except RebuildError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo((out / "report.md").read_text())
+    if rep["comparison"]["verdict"] != "exact":
+        raise typer.Exit(code=1)
+
+
 @lab_app.command("leaderboard")
 def lab_leaderboard(
     run_id: Annotated[str | None, typer.Option(help="competition run (default: the latest)")] = None,

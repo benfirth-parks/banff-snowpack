@@ -1,11 +1,69 @@
 # Changelog
 
+## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
+- `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
+  as not encrypted, so every real vault was refused. The check now also asks about the disk image (macOS's list of open
+  images, the image's own header, then `hdiutil isencrypted`, which gave no answer for an open vault). A plain image, or no
+  answer from macOS, is still refused. Tested on imitated macOS answers. No model, score, site or forecast change.
+
+## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
+- The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table
+  before any check, and those days leave the avalanche comparison. Nothing is scored until the list is filled in.
+- Built and tested on invented files only. No model, score, site or forecast change.
+
+## 2026-12-24 clean hardness-fix check of the seed-118 winner (docs and lab only, no model change)
+- The hardness fix was refitted without the three fixed held-out winters (ADR-246), and the seed-118 full check was run again on
+  it. It was not clean before. Against SNOWPACK: pooled 0.6504 against 0.4334, 3 wins 0 losses (PASS). Against the main model:
+  -0.0106, 0 wins 3 losses (FAIL). The earlier unclean check had -0.0031 against the main model.
+- Seed-119 clean full check queued on the Mac (approved, dashboard `snowpack-104-p27`). No model, site or score change.
+
+## 2026-12-23 lab: clean draw-5296 check of the seed-117 winner; seed-120 retrain
+- The hardness fix refit without draw 5296's winters (`hardfix-refit-draw5296-2026-12-22`) feeds the clean draw check of the seed-117 winner: **PASS** against SNOWPACK (pooled +0.147, 3 wins of 3 on 58 held-out cases). Level with the main model (+0.0009; that comparison is in-sample for the main model).
+- Seed-120 early-season retrain finished; its reduced promotion check is queued. Seed-119 full check re-queued after the runner stopped it.
+- Lab records only. No model, score, site or config change, so verification numbers are unchanged.
+
+## 2026-12-24 main model: eight small rules switched on together (ADR-680)
+- The site's main snowpack at the plots now ages facets near the ground into depth hoar, grows depth hoar slowly under weaker
+  gradients, draws at most 8 layers in April or deep snow (not at Parker Ridge), keeps melt grains longer in a warm snowpack,
+  settles deep old snow faster after a pit, trusts facets on rounded snow less, breaks down crusts near the ground sooner and
+  has a ground 0.5 K colder from 1 February. Each had gained too little to pass alone. No retrain.
+- Verification: rebuilt models on hidden winters +0.94 on our score and +1.06 on the published one (mean of four); one look at the
+  locked winters +1.14 and +1.14. Banff from a pit is level there. New main model id 4a58533d4e (was 1cbb9e3acc).
+- The regional map keeps the model without the eight rules (`config/region_live.yaml`).
+- Fixed: the site's run did not pass the day of the year to the column model, so date-based rules could not act there.
+- Also tested: training from scratch with the rules (-0.84) or with a surface-temperature fix (+0.20). Neither is kept.
+
+## 2026-12-24 the daily sensor check sees depth sensors that read their own height (ADR-740)
+- `ops.sensor_health.own_height`: a depth sensor that loses its echo reports its mounting height; the check now also sees
+  it on a deep pack, where the step is under the 50 cm of a jump. Reports only: no data, forcing, model or score changes.
+- Replay, October to May 2016 to 2026: 13 spells missed until now (Bosworth Lower 6, Bow Summit 4, Big Bend 2, Simpson 1),
+  no false one. Tests in `tests/unit/test_sensor_health.py`.
+
 ## 2026-12-24 "What if 30 cm of new snow fell?" on the Profiles page (ADR-695)
 - The main model's newest forecast run again with 30 cm of new snow in its first day, beside the forecast as it stands, after 1, 2 or 3 days, with what changes in plain words and how far past winters say to trust it.
 - New daily step `what_if` (`src/snowagent/ops/what_if.py`) writes `<season>_main_whatif.json` per plot, listed in
   `sites.json` as `main_whatif` (a new optional key). It takes about 15 s per plot in December. A plot that fails loses
   its card, never the update. Display only: no model, forecast, score or existing file changes.
 - Page: `web/what-if.js`, `web/research-data/what_if.json`. Tests in `tests/unit/test_what_if.py`.
+
+## 2026-12-24 season outlook test, and a hidden outlook for 1 February 2027 (docs only)
+- `docs/lab/experiments.md`: the season outlook (a past date's snowpack run on through other winters' weather) misses
+  its marks from a 24 December start; nothing is shown on the site.
+- `docs/lab/spring_pass_rules_2026-27.md`: dated line for one hidden outlook saved on 1 February 2027 and scored once
+  after the season. No model, setting or score changes.
+
+## 2026-12-24 Stop reaches a lab job whose step is just starting
+- `lab/services/jobs.py`: a Stop that arrived just before a step's process existed was missed by that step, which then
+  ran to its end. The runner now ends it. Found by a CI failure of the job test; new test covers it.
+
+## 2026-12-24 the regional map shows where it is unsure (ADR-743)
+- The daily run steps every spot of the regional map ten more times on slightly different weather and saves how many of
+  the ten draw another layer type (`research-data/region/live/unsure.json`). For the current snowpack, the page folds that
+  into the number beside each layer and the "How sure the layers are" colour. At past Parks pits the map was right on 82% of
+  the snow where the runs agreed and 48% where three or more differed. The page warns that high ground reads too sure.
+- Display only: the map's layers, the main model and all verification numbers are unchanged.
+- New: `src/snowagent/web/map_copies.py`, `scripts/build_map_copies_fit.py`, `web/research-data/region/weather_copies.json`.
+  Tests in `tests/unit/test_map_copies.py`.
 
 ## 2026-12-24 Today page: how unusual today is against past winters (ADR-747)
 - Each plot card says whether the snow is thin, deep or usual for the date against the same date in past winters with
@@ -14,11 +72,60 @@
   changes. Checked against 111 past Banff pits first; the share of weak grains and of crusts failed and is not shown.
   Tests in `tests/unit/test_web_unusual.py`.
 
+## 2026-12-24 pit reading errors fixed (ADR-775)
+- SnowPro files entered from the surface down (`LayerDown=1`) are read the right way up: Parker Ridge 2007-04-19 was
+  upside down and 2009-03-05 had lost all its layers. Grain sizes such as ".5" are 0.5 mm, not 5 mm.
+- Grain types filled in for Simpson 2019-01-02, and graupel, rime and noted sun-crust symbols read on open-winter charts.
+  No record from the check winters or this winter changes.
+- Rebuild the pits with `snowagent obs profiles`, then `snowagent lab import` and `lab build-cases`.
+- Main model rescored on every open-winter case built from the corrected pits (2,160 forecasts, cases unchanged): Banff
+  weather-only 64.66 -> 64.74, from a pit 66.94 -> 67.03; Parker Ridge 65.46 -> 65.50 and 67.80 -> 67.75. No model change.
+
+## 2026-12-24 the regional map builds on the compiled column model, with identical numbers (ADR-750)
+- `fastcol.run_at` reads a compiled run on the way: the depth every hour and the column at chosen hours. The daily
+  regional build (`ops/region_live.py`) and the past-winters columns (`scripts/region_terrain/carver_at_point.py`) use
+  it; Python still runs by itself whenever the compiled copy cannot be vouched for.
+- The daily station check reads each station's weather once for its 17 snowfall factors instead of 17 times.
+- 24 December's build: 289 s before, 160 s now (4-core cloud), the spot file identical byte for byte. Past winters: 48 columns
+  46 s before, 11 s now, every file identical. No rule, setting, schedule or published number changes; verification
+  numbers are unchanged. Tests in `tests/unit/test_fastcol.py` and `tests/unit/test_region_live.py`.
+
+## 2026-12-24 the column model's physics tested against known answers (ADR-620)
+- `tests/unit/test_lab_known_answers.py`: heat conduction, a cooling surface, melt, settling and water entering cold
+  snow against textbook answers. One bug on record: the surface temperature lags behind a thin top element.
+- Two lab switches, off by default: `col_surface_joint` (surface solved with the snow below) and `col_tidy_keep` (a
+  vanishing element hands over its water), in the Python and compiled versions. They tie on open winters without a
+  retrain, so the main model, its numbers and the site are unchanged. `max_genes` 108 -> 110.
+## 2026-12-24 April's melt and facet errors fixed together, tested, not adopted (ADR-605)
+- Six fixed genes, off by default (`proc_st_albedo_old`, `proc_st_turb_b`, `proc_st_warm_c`, `proc_st_warm_scope`,
+  `proc_st_facet_mult`, `proc_st_round_mult`), in the reference code and the compiled copy; `Forcing.station` marks hours
+  whose air temperature is a plot station's. `max_genes` 114. Lab only: the main model, the site and the regional map
+  are unchanged (320 of 320 Banff tests identical), so verification numbers are unchanged.
+- Nested pick on open station winters +0.24 at Banff weather-only (-0.46 to +0.98) against a mark of +0.5: fails.
+
 ## 2026-12-23 a page where forecasters judge profiles blind (ADR-590)
 - `web/judge.html`: a real past pit beside three unlabelled predictions of it (main model, best standard SNOWPACK, the
   previous pit carried forward) in random order; the pick goes to the Netlify form `blind-judge`. Built by
   `scripts/build_blind_judge.py`, tallied by `scripts/tally_blind_judge.py`. Display and data collection only: no model,
   setting or score changes. Tests in `tests/unit/test_web_judge.py`.
+
+## 2026-12-24 ten-day range of snow depth on the Today page (ADR-690)
+- The Today cards of Bow Summit, Goat's Eye and Simpson show an 8-in-10 snow depth range for days 3, 5, 7 and 10 and the
+  most typical day-ten profile, from 11 GEFS ensemble runs through the main model. On eight past winters the range error was
+  27% smaller than the usual change's, and the range held 80% of the readings.
+- New: `ops/ten_day.py`, `ingest.gefs.extract_ten_day`, `config/ten_day_range.json`, `scripts/ten_day/fit.py`,
+  `web/ten-day.js`; daily archive `archive/forecasts/gefs_ten_day`. Tests in `tests/unit/test_ten_day.py`.
+- The model, its profiles, 3-day forecasts and verification numbers are unchanged.
+- Same day: refitted to the main model with the eight rules of ADR-680 (still 27% better than the usual change), the runs now
+  carry the date the calendar rules need, and the dates and small profile fit narrow cards.
+
+## 2026-12-24 the 3-day forecast on nine weather models, on the Today page (ADR-611)
+- The daily fetch keeps nine models' weather at the five plots (`ops/model_runs.py`, `config/model_runs.json`); the build
+  runs the main model's newest forecast on each, and `web/nine-models.js` shows the nine depths, their range and how often
+  past depths fell outside it. Display only: the forecast itself, its layers and all scores are unchanged.
+- Tested and not adopted (ADR-610): the nine models' average temperature in the forecast. Closer to the thermometers on day
+  3, but the forecast depth and layers are no better. Tests in `tests/unit/test_model_runs.py` and
+  `tests/unit/test_web_nine_models.py`.
 
 ## 2026-12-23 the confidence bar uses ten runs on slightly different weather (ADR-580)
 - The daily run steps the main model ten more times per plot for the live season, each on weather that drifts by
@@ -30,6 +137,13 @@
   verification numbers are unchanged. The daily update takes up to about 90 seconds longer per plot.
 - New: `src/snowagent/web/weather_copies.py`, `web/weather-copies.js`, `scripts/build_weather_copies_fit.py`,
   `web/research-data/weather_copies.json`. Tests in `tests/unit/test_weather_copies.py`.
+
+## 2026-12-24 raw files to scores in one command (ADR-760)
+- `bash scripts/rebuild_scores.sh` rebuilds the test cases from the raw files, scores the main model on the open winters
+  and compares every score with the stored ones; it succeeds only when all are exactly the same. Guide:
+  `docs/lab/rebuild.md`. New: `src/snowagent/lab/services/rebuild.py`, `config/rebuild_reference.*`,
+  `config/rebuild_requirements.txt`. Tests in `tests/unit/test_lab_rebuild.py`.
+- No model, setting or score changes, so verification numbers are unchanged.
 
 ## 2026-12-23 Profiles page marks new weak layers "less certain" (ADR-566)
 - A weak layer of the main model that has appeared inside the snowpack in the last 3 days gets a dashed box, the words
@@ -91,6 +205,12 @@
   the load each day added, and the kept 3-day forecasts' precipitation, with one plain line for the daily report
   (`archive/pillow_check/<season>/report.md`). It says when the gap is outside what past winters showed.
 - Check only: no change to the model, the site or any score. Tests in `tests/unit/test_pillow_check.py`.
+
+## Lab results: seed-118 full-strength check and seed-119 reduced check, both PASS against SNOWPACK — 2026-12-22 (ADR-148)
+- Seed-118 full-strength check (10 rounds of 12, three fixed winters): pooled 0.6558 vs SNOWPACK 0.4334 (+0.2224),
+  3 wins of 3; against the main model FAIL (pooled −0.3 as printed, 1 win, 2 losses). Seed-119 reduced check: pooled
+  0.6603 vs 0.4334 (+0.2269), 3 of 3; against the main model PASS (+0.1 as printed, 1 win, 1 loss). Both carry the
+  ADR-243 caveat (hardness fix fitted on the held-out winters). No promotion. Details in `docs/lab/training.md`. Docs only.
 
 ## 2026-12-23 when to trust a profile less, on the profiles page (ADR-458)
 - Profiles page: a note above the main model's profile when the model's own snow is deep (150 cm or more) or warm or
