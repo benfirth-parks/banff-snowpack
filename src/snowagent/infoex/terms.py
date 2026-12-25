@@ -114,7 +114,7 @@ def known_character(text) -> bool:
 
 
 def natural(trigger) -> bool:
-    return trigger is not None and str(trigger).strip().upper().startswith("N")
+    return isinstance(trigger, str) and trigger.strip().upper().startswith("N")
 
 
 def test_outcome(test_type, result, fracture=None) -> tuple[bool, bool]:

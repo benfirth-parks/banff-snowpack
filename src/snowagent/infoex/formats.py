@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
@@ -99,15 +99,18 @@ REQUIRED = {
 NUMERIC = {"lat", "lon", "elev_m", "number", "slab_cm", "depth_cm", "hs_cm", "top_cm", "bottom_cm", "grain_mm",
            "depth_min_cm", "depth_max_cm", "size_min", "size_max", "hn24_cm", "tmax_c", "tmin_c"}
 DATES = {"date", "burial_date"}
+NUMBERS = NUMERIC | {"size", "number", "likelihood_rank", "slab_cm", "hs_cm", "hn24_cm", "depth_cm", "elev_m",
+                     "depth_min_cm", "depth_max_cm", "tmax_c", "tmin_c"}
 
 
-@dataclass
+@dataclass(eq=False)  # tables hold frames, which have no single yes or no when compared
 class Table:
     kind: str
     file: str
     frame: pd.DataFrame
     unknown_headings: list[str]
     bad_cells: dict[str, int]  # field -> count of cells that would not parse (values never kept)
+    shapes: dict[str, dict[str, int]] = field(default_factory=dict)  # column -> how its cells are written, as counts
 
 
 def _field_map(kind: str, extra: dict[str, dict[str, list[str]]] | None) -> dict[str, list[str]]:
@@ -124,10 +127,10 @@ def match_headings(headings: list[str], kind: str, extra=None) -> dict[str, str]
     """field -> heading, for the fields this file has (first alias found wins)."""
     keys = {norm(h): h for h in headings}
     out = {}
-    for field, names in _field_map(kind, extra).items():
+    for name, names in _field_map(kind, extra).items():
         for n in names:
             if norm(n) in keys and keys[norm(n)] not in out.values():
-                out[field] = keys[norm(n)]
+                out[name] = keys[norm(n)]
                 break
     return out
 
@@ -230,7 +233,10 @@ def combine(tables: list[Table]) -> dict[str, pd.DataFrame]:
             out.setdefault(t.kind, []).append(t.frame)
     joined = {}
     for k, v in out.items():
-        df = pd.concat(v, ignore_index=True)
+        columns = list(dict.fromkeys(c for f in v for c in f.columns))
+        df = pd.concat([f.dropna(axis=1, how="all") for f in v], ignore_index=True).reindex(columns=columns)
+        for c in columns:  # a column missing from one winter's file is blank, not the word "nan"
+            df[c] = pd.to_numeric(df[c]) if c in NUMBERS else df[c].astype(object).where(df[c].notna(), None)
         if "rec" in df:
             df = df[df["rec"].isna() | ~df["rec"].duplicated(keep="last")].drop(columns="rec").reset_index(drop=True)
         joined[k] = df

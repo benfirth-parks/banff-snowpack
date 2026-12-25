@@ -157,6 +157,16 @@ def _say_download(tables: list[formats.Table], st: settings.Settings) -> None:
             bad[(t.kind, f)] = bad.get((t.kind, f), 0) + k
     for (kind, f), k in bad.items():
         typer.echo(f"  {kind}: {k} not readable in '{f}' (repeats counted)")
+    shapes: dict[str, dict[str, int]] = {}
+    for t in tables:
+        for col, c in t.shapes.items():
+            have = shapes.setdefault(col, {})
+            for k, n in c.items():
+                have[k] = have.get(k, 0) + n
+    typer.echo("How the layer and test columns are filled in (counts only, repeats counted):")
+    for col, c in shapes.items():
+        rest = ", ".join(f"{n} {k}" for k, n in c.items() if k not in ("records", "filled") and n)
+        typer.echo(f"  {col}: {c['filled']} filled in, {c['records']} records" + (f" ({rest})" if rest else ""))
 
 
 def checks_of(kind: str, df, st: settings.Settings) -> list[tuple[str, float | None]]:
@@ -173,6 +183,8 @@ def checks_of(kind: str, df, st: settings.Settings) -> list[tuple[str, float | N
     if kind == "weather":
         return [placed]
     if kind == "pwl":
+        if "mention" in df:  # layers named in other tables are listed with the columns below
+            df = df[df["mention"].isna()]
         return [("burial date in the layer name", share("layer_name", lambda v: terms.date_in_name(v, "2000-2001"))),
                 ("layer type", share("grain", terms.grain_family))]
     if kind == "hazard":

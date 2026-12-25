@@ -5,6 +5,10 @@
   and list place names in the vault (`snowagent-infoex locations`) for the owner to match to plots. `check` reports every file
   it cannot read, not only the first, and how much of each key column it understood.
 - Column names came from the owner; built and tested on invented files only. No model, score, site or forecast change.
+- `check` no longer stops when one file holds both avalanche problem tables. It also counts how the layer and stability-test
+  columns are filled in, without showing any cell.
+- Where the weak layer table has no dated layer names in a winter, the names used in the other tables stand in.
+- A blank avalanche trigger is no longer taken for a natural release when the column is missing from another winter's file.
 
 ## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
 - `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports

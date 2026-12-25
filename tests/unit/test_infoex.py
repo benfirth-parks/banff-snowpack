@@ -6,6 +6,7 @@ Everything here runs on invented data: ``samples.make`` and the small hand-made 
 import datetime as dt
 import json
 import subprocess
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -558,3 +559,36 @@ def test_download_values():
     assert terms.problem_rank(None, "Specific") is None
     assert download.location_names('["A", "B, west"]') == ["A", "B, west"]
     assert download.count_names(["A", "A, B", "Peak, north side"]) == [("A", 2), ("B", 1), ("Peak, north side", 1)]
+
+
+def test_check_and_score_with_both_problem_tables_and_layers_named_elsewhere(tmp_path):
+    """Two tables of one kind in one file must not stop ``check``; layer names come from other tables when the layer
+    table has none; a column blank in one winter raises no pandas warning."""
+    v = _download_vault(tmp_path)
+    heads = {**HEAD, "avProblems": "uuid,obDate,locations,character,sensitivity,distribution,pwls,aspectElevation_Alpine",
+             "snowpackDescription": "uuid,obDate,locations,pwls,snowpackSummary"}
+    for f in (v / "incoming").glob("*.csv"):
+        f.unlink()
+    _download(v / "incoming" / "operationData.csv", {
+        "avalanche": ["a1,2026-01-10,Op,Plot A,,2,,,Persistent slab,,,,,"],
+        "avProblems": ["p1,2026-01-10,Region,Persistent Slab,Reactive,Specific,\"Dec 10, 2025 FC\",N"],
+        "hazardRating": ["h1,2026-01-10,Region,,p1,Persistent Slab,Reactive,Specific,N,"],
+        "snowpackDescription": [f"d1,2026-01-20,Region,Dec 10 FC,{SECRET}"],
+        "snowpack": ["s1,2026-01-10,Op,Zone 9,Plot A,2040,150,,,,"],
+        "pwlAssessment": ["q1,L1,Region,2026-01-02,,FC,,40,30,,Active"]}, heads)
+    _download(v / "incoming" / "operationData (1).csv", {"avalanche": ["a2,2026-01-12,Op,Plot A,,1,Na,,Storm slab,40,2,,,"]})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        data = formats.combine(formats.read_folder(v / "incoming", fake=True))
+    av = data["avalanche"]
+    assert not terms.natural(av.loc[av["slab_cm"].isna(), "trigger"].iloc[0])  # a blank trigger is not a natural
+    r = CliRunner().invoke(app, ["check", str(v)])
+    assert r.exit_code == 0, r.output
+    assert "burial date in the layer name: none filled in" in r.output
+    assert "snowpack snowStabilityTests: 0 filled in, 1 records" in r.output
+    assert "avProblems pwls: 1 filled in, 1 records (1 with a date)" in r.output
+    assert SECRET not in r.output and "Dec 10" not in r.output
+    r = CliRunner().invoke(app, ["score", str(v)])
+    assert r.exit_code == 0, r.output
+    summ = json.loads(next((v / "results").glob("*/summary.json")).read_text())["checks"]
+    assert summ["pwl"]["n"] == 1 and summ["pwl"]["found_same_grain"] == 1.0

@@ -103,7 +103,9 @@ def infoex_layers(pwl: pd.DataFrame) -> pd.DataFrame:
                      "key": lid if lid is not None and not pd.isna(lid) else f"{burial}|{fam or '?'}"})
     if not rows:
         return pd.DataFrame()
-    df = pd.DataFrame(rows)
+    # layers other tables only name stand in for winters in which the layer table itself has no dated names
+    own = {r["season"] for r in rows if r.get("mention") is not True}
+    df = pd.DataFrame([r for r in rows if r.get("mention") is not True or r["season"] not in own])
     out = []
     for key, g in df.groupby("key"):
         dates = g["date_local"].dropna() if "date_local" in g else pd.Series(dtype=object)

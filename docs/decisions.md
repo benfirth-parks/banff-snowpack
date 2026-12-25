@@ -8065,5 +8065,7 @@ out the column names; no record was seen, so how cells are written is still unkn
 - *Assessments without a persistent problem* count as days without one, in winters where any problem is named.
 - *Places.* The download has names, not coordinates. `locations` lists them in the vault for the owner to match to plots.
 - *Fatality list.* An avalanche is left out if it was reported or happened on a listed date.
+- *Layer names.* The weak layer table's own name column came out blank on the owner's files. In a winter where it has no
+  dated name, dated names in the `pwls` columns of the other tables are used; they carry no dormant status.
 **Limit.** `check` prints how much of each key column was understood; the owner describes low figures in words. The download's
 snow profile column is not read.

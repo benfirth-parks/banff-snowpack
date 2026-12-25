@@ -20,10 +20,10 @@ from pathlib import Path
 import pandas as pd
 
 from snowagent.infoex.guard import VaultError
-from snowagent.infoex.terms import MONTHS, grain_family, problem_rank, split_tests
+from snowagent.infoex.terms import MONTHS, date_in_name, grain_family, problem_rank, season_of, split_tests
 
 MARK = re.compile(r"^\*{4}\s*(\w+)\s*\*{4}$")
-SKIPPED = {"fieldSummary", "avalancheSummary", "snowpackDescription", "locationStatus"}  # nothing the checks use
+SKIPPED = {"fieldSummary", "avalancheSummary", "locationStatus"}  # nothing the checks use
 BANDS = {"Alpine": "Alp", "Treeline": "TL", "BelowTreeline": "BTL"}
 MAX_PROBLEMS = 9
 PLACE = {"rec": ["uuid"], "date_local": ["obDate"], "location": ["locations"]}
@@ -36,22 +36,26 @@ COLUMNS: dict[str, dict[str, list[str]]] = {
                   "slab_cm": ["depth", "depthAvg", "depthMax", "depthMin"], "layer_name": ["pwls"],
                   "layer_grain": ["grainForm", "failurePlane"]},
     "snowpack": {**PLACE, "exact": ["exactLocations"], "elev_m": ["elevation"], "hs_cm": ["hs"],
-                 "tests": ["snowStabilityTests"]},
+                 "tests": ["snowStabilityTests"], "layers": ["pwls"], "snow_profile": ["snowProfile"]},
+    "snowpackDescription": {**PLACE, "layers": ["pwls"]},
     "weather": {**PLACE, "elev_m": ["elevation"], "hs_cm": ["hs", "hsManual"], "hn24_cm": ["hn24", "hn24Manual"],
                 "tmax_c": ["tempMax"], "tmin_c": ["tempMin"]},
     "pwlAssessment": {**PLACE, "layer_id": ["pwlUUID"], "layer_name": ["pwl"], "grain": ["crystalType"],
                       "grain2": ["crystalType2"], "status": ["status"], "depth_min_cm": ["depthMin"],
                       "depth_max_cm": ["depthMax"]},
     "avProblems": {**PLACE, "problem": ["character"], "sensitivity": ["sensitivity"], "distribution": ["distribution"],
-                   **{b: [f"aspectElevation_{b}"] for b in BANDS}},
+                   "layers": ["pwls"], **{b: [f"aspectElevation_{b}"] for b in BANDS}},
     "hazardRating": {**PLACE, **{f"{f}_{i}": [f"avProblem{i}_{c}"] for i in range(1, MAX_PROBLEMS + 1) for f, c in
                                  [("rec", "uuid"), ("problem", "character"), ("sensitivity", "sensitivity"),
-                                  ("distribution", "distribution"), *((b, f"aspectElevation_{b}") for b in BANDS)]}},
+                                  ("distribution", "distribution"), ("layers", "pwls"), *((b, f"aspectElevation_{b}") for b in BANDS)]}},
 }
 MEASURES = {"elev_m", "slab_cm", "hs_cm", "hn24_cm", "depth_min_cm", "depth_max_cm", "number"}
 TEMPERATURES = {"tmax_c", "tmin_c"}
 DATES = {"date_local", "date_occurred"}
-KIND = {"avalanche": "avalanche", "snowpack": "test", "weather": "weather", "pwlAssessment": "pwl",
+SHOWN = {"pwlAssessment": ("layer_name",), "avalanche": ("layer_name",), "snowpack": ("tests", "layers", "snow_profile"),
+         "snowpackDescription": ("layers",), "avProblems": ("layers",), "hazardRating": ("layers",)}
+UUID = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}", re.I)
+KIND = {"snowpackDescription": "pwl", "avalanche": "avalanche", "snowpack": "test", "weather": "weather", "pwlAssessment": "pwl",
         "avProblems": "hazard", "hazardRating": "hazard"}
 
 
@@ -180,9 +184,49 @@ def _tests(recs: list[dict]) -> tuple[list[dict], int]:
             continue
         found = split_tests(r["tests"])
         unread += not found
-        base = {k: v for k, v in r.items() if k not in ("tests", "rec")}
+        base = {k: v for k, v in r.items() if k not in ("tests", "layers", "snow_profile", "rec")}
         out += [{**base, **t, "rec": f"{r['rec']}|{i}"} for i, t in enumerate(found)]
     return out, unread
+
+
+def layer_names(cell) -> list[str]:
+    """The weak layer names in one cell, written as JSON or with ``;``, ``|``, line breaks or commas between them."""
+    s = str(cell).strip()
+    if s[:1] == "[":
+        return location_names(s)
+    s = re.sub(r"(\d{1,2}),\s*((?:19|20)\d\d)", r"\1 \2", s)  # the comma in "Dec 10, 2025" does not part two names
+    return list(dict.fromkeys(p for p in (x.strip().strip("\"'") for x in re.split(r"[;|\n,]", s)) if p))
+
+
+def _layer_cells(r: dict) -> list[str]:
+    return [v for k, v in r.items() if (k == "layers" or k.startswith("layers_")) and v]
+
+
+def _mentions(name: str, recs: list[dict]) -> list[dict]:
+    """One row per dated weak layer another table names. These stand in where the layer table itself has no names."""
+    out = []
+    for r in recs:
+        if r.get("date_local") is None:
+            continue
+        cells = [r["layer_name"]] if name == "avalanche" and r.get("layer_name") else _layer_cells(r)
+        for n in dict.fromkeys(n for c in cells for n in layer_names(c)):
+            if date_in_name(n, season_of(r["date_local"])):
+                out.append({"rec": f"{r['rec']}|{n}", "date_local": r["date_local"], "location": r["location"],
+                            "layer_name": n, "mention": True})
+    return out
+
+
+def _shapes(name: str, recs: list[dict]) -> dict[str, dict[str, int]]:
+    """How the cells of the layer and test columns are written, as counts only, so a gap can be described in words."""
+    out = {}
+    for f in SHOWN.get(name, ()):
+        cells = [c for r in recs for c in (_layer_cells(r) if f == "layers" else [r.get(f)]) if c]
+        out[f"{name} {COLUMNS[name].get(f, ['pwls'])[0]}"] = {
+            "records": len(recs), "filled": len(cells),
+            "with a date": sum(date_in_name(c, "2000-2001") is not None for c in cells),
+            "with an ID": sum(bool(UUID.search(c)) for c in cells),
+            "written as a list": sum(c[:1] in "[{" for c in cells)}
+    return out
 
 
 def read_download(path: Path) -> list:
@@ -192,6 +236,7 @@ def read_download(path: Path) -> list:
     out = []
     for name, recs in tables.items():
         bad: dict[str, int] = {}
+        shapes = _shapes(name, recs)
         for r in recs:
             r["location"] = _place(r)
             r.pop("exact", None)
@@ -203,7 +248,12 @@ def read_download(path: Path) -> list:
                     r[f] = read(r[f])
                     if r[f] is None and f not in ("number", "date_occurred"):
                         bad[f] = bad.get(f, 0) + 1
-        if name == "snowpack":
+        named = _mentions(name, recs)
+        if named and name != "snowpackDescription":
+            out.append(Table("pwl", path.name, pd.DataFrame(named), [], {}))
+        if name == "snowpackDescription":
+            recs, bad = named, {}
+        elif name == "snowpack":
             recs, unread = _tests(recs)
             if unread:
                 bad["snowStabilityTests"] = unread
@@ -218,8 +268,8 @@ def read_download(path: Path) -> list:
                 r["grain"] = r["grain"] if grain_family(r["grain"]) else second
         if odd.get(name):
             bad["records whose cells do not line up (skipped)"] = odd[name]
-        if recs or bad:
-            out.append(Table(KIND[name], path.name, pd.DataFrame(recs), [], bad))
+        if recs or bad or shapes:
+            out.append(Table(KIND[name], path.name, pd.DataFrame(recs), [], bad, shapes))
     return out
 
 
