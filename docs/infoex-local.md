@@ -116,6 +116,17 @@ It compares past winters run with and without the pieces in the frozen model of 
 minute and trains nothing. The first row decides: for, against, or can't tell. The answer is written to the vault's `pieces` folder, and
 `--show` also prints it. It is for you: nothing asks you to share it.
 
+## Does the instability measure learn from your avalanche days? (ADR-886)
+
+`snowagent-infoex instability /Volumes/InfoEx --show`
+
+It needs `infoex-instability-pack.npz` (public, no InfoEx data) in your Downloads folder, or give its place with `--file`. It refits what counts as
+a dangerous buried layer on your persistent avalanche days (size 2 and up) and slab thicknesses in the winters 2012-13 to 2021-22, then judges the refit on winters
+it had not seen, against plain weather and against the numbers learned from Swiss pits. It takes a few minutes. The first line says better, no
+better or can't tell. The answer and the refitted numbers stay in the vault's `instability` folder, and no command copies them out. It is for you:
+nothing asks you to share it. Days on your fatality list are not counted as avalanche days or as quiet days, anywhere.
+This is a separate version. The one fixed on 25 December 2026 for a single test in July 2027 stays as it is.
+
 ## Weak layers without a name (ADR-795)
 
 InfoEx's layer table can come with a blank name column. The tools then look for each layer's date in the other tables: first by the

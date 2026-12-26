@@ -12,6 +12,7 @@
     snowagent-infoex answers /Volumes/InfoEx              # reads you the answers that stayed in the vault
     snowagent-infoex run-export /Volumes/InfoEx Fx        # later: copies out one more finished side's settings
     snowagent-infoex pieces /Volumes/InfoEx --versions FILE           # do the records favour the freeze pieces?
+    snowagent-infoex instability /Volumes/InfoEx --show   # does the instability measure learn from your avalanche days?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -482,6 +483,26 @@ def pieces(path: Path,
         data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
         _say_exclusions(counts, undated)
         out = P.answer(versions.expanduser(), T.observed(data, st, True), v.root / "pieces", typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
+@app.command("instability")
+def instability(path: Path,
+                file: Annotated[Path, typer.Option("--file", help="infoex-instability-pack.npz (public)")] = Path("~/Downloads/infoex-instability-pack.npz"),
+                show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """Does the instability measure get better when it learns from your avalanche days? The answer stays in <vault>/instability/."""
+    from snowagent.infoex import instability as I
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+        _say_exclusions(counts, undated)
+        out = I.answer(file.expanduser(), data, st, v.root / "instability", typer.echo)
     except guard.VaultError as e:
         _fail(str(e))
     typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))

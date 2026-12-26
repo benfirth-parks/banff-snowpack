@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 InfoEx local tools: does the instability measure learn from avalanche days? (ADR-886)
+- New command `snowagent-infoex instability`: refits the measure's layer numbers on the owner's avalanche days and judges it on hidden winters. The
+  answer stays in the vault. Built and tested on invented records only; the version fixed for July 2027 is not touched.
+
 ## 2026-12-25 InfoEx local tools: seven other ways for the records to steer a training (ADR-880)
 - New training sides for `run-all`: count the records only when they agree with the pits, only to break ties, only for layer settings, before the
   pits, as a second kind of survivor, more where pits are few, or half the winters at a time. `run.json` can ask for more than one random start.

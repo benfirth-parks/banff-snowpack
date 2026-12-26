@@ -8226,3 +8226,21 @@ the most possible was +0.14). It is offered for the vault run because the owner 
 
 **Not built.** Failed-layer grain, quiet periods, largest avalanches, storm-problem length, first wet avalanche, wind-slab layers left out, and problem
 trends were tested the same way and are closed as training scores. Avalanche days passed the ranking marks but not the pick; only one side was allowed.
+
+## ADR-886: the instability measure refitted on the owner's avalanche days, in the vault only (2026-12-26)
+**Decision.** `snowagent-infoex instability` (`instability.py`) makes a separate version, "vault refit". The version fixed for one test in July 2027
+(ADR-882) is read as the starting point and is not changed.
+- A public file (`scripts/build_infoex_instability_pack.py`) holds what 800 possible sets of layer weights and turning points give on every day of
+  2012-13 to 2021-22, at the 48 start-zone spots and the 48 held back. The records only decide how much each set counts: does its number tell
+  avalanche days apart once weather is known, and does it rank the layer that broke (slab thickness) above that day's others, less luck. Sets near the
+  Swiss numbers start ahead. The refit is the weighted average. No snow model runs in the vault.
+- Avalanche day: persistent or deep persistent, size 2+, on the day or the next. Quiet: the operation recorded something on both days and no such
+  avalanche. Days without records, unclear days and every day on the fatality list, anywhere, are unknown.
+- Each winter is hidden in turn. "Better" needs +0.02 over the Swiss numbers and over weather, both 90% ranges above zero, 60% of winters, a gain on
+  the held-back spots, and more than every wrong-winter refit. Under 30 avalanche days or 5 winters the test stops.
+- The answer and the refitted numbers stay in the vault. There is no export; adding one needs the owner's yes and a leak test.
+
+**Test.** Invented records only, marks written first. A false "better" in 0 of 180 vaults where weather alone or the Swiss pattern caused the avalanches.
+A different pattern worth 0.08 or more over weather was found in 25 of 25, one worth 0.04 to 0.06 in 4 of 16 (half was wanted, so that mark is
+missed). "Can't tell" is therefore a likely answer. The saved features lack the skier index, whose learned weight was under 1%; without it the daily number
+matches the fixed version's to 0.001. No model, score, site or forecast change.
