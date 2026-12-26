@@ -1794,6 +1794,29 @@ started from have no recorded training history. No promotion is claimed and the 
 
 The seed-119 full-strength check on the same clean fix is queued on the Mac (`check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`).
 
+## Clean full-strength checks of the seed-117 and seed-120 early-season winners (2026-12-25)
+
+Run on the owner's Mac through the Mac queue (ADR-148), on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`,
+which leaves out the three fixed held-out winters), with the settings of the seed-118 and seed-119 clean checks (10 rounds of 12,
+three fixed winters). Approved as `snowpack-104-p28`. The seed-117 check (`check-loso-train-early-main-s117-2026-12-18-full-3s-cleanfit`)
+ran from 15:59 to 16:49 UTC and the seed-120 check (`check-loso-train-early-main-s120-2026-12-22-full-3s-cleanfit`) from 16:51 to
+17:37 UTC on 25 December, about 50 and 47 minutes. Winners: seed 117 `r03-x01-process_settle` (genome
+`train-early-main-s117-2026-12-18/10/1`, training composite 0.6447, in sample); seed 120 `r10-x01-process_settle` (genome
+`train-early-main-s120-2026-12-22/10/1`, training composite 0.6453, in sample).
+
+Same 50 held-out cases, pooled composite:
+
+| Winner | Evolved | SNOWPACK | Against SNOWPACK | Against the main model |
+|---|---|---|---|---|
+| Seed 117 | 0.6547 | 0.4334 | +0.2213, 3 wins 0 losses, PASS | +0.0034, 2 wins 1 loss, PASS |
+| Seed 120 | 0.6476 | 0.4334 | +0.2142, 3 wins 0 losses, PASS | -0.0037, 3 wins 0 losses, FAIL |
+
+Both agents beat SNOWPACK on all three held-out winters. Against the main model, seed 117 passes the check's rule with a very
+small pooled margin. Seed 120 fails it on the pooled margin, although it wins each winter. The main model was trained on these
+winters, so that comparison is against an in-sample incumbent. The start-genome caveat in the check log still applies (those
+genomes have no recorded training history). No promotion is claimed. The site stays on `config/site_main_model.json`, and no
+model, score or site output changes.
+
 ## Clean full-strength check of the seed-119 early-season winner (2026-12-24)
 
 Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`, on the
