@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import math
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -259,4 +261,40 @@ def apply(pred: SnowpackPrediction, case: VisibleBenchmarkCase, bare: VisibleBen
     days, pit, hs, age = case_inputs(case, bare)
     if not len(days):
         return pred, 0
-    return relabel(pred, grain_shares(networks(version), days, pit, hs, age).mean(0))
+    return relabel(pred, _fold_shares(case.case_key, version, days, pit, hs, age))
+
+
+@lru_cache(maxsize=1)
+def _folds(path: str) -> dict[str, str]:
+    return json.loads(Path(path).read_text())["case_group"]
+
+
+@lru_cache(maxsize=16)
+def _left_out(version: str, group: str) -> dict[str, np.ndarray]:
+    """Only the networks that had this group of winters left out."""
+    with np.load(ROOT / VERSIONS[version][0], allow_pickle=False) as z:
+        ix = [i for i, n in enumerate(z["names"]) if str(n).split("-")[1] == group]
+    if len(ix) != 3:
+        raise ValueError(f"{len(ix)} networks without group {group}, expected 3")
+    return {k: v[ix] for k, v in networks(version).items()}
+
+
+def _fold_shares(case_key: str, version: str, days, pit, hs, age) -> np.ndarray:
+    """RESEARCH BRANCH ONLY (four-pieces trainings, never for main): a past case is read only by the three networks that
+    had its winter left out. ``SNOWAGENT_BLEND_FOLDS`` maps every case key to its group; an unknown key is an error.
+    Answers are kept in ``SNOWAGENT_BLEND_CACHE``, named by the inputs themselves."""
+    path = os.environ.get("SNOWAGENT_BLEND_FOLDS")
+    if not path:
+        raise ValueError("SNOWAGENT_BLEND_FOLDS is not set: this branch never lets a network read a winter it trained on")
+    group = _folds(path)[case_key]
+    h = hashlib.sha256(f"{version}|{group}|{hs}|{age}|{days.shape}|{pit is None}|".encode() + days.tobytes()
+                       + (b"" if pit is None else pit.tobytes())).hexdigest()
+    f = Path(os.environ["SNOWAGENT_BLEND_CACHE"]) / f"{h}.npy"
+    if f.is_file():
+        return np.load(f)
+    out = grain_shares(_left_out(version, group), days, pit, hs, age).mean(0)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f"{h}.{os.getpid()}.tmp.npy")
+    np.save(tmp, out)
+    tmp.rename(f)
+    return out

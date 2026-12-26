@@ -1,0 +1,31 @@
+"""Start both chains detached, so closing the Terminal window does not stop them. Resumable: run it again after a stop.
+Run it from the Mac's Terminal app: a start made from inside Claude has died when Claude quit (24 Dec 2026)."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+H = Path.home()
+OUT = H / "four-pieces"
+
+
+def runs(seeds):
+    return " ".join([f"Q-{b}-{s}" for s in seeds for b in (1, 2)] + [f"{a}-{b}-{s}" for a in ("WS", "W0", "PS") for s in seeds for b in (1, 2)])
+
+
+CHAINS = {"A": runs((41, 42, 43)), "B": runs((44, 45, 46))}
+(OUT / "tmp").mkdir(parents=True, exist_ok=True)
+for name in CHAINS:
+    f = OUT / f"chain-{name}.pid"
+    if f.exists() and subprocess.run(["ps", "-p", f.read_text().strip()], capture_output=True).returncode == 0:
+        sys.exit(f"chain {name} is already running (pid {f.read_text().strip()})")
+for name, todo in CHAINS.items():
+    env = {"HOME": str(H), "USER": os.environ.get("USER", ""), "LANG": "en_US.UTF-8", "TMPDIR": str(OUT / "tmp"),
+           "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+           "PY": str(H / "banff-snowpack/.venv/bin/python"), "W": "6", "RUNS": todo}
+    with open(OUT / f"chain-{name}.log", "a") as log:
+        p = subprocess.Popen(["/usr/bin/nice", "-n", "10", "/usr/bin/caffeinate", "-is", "/usr/bin/nohup", "/bin/bash",
+                              "lab-packs/four-pieces/mac/chain.sh"], cwd=H / f"banff-four-{name}", env=env,
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    (OUT / f"chain-{name}.pid").write_text(str(p.pid))
+    print("started chain", name, "pid", p.pid)
