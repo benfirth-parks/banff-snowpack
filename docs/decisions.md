@@ -8178,3 +8178,21 @@ needs one frozen test on unseen days before it is shown.
 **Decision.** Numbers in `config/instability_measure_2026-12-25.json`, rules and marks in `docs/lab/instability_spring_2027.md`, scorer
 `spring.py`. Rehearsed on the ten past winters. This is apart from the five blind-test freezes of the snowpack agents.
 **Consequences.** No tuning on 2026-27 bulletins. One winter decides little: past winters would mostly have read "unclear".
+
+## ADR-883: storm part stays plain weather; an instability tab labelled unproven (owner, 2026-12-26)
+**Context.** The owner asked for the storm part to be reworked and for the measure to have its own tab, before the spring test decides
+the persistent and deep parts (ADR-882).
+**Storm, second try.** Five additions to plain weather, marks written first (`storm.py`): the storm snow's own strength and load, the worst
+slopes, a load that heals with time, three separate problems, and all of them. The version picked inside each hidden winter scores 0.695
+against 0.694 for plain weather (better in 5 of 10 winters, needed +0.02 and 7); 0.695 against 0.695 on the held-back spots. It fails and storm
+work stops until better ridge wind exists. Wind slab alone reads 0.688 against 0.657: best of four looks, so a lead only.
+**Decision.** `web/instability.html` shows three daily ranks for the regional map's steep spots at or above 2,200 m: storm from plain weather,
+persistent and deep slab from the locked numbers, read but never refitted. `ops/instability.py` repeats the past-winter code and a unit
+test holds the two together. The spots run a second time with the past-winter check's model settings, so later map changes do not move
+the number. `config/instability_tab.json` (`tab.py`, ten past winters only) turns a value into a rank and gives, per group of days, how
+often the bulletin listed the problem. Three groups, not four: with four the top one did not order the persistent days. Size is
+shown for deep slab only (typical miss 0.26 against 0.34 for the average size; storm and persistent gain nothing).
+**Consequences.** The word "unproven" stays until a part holds in July 2027 and the owner agrees. Forecast weather differs from ERA5: inputs beyond the
+ten winters are held at the edge and named on the page. Readings are kept once a day under `archive/region_live/<season>/instability/`.
+The spring test still uses the frozen code and ERA5, not these readings. If bulletin writers read the page, their bulletins are no longer
+fully independent of it; that is noted in the spring rules.

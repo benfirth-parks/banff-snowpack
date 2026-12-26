@@ -28,3 +28,7 @@ Only a part that holds can be shown without the word "experiment", and then only
 
 **Also reported, deciding nothing.** Our number alone, the skier index, the Swiss number, the round-one storm part, deep slab size, and
 the 48 held-back spots.
+
+## Dated notes (nothing above is changed)
+- 2026-12-26: the owner asked for a site tab that shows these numbers from forecast weather, labelled unproven (ADR-883). The test stays as written,
+  on ERA5 and the frozen code. If the bulletin writers read the tab, the bulletins could lean toward it; say so beside the result, with the date the tab went live.
