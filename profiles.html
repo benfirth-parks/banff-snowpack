@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Profiles</title>
+<meta name="description" content="Simulated snowpack structure at the Goat's Eye, Simpson, Bow Summit, Parker Ridge and Tak Falls study plots, compared with observed snow profiles. Experimental.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script defer src="https://banff-app-portal.netlify.app/t.js" data-app="banff-snowpack"></script>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html" aria-current="page">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+</nav>
+<header class="page-head">
+  <div>
+    <h1>Snowpack profiles</h1>
+    <p class="sub" id="main-brief">Pick a plot and a time to see the simulated layers beside the pit dug there. Shown first:
+      <strong id="main-brief-name">the main model</strong>, the site's evolved snowpack model, with standard SNOWPACK one
+      choice away. <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a> ·
+      <a id="sheet-link" href="plot-sheet.html">Print today's one-page summary</a></p>
+  </div>
+  <p class="label" id="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
+</header>
+
+<form class="controls sticky-controls" id="controls" onsubmit="return false">
+  <label>Plot <select id="site"></select></label>
+  <label>Season <select id="season"></select></label>
+  <label>Date <input type="date" id="date"></label>
+  <label>Time <select id="time"></select></label>
+  <label>Model <select id="model"></select></label>
+  <label>View <select id="view"></select></label>
+  <label>Jump to pit <select id="pit"></select></label>
+  <button type="button" class="btn" id="now-btn" hidden>Latest</button>
+  <label hidden>Weather input <select id="mode"></select></label>
+</form>
+<p class="status" id="status" role="status">Loading…</p>
+<section class="data-warnings" id="data-warnings" aria-label="Data warnings" hidden></section>
+
+<main>
+  <section class="card" id="compare-card">
+    <h2>Side by side <span class="h2-sub" id="compare-when"></span></h2>
+    <p class="meta">The site's main model, the best evolved SNOWPACK agent and the observed pit at the selected time,
+      on the same height scale. Where no evolved SNOWPACK agent ran for this plot and season, standard SNOWPACK takes
+      its place. Simulations, not observations: research and decision support only, not an avalanche forecast.</p>
+    <div class="trio">
+      <div class="cmp-col" id="cmp-a-col">
+        <h3 id="cmp-a-title">Main model</h3>
+        <p class="note" id="cmp-a-sub"></p>
+        <div class="profile" id="cmp-a-profile"></div>
+        <p class="meta" id="cmp-a-meta"></p>
+      </div>
+      <div class="cmp-col" id="cmp-b-col">
+        <h3 id="cmp-b-title">Evolved SNOWPACK</h3>
+        <p class="note" id="cmp-b-sub"></p>
+        <div class="profile" id="cmp-b-profile"></div>
+        <p class="meta" id="cmp-b-meta"></p>
+      </div>
+      <div class="cmp-col" id="cmp-obs-col">
+        <h3>Observed</h3>
+        <p class="note" id="cmp-obs-sub"></p>
+        <div class="profile" id="cmp-obs-profile"></div>
+        <p class="meta" id="cmp-obs-meta"></p>
+      </div>
+    </div>
+    <h3>Layers through the season, each simulated model <span class="h2-sub">click to pick a date or a pit</span></h3>
+    <div id="compare-timelines"></div>
+  </section>
+
+  <section class="card trust-card" id="trust-card" hidden>
+    <h2>Trust this profile less today <span class="h2-sub" id="trust-why"></span></h2>
+    <p id="trust-say"></p>
+    <p class="meta" id="trust-meta"></p>
+    <details class="note"><summary>How this was tested</summary><div id="trust-how"></div></details>
+  </section>
+
+  <section class="card" id="check-card" hidden>
+    <h2>What to check when you dig <span class="h2-sub" id="check-when"></span></h2>
+    <p class="meta" id="check-meta"></p>
+    <ul class="pub-list" id="check-list"></ul>
+    <p id="check-rate"></p>
+    <details class="note"><summary>How the layers are picked, and how far to trust this</summary>
+      <p>Every layer the main model drew at about 1,070 past pits at the Banff plots and Parker Ridge was compared with the pit. A layer counted as wrong when the pit had another kind of snow at that spot, and no layer of the model's kind within 15% of the snow depth. New snow, rounds, facets with depth hoar, melt layers with crusts, and surface hoar are the kinds. The chance beside each layer is how often layers of the same kind, thickness and depth were wrong, at the same time of winter, for runs from a pit or from weather alone.</p>
+      <p>Up to three layers are named, and only when that chance is at least 1 in 4. The percentages under the list come from checking each past winter with the other winters' counts. The model itself had learned from those winters, so expect it to do a little worse now. The three newest winters and this one were left out.</p>
+      <p>A named layer is about as likely to be right as wrong. Another kind of snow is not the same as a weaker layer: this note says nothing about stability. The model's layers are not changed. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="since-card" hidden>
+    <h2>Since the last pit <span class="h2-sub" id="since-when"></span></h2>
+    <p class="meta" id="since-meta"></p>
+    <div class="since" id="since-rows"></div>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary><div id="since-how"></div></details>
+  </section>
+
+  <section class="card" id="break-card" hidden>
+    <h2>Where the last pit's tests broke <span class="h2-sub" id="break-when"></span></h2>
+    <p class="meta" id="break-meta"></p>
+    <ul class="pub-list" id="break-list"></ul>
+    <p id="break-rate"></p>
+    <details class="note"><summary>How the marks are placed, and how far to trust them</summary>
+      <p>These are the stability test breaks written down in the last pit that had a test. Each one starts at its share of the pit's snow depth, then goes down as the model adds snow and settles. If the model restarts from a newer pit with no test, a mark keeps its share of the snow depth. The model's own layers are not changed, and the marks say nothing about how easily the snow would break today.</p>
+      <p>The rate comes from 372 breaks in 203 past pits at the Banff plots and Parker Ridge, each followed by a pit up to 30 days later that also recorded a break. Chance is how often breaks in other winters' pits, at the same plot and time of year, fell within 10 cm of the same spot. Marks matched most often at Bow Summit (56%) and least at Goat's Eye (37%), where the gain over chance is small. Depths are compared after allowing for the two snow depths being different.</p>
+      <p>The height above the ground written in the pit was a slightly better guide than the model's depth (50% against 28% by chance), so check both when you dig. Marks stop after 30 days, because older breaks repeat little more often than chance. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="hoar-card" hidden>
+    <h2>Surface hoar people reported <span class="h2-sub" id="hoar-when"></span></h2>
+    <p class="meta" id="hoar-meta"></p>
+    <ul class="pub-list" id="hoar-list"></ul>
+    <div id="hoar-other"></div>
+    <details class="note"><summary>How these layers are placed, and how far to trust them</summary>
+      <p>The model does not keep thin buried surface hoar, so these layers come from people: public Mountain Information Network reports within 15 km of the plot, and the plot's own pits. They are drawn on the main model's profile as dashed lines. The model's own layers are not changed.</p>
+      <p>Hoar seen on the surface sits at the model's surface that day, then goes down as the model adds snow. It is named by the day snow buried it, the way bulletins name layers. A pit layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that gives a depth but no snow depth is matched to a layer that already has a date, or listed below without a line.</p>
+      <p>When the model restarts from a pit, each layer keeps its share of the snow depth. Tested on past pits at Banff and Parker Ridge where two pits in a row dated the same layer (24 layers, crusts and facets included), this was about 5 cm off on average at the second pit. A layer reported on another slope can be further off, or not at the plot at all, so check it in the field. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="pair">
+    <article class="card" id="sim-card">
+      <h2>Simulated <span class="h2-sub" id="sim-when"></span></h2>
+      <div>
+        <p class="meta" id="sim-meta"></p>
+        <p class="label exp" id="sim-main" hidden>Main simulated snowpack: an evolved model from the Snowpack Agent Lab (the lab's own column model, no SNOWPACK). Research and decision support only, not an avalanche forecast. Standard SNOWPACK is one choice away in the Weather input menu.</p>
+        <p class="label exp" id="sim-exp" hidden>Experimental evolved agent from the Snowpack Agent Lab. It has not passed the promotion check, so it is not validated: compare it with standard SNOWPACK and the pits, and do not rely on it. Research and decision support only, not an avalanche forecast.</p>
+      </div>
+      <div class="profile" id="sim-profile"></div>
+      <div>  <!-- one box: the two cards share five rows, so more children than that would overlap -->
+      <details class="note" id="sim-fresh" hidden><summary>"New, less certain": a weak layer that has just appeared inside the snowpack. Past pits showed these less often.</summary>
+        <p>A weak layer (facets, depth hoar, surface hoar) is marked for its first 3 days when the model starts drawing it at least 10 cm under the surface. On past pit days at Bow Summit, Goat's Eye and Simpson, the pit had a layer of that kind there about 6 times in 10, against about 9 in 10 for other weak layers. These layers are usually thin, which explains part of the gap. Winters up to 2022-23 were counted.</p>
+        <p>The mark changes no layer and says nothing about stability. It is not shown on forecasts, which were not checked. A layer without the mark can also be wrong. Research and decision support only, not an avalanche forecast.</p>
+      </details>
+      <details class="note" id="sim-conf" hidden><summary>How sure is the model of each layer? The thin grey bar beside the layers: darker = past pits agreed more often. Hover a layer for details.</summary>
+        <p>The model draws one answer per layer. The bar and the hover text add how that answer has held up: of the past pits where the main model drew this kind of grain at about this depth (top, middle or bottom third of the pack), at this time of winter, run from the last pit or from weather alone, the share that showed each kind of grain there. It is a count of 26 past winters at Banff and Parker Ridge (the three newest winters and this one left out), not a model output, and it never changes a layer.</p>
+        <p>Checked on winters it was not counted on, the shares hold up: when it says 9 in 10, pits agreed about 9 in 10 times, and the same at 2 in 10 or 6 in 10. It sorts layers better than one number for every layer would. It is a guide to the model's usual mistakes, not to this winter's pits.</p>
+        <p>On measured-weather profiles of this winter the bar also uses the weather. The weather the model runs on is uncertain, so each day the model is run ten more times on slightly different weather (temperature off by a degree or two, storms bigger or smaller, more or less sun and wind). Where three or more of the ten draw another kind of snow in a layer, past pits agreed with the model about half the time, against more than 8 in 10 where at most one differs; this held on winters the model had never seen. Much of it is snow close to a boundary between two layers. The hover text says how many of the ten differ. No layer is changed and none of the ten is shown.</p>
+        <p>Weak-layer flags (facets, depth hoar, surface hoar) also show how often pits had faceted grains near such a layer (about 9 in 10) and how often a clear weak layer with a slab above, a harder bed and a sharp hardness change (about 1 in 3, and anywhere from about 1 in 7 to 1 in 2 from winter to winter). These two did not change with depth or month in the check, so every flag of a kind gets the same numbers. Research and decision support only, not an avalanche forecast.</p>
+      </details>
+      <details class="note" id="sim-hard" hidden><summary>How hard could each layer be? The thin line across each layer: its likely hardness, one step either side of the model's value. Hover a layer for details.</summary>
+        <p>Hardness is on the hand hardness scale: fist (F), four fingers (4F), one finger (1F), pencil (P), knife (K) and ice (I) (Fierz et al., 2009). The coloured bar ends at the model's value. The line runs one step softer to one step harder, cut at F and I. Layers too thin for a line have their range in the hover text and the table.</p>
+        <p>Over 26 past winters at Banff and Parker Ridge, the pit's hardness fell inside this range about 9 times in 10 at the same relative depth: 95% where the model drew rounds, 93% new or decomposing snow, 91% facets or depth hoar, and 82% melt forms or ice, so expect more surprises in crusts. Surface hoar was compared at only 24 points, so its figure is borrowed mostly from the other grains. Single winters mostly ran from 84% to 96%.</p>
+        <p>In the three newest winters, kept out of that count, it held a little less often: 86% at Banff and 83% at Parker Ridge. The width is fixed. It does not say this layer is more or less certain than the next, and it is not a stability rating. Research and decision support only, not an avalanche forecast.</p>
+        <p>Fierz, C., and others (2009). The International Classification for Seasonal Snow on the Ground. IHP-VII Technical Documents in Hydrology No. 83, UNESCO-IHP, Paris.</p>
+      </details>
+      <details><summary>Layers as a table</summary><div class="table-wrap" id="sim-table"></div></details>
+      <p class="note trace" id="sim-trace"></p>
+      </div>
+    </article>
+    <article class="card" id="obs-card">
+      <h2>Observed <span class="h2-sub" id="obs-when"></span></h2>
+      <p class="meta" id="obs-meta"></p>
+      <div class="profile" id="obs-profile"></div>
+      <details><summary>Layers and tests as a table</summary><div class="table-wrap" id="obs-table"></div></details>
+    </article>
+  </section>
+
+  <section class="card" id="dates-card" hidden>
+    <h2>When each layer formed, and why <span class="h2-sub" id="dates-when"></span></h2>
+    <p class="meta" id="dates-meta"></p>
+    <ul class="pub-list" id="dates-list"></ul>
+    <details class="note"><summary>How this is worked out, and how far to trust it</summary>
+      <p>Heights are above the ground, top layer first. "Buried" is the day new snow last covered the top of the layer in the model, the way bulletins name layers. The reason is the weather the model had while the layer's grains took their present form: for crusts, when the snow got wet and froze; for facets, how fast the temperature changed through the snow around it.</p>
+      <p>The dates were checked on 139 layers that observers had dated ("Nov 5 crust") in 80 past pits at Bow Summit, Goat's Eye and Simpson, over 18 winters. Before a winter's first pit, half the dates were within 2 days (20 layers, none after 19 December). For snow already there at the last pit, half were within 8 days, a little better than assuming snow fell evenly through the winter, but no better than the date that depth usually has in other winters. For snow newer than the last pit the dates were no better than either, so none is shown.</p>
+      <p>Crusts: on 31 of the 36 days that observers dated a crust, the plot's weather had air above freezing or rain within a day, against about half of all days. The reasons given for facets and rounds are how the model works, and have not been checked against pits. The model can also draw a layer the snow does not have. If your pit or a bulletin has a date, use that one. Research and decision support only, not an avalanche forecast.</p>
+    </details>
+  </section>
+
+  <section class="card" id="whatif-card" hidden>
+    <h2><span id="whatif-title">What if?</span> <span class="h2-sub" id="whatif-when"></span></h2>
+    <p class="meta" id="whatif-meta"></p>
+    <div class="whatif-bar">
+      <div class="whatif-set" role="group" aria-label="What-if" id="whatif-what"></div>
+      <div class="whatif-set" role="group" aria-label="How long after the forecast starts" id="whatif-lead"></div>
+    </div>
+    <div class="trio">
+      <div class="cmp-col">
+        <h3>Forecast as it stands</h3>
+        <p class="note" id="whatif-base-sub"></p>
+        <div class="profile" id="whatif-base"></div>
+      </div>
+      <div class="cmp-col">
+        <h3 id="whatif-run-title"></h3>
+        <p class="note" id="whatif-run-sub"></p>
+        <div class="profile" id="whatif-run"></div>
+      </div>
+    </div>
+    <h3>What changes</h3>
+    <ul class="pub-list" id="whatif-say"></ul>
+    <h3>How far to trust this</h3>
+    <div class="table-wrap" id="whatif-trust"></div>
+    <details class="note"><summary>How the what-ifs are made and checked</summary><div id="whatif-how"></div></details>
+    <p class="note trace" id="whatif-trace"></p>
+  </section>
+
+  <section class="card" id="scores-card">
+    <h2>Simulated vs observed</h2>
+    <div class="tiles" id="scores"></div>
+    <p class="note" id="scores-note"></p>
+  </section>
+
+  <section class="card" id="public-card">
+    <h2>Public reports nearby <span class="h2-sub">Avalanche Canada Mountain Information Network</span></h2>
+    <p class="note" id="public-note"></p>
+    <ul class="pub-list" id="public-list"></ul>
+  </section>
+
+  <section class="card" id="inputs-card">
+    <h2>Weather that drove this simulation <span class="h2-sub">at the plot, 7 days before the selected time</span></h2>
+    <div class="legend" id="inputs-legend"></div>
+    <div id="inputs"></div>
+  </section>
+
+  <section class="card" id="timeline-card">
+    <h2>Layers through the season <span class="h2-sub">click to pick a date or a pit</span></h2>
+    <p class="meta">Every simulated profile of the season side by side: time runs across, height up, and colour shows the
+      grain form (colours as in Grain forms below). Shown: <span id="timeline-what"></span>. Outlined strips with a
+      marker above are the observed pits, drawn with their own layers, so you can see where a pit agreed with the model.
+      Faded layers are weak layers marked unlikely by the new-snow check.</p>
+    <div id="timeline-chart"></div>
+  </section>
+
+  <section class="card" id="season-card">
+    <h2>Snow depth through the season <span class="h2-sub">click to pick a date</span></h2>
+    <div class="legend" id="season-legend"></div>
+    <div id="season-chart"></div>
+  </section>
+
+  <section class="card" id="grain-legend-card">
+    <h2>Grain forms <span class="h2-sub">IACS colour standard</span></h2>
+    <div class="legend grains" id="grain-legend"></div>
+    <p class="note">A narrow strip on the right of a layer shows a second grain type, for a mixed layer such as facets with
+      some rounds, FC (RG). Pits show what the observer wrote. The main model keeps the last pit's mixed layers, and marks
+      newer snow that is part-way between two types. About a third of a past pit's depth was written as mixed. The second
+      type is a drawing aid: it doesn't change the weak-layer flags or the scores.</p>
+  </section>
+
+  <section class="card" id="upload-card">
+    <h2>Add an observation <span class="h2-sub">snow profile PDF, CAAML or SnowPilot XML, or a photo of a profile</span></h2>
+    <form class="upload" name="observation-upload" id="upload-form" method="POST" data-netlify="true"
+          netlify-honeypot="bot-field" enctype="multipart/form-data">
+      <input type="hidden" name="form-name" value="observation-upload">
+      <p class="hp"><label>Leave this empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <label>File <input type="file" name="file" accept=".pdf,.xml,.caaml,.jpg,.jpeg,.png" required></label>
+      <label>Site <select name="site">
+        <option value="goats_eye">Sunshine Village - Goat's Eye</option>
+        <option value="simpson">Simpson</option>
+        <option value="bow_summit">Bow Summit</option>
+        <option value="parker_ridge">Parker Ridge (Jasper)</option>
+        <option value="tak_falls">Tak Falls (Yoho)</option>
+        <option value="other">Somewhere else (give the location in the notes)</option>
+      </select></label>
+      <label>Date observed <input type="date" name="observed_date"></label>
+      <label class="wide">Notes (optional) <textarea name="notes" rows="2" maxlength="1000"></textarea></label>
+      <button type="submit" class="btn">Upload</button>
+    </form>
+    <p class="note" id="upload-status" role="status"></p>
+    <p class="note">Uploads are added at the next daily update. CAAML and SnowPilot XML files are read exactly; PDFs (Snow Scope,
+      Avalanche Lab, SnowPilot) and photos are transcribed by a vision model and marked “transcribed”. Every file is kept
+      unchanged in the project archive.</p>
+    <p class="note">Only a photo of the pit wall? The <a href="https://snowpack-translator.netlify.app/">Snowpack Translator</a> turns it into a profile: set the scale from the ruler, detect the layers from the pixels, record hand hardness, and send it here with Send to Snowpack.</p>
+    <details><summary>Recently added</summary><div id="inbox-list"></div></details>
+  </section>
+
+  <section class="card" id="status-card">
+    <h2>Data status <span class="h2-sub">updated daily</span></h2>
+    <ul class="status-list" id="status-list"></ul>
+  </section>
+
+  <p class="note" id="build-info"></p>
+  <p class="note">How the models are built and tested, the plots, the weather they use and the known limits:
+    <a href="how-it-works.html">How it works</a>.</p>
+</main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="trust-less.js"></script>
+<script src="what-to-check.js"></script>
+<script src="since-pit.js"></script>
+<script src="reported-hoar.js"></script>
+<script src="pit-breaks.js"></script>
+<script src="mixed-layers.js"></script>
+<script src="new-weak.js"></script>
+<script src="weather-copies.js"></script>
+<script src="layer-dates.js"></script>
+<script src="what-if.js"></script>
+<script src="app.js"></script>
+<script src="site.js" defer></script>
+</body>
+</html>

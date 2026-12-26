@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Blind profile judging (research)</title>
+<meta name="description" content="Research: compare a real past snow pit with three unlabelled modelled profiles and pick the closest. Not an avalanche forecast.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .jd { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+  .jd h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
+  .jd p { font-size: 14.5px; max-width: 78ch; }
+  .jd .small { font-size: 12.5px; color: var(--text-secondary); }
+  .jd .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
+  #jd-profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+  .jd-col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; min-width: 0; }
+  .jd-col.pit { border: 2px solid var(--text-secondary); }
+  .jd-col h2 { font-size: 14px; margin: 0; text-align: center; }
+  .jd-col .hs { font-size: 12px; color: var(--text-secondary); text-align: center; margin: 0; }
+  .jd-col svg { display: block; width: 100%; height: auto; }
+  .jd-col svg text { fill: var(--text-muted); font-size: 11px; }
+  .jd-col svg text.g { fill: var(--text-primary); font-weight: 600; }
+  .jd-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
+  .jd-legend span span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+  .jd fieldset { border: 0; padding: 0; margin: 14px 0 0; }
+  .jd legend { font-weight: 600; font-size: 14.5px; margin-bottom: 6px; padding: 0; }
+  .jd-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .jd-pick label { border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 14px; background: var(--surface-1); }
+  .jd-pick label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .jd input[type=text], .jd textarea { font: inherit; font-size: 14px; width: 100%; max-width: 560px; padding: 6px 8px;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+  .jd-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  .jd-buttons button.plain { font: inherit; font-size: 14px; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; color: var(--text-primary); cursor: pointer; }
+  #jd-status { font-size: 13.5px; color: var(--text-secondary); margin: 8px 0; }
+  @media (max-width: 560px) { .jd { padding: 0 8px 40px; } #jd-profiles { gap: 3px; } .jd-col { padding: 4px 1px; }
+    .jd-col h2 { font-size: 13px; } }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span></div>
+</nav>
+<div class="jd">
+  <h1>Which profile is closest to the pit?</h1>
+  <p class="warn">Research only. These are past pits and past model runs. Not an avalanche forecast.</p>
+  <p>The first column is a real pit. A, B and C are three different ways of predicting it, in a new random order each
+    time. All three had the same information: the plot's previous pit and the weather up to the day of this pit.
+    Pick the one you would call closest, for whatever matters to you. Do as many as you like.</p>
+
+  <p id="jd-status" role="status">Loading…</p>
+  <div id="jd-case" hidden>
+    <p id="jd-title" style="font-weight:600;margin-bottom:0"></p>
+    <div id="jd-profiles"></div>
+    <p class="small">Height is depth below the surface, on one scale. Bar length is hand hardness (fist is shortest);
+      a dashed bar has no hardness recorded. Colour and code are the grain type. Tap or hover a layer for details.</p>
+    <div class="jd-legend" id="jd-legend"></div>
+
+    <form id="jd-form">
+      <fieldset><legend>Closest to the pit</legend><div class="jd-pick" id="jd-picks"></div></fieldset>
+      <fieldset><legend>How close is it?</legend><div class="jd-pick">
+        <label><input type="radio" name="close" value="close"> Close</label>
+        <label><input type="radio" name="close" value="partly"> Partly</label>
+        <label><input type="radio" name="close" value="far"> Not close</label>
+      </div></fieldset>
+      <fieldset><legend>What decided it? (optional)</legend>
+        <textarea name="note" rows="2" maxlength="500" placeholder="For example: got the basal facets, missed the crust"></textarea></fieldset>
+      <fieldset><legend>Your name or initials (optional, asked once)</legend>
+        <input type="text" name="rater" maxlength="40" autocomplete="off"></fieldset>
+      <div class="jd-buttons">
+        <button class="btn" type="submit">Save and next</button>
+        <button class="plain" type="button" id="jd-skip">Skip this one</button>
+      </div>
+    </form>
+    <p class="small">Answers are saved privately for the research. Do not put anything sensitive in the note.</p>
+  </div>
+</div>
+<!-- Netlify reads this hidden copy when the site is published, to know the answer form's fields. -->
+<form name="blind-judge" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input name="bot-field"><input name="set"><input name="case"><input name="pick"><input name="order"><input name="close">
+  <textarea name="note"></textarea><input name="rater"><input name="session"><input name="answered_utc">
+</form>
+<script src="judge.js"></script>
+</body>
+</html>
