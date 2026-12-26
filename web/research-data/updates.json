@@ -4,6 +4,278 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2026-12-26",
+   "written_utc": "2026-12-26T13:12:49Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "4a58533d4e",
+    "settings_fingerprint": "1edc65c6b6",
+    "chosen_utc": "2026-12-24T14:00:00+00:00",
+    "changed": false,
+    "previous_id": null,
+    "settings_changed": []
+   },
+   "items": [
+    {
+     "kind": "site",
+     "text": "A new Instability page, an unproven experiment, ranks today's storm, persistent and deep slab signals for the regional map's steep high spots against ten past winters, with how often the public bulletin listed that problem on similar days. The learned storm part did not beat plain weather (0.695 against 0.694), so weather is shown for storms. Snow model, scores and map are unchanged. Not an avalanche forecast.",
+     "verdict": "kept",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "A fourth entry in the 2026-27 blind test was frozen on 25 December at 15:19 UTC. It combines the site's evolved model and its eight small rules with a new-snow density set by air temperature, a small neural network that corrects a layer's grain type when it is at least 60% sure, and a new way of choosing all layer boundaries together. It will be scored on pits dug after the freeze; its rules are not tuned, and the site model is unchanged.",
+     "verdict": "running",
+     "important": true,
+     "source": "blind-test-freeze-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "A second attempt at the storm part added the storm snow's own strength and load, the worst slopes, a load that heals with time and warmth, and separate fits for storm slab, wind slab and dry loose. With the variant chosen on other winters it scored 0.695 against 0.694 for plain weather, better in 5 of 10 winters (7 required). Storm work stops until better ridge wind data exist.",
+     "verdict": "no gain",
+     "important": true,
+     "source": "instability-measure-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "As a stand-in for the single US global run used when the nine-model download is refused, the GraphCast AI model met all preset marks: day-3 depth-change miss 2.46 against 2.66 cm (7.6% lower, range 4.2 to 11.0%; 2,426 forecasts, five winters), 19 false alarms against 43. It called none of 58 days of 15 cm or more (US run: 5). Not live.",
+     "verdict": "info",
+     "important": true,
+     "source": "ai-weather-snowfall-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Adding weekly pits from a low, mild French Alps research site (Col de Porte, 497 pits) to training, in six trainings, scored 0.9 project composite points lower at Banff weather-only (range -1.5 to 0.0; ahead in 5 of 23 winters; +1.0 required) and 0.7 lower profile-initialised, on winters withheld from training. Published similarity (Herla et al., 2021) fell 0.4. The line is closed.",
+     "verdict": "worse",
+     "important": true,
+     "source": "col-de-porte-2026-12-26"
+    },
+    {
+     "kind": "check",
+     "text": "The too-cold simulated snow traces mainly to the input weather. Against instruments at Marmot Creek, Kananaskis (2005-2016, November to April), reanalysis (Hersbach et al., 2020) sky heat was 10 to 29 W/m² too low and sun 13 to 34% too strong. Driven by measured weather at Austrian mountain stations, modelled snow temperatures were off by 0.2 to 0.3 °C on average at three of four thermometer strings (1.4 °C too warm at the fourth).",
+     "verdict": "info",
+     "important": true,
+     "source": "heat-budget-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Correcting sky heat, using satellite sun and refitting the heat rules in Austria all missed +0.3 project composite points on 95 stored models (five versions, -0.7 to +0.2). Corrected sky heat cut the Banff snow temperature miss from 2.6 to 1.9 °C in older winters but added false crusts (0.47 to 0.61 a profile, weather-only). The satellite sun record was uneven: about half the reanalysis winter sun at Bow Summit and Parker Ridge up to 2018. Model unchanged.",
+     "verdict": "no gain",
+     "important": true,
+     "source": "heat-budget-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Training on snow weight from monthly surveys beside the pits gained 0.60 project composite points at Banff weather-only (90% range 0.0 to 1.3; +1.0 required) with published similarity (Herla et al., 2021) level. Training on old winters whose snowfall was corrected to survey depths lost 0.78 (-1.6 to 0.0). Both on winters withheld from training; closed.",
+     "verdict": "no gain",
+     "important": true,
+     "source": "snow-surveys-2026-12-26"
+    },
+    {
+     "kind": "site",
+     "text": "The nine weather models behind the 3-day forecast are now requested just after midnight UTC, when the free service's daily limit restarts; the morning request had been refused on its first two days. The forecasts used are about 12 hours older. The Today page shows the nine-model dots again.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "The Tak Falls profile page loads again: a reported surface hoar layer, seen on the surface and since buried, is labelled by the day it was seen. A report saying that a layer broke or slid on surface hoar now counts the hoar as buried at the depth given. No model, score or forecast change.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "check",
+     "text": "A full check with the layer-hardness correction refitted without its three test winters (50 forecasts, winters withheld from training) put a retrained model at 0.657 against SNOWPACK's 0.433 on the project composite, ahead in all three winters. It edged the main model by 0.6 points, winning two winters of three; the main model had trained on those winters, and the starting models' training history is unrecorded. Not adopted.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "check",
+     "text": "A shorter check of the next retraining, on the same refitted hardness correction, beat SNOWPACK (0.648 against 0.433, three winters of three) but trailed the main model by 0.3 points, losing two winters of three. On published similarity (Herla et al., 2021) it led SNOWPACK by 5.4 points (90% range 2.4 to 8.2) and trailed the main model by 2.7 (0.5 to 5.1). The main model is unchanged.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "A first instability measure, with rules from research and numbers evolved on ten winters (2012-13 to 2021-22; 1,748 days, 48 steep spots), was scored against public bulletins with each winter withheld in turn (0.5 is a coin toss). Storm, persistent and deep slab scored 0.687, 0.579 and 0.543, against 0.694, 0.627 and 0.648 for plain weather. All three parts missed their pre-set marks.",
+     "verdict": "worse",
+     "important": false,
+     "source": "instability-measure-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "Buried-layer instability signs were then learned from Swiss stability-tested pits (Mayer et al., 2022). Alone they still trailed plain weather on the bulletin winters (persistent 0.561 against 0.627). Added to weather they led it by 0.039 for persistent slab (90% interval 0.011 to 0.071) and 0.036 for deep slab (-0.002 to 0.068). This was not the pre-set mark, so it is a lead, not a pass.",
+     "verdict": "info",
+     "important": false,
+     "source": "instability-measure-2026-12-25"
+    },
+    {
+     "kind": "check",
+     "text": "The rules for one test of that lead were fixed in advance: plain weather with and without the Swiss-learned number, fitted once on past winters, will be scored on the 2026-27 bulletins after 30 April 2027. A part holds only if the gain is at least 0.02 and its 90% interval is above zero; past-winter replays suggest an unclear answer is the likeliest.",
+     "verdict": "info",
+     "important": false,
+     "source": "instability-measure-2026-12-25"
+    },
+    {
+     "kind": "check",
+     "text": "A reading of Swiss, Austrian, Norwegian and French snowpack modelling found most methods already used or tested here. Two untried ideas for profile-initialised runs, aligning two profiles before comparing them (Herla et al., 2021) and keeping the observer's layers together, were then tested.",
+     "verdict": "info",
+     "important": false,
+     "source": "european-methods-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "Both European ideas for profile-initialised runs failed over 95 stored models on winters withheld from training (+0.3 project composite points required at Banff). Aligning the two runs before comparing them lost 0.14 (90% interval -0.20 to -0.06); keeping the start pit's layers whole lost 0.17 (-0.39 to 0.00). Neither was adopted.",
+     "verdict": "worse",
+     "important": false,
+     "source": "european-pit-start-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "Adding three AI weather models to the nine-model average for day-3 snowfall cut the average depth-change miss at three Banff plots only from 3.14 to 3.10 cm (1,325 plot-days, January 2024 to April 2026): 1.2% closer, range 0.4 to 2.0%, against 3% required in advance. Not added.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "ai-weather-snowfall-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Three British Columbia highway weather stations as a check on a stuck Bow Summit precipitation gauge noticed only one of three stuck spells at least two days sooner than both the site's own rule and the Sunshine gauge (two required), with five false alarm spells in about five winters. Not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "ai-weather-snowfall-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Bow Summit's own gauge in place of reanalysis snowfall (Hersbach et al., 2020) for 2008-09 to 2015-16 (146 forecasts, 88 stored models) gained 0.35 project composite points weather-only (90% range -2.40 to +2.98) and 1.05 profile-initialised, the latter from fresher readings; weather-only published similarity (Herla et al., 2021) fell 1.12. Not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "bow-gauge-old-winters-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Averaging two past weather records for winters before plot stations brought daily temperatures 17 to 36% closer to old thermometers but snowfall only 1 to 2% closer. Over 95 stored models the project composite moved -0.05 points (mean of four sets; +0.3 required) and Banff weather-only lost 0.46 (90% range -0.86 to -0.06).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "average-weather-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "Skoki snow pillow readings averaged with reanalysis (Hersbach et al., 2020) cut the 3-day snowfall miss by 8 to 9%, but re-scoring 88 stored models gained only 0.07 project composite points (+0.3 required). A Floe Lake pillow, Peyto Glacier winter totals and Bow River spring flow stopped at the data check: little or no gain, or not public.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "nearby-snow-totals-2026-12-26"
+    },
+    {
+     "kind": "check",
+     "text": "Against six winters of measurements at Peyto Glacier, the reanalysis (Hersbach et al., 2020) used for winters before plot stations supplies about 29 W/m2 too little longwave sky radiation: 35 short under clear skies, about 13 under full cloud. This agrees with the known cold bias of the modelled upper snowpack.",
+     "verdict": "info",
+     "important": false,
+     "source": "peyto-bow-hut-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Measured sun and sky radiation from Peyto Glacier changed the Bow Summit project composite by -0.01 points (303 forecasts, 95 stored models), the same as the wrong winter's readings. A cloud-dependent sky radiation correction gave -0.02 at all plots; the full measured amount lost 0.75. The Bow Hut station failed the weather check.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "peyto-bow-hut-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Cooling station temperatures towards the colder reanalysis most models were trained on gained 2.25 project composite points weather-only at Bow Summit and Goat's Eye, where the idea arose, but lost 1.24 at Simpson and Parker Ridge (90% range -3.9 to +1.2; 95 stored models, winters withheld from training). Not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "station-cooling-2026-12-26"
+    },
+    {
+     "kind": "check",
+     "text": "A stuck snow depth sensor at Simpson (3.75 m, 31 December 2016 to 13 January 2017) was found still marked good in the stored record. No past pit forecast there falls after the spell that winter, so no score is affected.",
+     "verdict": "info",
+     "important": false,
+     "source": "nearby-snow-totals-2026-12-26"
+    },
+    {
+     "kind": "settings",
+     "text": "The 17 settings that turn one grain type into another were fitted to the French Alps pits and tried in 95 stored models on winters withheld from training. Four versions (French fit, halfway, joint Banff and French fit, one agreed setting) gave at best +0.1 project composite points (mean of Banff and Parker Ridge, weather-only and profile-initialised; +0.3 required).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "col-de-porte-2026-12-26"
+    },
+    {
+     "kind": "check",
+     "text": "A known weak spot: the model draws very few rounded grains. They make up 11 to 19% of the snow in Banff pits against 1 to 4% in the model, and 15% against 1% at a French Alps research site. Fitting settings to the French pits gained mostly there, but the gain did not carry over to Banff.",
+     "verdict": "info",
+     "important": false,
+     "source": "col-de-porte-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Fitting snow settling to discs buried in the snow at a French research site (354 usable days) lost 3.89 project composite points at Banff weather-only and 1.02 profile-initialised over 95 stored models (ahead in 2 of 25 winters). The same settings about doubled the depth miss at US mountain snow stations.",
+     "verdict": "worse",
+     "important": false,
+     "source": "snow-sites-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "New-snow density and settling fitted to 216 US mountain snow stations gained 0.41 project composite points (mean of Banff and Parker Ridge) on the current site rules, but lost 0.13 on top of the version frozen on 25 December, and on published similarity (Herla et al., 2021) lost 1.09 at Banff weather-only (9 models, a rough check). Not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "snow-sites-2026-12-26"
+    },
+    {
+     "kind": "check",
+     "text": "Snow research sites were tried as a filter to discard bad rule changes before testing at Banff. Across 63 past changes, agreement between four such sites and Banff scored 0.16 (1 is a perfect filter; 0.4 required): it would have caught 11 of 17 harmful changes but discarded 1 of 2 helpful ones. The sites measure depth, weight and density, while the score is mostly about layers and grain types.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "snow-sites-2026-12-26"
+    },
+    {
+     "kind": "data",
+     "text": "Public government snow surveys, about monthly near three of the plots since 1997-98, were checked against pits dug within five days: survey and pit depths correlate at 0.92 (Bow Summit) and 0.97 (Goat's Eye, Parker Ridge). The same data give the Sunshine snow pillow's daily snow weight for 23 of 25 open winters. They remain an outside check, as no model has been trained on them.",
+     "verdict": "info",
+     "important": false,
+     "source": "snow-surveys-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Survey corrections switched into 95 stored models, without retraining: matching snow weight gave 0.00 project composite points, the Sunshine pillow's daily weight +0.13, and matching survey depth +0.31 (+0.3 required, passed by 0.01). The depth version acts only on winters before plot depth sensors, and training on it then failed, so nothing changes on the site.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "snow-surveys-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Correcting the reanalysis (Hersbach et al., 2020) day-to-night temperature swing at Bow Summit and Goat's Eye gained 0.25 project composite points at Banff weather-only in old winters (90% range -0.11 to 0.63; +0.3 required) and lost 0.17 in newer winters (95 stored models, winters withheld from training). Even the thermometer's own swing gained only about 0.2. Closed.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "temperature-swing-2026-12-25"
+    },
+    {
+     "kind": "test",
+     "text": "Adding 9,804 Norwegian pits (Regobs, NVE; reanalysis weather (Hersbach et al., 2020)) to the grain-naming network's training failed in all three arrangements: project composite -0.02 to +0.10 points on the mean of four sets (+0.3 required), and no Banff gain (95 stored models, winters withheld from training). Melt layers are 38% of the Norwegian snow against 2% at Banff, a likely but untested reason.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "network-norway-2026-12-26"
+    },
+    {
+     "kind": "test",
+     "text": "Layer-drawing habits learned from 742 open Swiss pit and simulation pairs gained about 1.3 points (layer and weak-layer parts of the score) on Swiss winters left out, but not at Banff or Parker Ridge: four versions scored -0.33 to -0.02 project composite points against the frozen blind-test drawing (+0.3 required; 95 stored models, winters withheld from training). Swiss pits record finer layers (28% under 3 cm, against 13% at Banff), a possible reason.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "swiss-drawing-2026-12-26"
+    }
+   ],
+   "references": [
+    "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Snow profile alignment and similarity assessment for aggregating, clustering, and evaluating snowpack model output for avalanche forecasting. Geoscientific Model Development, 14, 239-258. doi:10.5194/gmd-14-239-2021",
+    "Mayer, S., van Herwijnen, A., Techel, F., and Schweizer, J. (2022). A random forest model to assess snow instability from simulated snow stratigraphy. The Cryosphere, 16, 4593-4615. doi:10.5194/tc-16-4593-2022",
+    "Hersbach, H., et al. (2020). The ERA5 global reanalysis. Quarterly Journal of the Royal Meteorological Society, 146, 1999-2049. doi:10.1002/qj.3803"
+   ]
+  },
+  {
    "date": "2026-12-25",
    "written_utc": "2026-12-25T13:40:47Z",
    "main_model": {
