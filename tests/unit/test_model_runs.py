@@ -108,3 +108,56 @@ def test_too_few_models_means_no_spread(tmp_path):
     _fetch(tmp_path, gone=gone)
     wx, times = _forcing()
     assert mr.spread("simpson", ISSUE, wx, times, None, {}, None, "SIMP", archive=tmp_path) is None
+
+
+def test_the_evening_run_stores_the_new_day_once_and_reports_a_refusal(tmp_path, monkeypatch):
+    """ADR-845: just after 00 UTC both requests are made for the day that has begun; the morning does not ask again."""
+    from snowagent.ops import model_blend as mb
+    from snowagent.ops import update
+
+    now, asked = pd.Timestamp("2026-12-26T00:05Z"), []
+    for m in (mb, mr):
+        cfg = m.load_config()
+        assert cfg["from_hour_utc"] == 0
+
+    def store(module, name):
+        def run(at):
+            asked.append((name, at))
+            return {"added": f"{at:%Y-%m-%d}", "warnings": []}
+        monkeypatch.setattr(module, name, run)
+
+    store(mb, "fetch_blend")
+    store(mr, "fetch_runs")
+    res = update.fetch_models(now)
+    assert res["ok"] and res["model_runs"]["added"] == "2026-12-26" and [a[0] for a in asked] == ["fetch_blend", "fetch_runs"]
+    monkeypatch.setattr(mr, "fetch_runs", lambda at: {"added": None, "failed": "HTTPError: 429", "warnings": [{"level": "info"}]})
+    res = update.fetch_models(now)
+    assert not res["ok"] and res["failed_steps"] == [{"step": "model_runs", "error": "HTTPError: 429"}]
+    assert len(res["warnings"]) == 1
+
+
+@pytest.mark.parametrize("failed, asks", [("HTTPError: 429 Client Error", 1), ("ConnectionError: reset by peer", 2)])
+def test_only_a_dropped_connection_is_tried_again_once(monkeypatch, failed, asks):
+    from snowagent.ops import model_blend as mb
+    from snowagent.ops import update
+
+    calls = []
+    monkeypatch.setattr(mb, "fetch_blend", lambda at: {"added": None, "warnings": []})
+    monkeypatch.setattr(mr, "fetch_runs", lambda at: calls.append(at) or {"added": None, "failed": failed, "warnings": []})
+    assert not update.fetch_models(pd.Timestamp("2026-12-26T00:05Z"))["ok"] and len(calls) == asks
+
+
+def test_the_earliest_hour_comes_from_the_config(tmp_path):
+    import json
+
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({**mr.load_config(), "from_hour_utc": 6}))
+    calls = []
+
+    def get(*a, **k):
+        calls.append(k)
+        raise OSError("refused")
+
+    at = pd.Timestamp("2026-12-26T00:05Z")
+    assert mr.fetch_runs(at, archive=tmp_path, config=cfg, get=get) == {"added": None, "warnings": []} and not calls
+    assert mr.fetch_runs(at, archive=tmp_path, get=get)["failed"] and len(calls) == 1

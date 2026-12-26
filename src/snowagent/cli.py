@@ -1047,6 +1047,15 @@ def update_fetch() -> None:
     _update_done(*run_command("fetch", fetch))
 
 
+@update_app.command("fetch-models")
+def update_fetch_models() -> None:
+    """Only the nine weather models' forecasts from Open-Meteo, for the evening run just after 00 UTC (ADR-845).
+    Exit code 2 when one was refused; the next ``update fetch`` asks again."""
+    from snowagent.ops.update import fetch_models, run_command
+
+    _update_done(*run_command("fetch-models", fetch_models))
+
+
 @update_app.command("build")
 def update_build(
     workers: Annotated[int, typer.Option()] = 4,
