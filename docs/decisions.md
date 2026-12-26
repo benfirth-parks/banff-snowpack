@@ -8197,3 +8197,19 @@ shown for deep slab only (typical miss 0.26 against 0.34 for the average size; s
 ten winters are held at the edge and named on the page. Readings are kept once a day under `archive/region_live/<season>/instability/`.
 The spring test still uses the frozen code and ERA5, not these readings. If bulletin writers read the page, their bulletins are no longer
 fully independent of it; that is noted in the spring rules.
+
+## ADR-890: an AI weather model as the backup for day 3 snowfall (owner, 2026-12-26)
+**Context.** Day 3 snowfall of the main model's forecast comes from the nine-model average (ADR-405). Open-Meteo refuses that request on
+some days, and the forecast then fell back to one GFS run, which misses storms.
+**Test.** Pass marks written first. Candidate: the average of NOAA's two GraphCast runs (started from GFS and from ECMWF), scaled per plot to
+the GFS total of the other winters, 6-hour amounts spread evenly. 2,426 forecasts through the main model, January 2022 to April 2026, three
+plots, truth the depth sensors: day 3 miss 2.66 -> 2.46 cm (-7.6 %, range -11.0 to -4.2; 5 of 5 winters, all plots), false 5 cm calls 43 -> 19,
+snow days caught 93 -> 116 of 317. On the 1,319 with the nine-model average, that average is still best (2.81 against 2.87 cm). Adding AI
+models to the nine gained 1.2 % where 3 % was needed: not adopted.
+**Decision.** Owner's card, "Build the backup". `ops/ai_backup.py` stores both runs' water at the plots, only on a day without a usable
+nine-model average, and `day3_psum` picks nine-model average, then backup, then GFS. It needs both runs, as tested. Scales use all five
+winters (1.001, 1.061, 1.209; `backup` in `config/forecast_blend.json`). The forecast records it as `weather.day3_snowfall.backup` and the page
+names it. New data source: README section 6.
+**Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
+winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
+one of the files arrives later.

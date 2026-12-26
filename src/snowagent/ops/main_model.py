@@ -25,7 +25,8 @@ from) and the index ``web/data/main_model.json``. In the live season also ``<sea
 00 UTC issue the season run on measured weather up to the issue hour, then 72 h on that issue's forecast weather alone
 (HRDPS 2.5 km for 48 h, then GFS, as the site's standard forecasts; raw forecast precipitation, no sensor), with
 6-hourly profiles. At the Banff plots the precipitation of hours 48-72 is the scaled average of several models when
-the day's file is in the archive (ADR-405, ``ops.model_blend``). A failure is a warning on the status page: the standard SNOWPACK
+the day's file is in the archive (ADR-405, ``ops.model_blend``), else of the GraphCast backup (ADR-890,
+``ops.ai_backup``). A failure is a warning on the status page: the standard SNOWPACK
 output is never touched, and the page falls back to it."""
 
 from __future__ import annotations
@@ -441,7 +442,7 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     the season to the issue hour on measured weather (restarting from the pits dug before it), then on the forecast
     alone. An issue of ``previous`` made by the same genome and code is kept as it is. The newest issue also gets the
     snow depths of the same forecast on each of nine weather models (``models``, ADR-611), when they were fetched."""
-    from snowagent.ops import model_blend, model_runs
+    from snowagent.ops import ai_backup, model_blend, model_runs
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import _dirs, _forecast_weather
 
@@ -474,8 +475,9 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
             continue
         fc = build_unit_forcing(fw, p["lat"], p["lon"], gelev, unit, ForcingConfig()).smet
         fc = fc[(fc.index > issue) & (fc.index <= issue + pd.Timedelta(hours=FC_HOURS))]
-        # ADR-405: day 3 snowfall water from the average of several models, when that day's file is there
-        blend = model_blend.blend_psum(issue, plot, archive=model_blend.ARCHIVE, cfg=blend_cfg)
+        # ADR-405: day 3 snowfall water from the average of several models, when that day's file is there; if not, from
+        # the AI forecast backup (ADR-890)
+        blend = ai_backup.day3_psum(issue, plot, blend_cfg)
         if blend is not None:
             fc = fc.copy()
             fc.loc[blend[0].index, "PSUM"] = blend[0].to_numpy()

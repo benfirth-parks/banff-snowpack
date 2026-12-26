@@ -7,5 +7,11 @@
  "months": [11, 12, 1, 2, 3, 4],
  "models": ["gfs_global", "ecmwf_ifs025", "gem_global", "gem_regional", "gem_hrdps_continental", "icon_global",
             "meteofrance_arpege_world", "ukmo_global_deterministic_10km", "jma_gsm"],
- "plots": {"bow_summit": 0.963, "goats_eye": 1.072, "simpson": 1.313}
+ "plots": {"bow_summit": 0.963, "goats_eye": 1.072, "simpson": 1.313},
+ "backup": {
+  "about": "ADR-890: on a day without a usable average, the same hours take the average of NOAA's two GraphCast runs (started from GFS and from ECMWF), scaled per plot so its total equals the GFS total over November-April, January 2022 to April 2026. Tested at these three plots only. The files are out by about 09:30 UTC.",
+  "enabled": true,
+  "from_hour_utc": 9,
+  "plots": {"bow_summit": 1.001, "goats_eye": 1.061, "simpson": 1.209}
+ }
 }
