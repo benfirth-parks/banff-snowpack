@@ -4,6 +4,10 @@
 - Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
 - Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
 - Docs only. No model, score, site or config change.
+## 2026-12-25 lab: clean reduced check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); seed-122 retrain
+- Seed-121 reduced check (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6482 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.3, 1 win, 2 losses).
+- Seed-122 early-season retrain finished 25 Dec (winner `r05-m04-process_settle`, training composite 0.6444, in sample). Its clean reduced check and seed 123 are queued on the Mac.
+- Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
 
 ## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)
 - The tools now give layers with a blank name their date, from the layer's ID or the days it was in use. `check` counts them.
