@@ -8039,6 +8039,17 @@ had passed a look there inside the ADR-403 set and one had lost its own (ADR-236
 From a pit at Banff nothing is gained on the locked winters. A refit of the ADR-177 hardness fix for the new model adds 0.04, so the fix on the site stays. The page's confidence, "what to check" and "since the last pit"
 tables were counted on earlier versions of the model and were not rebuilt. Report: retrain-shelved-2026-12-24.
 
+## ADR-845: the nine weather models are fetched just after 00 UTC (2026-12-25)
+**Context.** Open-Meteo's free limit is counted per internet address and starts again at 00 UTC. The daily run at 13 UTC was
+refused on 24 and 25 December, so neither ADR-405's day-3 snowfall nor ADR-611's spread reached the site. The cloud's addresses
+are probably shared with others: on 25 December one small request passed and the next ten were refused.
+**Decision.** `update fetch-models` makes the two requests and nothing else, at 00:05 UTC. `from_hour_utc` (0) in the two configs
+replaces the fixed 06 UTC; the morning fetch still asks when a day's file is missing. No repeated tries to get round the limit;
+a dropped connection gets one second try. First try, 26 December 00:04 UTC: all nine models arrived for both requests, one of them
+on a second try after a dropped connection.
+**Cost.** The files hold runs started 6 to 12 hours before the 00 UTC issue in place of the 00 UTC runs. ADR-405's test took
+values forecast 48 to 72 hours ahead, so day 3 is now up to 12 hours further out than tested; not tested on past winters.
+
 ## ADR-780: InfoEx local tools leave out fatality-related records (owner, 2026-12-24)
 **Context.** The owner's rule: exclude any data that is fatality related. The InfoEx tools (ADR-280) skip comments and have
 no field that marks such a record, so they cannot find them.
@@ -8051,3 +8062,138 @@ optional place. `snowagent.infoex.exclude` drops matching records from every tab
 - *Output.* The terminal gives entry numbers and counts only. Results carry a hash of the list, not its dates;
   `export-summary` refuses results made with a different list, and says only that such records are excluded.
 **Limit.** A related record on a day that is not listed is still read.
+
+## ADR-785: InfoEx local tools read the stacked data download (2026-12-24)
+**Context.** The readers expected one table per file with guessed headings (ADR-280). InfoEx's download, `operationData.csv`,
+stacks ten tables, each after a line such as `****avalanche****`, and their columns differ between winters. The owner read
+out the column names; no record was seen, so how cells are written is still unknown.
+**Decision.** `snowagent.infoex.download` maps the columns of six tables to the existing record types.
+- *Only listed columns are kept.* A stability test's wording is turned into code, score, depth and grain family, then dropped.
+- *Repeats.* Records carry an ID; one found in several files counts once.
+- *Dates* are read year first or with the month as a word. `03/04/2020` could be two days, so it is reported, not guessed.
+- *No likelihood column.* Sensitivity (1-4) plus distribution (1-3) gives a rank for the rank correlation only. It is not the
+  published likelihood scale.
+- *Assessments without a persistent problem* count as days without one, in winters where any problem is named.
+- *Places.* The download has names, not coordinates. `locations` lists them in the vault for the owner to match to plots.
+- *Fatality list.* An avalanche is left out if it was reported or happened on a listed date.
+- *Layer names.* The weak layer table's own name column came out blank on the owner's files. In a winter where it has no
+  dated name, dated names in the `pwls` columns of the other tables are used; they carry no dormant status.
+**Limit.** `check` prints how much of each key column was understood; the owner describes low figures in words. The download's
+snow profile column is not read.
+
+## ADR-791: train with the InfoEx records on the owner's computer only (owner, 2026-12-24)
+**Context.** ADR-280 kept InfoEx for checking only. The owner decided to use his operation's records in training, with no AI
+seeing a record: he runs the training himself and only the trained settings come out.
+**Decision.** `snowagent-infoex train` and `train-export` (`snowagent.infoex.train`).
+- *The records choose, they are not an input.* Two trainings from the same start and random draws: `P` picks versions on the pit
+  score, `I` on the pit score plus 0.25 of an InfoEx score (0-100). A version more than 0.5 below its start on the pits cannot be picked.
+- *InfoEx score.* 70% buried weak layers (F score, 3 days, half credit for another weak grain type, no crusts), 30% snow depth after one
+  ratio per plot, because the weather plots stand elsewhere.
+- *Left out.* 2023-26 (locked), 2026-27 (blind), the fatality list, and each start's hidden winters, for pits and records alike.
+- *Pack.* `scripts/build_infoex_training_pack.py` gathers the public half (starts, pit cases, weather) on another computer.
+- *What comes out.* `train-export` writes settings only. Scores stay in `<vault>/training/` and are never printed. Settings chosen with the
+  records do carry a faint trace of them, a few dozen numbers per training; the owner is told so before he exports.
+- *Code hash.* `infoex/` joins `CODE_EXCLUDE`, since no prediction module imports it (a test checks), so editing the tools re-runs nothing.
+**Test.** The seven stored rebuilds, judged on their hidden pits outside the vault. The marks were written before any training. Nothing
+changes on the site unless they are met.
+
+## ADR-795: InfoEx layer table joined to its dates; stored models ranked on the records (owner, 2026-12-25)
+**Context.** The layer table's name column is blank in the owner's files, so its depths, grain types and status had no date. And before more
+training on the records, we should know whether a good score against them goes with a good score on hidden pits. Both run on the owner's computer only.
+**Decision.**
+- *Join (`layerlink.py`).* By layer ID where another table's cell holds the ID beside a dated name. Otherwise by days: the layer and the name
+  share 3 or more days, balance (F score) 0.5 or more, 0.15 ahead of the next name, grain types agree, and the layer is not assessed before its
+  burial date. Joined layers go by date and grain, so one layer with an ID in several areas counts once. Names not joined still stand in.
+  In invented winters the day join was wrong for 0 to 9% of layers, most often with weekly entries and seldom-used names, where most layers
+  are left undated. `check` prints counts only.
+- *Bank (`bank.py`).* Rank match between the training's InfoEx score on each model's open winters and its Banff weather-only score on its
+  hidden pits, only between models that hid the same winters. Yes: 0.25 or more and 5% or less by shuffling. No: the 90% range is below 0.25.
+  Weights and marks were set before any stored model was scored on the records. The answer stays in the vault.
+- `check`, `score` and `bank` use the join. `train` does not, so trainings started before it stay valid; a new training can turn it on.
+**Test.** Invented files only. The models file reproduces 380 of 380 sampled stored pit scores exactly.
+
+## ADR-790: drawn layers as one best set of cuts, priced by real layer thickness (2026-12-25, lab switch, off)
+**Context.** Eleventh list, ideas 67 and 68. The column's thin elements were joined into drawn layers step by step, by six rules added one at a
+time. Every single join rule tried on top gave little, and usually lost at Parker.
+**Decision.** `col_layer_cuts` (fixed, default off) replaces all six joins (element, facet split, thin melt, base, thin, late/deep cap). Dynamic
+programming weighs every set of cuts and draws the cheapest: grain mismatch and hardness spread inside each layer, a price per layer, and how
+unusual the layer's thickness is for its grain class, depth and snow depth. Those odds come from past pits (`config/layer_thickness_odds.json`,
+per area, open winters only; `SNOWAGENT_LAYER_ODDS` names a file with winters left out). Nothing else in the physics or the output rules changes.
+**Result.** Test card first; numbers picked and odds fitted without the winter being scored. See the changelog and best-layer-cuts-2026-12-25.
+**Limits.** The hardness fix was fitted on the old drawing. The same open winters have been used for many tests. The regional map was not tested.
+
+## ADR-801: fourth 2026-27 blind-test freeze: the main model with three pieces (2026-12-25)
+**Context.** The owner chose on 25 December to freeze a candidate built from the pieces that passed on past winters. Four were listed:
+Hedstrom new-snow density (ADR-153), the steady grain blend, the published-score pick for Banff, and the layer cuts (ADR-790). The pick
+chooses between several finished trainings of one recipe. The site's model came from a single finished training, so there is nothing to
+pick from; asked again, the owner chose to freeze the three others and keep the pick for the next set of trainings.
+**Decision.** Frozen 2026-12-25 15:19:42 UTC (code commit ce2e342d, `site-agents` 060931c4). Entry `process_settle-eca70207d4` = the main model of ADR-680 (`4a58533d4e`) with `proc_sw_newsnow: hedstrom`,
+`proc_grain_blend: v1` and `col_layer_cuts: on`. Nothing else differs.
+- *Grain blend as a gene.* It was a script on finished forecasts. `agents/grain_blend.py` does the same inside the agent, with numpy
+  instead of torch. The 21 stored networks are in `config/grain_blend_v1.npz` (half precision, hash checked in the code; a new set of
+  networks is a new version, never a new file under the old name).
+- *Which networks.* On past winters each forecast was read by the three networks that had its winter left out. No network has seen a
+  winter after 2022-23, so the frozen entry averages all 21. That average could not be tested on past winters without a leak.
+- *Frozen files.* The hardness fix and the thickness odds are data the code reads, so copies are kept under
+  `config/blind_test_hardfix/` and `config/blind_test_layer_odds/`, and the entry is always scored with them (ADR-218 extended).
+**Evidence it rests on.** The pieces switched on in models already trained, on winters hidden from them (reports combined-pieces and
+best-layer-cuts, 24-25 December): over today's eight-rule recipe at Banff, seven rebuilds, +1.66 weather-only and +1.46 from a pit on our
+score, +1.51 / +1.53 published. Those winters have been used for many tests; with luck removed the blend and Hedstrom are likelier
++0.4 / +0.7 (true-gains). Training from the start with Hedstrom and the eight rules on met five of six marks and missed the sixth,
+the published score from a pit, by 0.17 (branch claude/project-thread-axebr1, lab-packs/pieces-retrain/test-card.md). By that card
+the candidate therefore rests on the switched-on results only. The layer cuts and the blend were not part of that retrain.
+**Limits.** Parker Ridge is not in the blind test. The hardness fix was fitted on the old drawing. This entry is B11 of the spring pass
+rules: shown beside the official result, never official. One freeze is left for 2026-27.
+
+## ADR-880: our own instability measure, first round (2026-12-25, tested, not adopted)
+**Context.** The owner asked for an instability measure of our own, apart from the snowpack model, in three parts (storm,
+persistent, deep slab), each built from published signs, with likelihood and size as outputs.
+**Decision.** `scripts/instability_measure/` holds a separate research tool: the regional column model at 96 steep start-zone
+spots, published signs with their direction fixed, weights and turning points evolved leaving one winter out (2012-13 to
+2021-22), judged against Avalanche Canada's public bulletins (problem listed at "possible to likely" or higher; avalanches
+described the next day). It changes no model rule, score or page.
+**Result.** All three parts miss marks written beforehand (0.50 is a coin toss): storm 0.687 against 0.694 for plain weather,
+persistent 0.579 against 0.627, deep 0.543 against 0.648. Evolving beat the unevolved rules for storm and persistent only.
+Joining winters on each version's own scale penalised the deep part; put on a common scale afterwards it scores 0.671, still
+inside chance of plain weather. The skier stability index alone gave 0.659 and 0.668, found after scoring, so a lead only. The deep slab page (ADR-246) read at
+12 of the spots scores 0.665, so the new deep part does not beat it either.
+**Consequences.** Nothing is shown to users. Settings were evolved with an answer key whose keyword search counted "Sunshine" as
+sun on 19 of 1,542 storm days; all scores use the corrected key. The winters are now well used: a next round needs new marks and,
+for proof, 2026-27 bulletins scored once.
+
+## ADR-881: buried-layer instability learned from Swiss pits (2026-12-25, tested, not adopted)
+**Context.** Round one (ADR-880) failed and the owner chose to learn from the open Swiss block-test pits (EnviDat
+10.16904/envidat.351, ODbL), a new source he approved for this.
+**Decision.** `swiss.py` learns the structure signs on the Davos pits, reading the simulated Swiss layers through our own formulas, and
+`retest.py` scores the frozen result on the bulletins. The pit files are not committed.
+**Result.** On pits from the rest of Switzerland it separates unstable from stable pits at 0.789 and finds the failed layer at 0.858
+(skier index 0.572, 0.644). On our bulletins it misses the written marks: persistent 0.561 and deep 0.677, against 0.627 and 0.648
+for plain weather (deep better in 4 of 10 winters only). Added to plain weather it gains +0.039 (+0.011 to +0.071) for persistent and
++0.036 (-0.002 to +0.068) for deep, repeated on 48 held-back spots and absent when the number is taken from another winter.
+**Consequences.** The combination is a lead on well-used winters, listed on the test card as information and not as a pass mark. It
+needs one frozen test on unseen days before it is shown.
+
+## ADR-882: the weather plus snowpack instability number is fixed for one spring test (owner, 2026-12-25)
+**Context.** The combination in ADR-881 is a lead on well-used winters. The owner chose to fix it now and test it once in spring.
+**Decision.** Numbers in `config/instability_measure_2026-12-25.json`, rules and marks in `docs/lab/instability_spring_2027.md`, scorer
+`spring.py`. Rehearsed on the ten past winters. This is apart from the five blind-test freezes of the snowpack agents.
+**Consequences.** No tuning on 2026-27 bulletins. One winter decides little: past winters would mostly have read "unclear".
+
+## ADR-883: storm part stays plain weather; an instability tab labelled unproven (owner, 2026-12-26)
+**Context.** The owner asked for the storm part to be reworked and for the measure to have its own tab, before the spring test decides
+the persistent and deep parts (ADR-882).
+**Storm, second try.** Five additions to plain weather, marks written first (`storm.py`): the storm snow's own strength and load, the worst
+slopes, a load that heals with time, three separate problems, and all of them. The version picked inside each hidden winter scores 0.695
+against 0.694 for plain weather (better in 5 of 10 winters, needed +0.02 and 7); 0.695 against 0.695 on the held-back spots. It fails and storm
+work stops until better ridge wind exists. Wind slab alone reads 0.688 against 0.657: best of four looks, so a lead only.
+**Decision.** `web/instability.html` shows three daily ranks for the regional map's steep spots at or above 2,200 m: storm from plain weather,
+persistent and deep slab from the locked numbers, read but never refitted. `ops/instability.py` repeats the past-winter code and a unit
+test holds the two together. The spots run a second time with the past-winter check's model settings, so later map changes do not move
+the number. `config/instability_tab.json` (`tab.py`, ten past winters only) turns a value into a rank and gives, per group of days, how
+often the bulletin listed the problem. Three groups, not four: with four the top one did not order the persistent days. Size is
+shown for deep slab only (typical miss 0.26 against 0.34 for the average size; storm and persistent gain nothing).
+**Consequences.** The word "unproven" stays until a part holds in July 2027 and the owner agrees. Forecast weather differs from ERA5. Its hourly wind has the same middle but a longer tail
+(99th percentile 6.7 against 4.5 m/s), which put storm days at the top of the scale, so wind is matched to the record by percentile first. Inputs beyond the
+ten winters are held at the edge and named on the page. Readings are kept once a day under `archive/region_live/<season>/instability/`.
+The spring test still uses the frozen code and ERA5, not these readings. If bulletin writers read the page, their bulletins are no longer
+fully independent of it; that is noted in the spring rules.

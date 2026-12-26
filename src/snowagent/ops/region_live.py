@@ -27,7 +27,7 @@ import logging
 import math
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -545,6 +545,24 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                 forecast[f"+{int((t - end) / pd.Timedelta(hours=1))}h"] = {"t": t.strftime("%Y-%m-%dT%H"),
                                                                            "hs_cm": round(col.hs * 100, 1),
                                                                            "layers": lay, "pmax": pm}
+    inst = None  # our own instability measure (ADR-883, experimental): once more with the past-winter check's settings
+    if deep_slab.region_spot(spot):
+        from snowagent.ops import instability
+
+        try:
+            g3, ext3, _ = model_parts(genome)
+            g3.update(instability.check_genes(spot))
+            locked = json.loads(instability.LOCKED.read_text())
+            wx3 = replace(wx, vw=instability.past_wind(wx.vw, json.loads(instability.TAB.read_text())))
+            days = [i for i, t in enumerate(idx) if t.hour == 18 and t.month in instability.MONTHS]
+            inst = {"days": {}, "forecast": {}}
+            for col, i in fastcol.run_at(wx3, None, g3, ext3, "VIRT", float(wx.t[-1]), days)[1] if days else []:
+                v = instability.read_spot(col, g3, wx3, i, locked)
+                if v:
+                    inst["days" if idx[i] <= end else "forecast"][idx[i].strftime("%Y-%m-%d")] = v
+        except Exception as e:  # noqa: BLE001 - a display extra: the spot still publishes without it
+            inst = None
+            log.warning("%s: no instability reading (%s: %s)", spot["id"], type(e).__name__, e)
     d = pd.Series(hs, index=idx)
     daily = d[:end].resample("D").mean()
     from snowagent.web import ps_signal  # persistent-slab signal, treeline and alpine (ADR-206, experimental)
@@ -589,7 +607,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
                   "profiles": profiles, "pmax": pmax, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
                   "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
-                  "deep_slab": slab, "unsure": unsure}
+                  "deep_slab": slab, "instability": inst, "unsure": unsure}
 
 
 def _hs_at(args) -> list[tuple[str, float, dict]]:
@@ -659,15 +677,17 @@ def _one(args):
         return {"id": spot["id"], "error": f"{type(exc).__name__}: {str(exc)[:160]}"}
 
 
-def archive_deep_slab(slab: dict, archive: Path = ARCHIVE, extra: dict | None = None) -> Path | None:
+def archive_deep_slab(slab: dict, archive: Path = ARCHIVE, extra: dict | None = None,
+                      kind: str = "deep_slab") -> Path | None:
     """ADR-263: keep the day's regional deep slab reading exactly as issued, so it can be scored once against this
     winter's bulletins in spring. One file per nowcast day (``<archive>/<season>/deep_slab/<day>.json``); the first
     reading of a day is kept and never rewritten. ``extra``: more of the run record to keep beside it (the weather
-    sources and settings). Returns the file written, or None (no reading, or already kept)."""
+    sources and settings). ``kind``: the folder (the instability tab's readings are kept the same way, ADR-883). Returns
+    the file written, or None (no reading, or already kept)."""
     day, season = slab.get("latest"), (slab.get("run") or {}).get("season")
     if not day or not season:
         return None
-    dest = Path(archive) / str(season) / "deep_slab" / f"{day}.json"
+    dest = Path(archive) / str(season) / kind / f"{day}.json"
     if dest.exists():
         return None
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -715,6 +735,8 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     out = Path(cfg["out_dir"])
     out.mkdir(parents=True, exist_ok=True)
     slabs = [{k: r.get(k) for k in ("id", "name", "park", "aspect", "elev_m", "deep_slab")} for r in ok]
+    insts = [{k: r.get(k) for k in ("id", "name", "park", "aspect", "elev_m")} | {"instability": r.pop("instability", None)}
+             for r in ok]
     for r in ok:  # the day-by-day flags go in their own small file, not in the map's spot file
         r.pop("deep_slab", None)
     unsure = {r["id"]: r.pop("unsure", None) for r in ok}  # ADR-743: also its own small file
@@ -757,6 +779,16 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                                  "nowcast_end", "forecast_issue")}
     slab = deep_slab.region_summary(slabs, run)
     (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
+    from snowagent.ops import instability
+
+    try:
+        inst = instability.summary(insts, run)
+        (out / instability.FILE).write_text(json.dumps(inst, separators=(",", ":")))
+        archive_deep_slab(inst, Path(cfg.get("archive_dir", ARCHIVE)), {"weather": index["weather"]}, "instability")
+        inst_info = {"latest": inst["latest"], "spots": inst["spots_counted"]}
+    except Exception as e:  # noqa: BLE001 - an experiment: the map still publishes without it
+        (out / instability.FILE).unlink(missing_ok=True)
+        inst_info = {"error": f"{type(e).__name__}: {e}"}
     from snowagent.obs import region_check as rc
     from snowagent.web import region_hoar  # reported surface hoar found in each spot's snowpack (ADR-341)
 
@@ -778,11 +810,13 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
                           "share": next((d["share"] for d in slab["days"] if d["t"] == slab["latest"]), None)},
             "unsure_spots": sum(v is not None for v in unsure.values()),
             "spots": len(ok), "failed": index["failed"], "out": str(out), "station_check": checks,
-            "reported_hoar": hoar,
+            "reported_hoar": hoar, "instability": inst_info,
             "issued": issued and str(issued),
             "warnings": [{"level": "warning", "source": f"region:{r['id']}", "message": f"Region spot {r['id']} "
                           f"not run: {r['error']}"} for r in bad]
             + ([{"level": "warning", "source": "region:issued", "message": "The map's numbers as issued were not "
                  f"kept: {issued_error}"}] if issued_error else [])
+            + ([{"level": "info", "source": "region:instability", "message": "Instability tab's file not written: "
+                 f"{inst_info['error']}"}] if "error" in inst_info else [])
             + ([{"level": "info", "source": "region:reported_hoar", "message": "Reported surface hoar file not "
                  f"written: {hoar['error']}"}] if "error" in hoar else [])}

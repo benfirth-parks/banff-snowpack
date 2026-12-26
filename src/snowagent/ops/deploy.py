@@ -44,6 +44,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)
                 "weak-beside.js",  # reported surface hoar beside the model's facets on that page (ADR-482)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
+                "instability.html", "instability.js",  # our own instability measure, unproven (ADR-883)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
                 "research-data/region/weather_copies.json",  # ten weather runs per spot (ADR-743)
