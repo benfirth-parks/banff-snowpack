@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 lab: full-strength clean check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); clean reduced check of the seed-123 winner (PASS against both)
+- Seed-121 full-strength check (`check-loso-train-early-main-s121-2026-12-25-full-3s-cleanfit`, approved as dashboard decision snowpack-104-p29) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6499 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.1, 1 win, 2 losses).
+- Seed-123 early-season retrain's clean reduced check (`check-loso-train-early-main-s123-2026-12-25-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run; its in-sample incumbent caveats apply.
+- Both checks carry the start-genome caveat and the in-sample caveat for the main model. No promotion is claimed. Seed 122's full-strength check is not queued.
+- Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
 ## 2026-12-25 lab: clean reduced check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); seed-122 retrain
 - Seed-121 reduced check (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6482 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.3, 1 win, 2 losses).
 - Seed-122 early-season retrain finished 25 Dec (winner `r05-m04-process_settle`, training composite 0.6444, in sample). Its clean reduced check and seed 123 are queued on the Mac.
