@@ -4,6 +4,13 @@
 - Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
 - Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
 - Docs only. No model, score, site or config change.
+## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
+- When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
+  Summit, Goat's Eye and Simpson now comes from NOAA's two GraphCast runs averaged, not from GFS alone.
+- 2,426 past forecasts through the main model, each winter held out: day 3 miss 2.66 -> 2.46 cm (-7.6 %, range -11.0 to
+  -4.2, 5 of 5 winters), false snowfalls 43 -> 19. No day of 15 cm or more is called (GFS called 5 of 58).
+- Days with the nine-model average, Parker Ridge, Tak Falls, days 1 and 2 and standard SNOWPACK are unchanged.
+
 ## 2026-12-25 lab: clean reduced check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); seed-122 retrain
 - Seed-121 reduced check (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6482 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.3, 1 win, 2 losses).
 - Seed-122 early-season retrain finished 25 Dec (winner `r05-m04-process_settle`, training composite 0.6444, in sample). Its clean reduced check and seed 123 are queued on the Mac.
@@ -49,11 +56,35 @@
   say something broke or slid on surface hoar now mean buried, at the depth given (report reader `min-read-2`). This changes
   the reported layers from the next build. No model, score or forecast change.
 
+## 2026-12-25 the nine weather models are fetched in the evening (ADR-845)
+- `snowagent update fetch-models` makes only the two Open-Meteo requests, for a run at 00:05 UTC when the service's daily limit
+  starts again; the 13 UTC run was refused on its first two days. `from_hour_utc` in the two configs sets the earliest hour
+  (6 brings the old rule back). The forecasts used are about 12 hours older. Tests in `tests/unit/test_model_runs.py`.
+
 ## 2026-12-24 InfoEx local tools: the vault's own disk image is recognised as encrypted
 - `vault create` makes an encrypted disk image, but the check asked macOS only about the volume inside it, which it reports
   as not encrypted, so every real vault was refused. The check now also asks about the disk image (macOS's list of open
   images, the image's own header, then `hdiutil isencrypted`, which gave no answer for an open vault). A plain image, or no
   answer from macOS, is still refused. Tested on imitated macOS answers. No model, score, site or forecast change.
+
+## 2026-12-25 our own instability measure, first round (ADR-880, research only)
+- New separate tool in `scripts/instability_measure/`: storm, persistent and deep slab parts from published signs, evolved with
+  each winter hidden in turn and judged on public bulletins. All three parts miss their pass marks against plain weather.
+  Not shown anywhere; no model, score, site or forecast change. Decision support research, not an avalanche forecast.
+
+## 2026-12-25 instability measure, round two: learned from Swiss pits (ADR-881, research only)
+- The buried-layer parts now learn from open Swiss block-test pits. They still miss their marks alone; added to plain weather they
+  help a little, which needs a test on unseen days. Not shown anywhere; no model, score, site or forecast change.
+
+## 2026-12-25 instability measure fixed for one spring test (ADR-882, research only)
+- Weather plus our buried-layer number, with its rules, pass marks and scorer, fixed before any 2026-27 bulletin is read. Not shown
+  anywhere; no model, score, site or forecast change.
+
+## 2026-12-26 instability tab, unproven; storm part stays plain weather (ADR-883, experimental)
+- New page `instability.html` and a daily file `research-data/region/live/instability.json`: storm, persistent and deep slab ranks for the
+  steep high spots against ten past winters, with how often the bulletin listed the problem on such days. Labelled unproven.
+- The storm part's second try does not beat plain weather (0.695 against 0.694), so the page shows weather for storm and says so.
+- The snowpack model, its scores, the map and the locked spring test are unchanged.
 
 ## 2026-12-24 InfoEx local tools: fatality-related records left out (ADR-780)
 - The owner lists dates (and a place if he wants) in the vault's `settings.yaml`. Those records are dropped from every table

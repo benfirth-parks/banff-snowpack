@@ -8,7 +8,7 @@ held out. For hours 24-48 it did not beat HRDPS, and hours 0-24 could not be tes
 ``fetch_blend`` stores the models' hourly precipitation at the plots once a day (Open-Meteo forecast API; raw, one
 file a day, never rewritten). ``blend_psum`` gives the scaled average for the hours of ``config/forecast_blend.json``
 after an issue time, or ``None`` when that day's file is missing or too few models cover the hours: the forecast
-then keeps the GFS water. Decision support only, not an avalanche forecast.
+then uses the AI backup (``ops.ai_backup``, ADR-890), or keeps the GFS water without it. Decision support only, not an avalanche forecast.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ CONFIG = Path("config/forecast_blend.json")
 PLOT_CONFIG = Path("config/plot_forcing.yaml")
 ARCHIVE = Path("archive/forecasts/model_blend")
 URL = "https://api.open-meteo.com/v1/forecast"
-READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then
+READY_HOUR = 6  # UTC; the models' 00 UTC runs are out by then. The config's from_hour_utc overrides it (ADR-845)
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -58,14 +58,14 @@ def parse(answer: list[dict] | dict, plots: list[str], models: list[str]) -> pd.
 
 def fetch_blend(now: pd.Timestamp | None = None, archive: Path = ARCHIVE, config: Path = CONFIG,
                 get=requests.get) -> dict:
-    """Today's model precipitation at the plots, once (after 06 UTC, in the checked months)."""
+    """Today's model precipitation at the plots, once (from the config's hour, in the checked months)."""
     from snowagent.ops.update import warning
 
     now = now or pd.Timestamp.now(tz="UTC")
     cfg = load_config(config)
     day = now.floor("D")
     f = day_path(day, archive)
-    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < READY_HOUR or f.exists():
+    if not cfg.get("enabled") or day.month not in cfg["months"] or now.hour < cfg.get("from_hour_utc", READY_HOUR) or f.exists():
         return {"added": None, "warnings": []}
     pts = _points(cfg["plots"])
     params = {"latitude": ",".join(str(v[0]) for v in pts.values()),
@@ -78,11 +78,12 @@ def fetch_blend(now: pd.Timestamp | None = None, archive: Path = ARCHIVE, config
         rows = parse(r.json(), list(pts), cfg["models"])
         if rows.empty:
             raise ValueError("no values in the answer")
-    except Exception as exc:  # noqa: BLE001 - the forecast keeps GFS water for day 3; tried again at the next fetch
+    except Exception as exc:  # noqa: BLE001 - the forecast uses the backup for day 3; tried again at the next fetch
         msg = f"{type(exc).__name__}: {str(exc)[:120]}"
         return {"added": None, "failed": msg,
                 "warnings": [warning("info", "model_blend", f"Weather-model average not fetched ({msg}): day 3 of "
-                                                            "today's main-model forecast uses GFS snowfall.")]}
+                                                            "today's main-model forecast uses the AI forecast "
+                                                            "backup, or GFS snowfall without it.")]}
     rows.insert(0, "fetched_utc", now.isoformat(timespec="seconds"))
     Path(archive).mkdir(parents=True, exist_ok=True)
     rows.to_csv(f, index=False)

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Instability (unproven experiment)</title>
+<meta name="description" content="Unproven experiment: our own daily instability numbers for storm, persistent and deep slab problems, ranked against ten past winters. Decision support only.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
+  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
+  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
+  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
+  .rs .muted { color: var(--text-secondary); }
+  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; }
+  .in-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; margin: 12px 0; }
+  .in-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .in-card h3 { font-size: 15px; margin: 0; }
+  .in-card .sub { font-size: 12.5px; color: var(--text-secondary); }
+  .in-card .v { font-size: 22px; font-weight: 650; line-height: 1.25; margin: 8px 0 0; }
+  .in-scale { position: relative; display: grid; grid-template-columns: 50fr 25fr 25fr; gap: 2px; margin: 12px 0 4px; }
+  .in-scale i { height: 8px; background: var(--grid); }
+  .in-scale i.on { background: var(--series-1); }
+  .in-scale b { position: absolute; top: -4px; width: 3px; height: 16px; margin-left: -1px; background: var(--text-primary); border-radius: 2px; }
+  .in-card p { font-size: 13.5px; margin: 8px 0 0; }
+  .in-chart h3 { font-size: 13.5px; margin: 12px 0 0; }
+  .in-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .in-chart text { font-size: 11.5px; fill: var(--text-muted); }
+  #in-tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12.5px; display: none; z-index: 5; }
+  .rs table { font-size: 13.5px; border-collapse: collapse; width: 100%; }
+  .rs td, .rs th { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+  .rs td.n, .rs th.n { text-align: right; }
+  .rs th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+  .rs tr.now td { font-weight: 650; background: var(--surface-1); }
+  .table-wrap { overflow-x: auto; }
+  .rs details { margin: 10px 0; font-size: 14px; }
+  .rs summary { cursor: pointer; }
+  #in-ladder th { white-space: normal; }
+  #in-ladder td { white-space: normal; }
+  #in-ladder tbody th { color: var(--text-primary); font-size: 13.5px; padding-top: 12px; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+</nav>
+<div class="rs">
+  <h1>Instability <span class="muted" style="font-weight:400">(unproven experiment)</span></h1>
+  <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> These are our own numbers, still being tested. The
+    one fair test comes in July 2027. Do not use them to decide where to go. Use the public bulletin and what you see in
+    the field.</p>
+  <p>Each number says how today ranks against the winter days of ten past winters, for the steep high spots of the
+    <a href="region.html">regional map</a> taken together. It cannot tell one slope from another.</p>
+  <h2 id="in-when">Latest reading</h2>
+  <div class="in-cards" id="in-cards"><p class="muted">Loading</p></div>
+  <p class="small" id="in-held"></p>
+
+  <section id="in-more" hidden>
+  <h2>This winter, day by day</h2>
+  <div id="in-charts" class="in-chart"></div>
+  <p class="small">Height is the rank: 100 is higher than every day of the ten past winters. The dashed line marks the top
+    quarter of days. Paler bars are days still on forecast weather. Gaps are days with too little snow at the spots.</p>
+
+  <h2>What past days with the same rank looked like</h2>
+  <div class="table-wrap"><table id="in-ladder">
+    <thead><tr><th>Rank</th><th class="n">Bulletin said "possible to likely" or higher</th><th class="n">Such avalanches described</th><th class="n">Days</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="small">Bold rows are the latest reading. Counts from the Banff, Yoho and Kootenay public bulletin, 2012-13 to 2021-22. The range is the lower and higher of the
+    first and second five winters. They are counts of past days, not a forecast for this one.</p>
+
+  <details><summary id="in-spots-sum">The spots</summary>
+    <p class="small">Weakest buried layer the model draws at each spot. The score runs from 0 to 1 and was learned from Swiss
+      snow pits. It was only checked as an average over many spots, so do not read single spots.</p>
+    <div class="table-wrap"><table id="in-spots">
+      <thead><tr><th>Spot</th><th class="n">Height</th><th>Faces</th><th class="n">Snow</th><th>Persistent (15 to 100 cm down)</th><th>Deep (60 to 250 cm down)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </details>
+
+  <h2>How much to trust this</h2>
+  <ul>
+    <li><b>Storm is plain weather.</b> It uses snowfall, wind, temperature and snow depth only. We tried twice to do better by
+      reading the storm snow itself, and could not. It covers storm slabs, wind slabs and dry loose avalanches together.</li>
+    <li><b>Persistent and deep slab add a snowpack number to the weather.</b> On past winters that ranked days a little better
+      than weather alone, but the idea was found on those same winters. It may not hold.</li>
+    <li id="in-scores"></li>
+    <li><b>The test is fixed.</b> The persistent and deep slab numbers were locked on 25 December 2026. They will be scored once,
+      in July 2027, on this winter's bulletins. Nothing here is adjusted before then.</li>
+    <li><b>The weather source differs.</b> The past winters used a weather record. This page uses forecasts, which have
+      stronger gusts, so the wind is first scaled down to match the record. A weather value beyond anything in the ten winters is held at the edge, and the page says so.</li>
+    <li><b>Bulletins stand in for avalanches.</b> The numbers were matched to what forecasters wrote, not to a full
+      record of avalanches.</li>
+    <li><b>Size is shown for deep slabs only.</b> For the other two, a guess was no better than the average size.</li>
+  </ul>
+  <p class="small">The Swiss pits are from the WSL Institute for Snow and Avalanche Research SLF, on
+    <a href="https://doi.org/10.16904/envidat.351">EnviDat</a> (Open Database License).</p>
+  <p class="small" id="in-meta" style="overflow-wrap:anywhere"></p>
+  </section>
+</div>
+<div id="in-tip"></div>
+<script src="instability.js"></script>
+<script src="site.js" defer></script>
+</body>
+</html>

@@ -130,7 +130,7 @@ def _season_inputs(plot: str, y: int, now, observed):
 def issue_forcing(plot: str, issue: pd.Timestamp, cfg: dict, p: dict, unit, wx, times: pd.DatetimeIndex, ref: pd.Timestamp):
     """(forcing, hours) of the forecast issued at ``issue``, as ``main_model.main_forecasts`` makes it; None without
     its weather. ``build_what_if`` checks the result against the hash the site's forecast was stored with."""
-    from snowagent.ops import model_blend
+    from snowagent.ops import ai_backup, model_blend
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import _dirs, _forecast_weather
 
@@ -145,7 +145,7 @@ def issue_forcing(plot: str, issue: pd.Timestamp, cfg: dict, p: dict, unit, wx, 
     fc = build_unit_forcing(fw, p["lat"], p["lon"], gelev, unit, ForcingConfig()).smet
     fc = fc[(fc.index > issue) & (fc.index <= end)]
     blend_cfg = model_blend.load_config() if model_blend.CONFIG.exists() else {"enabled": False}
-    blend = model_blend.blend_psum(issue, plot, archive=model_blend.ARCHIVE, cfg=blend_cfg)
+    blend = ai_backup.day3_psum(issue, plot, blend_cfg)
     if blend is not None:
         fc = fc.copy()
         fc.loc[blend[0].index, "PSUM"] = blend[0].to_numpy()

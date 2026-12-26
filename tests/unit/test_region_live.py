@@ -94,7 +94,9 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert [r["id"] for r in recs] == ids
     slab = json.loads((tmp_path / "out" / rl.DEEP_SLAB_FILE).read_text())  # ADR-255
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
-    assert all("deep_slab" not in r and "unsure" not in r for r in recs)  # the map's spot file is unchanged
+    ours = json.loads((tmp_path / "out" / "instability.json").read_text())  # ADR-883: too few spots, and September
+    assert ours["run"]["run_id"] == idx["run_id"] and ours["latest"] is None and "error" not in res["instability"]
+    assert all("deep_slab" not in r and "unsure" not in r and "instability" not in r for r in recs)  # the map's spot file is unchanged
     un = json.loads((tmp_path / "out" / "unsure.json").read_text())  # ADR-743: ten weather runs, "now" only
     assert un["run_id"] == idx["run_id"] and un["copies"] == 10 and res["unsure_spots"] == len(un["spots"])
     if fastcol.library() is not None:  # needs a C compiler
