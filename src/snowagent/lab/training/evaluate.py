@@ -120,6 +120,9 @@ class EvalContext:
         from snowagent.lab.agents.hardness_fix import fix_hash
 
         base["hardfix"] = fix_hash()  # ADR-177: the fit file (or SNOWAGENT_HARDFIX's) is data the code reads
+        from snowagent.lab.agents.layer_cuts import odds_hash
+
+        base["layer_odds"] = odds_hash()  # ADR-801: the thickness odds (or SNOWAGENT_LAYER_ODDS's), likewise
         if self.engine.hide_pits:  # ADR-173: every family's predictions differ without pits (keys unchanged otherwise)
             base["hide_pits"] = True
         from snowagent.lab.competition.scoring import KNOWN_VERSIONS, SCORING_VERSION

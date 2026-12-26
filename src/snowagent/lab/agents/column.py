@@ -1052,24 +1052,29 @@ def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot
         hard = float(np.clip(hard, 1.0, 6.0))
         els.append(EngineLayer(top_depth_m=max(top, 0.0), bottom_depth_m=max(bot, 0.0), grain=col.code[i],
                                hardness_index=hard, density_kg_m3=float(rho[i])))
-    if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
-        merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
-                                   g.get("col_facet_max_m", 0.0))
-    else:
-        merged = merge_engine_layers(els, g["hardness_merge_tol"])
-    if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
-        merged = merge_thin_melt(merged, g["col_melt_merge_m"])
     nopit = pit is None or not pit_snow_depth(pit)
-    if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
-        merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
-    if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
-        merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
-                                   hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
-    if late_merge_on(g, hs, doy, plot) and (nopit or g.get("col_late_merge_scope", "nopit") == "all"):  # ADR-441
-        if g.get("col_late_merge_thin_m", 0.0) > 0.0:
-            merged = merge_thin_layers(merged, g["col_late_merge_thin_m"])
-        if g.get("col_late_merge_cap", 0.0) >= 1.0:
-            merged = merge_to_cap(merged, int(round(g["col_late_merge_cap"])))
+    if g.get("col_layer_cuts", "off") == "on":  # ADR-790: one best set of cuts in place of every joining rule
+        from snowagent.lab.agents.layer_cuts import draw
+
+        merged = draw(els, hs, nopit, plot)
+    else:
+        if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
+            merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
+                                       g.get("col_facet_max_m", 0.0))
+        else:
+            merged = merge_engine_layers(els, g["hardness_merge_tol"])
+        if g.get("col_melt_merge_m", 0.0) > 0.0:  # ADR-190
+            merged = merge_thin_melt(merged, g["col_melt_merge_m"])
+        if g.get("col_base_merge_frac", 0.0) > 0.0 and nopit:  # ADR-199
+            merged = merge_basal_facets(merged, hs, g["col_base_merge_frac"])
+        if g.get("col_thin_merge_m", 0.0) > 0.0 and (nopit or g.get("col_thin_merge_scope", "nopit") == "all"):  # ADR-199
+            merged = merge_thin_layers(merged, g["col_thin_merge_m"], g.get("col_thin_merge_keep", "none") == "crust",
+                                       hs * (1.0 - g.get("col_thin_merge_frac", 1.0)))
+        if late_merge_on(g, hs, doy, plot) and (nopit or g.get("col_late_merge_scope", "nopit") == "all"):  # ADR-441
+            if g.get("col_late_merge_thin_m", 0.0) > 0.0:
+                merged = merge_thin_layers(merged, g["col_late_merge_thin_m"])
+            if g.get("col_late_merge_cap", 0.0) >= 1.0:
+                merged = merge_to_cap(merged, int(round(g["col_late_merge_cap"])))
     prob = g["presence_confidence"]
     low = weak_conf_low(merged, g) if nopit else set()
     floor = None
