@@ -8244,3 +8244,19 @@ trends were tested the same way and are closed as training scores. Avalanche day
 A different pattern worth 0.08 or more over weather was found in 25 of 25, one worth 0.04 to 0.06 in 4 of 16 (half was wanted, so that mark is
 missed). "Can't tell" is therefore a likely answer. The saved features lack the skier index, whose learned weight was under 1%; without it the daily number
 matches the fixed version's to 0.001. No model, score, site or forecast change.
+
+## ADR-898: private reports from the InfoEx records, for the owner alone (2026-12-26)
+**Context.** Training on the records is closed (it did not help on hidden pits). The owner chose reports that only he reads: where the model's layers
+sit at the wrong depth and why, which winters it handles worst, and which layers it misses.
+**Decision.** `snowagent-infoex reports` writes four text files to `<vault>/reports/<time>/`, pages through them on his screen and closes the vault.
+There is no export. An error shows its type and place in the code, never its message.
+- No model runs in the vault. `site_winters.json.gz` (public) holds the site model on weather alone, 2012-13 to 2022-23, three Banff plots, built by
+  `scripts/build_infoex_reports_file.py`. Winters from 2023-24 on are refused: they are the locked check winters and the blind test.
+- Depth is judged with the model's snow surface of the burial date, not its weak layer of that name, whose top climbs as facets grow. Right is within
+  10 cm of the recorded range, or a tenth of the depth. Reasons are tried simplest first: the date, the whole snowpack, the first three weeks, later.
+- Every share stands beside what random dates would give, and differences between winters beside random dealing of the layers to winters.
+**Check on invented records** (60 vaults with planted faults, 60 with random dates). Layers recorded far deeper than the model from the start were called
+wrong 98% of the time and ones that drifted 38%; right layers were called wrong 2 times in 2,138. A winter recorded with half as much snow again was named
+in the summary every time, but only 22% of its layers counted as wrong, because an area-wide record is compared with the range over three plots; the report says so.
+Random dates were called no better than luck in 53 of 60, and winters were called different by chance in 2 of 60.
+**Limits.** Records come from the whole area, so part of every gap is real. Reports are for reading, not for tuning the model.

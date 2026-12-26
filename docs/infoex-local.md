@@ -149,6 +149,14 @@ later: `snowagent-infoex run-export /Volumes/InfoEx Fx`. It also closes the vaul
 A side of the training with fewer than all its starts finished is not copied out. Each side can have a control, trained on another winter's records:
 if the control does as well, the gain was not from what your records say.
 
+## Private reports (ADR-898)
+
+With every AI tool closed and the vault open: `snowagent-infoex reports /Volumes/InfoEx`. It takes a few seconds and needs no other files.
+
+It writes `0-summary.txt`, `1-wrong-depth.txt`, `2-worst-winters.txt` and `3-missed-layers.txt` to the vault's `reports` folder and opens them one after the
+other: space or arrows to move, `q` to finish. Then it closes the vault. Add `--last` to read the newest reports again, or `--keep-open` to leave the vault
+open. The reports name your layers and their dates, so they are for you alone: nothing asks for them and nothing copies them out.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

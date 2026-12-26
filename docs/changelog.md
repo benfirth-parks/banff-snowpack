@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 InfoEx local tools: private reports for the owner (ADR-898)
+- New command `snowagent-infoex reports`: layers at the wrong depth and why, the worst winters, and missed layers. Written inside the vault only, opened
+  on the owner's own screen, then the vault is closed. Built and tested on invented records only. No model, score, site or forecast change.
+
 ## 2026-12-26 InfoEx local tools: does the instability measure learn from avalanche days? (ADR-886)
 - New command `snowagent-infoex instability`: refits the measure's layer numbers on the owner's avalanche days and judges it on hidden winters. The
   answer stays in the vault. Built and tested on invented records only; the version fixed for July 2027 is not touched.

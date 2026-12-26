@@ -13,6 +13,7 @@
     snowagent-infoex run-export /Volumes/InfoEx Fx        # later: copies out one more finished side's settings
     snowagent-infoex pieces /Volumes/InfoEx --versions FILE           # do the records favour the freeze pieces?
     snowagent-infoex instability /Volumes/InfoEx --show   # does the instability measure learn from your avalanche days?
+    snowagent-infoex reports /Volumes/InfoEx              # private reports: wrong depths, worst winters, missed layers
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -508,6 +509,41 @@ def instability(path: Path,
     typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
     if show:
         typer.echo(out.read_text())
+
+
+@app.command("reports")
+def reports(path: Path,
+            read: Annotated[bool, typer.Option("--read/--no-read", help="open the reports on this screen when they are written")] = True,
+            last: Annotated[bool, typer.Option("--last", help="only open the newest reports again")] = False,
+            keep_open: Annotated[bool, typer.Option("--keep-open", help="do not close the vault at the end")] = False) -> None:
+    """Layers at the wrong depth, the worst winters and missed layers, for you alone. Written to <vault>/reports/; then the vault is closed."""
+    from snowagent.infoex import queue as Q
+    from snowagent.infoex import reports as R
+
+    v = _open(path)
+    try:
+        if last:
+            done = sorted(p for p in (v.root / "reports").glob("*") if (p / "0-summary.txt").is_file())
+            if not done:
+                _fail("No reports in this vault yet: run the command without --last.")
+            out = done[-1]
+        else:
+            st = _settings(v)
+            model = R.load_model()
+            data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+            _say_exclusions(counts, undated)
+            out = R.write(v.root, R.build(data, st, model, typer.echo))
+            typer.echo("The reports are written. They are in the vault's reports folder.")
+        if read:
+            R.show(out)
+    except guard.VaultError as e:
+        _fail(str(e))
+    except Exception as e:  # the place in the code is safe to show, the message is not
+        _fail(f"The reports stopped: {R.where(e)}. The vault is still open. Nothing left it.")
+    if keep_open:
+        typer.echo("The vault is still open, as you asked.")
+    else:
+        Q.close_vault(v, typer.echo)
 
 
 @app.command("export-summary")
