@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "web"
-# page -> the menu item it marks as current (ADR-256: five items; deep slab sits under Weak layers and
+# page -> the menu item it marks as current (ADR-256, ADR-883: six items; deep slab sits under Weak layers and
 # "How it works" under Research)
 PAGES = {
     "index.html": "./",
@@ -14,6 +14,7 @@ PAGES = {
     "region.html": "region.html",
     "weak-layers.html": "weak-layers.html",
     "deep-slab.html": "weak-layers.html",
+    "instability.html": "instability.html",
 }
 
 

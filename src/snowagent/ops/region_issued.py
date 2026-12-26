@@ -25,7 +25,7 @@ import pandas as pd
 
 FORMAT = "region-issued-1"
 FOLDER = "issued"
-_DROP = ("profiles", "forecast", "hs_cm_daily", "hs_obs_cm_daily", "surfaces", "pmax", "ps_signal", "deep_slab")
+_DROP = ("profiles", "forecast", "hs_cm_daily", "hs_obs_cm_daily", "surfaces", "pmax", "ps_signal", "deep_slab", "instability")
 
 
 def pack_layers(layers: list) -> dict:

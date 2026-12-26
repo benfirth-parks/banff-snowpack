@@ -8144,3 +8144,56 @@ the published score from a pit, by 0.17 (branch claude/project-thread-axebr1, la
 the candidate therefore rests on the switched-on results only. The layer cuts and the blend were not part of that retrain.
 **Limits.** Parker Ridge is not in the blind test. The hardness fix was fitted on the old drawing. This entry is B11 of the spring pass
 rules: shown beside the official result, never official. One freeze is left for 2026-27.
+
+## ADR-880: our own instability measure, first round (2026-12-25, tested, not adopted)
+**Context.** The owner asked for an instability measure of our own, apart from the snowpack model, in three parts (storm,
+persistent, deep slab), each built from published signs, with likelihood and size as outputs.
+**Decision.** `scripts/instability_measure/` holds a separate research tool: the regional column model at 96 steep start-zone
+spots, published signs with their direction fixed, weights and turning points evolved leaving one winter out (2012-13 to
+2021-22), judged against Avalanche Canada's public bulletins (problem listed at "possible to likely" or higher; avalanches
+described the next day). It changes no model rule, score or page.
+**Result.** All three parts miss marks written beforehand (0.50 is a coin toss): storm 0.687 against 0.694 for plain weather,
+persistent 0.579 against 0.627, deep 0.543 against 0.648. Evolving beat the unevolved rules for storm and persistent only.
+Joining winters on each version's own scale penalised the deep part; put on a common scale afterwards it scores 0.671, still
+inside chance of plain weather. The skier stability index alone gave 0.659 and 0.668, found after scoring, so a lead only. The deep slab page (ADR-246) read at
+12 of the spots scores 0.665, so the new deep part does not beat it either.
+**Consequences.** Nothing is shown to users. Settings were evolved with an answer key whose keyword search counted "Sunshine" as
+sun on 19 of 1,542 storm days; all scores use the corrected key. The winters are now well used: a next round needs new marks and,
+for proof, 2026-27 bulletins scored once.
+
+## ADR-881: buried-layer instability learned from Swiss pits (2026-12-25, tested, not adopted)
+**Context.** Round one (ADR-880) failed and the owner chose to learn from the open Swiss block-test pits (EnviDat
+10.16904/envidat.351, ODbL), a new source he approved for this.
+**Decision.** `swiss.py` learns the structure signs on the Davos pits, reading the simulated Swiss layers through our own formulas, and
+`retest.py` scores the frozen result on the bulletins. The pit files are not committed.
+**Result.** On pits from the rest of Switzerland it separates unstable from stable pits at 0.789 and finds the failed layer at 0.858
+(skier index 0.572, 0.644). On our bulletins it misses the written marks: persistent 0.561 and deep 0.677, against 0.627 and 0.648
+for plain weather (deep better in 4 of 10 winters only). Added to plain weather it gains +0.039 (+0.011 to +0.071) for persistent and
++0.036 (-0.002 to +0.068) for deep, repeated on 48 held-back spots and absent when the number is taken from another winter.
+**Consequences.** The combination is a lead on well-used winters, listed on the test card as information and not as a pass mark. It
+needs one frozen test on unseen days before it is shown.
+
+## ADR-882: the weather plus snowpack instability number is fixed for one spring test (owner, 2026-12-25)
+**Context.** The combination in ADR-881 is a lead on well-used winters. The owner chose to fix it now and test it once in spring.
+**Decision.** Numbers in `config/instability_measure_2026-12-25.json`, rules and marks in `docs/lab/instability_spring_2027.md`, scorer
+`spring.py`. Rehearsed on the ten past winters. This is apart from the five blind-test freezes of the snowpack agents.
+**Consequences.** No tuning on 2026-27 bulletins. One winter decides little: past winters would mostly have read "unclear".
+
+## ADR-883: storm part stays plain weather; an instability tab labelled unproven (owner, 2026-12-26)
+**Context.** The owner asked for the storm part to be reworked and for the measure to have its own tab, before the spring test decides
+the persistent and deep parts (ADR-882).
+**Storm, second try.** Five additions to plain weather, marks written first (`storm.py`): the storm snow's own strength and load, the worst
+slopes, a load that heals with time, three separate problems, and all of them. The version picked inside each hidden winter scores 0.695
+against 0.694 for plain weather (better in 5 of 10 winters, needed +0.02 and 7); 0.695 against 0.695 on the held-back spots. It fails and storm
+work stops until better ridge wind exists. Wind slab alone reads 0.688 against 0.657: best of four looks, so a lead only.
+**Decision.** `web/instability.html` shows three daily ranks for the regional map's steep spots at or above 2,200 m: storm from plain weather,
+persistent and deep slab from the locked numbers, read but never refitted. `ops/instability.py` repeats the past-winter code and a unit
+test holds the two together. The spots run a second time with the past-winter check's model settings, so later map changes do not move
+the number. `config/instability_tab.json` (`tab.py`, ten past winters only) turns a value into a rank and gives, per group of days, how
+often the bulletin listed the problem. Three groups, not four: with four the top one did not order the persistent days. Size is
+shown for deep slab only (typical miss 0.26 against 0.34 for the average size; storm and persistent gain nothing).
+**Consequences.** The word "unproven" stays until a part holds in July 2027 and the owner agrees. Forecast weather differs from ERA5. Its hourly wind has the same middle but a longer tail
+(99th percentile 6.7 against 4.5 m/s), which put storm days at the top of the scale, so wind is matched to the record by percentile first. Inputs beyond the
+ten winters are held at the edge and named on the page. Readings are kept once a day under `archive/region_live/<season>/instability/`.
+The spring test still uses the frozen code and ERA5, not these readings. If bulletin writers read the page, their bulletins are no longer
+fully independent of it; that is noted in the spring rules.
