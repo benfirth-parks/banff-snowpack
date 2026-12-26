@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
+- When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
+  Summit, Goat's Eye and Simpson now comes from NOAA's two GraphCast runs averaged, not from GFS alone.
+- 2,426 past forecasts through the main model, each winter held out: day 3 miss 2.66 -> 2.46 cm (-7.6 %, range -11.0 to
+  -4.2, 5 of 5 winters), false snowfalls 43 -> 19. No day of 15 cm or more is called (GFS called 5 of 58).
+- Days with the nine-model average, Parker Ridge, Tak Falls, days 1 and 2 and standard SNOWPACK are unchanged.
+
 ## 2026-12-25 lab: clean reduced check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); seed-122 retrain
 - Seed-121 reduced check (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6482 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.3, 1 win, 2 losses).
 - Seed-122 early-season retrain finished 25 Dec (winner `r05-m04-process_settle`, training composite 0.6444, in sample). Its clean reduced check and seed 123 are queued on the Mac.

@@ -8,7 +8,7 @@ held out. For hours 24-48 it did not beat HRDPS, and hours 0-24 could not be tes
 ``fetch_blend`` stores the models' hourly precipitation at the plots once a day (Open-Meteo forecast API; raw, one
 file a day, never rewritten). ``blend_psum`` gives the scaled average for the hours of ``config/forecast_blend.json``
 after an issue time, or ``None`` when that day's file is missing or too few models cover the hours: the forecast
-then keeps the GFS water. Decision support only, not an avalanche forecast.
+then uses the AI backup (``ops.ai_backup``, ADR-890), or keeps the GFS water without it. Decision support only, not an avalanche forecast.
 """
 
 from __future__ import annotations
@@ -78,11 +78,12 @@ def fetch_blend(now: pd.Timestamp | None = None, archive: Path = ARCHIVE, config
         rows = parse(r.json(), list(pts), cfg["models"])
         if rows.empty:
             raise ValueError("no values in the answer")
-    except Exception as exc:  # noqa: BLE001 - the forecast keeps GFS water for day 3; tried again at the next fetch
+    except Exception as exc:  # noqa: BLE001 - the forecast uses the backup for day 3; tried again at the next fetch
         msg = f"{type(exc).__name__}: {str(exc)[:120]}"
         return {"added": None, "failed": msg,
                 "warnings": [warning("info", "model_blend", f"Weather-model average not fetched ({msg}): day 3 of "
-                                                            "today's main-model forecast uses GFS snowfall.")]}
+                                                            "today's main-model forecast uses the AI forecast "
+                                                            "backup, or GFS snowfall without it.")]}
     rows.insert(0, "fetched_utc", now.isoformat(timespec="seconds"))
     Path(archive).mkdir(parents=True, exist_ok=True)
     rows.to_csv(f, index=False)
