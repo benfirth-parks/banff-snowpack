@@ -514,6 +514,29 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
     return second_opinion_layers(layers, hs, wcol.dz, wcol.cls, mode, frac, prob, keep)
 
 
+def _naming(case: VisibleBenchmarkCase, g: dict):
+    """ADR-900: the grain blend's shares and, from a pit, the weather-only column's facets, for the one search that names and
+    cuts the layers; None when there is no day of weather for the networks."""
+    from snowagent.lab.agents.layer_cuts import Naming
+
+    shares = gb.case_shares(case, _pitless(case), str(g["proc_grain_blend"]))
+    if shares is None:
+        return None
+    mode, faceted = str(g.get("proc_pit_second", "off")), None
+    if mode in SECOND_FROM and latest_season_pit(case) is not None:
+        if g.get("proc_pit_second_keep", "off") != "on":
+            raise ValueError("proc_grain_blend v1-cuts needs proc_pit_second_keep on")
+        try:
+            wcol, _ = cm.simulate(_pitless(case), g, ProcessExt(g))
+        except ValueError:
+            wcol = None
+        if wcol is not None and len(wcol) and wcol.hs > 0:
+            dz = np.asarray(wcol.dz, dtype=float)
+            top = (dz.sum() - np.cumsum(dz)) / dz.sum()
+            faceted = np.c_[top, top + dz / dz.sum()][[c in ("FC", "DH") for c in wcol.cls]]
+    return Naming(shares, faceted, float(g.get("proc_pit_second_frac", 0.5)), SECOND_FROM.get(mode, ()))
+
+
 class ProcessAgent:
     def __init__(self, genome: AgentGenome) -> None:
         if genome.family not in (AgentFamily.process, AgentFamily.process_melt, AgentFamily.process_settle):
@@ -531,7 +554,8 @@ class ProcessAgent:
             col, notes = cm.simulate(case, g, ext)
         except ValueError as exc:
             return insufficient(case, self.genome, f"no forcing: {exc}"[:300], meta)
-        layers = cm.column_layers(col, g, case)
+        naming = _naming(case, g) if gb.joint(g) else None  # ADR-900: names and cuts in one search
+        layers = cm.column_layers(col, g, case, naming)
         limits = ["the lab's own column model with switchable processes (no SNOWPACK); flat-plot column"]
         if hf.is_on(g):  # ADR-177: the learned hardness fix (hardness only; no layer added, removed or relabelled)
             pit = latest_season_pit(case)
@@ -542,7 +566,9 @@ class ProcessAgent:
                      guard=str(g.get("proc_hardfix_guard", "off")), step=str(g.get("proc_hardfix_step", "off")))
             limits.append("layer hardness from a small learned fix fitted on training-winter pits (ADR-177)")
         mode = str(g.get("proc_pit_second", "off"))
-        if mode != "off" and latest_season_pit(case) is not None:  # ADR-278: second opinion from the weather alone
+        if naming is not None:
+            notes["second_opinion_facets"] = len(naming.not_weak or ())
+        elif mode != "off" and latest_season_pit(case) is not None:  # ADR-278: second opinion from the weather alone
             n = second_opinion(case, g, layers, col.hs, mode, float(g.get("proc_pit_second_frac", 0.5)),
                                float(g.get("proc_pit_second_prob", 0.0)),
                                keep=str(g.get("proc_pit_second_keep", "off")) == "on")
@@ -561,7 +587,7 @@ class ProcessAgent:
         if blend != "off":
             limits.append("grain type of some layers from a small averaged network (ADR-801)")
         pred = build_prediction(case, self.genome, col.hs, layers, g["presence_confidence"], limits, meta | notes)
-        if blend != "off":
+        if blend != "off" and naming is None:
             pred, n = gb.apply(pred, case, _pitless(case), blend)
             pred.model_metadata["grain_blend_layers"] = n
         return pred

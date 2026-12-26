@@ -12,6 +12,10 @@ names another file, for a check that leaves winters out). Surface hoar is never 
 
 The gene ``col_layer_cuts`` (default off) replaces the element, facet, melt, base, thin and late/deep joins. The prices were picked
 leave-one-winter-out on open winters, apart for runs with and without a start pit.
+
+ADR-900 (``Naming``, off unless ``proc_grain_blend`` is ``v1-cuts``): names and cuts are chosen in the same search. The
+second opinion acts on the elements first, and the mismatch of a plain element is ``SHARE`` x the mismatch expected from the
+grain blend's shares at its height plus (1 - ``SHARE``) x its own. A layer may then take a bulk type none of its elements has.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ import hashlib
 import json
 import math
 import os
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -43,6 +48,30 @@ PRICES = {
     "weather": {"price": 0.01, "odds": 0.01, "hard": 2.0},
     "pit": {"price": 0.005, "odds": 0.01, "hard": 1.0},
 }
+
+
+SHARE = 0.8  # weight of the network's shares against the column's own grain (ADR-900)
+BULK_KINDS = [KINDS.index(k) for k in ("PP", "DF", "RG", "FC", "DH", "MF")]  # the order of grain_blend.BULK
+
+
+@dataclass
+class Naming:
+    """What the search needs to name layers as well as cut them (ADR-900). ``shares``: grain blend shares (bands from the
+    ground up, bulk types). ``faceted``: relative depths (top, bottom) of the elements the weather-only column has as
+    facets or depth hoar, None without a start pit or second opinion; ``frac`` and ``classes`` as in ADR-278. ``draw``
+    fills ``not_weak``: the drawn layers that are second-opinion facets, not weak layers."""
+
+    shares: np.ndarray
+    faceted: np.ndarray | None = None
+    frac: float = 0.5
+    classes: tuple[str, ...] = ()
+    not_weak: set[int] | None = None
+
+    def second(self, grain: str | None, top: float, bottom: float) -> bool:
+        if self.faceted is None or not grain or grain.startswith("MFcr") or grain[:2] not in self.classes:
+            return False
+        o = np.minimum(bottom, self.faceted[:, 1]) - np.maximum(top, self.faceted[:, 0])
+        return float(np.maximum(o, 0.0).sum()) >= self.frac * (bottom - top)
 
 
 def kind(grain: str | None) -> int:
@@ -86,8 +115,10 @@ def best_cuts(
     price: float,
     odds: float,
     hard_weight: float,
+    shares: np.ndarray | None = None,
 ) -> list[tuple[int, int, int]]:
-    """The cheapest layers as (first element, one past the last, kind), surface first."""
+    """The cheapest layers as (first element, one past the last, kind), surface first. ``shares``: ADR-900, bands from the
+    ground up; plain elements then also count as every bulk kind."""
     n = len(kinds)
     if n == 0:
         return []
@@ -98,10 +129,19 @@ def best_cuts(
     def cum(x: np.ndarray) -> np.ndarray:
         return np.concatenate([np.zeros((1, *x.shape[1:])), np.cumsum(x, axis=0)])
 
-    w, wh, whh, mm = cum(d), cum(d * h), cum(d * h * h), cum(d[:, None] * MISMATCH[k])
+    own = MISMATCH[k]
+    holds = k[:, None] == np.arange(len(KINDS))
+    if shares is not None:
+        height = 1.0 - (np.asarray(top, float) + np.asarray(bottom, float)) / 2.0 / hs
+        band = np.clip((height * len(shares)).astype(int), 0, len(shares) - 1)
+        plain = np.isin(k, BULK_KINDS)
+        net = np.asarray(shares, float)[band] @ MISMATCH[BULK_KINDS]
+        own = np.where(plain[:, None], (1.0 - SHARE) * own + SHARE * net, own)
+        holds = holds | (plain[:, None] & np.isin(np.arange(len(KINDS)), BULK_KINDS))
+    w, wh, whh, mm = cum(d), cum(d * h), cum(d * h * h), cum(d[:, None] * own)
     hoar, lhs = cum((k == SH).astype(float)), math.log(hs)
-    count = cum((k[:, None] == np.arange(len(KINDS))).astype(float))
-    use = np.array([q for q in range(len(KINDS)) if q != SH and (k == q).any()], int)
+    count = cum(holds.astype(float))
+    use = np.array([q for q in range(len(KINDS)) if q != SH and holds[:, q].any()], int)
     cost, back, pick = (
         np.full(n + 1, np.inf),
         np.zeros(n + 1, int),
@@ -142,7 +182,9 @@ def best_cuts(
     return out[::-1]
 
 
-def draw(layers: list, hs: float, nopit: bool, plot: str) -> list:
+def draw(
+    layers: list, hs: float, nopit: bool, plot: str, naming: Naming | None = None
+) -> list:
     """The column's elements (``EngineLayer``, surface first) as the best set of drawn layers. Each takes the grain of its
     thickest element among those of the chosen kind and most common concern class, thickness-weighted hardness and density.
     """
@@ -151,9 +193,27 @@ def draw(layers: list, hs: float, nopit: bool, plot: str) -> list:
     els = [x for x in layers if x.bottom_depth_m - x.top_depth_m > 0]
     if not els or hs <= 0:
         return els
+    second = set()
+    if naming is not None:
+        naming.not_weak = set()
+        second = {
+            i
+            for i, x in enumerate(els)
+            if naming.second(x.grain, x.top_depth_m / hs, x.bottom_depth_m / hs)
+        }
+        els = [
+            x.model_copy(update={"grain": "FCxr"}) if i in second else x
+            for i, x in enumerate(els)
+        ]
     ks = [kind(x.grain) for x in els]
     th = np.array([x.bottom_depth_m - x.top_depth_m for x in els])
     p = PRICES["weather" if nopit else "pit"]
+
+    def concern(i: int) -> str:
+        if i in second:  # ADR-278: faceted snow, not a weak layer
+            return "other"
+        return critical_class(els[i].grain or "UNKNOWN")[0].value
+
     out = []
     for a, b, q in best_cuts(
         [x.top_depth_m for x in els],
@@ -165,27 +225,27 @@ def draw(layers: list, hs: float, nopit: bool, plot: str) -> list:
         p["price"],
         p["odds"],
         p["hard"],
+        naming.shares if naming is not None else None,
     ):
         same = [i for i in range(a, b) if ks[i] == q]
         share: dict[str, float] = {}
         for i in same:
-            c = critical_class(els[i].grain or "UNKNOWN")[0].value
+            c = concern(i)
             share[c] = share.get(c, 0.0) + th[i]
-        cls = max(share, key=lambda c: share[c])
-        rep = max(
-            (
-                i
-                for i in same
-                if critical_class(els[i].grain or "UNKNOWN")[0].value == cls
-            ),
-            key=lambda i: th[i],
-        )
+        if same:
+            cls = max(share, key=lambda c: share[c])
+            rep = max((i for i in same if concern(i) == cls), key=lambda i: th[i])
+            grain = els[rep].grain
+            if rep in second and naming is not None:
+                naming.not_weak.add(len(out))
+        else:  # named by the network (ADR-900)
+            grain = KINDS[q]
         t = th[a:b] / th[a:b].sum()
         out.append(
             els[a].model_copy(
                 update={
                     "bottom_depth_m": els[b - 1].bottom_depth_m,
-                    "grain": els[rep].grain,
+                    "grain": grain,
                     "hardness_index": float(t @ [x.hardness_index for x in els[a:b]]),
                     "density_kg_m3": float(t @ [x.density_kg_m3 for x in els[a:b]]),
                 }
@@ -194,4 +254,4 @@ def draw(layers: list, hs: float, nopit: bool, plot: str) -> list:
     return out
 
 
-__all__ = ["best_cuts", "draw", "kind", "odds", "odds_file", "odds_hash"]
+__all__ = ["Naming", "best_cuts", "draw", "kind", "odds", "odds_file", "odds_hash"]

@@ -81,3 +81,21 @@ def test_a_changed_weights_file_is_refused(monkeypatch):
     with pytest.raises(ValueError, match="is not the file"):
         gb.networks("v1")
     gb.networks.cache_clear()
+
+
+def test_the_shares_can_go_into_the_search_for_the_cuts(cases):
+    """ADR-900: names and cuts together. Depth stays the column's, nothing is relabelled afterwards, and it needs the cuts."""
+    cuts, both = _agent(col_layer_cuts="on"), _agent(col_layer_cuts="on", proc_grain_blend="v1-cuts")
+    ok = changed = 0
+    for case in cases:
+        for c in (case, without_pits(case)):
+            a, b = cuts.predict(c, 1), both.predict(c, 1)
+            assert a.status == b.status
+            if a.status != "ok":
+                continue
+            ok += 1
+            assert a.bulk_state == b.bulk_state and "grain_blend_layers" not in b.model_metadata
+            changed += [x.grain_form for x in a.layers] != [x.grain_form for x in b.layers]
+    assert ok and changed
+    with pytest.raises(ValueError, match="needs col_layer_cuts on"):
+        _agent(proc_grain_blend="v1-cuts").predict(cases[0], 1)

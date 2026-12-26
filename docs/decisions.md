@@ -8213,3 +8213,16 @@ names it. New data source: README section 6.
 **Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
+
+## ADR-900: layers named and cut in one search (2026-12-26, lab option, off)
+**Context.** Drawing the pit's own layers with the site's rules loses about 6 points at Banff on weather alone (5.3 measured on 25 December). Switching rules off one by one:
+the learned hardness fix costs 2.0, the lower trust in lone facets (ADR-204) 2.8, the joins 1.4. On real forecasts the first two help (0.8 and 0.2 on weather alone), so most of the
+loss is not room. The drawing also cut the layers first and renamed them afterwards (second opinion, grain blend), so the cuts never saw the final names.
+**Decision.** `proc_grain_blend: v1-cuts`, off by default, needs `col_layer_cuts`. The second opinion acts on the thin elements, then each plain element counts 0.2 as its own
+grain and 0.8 as the grain blend's shares at its height, and one exact search picks cuts and names (`layer_cuts.Naming`). Crusts, ice and surface hoar stay the
+column's. The ADR-790 prices are unchanged. A choice on an existing gene, so no stored genome or frozen entry changes.
+**Test.** Marks written first; base = the fourth freeze's recipe; 95 stored models on winters hidden from them. This version: Banff +0.70 weather-only / +0.84 from a pit, Parker
++0.86 / +1.02; published at Banff +0.91 / +0.73 (seven rebuilds) and +0.60 / +0.57 (others). With prices repicked on other winters: +0.69 / +1.09, +1.27 / +0.85.
+Choosing among 21 drawings per forecast by past look-alike pits added nothing over one fixed drawing.
+**Consequences.** On the site model itself the gain is +0.30 / -0.02 at Banff (published +0.13 / +0.33), within chance, so no site change. It is a piece for the next trainings or the last freeze.
+Report: lab/analysis/drawing-rework-2026-12-26 in the project folder.
