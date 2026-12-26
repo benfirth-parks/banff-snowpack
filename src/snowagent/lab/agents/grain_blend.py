@@ -215,7 +215,7 @@ def case_inputs(case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase) -> tuple
     and age, or None."""
     from snowagent.lab.competition.scoring import hardness_index
 
-    wx = cm.column_forcing(bare, -math.inf)
+    wx = cm.raw_forcing(bare, -math.inf)  # the networks were trained on ERA5 as it is
     end = int(np.searchsorted(wx.t, float(case.horizon_hours) + 1e-6, side="right")) - 1
     plot = str(getattr(case.site_code, "value", case.site_code))
     days = daily_features(wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.hs, end, plot,

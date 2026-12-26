@@ -17,6 +17,10 @@ CHAINS = {"A": runs((41, 42, 43)), "B": runs((44, 45, 46))}
 ROUNDS = "rounds" in sys.argv[1:]  # launch.py rounds: no training, only scores earlier rounds of the finished trainings (rounds-card.md)
 if ROUNDS:
     CHAINS = {n: " ".join(f"R{k}-{b}-{s}" for k in (12, 30) for s in ss for b in (1, 2)) for n, ss in (("A", (41, 42, 43)), ("B", (44, 45, 46)))}
+HEAT = "heat" in sys.argv[1:]  # launch.py heat: 12 trainings with the past sky heat and sun put right (heat-card.md)
+if HEAT:
+    CHAINS = {n: " ".join([f"{k}-{b}-{s}" for k in ("H", "SH") for s in ss for b in (1, 2)]) for n, ss in (("A", (41, 42, 43)), ("B", (44, 45, 46)))}
+KIND = "heat" if HEAT else "rounds" if ROUNDS else "chain"
 (OUT / "tmp").mkdir(parents=True, exist_ok=True)
 for name in CHAINS:
     f = OUT / f"chain-{name}.pid"
@@ -25,8 +29,8 @@ for name in CHAINS:
 for name, todo in CHAINS.items():
     env = {"HOME": str(H), "USER": os.environ.get("USER", ""), "LANG": "en_US.UTF-8", "TMPDIR": str(OUT / "tmp"),
            "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-           "PY": str(H / "banff-snowpack/.venv/bin/python"), "W": "6", "RUNS": todo, **({"TABLE": f"rounds-{name}"} if ROUNDS else {})}
-    with open(OUT / f"{'rounds' if ROUNDS else 'chain'}-{name}.log", "a") as log:
+           "PY": str(H / "banff-snowpack/.venv/bin/python"), "W": "6", "RUNS": todo, **({"TABLE": f"{KIND}-{name}"} if KIND != "chain" else {})}
+    with open(OUT / f"{KIND}-{name}.log", "a") as log:
         p = subprocess.Popen(["/usr/bin/nice", "-n", "10", "/usr/bin/caffeinate", "-is", "/usr/bin/nohup", "/bin/bash",
                               "lab-packs/four-pieces/mac/chain.sh"], cwd=H / f"banff-four-{name}", env=env,
                              stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)

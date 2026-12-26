@@ -24,11 +24,12 @@ S=$BASE/starts-$NAME; mkdir -p $S
 for bs in ${RUNS:?}; do
   IFS=- read -r SIDE b seed <<< "$bs"; run=$bs; R=$OUT/$run; mkdir -p $R; [ -f $R/done ] && continue
   export SNOWAGENT_LAYER_ODDS=$IN/odds-b$b.json; unset SNOWAGENT_HARDFIX
-  if [ $SIDE = Q ]; then
-    [ -f $S/fix-Q-b$b.json ] || { $PY $PACK/hfx.py $PACK/start-Q.json table $S/table-Q-b$b.parquet --workers $W; fitfix $PACK/start-Q.json $S/table-Q-b$b.parquet $S/fix-Q-b$b.json $b; }
-    T=data/lab/outputs/training/${TAG:-fp}Q-b$b-s$seed-fold1of1
+  if [ $SIDE = Q ] || [ $SIDE = H ]; then
+    [ $SIDE = H ] && grep -q "^HEAT_LW_WM2, HEAT_SW = 20.9, 0.84" src/snowagent/lab/agents/column.py || [ $SIDE = Q ]
+    [ -f $S/fix-$SIDE-b$b.json ] || { $PY $PACK/hfx.py $PACK/start-$SIDE.json table $S/table-$SIDE-b$b.parquet --workers $W; fitfix $PACK/start-$SIDE.json $S/table-$SIDE-b$b.parquet $S/fix-$SIDE-b$b.json $b; }
+    T=data/lab/outputs/training/${TAG:-fp}$SIDE-b$b-s$seed-fold1of1
     echo "== $run train $(date -u +%FT%TZ)"
-    SIDE=Q BLOCK=$b SEED=$seed HF=$S/fix-Q-b$b.json WORKERS=$W $PY $PACK/train.py >> $R/train.log 2>&1
+    SIDE=$SIDE BLOCK=$b SEED=$seed HF=$S/fix-$SIDE-b$b.json WORKERS=$W $PY $PACK/train.py >> $R/train.log 2>&1
     grep -q "LEAK CHECK banff: [1-9][0-9]* training cases, 0 from" $R/train.log
     grep -q "LEAK CHECK parker: [1-9][0-9]* training cases, 0 from" $R/train.log
     $PY - $T $R <<'PY'
@@ -38,6 +39,8 @@ t, r = sys.argv[1:]; rounds = sorted(Path(t, "rounds").glob("r*/leaderboard.json
 shutil.copy(f"{t}/genomes/{top['genome_hash']}.json", f"{r}/winner.json")
 json.dump({"score": 100 * (top.get("composite_exact") or top["composite"]), "genome_hash": top["genome_hash"], "rounds": len(rounds)}, open(f"{r}/training.json", "w"))
 PY
+  elif [ $SIDE = SH ]; then  # a finished Q training, read with the weather put right (the code here), no new training
+    [ -f $OUT/Q-$b-$seed/done ]; cp $OUT/Q-$b-$seed/{training,winner}.json $R/
   elif [[ $SIDE == R* ]]; then  # R12, R30: the leader of a finished Q training after that many rounds (no new training)
     T=$(ls -d $HOME/banff-four-[AB]/data/lab/outputs/training/fpQ-b$b-s$seed-fold1of1); [ -f $OUT/Q-$b-$seed/done ]
     $PY - $T $R ${SIDE#R} <<'PY'

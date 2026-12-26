@@ -261,7 +261,19 @@ def _plot_factors(plot_id: str) -> tuple[float, float]:
     return f, float(p.get("era5_psum_factor", f))
 
 
+# RESEARCH BRANCH ONLY (heat-card.md, never for main): ERA5's sky heat and sun put right by the amounts measured at Marmot Creek.
+# At the plots all past sun and sky heat is ERA5, so this is every past hour. Forecast (GFS) hours are left alone.
+HEAT_LW_WM2, HEAT_SW = 20.9, 0.84
+
+
 def column_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
+    wx = raw_forcing(case, start_rel_h)
+    if not hasattr(wx, "_put_right"):
+        wx._put_right = replace(wx, sw=np.where(wx.measured, wx.sw * HEAT_SW, wx.sw), lw=np.where(wx.measured, wx.lw + HEAT_LW_WM2, wx.lw))
+    return wx._put_right
+
+
+def raw_forcing(case: VisibleBenchmarkCase, start_rel_h: float) -> Forcing:
     """The visible weather as the SNOWPACK agent's forcing builder makes it (plot elevation, gaps filled), from the
     first visible hour; the sensor snow depth from ``start_rel_h`` (the run start) to the switch (ADR-100)."""
     key = (id(case), round(start_rel_h, 3))
