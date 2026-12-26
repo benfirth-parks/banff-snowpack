@@ -10,7 +10,8 @@ What is shown is a rank: where the day falls among the days of ten past winters,
 problem "possible to likely" or higher on past days of that rank (``config/instability_tab.json``, scripts/instability_measure/tab.py).
 
 The spots run once more with the settings of the past-winter check (slower faceting on open slopes, no later changes), so the
-number means what it meant there. The weather differs: forecasts here, the ERA5 record there. A weather input outside the range of
+number means what it meant there. The weather differs: forecasts here, the ERA5 record there. Forecast wind has a longer tail, so it
+is first put on the record's scale (``past_wind``). A weather input outside the range of
 the ten winters is held at the edge of that range, and the day is marked.
 
 ``spot_day`` repeats scripts/instability_measure/columns.py and features.py; a unit test holds the two together.
@@ -48,6 +49,13 @@ def check_genes(spot: dict) -> dict:
     """The model settings of the past-winter check at this spot (columns.py: ``combined_v3``)."""
     slow = {"col_facet_gradient_k_m": 11.979326428550275 * 2.5}
     return (slow if float(spot.get("tree_share", 1.0)) < 0.5 else {}) | {"col_albedo_refresh_mm": 5.0}
+
+
+def past_wind(vw: np.ndarray, tab: dict) -> np.ndarray:
+    """Forecast wind on the scale of the past-winter record: matched percentiles, and the last ratio beyond them."""
+    a, b = np.array([0.0, *tab["wind"]["forecast"]]), np.array([0.0, *tab["wind"]["past"]])
+    vw = np.asarray(vw, dtype=float)
+    return np.where(vw > a[-1], vw * b[-1] / a[-1], np.interp(vw, a, b))
 
 
 def elements(col, g: dict) -> dict[str, np.ndarray]:

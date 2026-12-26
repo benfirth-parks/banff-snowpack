@@ -105,3 +105,10 @@ def test_summary_is_labelled_and_keeps_days_and_forecast_apart():
 
 def test_the_tab_uses_past_winters_only():
     assert max(TAB["winters"]) == 2021 and [c for c in TAB["weather"]] == list(inst.WEATHER)
+
+
+def test_forecast_wind_is_put_on_the_past_scale():
+    v = inst.past_wind(np.array([0.0, 1.76, 6.74, 13.48, np.nan]), TAB)
+    assert np.allclose(v[:4], [0, 1.77, 4.48, 8.96]) and np.isnan(v[4])
+    x = np.linspace(0, 20, 200)
+    assert (np.diff(inst.past_wind(x, TAB)) > 0).all()

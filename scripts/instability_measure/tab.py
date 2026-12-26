@@ -18,6 +18,9 @@ from features import LAYER  # noqa: E402
 from swiss import structure  # noqa: E402
 
 STEPS = [50, 75]  # lower half, next quarter, top quarter (a fourth step did not order the persistent days)
+# Forecast wind has the ERA5 record's middle but a longer tail. Hourly wind (m/s) at the start-zone spots, same percentiles (10, 25, 50, 75, 90,
+# 95, 99): forecasts 1 Nov to 26 Dec 2026, 88 spots; ERA5 November and December of the ten winters, 48 spots. No bulletin was read for it.
+WIND = {"forecast": [0.56, 1.0, 1.76, 2.76, 3.99, 4.87, 6.74], "past": [0.64, 1.12, 1.77, 2.49, 3.14, 3.56, 4.48]}
 
 E.load()
 D, win, lab = E.D, E.D["winter"], E.D["lab"]
@@ -28,7 +31,7 @@ wx = inp["wx"]
 n = len(spring.WX)
 out = {"made": "2026-12-26", "winters": W.tolist(), "days": nd, "steps": STEPS, "weather": spring.WX,
        "low": wx[:, :n].min(0).round(4).tolist(), "high": wx[:, :n].max(0).round(4).tolist(),
-       "storm": [spring.fit(wx[k], y[k]) for y, k in D["keys"]["storm"]], "parts": {}}
+       "wind": WIND, "storm": [spring.fit(wx[k], y[k]) for y, k in D["keys"]["storm"]], "parts": {}}
 
 L, day = D["L"], D["day"]
 st = np.mean([structure(g, L[:, [LAYER.index(c[0]) for c in M.BURIED]]) for g in locked["genes"]], 0)

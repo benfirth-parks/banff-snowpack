@@ -27,7 +27,7 @@ import logging
 import math
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -553,10 +553,11 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
             g3, ext3, _ = model_parts(genome)
             g3.update(instability.check_genes(spot))
             locked = json.loads(instability.LOCKED.read_text())
+            wx3 = replace(wx, vw=instability.past_wind(wx.vw, json.loads(instability.TAB.read_text())))
             days = [i for i, t in enumerate(idx) if t.hour == 18 and t.month in instability.MONTHS]
             inst = {"days": {}, "forecast": {}}
-            for col, i in fastcol.run_at(wx, None, g3, ext3, "VIRT", float(wx.t[-1]), days)[1] if days else []:
-                v = instability.read_spot(col, g3, wx, i, locked)
+            for col, i in fastcol.run_at(wx3, None, g3, ext3, "VIRT", float(wx.t[-1]), days)[1] if days else []:
+                v = instability.read_spot(col, g3, wx3, i, locked)
                 if v:
                     inst["days" if idx[i] <= end else "forecast"][idx[i].strftime("%Y-%m-%d")] = v
         except Exception as e:  # noqa: BLE001 - a display extra: the spot still publishes without it

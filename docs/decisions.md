@@ -8192,7 +8192,8 @@ test holds the two together. The spots run a second time with the past-winter ch
 the number. `config/instability_tab.json` (`tab.py`, ten past winters only) turns a value into a rank and gives, per group of days, how
 often the bulletin listed the problem. Three groups, not four: with four the top one did not order the persistent days. Size is
 shown for deep slab only (typical miss 0.26 against 0.34 for the average size; storm and persistent gain nothing).
-**Consequences.** The word "unproven" stays until a part holds in July 2027 and the owner agrees. Forecast weather differs from ERA5: inputs beyond the
+**Consequences.** The word "unproven" stays until a part holds in July 2027 and the owner agrees. Forecast weather differs from ERA5. Its hourly wind has the same middle but a longer tail
+(99th percentile 6.7 against 4.5 m/s), which put storm days at the top of the scale, so wind is matched to the record by percentile first. Inputs beyond the
 ten winters are held at the edge and named on the page. Readings are kept once a day under `archive/region_live/<season>/instability/`.
 The spring test still uses the frozen code and ERA5, not these readings. If bulletin writers read the page, their bulletins are no longer
 fully independent of it; that is noted in the spring rules.

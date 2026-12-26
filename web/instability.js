@@ -8,7 +8,7 @@
   const PARTS = [["storm", "Storm", "Storm slab, wind slab, dry loose. Plain weather only"],
     ["persistent", "Persistent slab", "Weather plus the model's weak layers"],
     ["deep", "Deep slab", "Weather plus the model's deeper weak layers"]];
-  const STEP = ["Quieter half of days", "Upper middle", "Busiest quarter of days"];
+  const STEP = ["Lower half of days", "Above the middle", "Top quarter of days"];
   const GRAIN = { FC: "facets", DH: "depth hoar", SH: "surface hoar" };
   const HELD = { hs: "snow depth", h24: "one-day new snow", h72: "three-day new snow", w24: "one-day snowfall", w72: "three-day snowfall",
     w168: "week's snowfall", vmax24: "strongest wind", drift72_3: "blowing snow", ta24: "air temperature", dta: "temperature change",
@@ -28,13 +28,13 @@
   }
 
   function chart(days, key, name) {
-    const n = days.length, W = 1000, H = 130, L = 40, r = 8, T = 8, B = 26, w = (W - L - r) / Math.max(n, 1), y = (v) => T + (H - T - B) * (1 - v / 100);
+    const n = days.length, phone = window.innerWidth < 560, W = phone ? 420 : 1000, H = 130, L = 40, r = 8, T = 8, B = 26, w = (W - L - r) / Math.max(n, 1), y = (v) => T + (H - T - B) * (1 - v / 100);
     let s = `<h3>${name}</h3><svg viewBox="0 0 ${W} ${H}" data-k="${key}" role="img" aria-label="${name}: rank by day this winter">`;
     [0, 50, 100].forEach((v) => { s += `<line x1="${L}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; });
     days.forEach((d, i) => {
       const x = L + i * w, v = d.parts ? d.parts[key].rank : null;
       if (v != null) s += `<rect x="${x + 0.5}" y="${y(Math.max(v, 1))}" width="${Math.max(w - 2, 1)}" height="${y(0) - y(Math.max(v, 1))}" fill="var(--series-1)" opacity="${d.forecast ? 0.35 : 0.9}"/>`;
-      if (d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 4}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`;
+      if (d.t.slice(8) === "01" || (i === 0 && +d.t.slice(8) < 22)) s += `<text x="${x}" y="${H - 4}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`;
     });
     return s + `<line x1="${L}" x2="${W - r}" y1="${y(75)}" y2="${y(75)}" stroke="var(--text-secondary)" stroke-dasharray="4 3"/><rect class="hit" x="${L}" y="${T}" width="${W - L - r}" height="${H - T - B}" fill="transparent"/></svg>`;
   }
@@ -64,13 +64,13 @@
     }
     $("in-when").textContent = `${day(d.t, true)}, ${d.n} steep spots at or above 2,200 m`;
     $("in-cards").innerHTML = PARTS.map((p) => card(R, d, ...p)).join("");
-    $("in-held").textContent = d.held.length ? `Beyond anything in the ten past winters today, so held at the edge: ${d.held.map((k) => HELD[k] || k).join(", ")}. Trust this day's reading less.` : "";
+    $("in-held").textContent = d.held.length ? `Outside anything in the ten past winters, so held at the edge: ${d.held.map((k) => HELD[k] || k).join(", ")}. Trust this day's reading less.` : "";
     $("in-more").hidden = false;
     const days = R.days.filter((x, i) => R.days.slice(0, i + 1).some((z) => z.parts));
     $("in-charts").innerHTML = PARTS.map(([k, name]) => chart(days, k, name)).join("");
     tips(days);
-    $("in-ladder").querySelector("tbody").innerHTML = PARTS.map(([k, name]) => R.check[k].ladder.map((x, i) =>
-      `<tr${d.parts[k].step === i ? ' class="now"' : ""}><td>${name}</td><td>${STEP[i]}</td><td class="n">${span(x.listed_halves)}</td><td class="n">${pct(x.seen)}</td><td class="n">${x.days}</td></tr>`).join("")).join("");
+    $("in-ladder").querySelector("tbody").innerHTML = PARTS.map(([k, name]) => `<tr><th colspan="4" scope="rowgroup">${name}</th></tr>` + R.check[k].ladder.map((x, i) =>
+      `<tr${d.parts[k].step === i ? ' class="now"' : ""}><td>${STEP[i]}</td><td class="n">${span(x.listed_halves)}</td><td class="n">${pct(x.seen)}</td><td class="n">${x.days}</td></tr>`).join("")).join("");
     const c = R.check, f = (v) => v.toFixed(2);
     $("in-scores").innerHTML = `<b>How well they ranked past days,</b> each winter hidden in turn, where 0.50 is a coin toss: storm ${f(c.storm.score)}; ` +
       `persistent ${f(c.persistent.score)}, against ${f(c.persistent.weather_score)} for weather alone; deep slab ${f(c.deep.score)}, against ${f(c.deep.weather_score)}. ` +
