@@ -16,3 +16,16 @@ Points out of 100 on hidden winters, 12 pairs. Published = the Herla score.
 - The 90% ranges in test 2 all include zero. Block 1 leaned against from-the-start, block 2 slightly for it.
 - These winters are well used and the pieces were designed on them. Only this winter's pits are a fresh test.
 - Nothing changes on the site or in the frozen entry.
+
+# 60 rounds against 12, 26 Dec 2026 (against rounds-card.md; full output in result-rounds.txt)
+
+Same 12 trainings, their leader after round 60 against after round 12, hidden winters. **Pass**, narrowly on the deciding line.
+
+| | Ours, weather only | Ours, from a pit | Published, weather only | Published, from a pit |
+|---|---|---|---|---|
+| Banff, 60 minus 12 | +0.57 (needed +0.5) | +0.79 | +1.04 | +0.50 |
+| Banff, 60 minus 30 (shown only) | +0.13 | +0.40 | +0.22 | +0.19 |
+
+- Parker ours +0.56 weather only, +1.06 from a pit. Training score rose 0.91.
+- The gain is mostly in block 1 (+0.97 against +0.17 weather only in block 2). 8 of 12 trainings gained weather only.
+- 60 rounds stays the recipe. Most of the weather-only gain is in by round 30. Nothing changes on the site or in the frozen entry.
