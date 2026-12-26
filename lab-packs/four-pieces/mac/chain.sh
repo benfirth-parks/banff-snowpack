@@ -38,6 +38,14 @@ t, r = sys.argv[1:]; rounds = sorted(Path(t, "rounds").glob("r*/leaderboard.json
 shutil.copy(f"{t}/genomes/{top['genome_hash']}.json", f"{r}/winner.json")
 json.dump({"score": 100 * (top.get("composite_exact") or top["composite"]), "genome_hash": top["genome_hash"], "rounds": len(rounds)}, open(f"{r}/training.json", "w"))
 PY
+  elif [[ $SIDE == R* ]]; then  # R12, R30: the leader of a finished Q training after that many rounds (no new training)
+    T=$(ls -d $HOME/banff-four-[AB]/data/lab/outputs/training/fpQ-b$b-s$seed-fold1of1); [ -f $OUT/Q-$b-$seed/done ]
+    $PY - $T $R ${SIDE#R} <<'PY'
+import json, shutil, sys
+t, r, n = sys.argv[1:]; top = json.load(open(f"{t}/rounds/r{int(n):02d}/leaderboard.json"))["ranked"][0]
+shutil.copy(f"{t}/genomes/{top['genome_hash']}.json", f"{r}/winner.json")
+json.dump({"score": 100 * (top.get("composite_exact") or top["composite"]), "genome_hash": top["genome_hash"], "rounds": int(n)}, open(f"{r}/training.json", "w"))
+PY
   else
     o=${SIDE:0:1}-$b-$seed; SRC=$HOME/pieces-retrain/runs/$o; [ -f $SRC/done ] || SRC=$HOME/long-retrain/runs/$o; [ -f $SRC/done ]
     cp $SRC/training.json $R/; $PY $PACK/switch.py $SRC/winner.json $R/winner.json $SIDE
@@ -71,5 +79,5 @@ print("forecasts", n, "errors", bad); sys.exit(1 if bad or not n else 0)
 PY
   touch $R/done; echo "== $run done $(date -u +%FT%TZ)"
 done
-[ -n "${NOTABLE:-}" ] || PREFIX=fp $PY $PACK/table.py $OUT $NAME ${RUNS}
+[ -n "${NOTABLE:-}" ] || PREFIX=fp $PY $PACK/table.py $OUT ${TABLE:-$NAME} ${RUNS}
 echo "== all done $NAME $(date -u +%FT%TZ)"
