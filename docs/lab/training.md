@@ -1894,3 +1894,13 @@ Queued on the Mac: the clean reduced check of the seed-122 winner (`check-loso-t
 Docs only. No model, score, site or config change.
 
 Research and decision support only, not an avalanche forecast.
+
+## Seed-124 early-season retrain (2026-12-26)
+
+**Seed-124 early-season retrain** (`train-early-main-s124-2026-12-26`, same family and start as seeds 120 to 123, start genome `ce78241e6f`, 10 rounds of 12, 3 survivors, `forecast_h72`, pits hidden, Jasper training area; seed 124): finished 08:38 UTC on 26 December, about 40 min of training. Winner `r08-m05-process_settle`, training composite 0.6448 (in sample, 468 cases; not a held-out score). That is level with seed 122 (0.6444) and seed 123 (0.6460). The round-10 locked test on 2023-24, 2024-25 and 2025-26 (38 cases) gives 0.5778 for the winner. The run's monitor-season gap on 2022-23 is -0.0743; the run marks that as a warning only, because the monitor season is training data.
+
+Not yet checked: the clean reduced check of the seed-124 winner is not queued. The Mac's two heavy-job places are taken by the full-strength clean checks of the seed-122 and seed-123 winners, and those have not started: the Mac reports 48.2 GB free against the 50 GB they need. The reduced check goes in when one of them finishes.
+
+Docs only. No model, score, site or config change.
+
+Research and decision support only, not an avalanche forecast.

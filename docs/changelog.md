@@ -1742,3 +1742,8 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+## Lab results: seed-124 early-season retrain — 2026-12-26 (ADR-148, ADR-166)
+- Seed-124 early-season retrain (same family and start as seeds 120 to 123): winner `r08-m05-process_settle`, training composite 0.6448 (in sample, 468 cases). Recorded in `docs/lab/training.md`.
+- Its clean reduced check waits for a free place on the Mac. The full-strength clean checks of seeds 122 and 123 are queued but have not started (the Mac has 48.2 GB free and needs 50 GB).
+- Docs only: no model, score, site or config change.
