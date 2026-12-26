@@ -1,0 +1,82 @@
+runs {'PS': 12, 'Q': 12, 'W0': 12, 'WS': 12}
+forecasts with no score, ours/published: {'ours': {'PS': 0, 'Q': 0, 'W0': 0, 'WS': 0}, 'pub': {'PS': 84, 'Q': 84, 'W0': 84, 'WS': 84}}
+
+1. THE RECIPE: Q minus W0
+Banff ours hide                               +2.09 [+1.28..+2.95] up 12/12 blocks +2.35 +1.82 n=4560  need +1.0 PASS
+Banff ours pits                               +1.53 [+0.76..+2.34] up 11/12 blocks +1.46 +1.59 n=4560  need +0.5 PASS
+Banff pub hide                                +2.02 [+0.89..+3.23] up 10/12 blocks +0.78 +3.25 n=4518  need +0.5 PASS
+Banff pub pits                                +1.40 [+0.71..+2.18] up 11/12 blocks +0.99 +1.81 n=4518  need +0.5 PASS
+Parker ours hide                              +1.19 [-0.22..+2.58] up 10/12 blocks +1.37 +1.02 n=1098  need -1.0 PASS
+Parker ours pits                              +1.54 [+0.16..+3.11] up 11/12 blocks +0.68 +2.40 n=1098  need -1.0 PASS
+   test 1 PASS
+
+2. FROM THE START against SWITCHED ON: Q minus WS
+Banff ours hide                               -0.12 [-0.71..+0.48] up 5/12 blocks -0.47 +0.22 n=4560  need -0.5 PASS
+Banff ours pits                               -0.14 [-0.63..+0.34] up 6/12 blocks -0.52 +0.25 n=4560  need -0.5 PASS
+Banff pub hide                                -0.56 [-1.40..+0.24] up 4/12 blocks -1.54 +0.43 n=4518  need -0.5 FAIL
+Banff pub pits                                -0.14 [-0.61..+0.30] up 6/12 blocks -0.47 +0.20 n=4518  need -0.5 PASS
+   mean of the four -0.24 (need +0.5), lowest -0.56 (need -0.5): TIE
+Parker ours hide (shown)                      -0.41 [-1.39..+0.57] up 4/12 blocks -0.87 +0.05 n=1098
+Parker ours pits (shown)                      -0.39 [-1.03..+0.19] up 4/12 blocks -0.76 -0.01 n=1098
+
+3. THE BANFF PUBLISHED PICK among the six Q runs of a block
+banff ours hide   +0.01 need -0.5 PASS  by group {'1B': 0.22, '1D': 0.0, '1F': 0.0, '2C': -0.13, '2E': 1.2, '2G': -1.26}
+banff ours pits   -0.11 need -0.5 PASS  by group {'1B': -0.57, '1D': 0.0, '1F': 0.0, '2C': -0.52, '2E': 0.76, '2G': -0.35}
+banff pub hide   +0.12 need +0.5 FAIL  by group {'1B': -1.87, '1D': 0.0, '1F': 0.0, '2C': 2.28, '2E': -0.1, '2G': 0.4}
+banff pub pits   -0.36 need -0.5 PASS  by group {'1B': -0.61, '1D': 0.0, '1F': 0.0, '2C': 0.74, '2E': -0.46, '2G': -1.84}
+parker ours hide   +0.64 need -0.5 PASS  by group {'1B': 0.54, '1D': 0.0, '1F': 0.0, '2C': 2.24, '2E': 1.88, '2G': -0.84}
+parker ours pits   +0.10 need -0.5 PASS  by group {'1B': -0.99, '1D': 0.0, '1F': 0.0, '2C': 2.24, '2E': -0.54, '2G': -0.13}
+   test 3 FAIL
+   another training was picked in 20 of 36 tries
+
+SHOWN ONLY
+BOW_ Q-W0 ours hide                           +2.16 [+1.13..+3.10] up 10/12 blocks +2.84 +1.48 n=2340
+BOW_ Q-WS ours hide                           -0.03 [-0.97..+0.83] up 4/12 blocks -0.11 +0.04 n=2340
+BOW_ Q-W0 ours pits                           +1.22 [+0.21..+2.29] up 9/12 blocks +0.75 +1.69 n=2340
+BOW_ Q-WS ours pits                           -0.28 [-0.93..+0.33] up 4/12 blocks -0.84 +0.28 n=2340
+BOW_ Q-W0 pub hide                            +1.05 [-0.36..+2.60] up 7/12 blocks -0.41 +2.51 n=2322
+BOW_ Q-WS pub hide                            -0.96 [-2.09..+0.20] up 3/12 blocks -1.95 +0.04 n=2322
+BOW_ Q-W0 pub pits                            +0.74 [-0.13..+1.59] up 9/12 blocks +0.01 +1.48 n=2322
+BOW_ Q-WS pub pits                            -0.18 [-0.78..+0.41] up 5/12 blocks -0.33 -0.02 n=2322
+GOAT Q-W0 ours hide                           +2.05 [+0.84..+3.36] up 11/12 blocks +1.86 +2.24 n=2028
+GOAT Q-WS ours hide                           -0.35 [-1.13..+0.40] up 5/12 blocks -1.06 +0.36 n=2028
+GOAT Q-W0 ours pits                           +1.76 [+0.87..+2.68] up 11/12 blocks +2.06 +1.46 n=2028
+GOAT Q-WS ours pits                           -0.16 [-0.72..+0.41] up 6/12 blocks -0.50 +0.18 n=2028
+GOAT Q-W0 pub hide                            +3.05 [+1.79..+4.34] up 11/12 blocks +1.88 +4.21 n=2016
+GOAT Q-WS pub hide                            +0.04 [-0.93..+0.90] up 6/12 blocks -0.84 +0.92 n=2016
+GOAT Q-W0 pub pits                            +1.94 [+0.93..+2.99] up 12/12 blocks +1.67 +2.22 n=2016
+GOAT Q-WS pub pits                            -0.10 [-0.59..+0.41] up 5/12 blocks -0.63 +0.44 n=2016
+SIM Q-W0 ours hide                            +1.52 [+0.30..+2.73] up 11/12 blocks +1.78 +1.25 n=192
+SIM Q-WS ours hide                            +1.22 [-0.69..+2.40] up 10/12 blocks +0.85 +1.59 n=192
+SIM Q-W0 ours pits                            +2.54 [+0.71..+4.43] up 11/12 blocks +3.10 +1.97 n=192
+SIM Q-WS ours pits                            +1.58 [-0.96..+3.25] up 8/12 blocks +2.04 +1.13 n=192
+SIM Q-W0 pub hide                             +1.63 [-0.62..+3.13] up 10/12 blocks +2.90 +0.36 n=180
+SIM Q-WS pub hide                             -1.92 [-7.11..+0.86] up 4/12 blocks -3.25 -0.60 n=180
+SIM Q-W0 pub pits                             +2.94 [+1.05..+4.64] up 10/12 blocks +4.51 +1.37 n=180
+SIM Q-WS pub pits                             -0.09 [-1.75..+0.91] up 6/12 blocks -0.52 +0.35 n=180
+Q-PS Banff ours hide                          -0.30 [-1.02..+0.41] up 6/12 blocks -0.49 -0.11 n=4560
+Q-PS Banff ours pits                          +0.20 [-0.35..+0.76] up 7/12 blocks -0.53 +0.92 n=4560
+Q-PS Banff pub hide                           -0.40 [-1.16..+0.30] up 4/12 blocks -1.30 +0.50 n=4518
+Q-PS Banff pub pits                           +0.10 [-0.32..+0.50] up 7/12 blocks -0.00 +0.19 n=4518
+Q-W0 Parker published hide                    +1.95 [+0.28..+3.56] up 12/12 blocks +1.67 +2.22 n=1098
+Q-W0 Parker published pits                    +1.40 [+0.49..+2.41] up 12/12 blocks +1.50 +1.30 n=1098
+Q-WS Parker published hide                    -0.19 [-1.39..+0.98] up 4/12 blocks -0.71 +0.33 n=1098
+Q-WS Parker published pits                    -0.39 [-0.99..+0.25] up 5/12 blocks -0.92 +0.14 n=1098
+                   ours    pub
+area   mode side              
+banff  hide PS    64.49  62.04
+            Q     64.17  61.56
+            W0    62.06  59.65
+            WS    64.32  62.21
+       pits PS    66.60  63.43
+            Q     66.73  63.52
+            W0    65.21  62.15
+            WS    66.90  63.69
+parker hide PS    63.59  60.30
+            Q     63.07  60.43
+            W0    61.85  58.51
+            WS    63.52  60.67
+       pits PS    65.35  62.31
+            Q     65.70  62.15
+            W0    64.24  60.74
+            WS    66.12  62.59
