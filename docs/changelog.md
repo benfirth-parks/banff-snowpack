@@ -6,6 +6,11 @@
 - Both checks carry the start-genome caveat and the in-sample caveat for the main model. No promotion is claimed. Seed 122's full-strength check is not queued.
 - Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
 
+
+## 2026-12-26 lab: clean reduced check of the seed-122 winner, and the seed-123 retrain (docs only)
+- Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
+- Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
+- Docs only. No model, score, site or config change.
 ## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
 - When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
   Summit, Goat's Eye and Simpson now comes from NOAA's two GraphCast runs averaged, not from GFS alone.
@@ -17,6 +22,11 @@
 - Seed-121 reduced check (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6482 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.3, 1 win, 2 losses).
 - Seed-122 early-season retrain finished 25 Dec (winner `r05-m04-process_settle`, training composite 0.6444, in sample). Its clean reduced check and seed 123 are queued on the Mac.
 - Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
+## 2026-12-25 clean full-strength checks of the seed-117 and seed-120 early-season winners (docs and lab only, no model change)
+- Both full checks were run again on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three fixed held-out winters; ADR-246). Against SNOWPACK both PASS, each winning all three winters: seed 117 pooled 0.6547 against 0.4334 (+0.2213), seed 120 pooled 0.6476 (+0.2142).
+- Against the main model: seed 117 PASS on the check's rule (pooled +0.0034, 2 wins 1 loss); seed 120 FAIL (pooled -0.0037, although it won all three winters). The main model trained on these winters, so that comparison is against an in-sample incumbent.
+- No promotion is claimed. The start-genome caveat in the check logs still applies. No model, site or score change.
 
 ## 2026-12-25 InfoEx local tools: dates for unnamed weak layers, and a test of the stored models (ADR-795)
 - The tools now give layers with a blank name their date, from the layer's ID or the days it was in use. `check` counts them.
@@ -1739,3 +1749,8 @@ No model, score, site or config change.
 - Forecast and regional run records hash all their inputs; the deep slab single-plot percentage is labelled as
   in-sample; the spring blind pass mark is written down.
 - No model behaviour changed, so verification numbers are unchanged.
+
+## Lab results: seed-124 early-season retrain — 2026-12-26 (ADR-148, ADR-166)
+- Seed-124 early-season retrain (same family and start as seeds 120 to 123): winner `r08-m05-process_settle`, training composite 0.6448 (in sample, 468 cases). Recorded in `docs/lab/training.md`.
+- Its clean reduced check waits for a free place on the Mac. The full-strength clean checks of seeds 122 and 123 are queued but have not started (the Mac has 48.2 GB free and needs 50 GB).
+- Docs only: no model, score, site or config change.
