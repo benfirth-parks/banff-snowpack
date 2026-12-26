@@ -157,6 +157,14 @@ It writes `0-summary.txt`, `1-wrong-depth.txt`, `2-worst-winters.txt` and `3-mis
 other: space or arrows to move, `q` to finish. Then it closes the vault. Add `--last` to read the newest reports again, or `--keep-open` to leave the vault
 open. The reports name your layers and their dates, so they are for you alone: nothing asks for them and nothing copies them out.
 
+## Pattern finder (ADR-900)
+
+With every AI tool closed and the vault open: `snowagent-infoex patterns /Volumes/InfoEx`. It takes a few seconds and needs no other files.
+
+It checks ten possible model mistakes, writes one page to the vault's `patterns` folder, opens it (`q` to finish) and closes the vault. `--last` reads the
+newest page again and `--keep-open` leaves the vault open. Up to three letters marked STANDS OUT may be passed on, if the owner wants to. Nothing else
+on the page leaves the vault.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

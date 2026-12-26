@@ -8260,3 +8260,20 @@ wrong 98% of the time and ones that drifted 38%; right layers were called wrong 
 in the summary every time, but only 22% of its layers counted as wrong, because an area-wide record is compared with the range over three plots; the report says so.
 Random dates were called no better than luck in 53 of 60, and winters were called different by chance in 2 of 60.
 **Limits.** Records come from the whole area, so part of every gap is real. Reports are for reading, not for tuning the model.
+
+## ADR-900: a pattern finder for the InfoEx records, for the owner alone (2026-12-26)
+**Context.** Four ways of training on the records failed on hidden pits. The owner chose to use the records to find mistakes the model keeps repeating;
+each may then become one rule, judged on pits only.
+**Decision.** `snowagent-infoex patterns` checks ten mistakes fixed beforehand (`infoex/patterns.py`) against the site model's open winters
+(`site_winters.json.gz`, ADR-898). It writes one page to `<vault>/patterns/<time>/`, shows it on his screen and closes the vault. There is no export.
+He may pass on up to three letters, or none.
+- A layer counts as missed only beyond how often the same calendar dates are found in the ten other winters. Groups are compared by shuffling labels
+  within winters, depths by flipping whole winters. A pattern needs 8 layers in 5 winters, the same direction in two thirds of them, and Holm's
+  correction at 10% over the ten questions.
+- Depth over time is judged as a change within each layer, so a place with thinner or deeper snow does not look like a settling fault.
+- Unrecorded layers are never held against the model. Surface hoar is left out: its fixes are closed.
+**Check on invented records** (marks written first, seeds read once). A false pattern showed in 5% of 200 vaults without a mistake and in 5% of 200 with
+another winter's records. A planted mistake was named in 58% to 100% of its 60 vaults, and another came out strongest in at most 7%.
+Two first ideas (short dry spells, early layers lost sooner) were dropped during development because they were rarely found.
+**Limits.** Half-strength mistakes are named only 3% to 90% of the time, so "none" does not clear the model. The invented records come from the site
+model itself, which is kinder than reality. A habit in how crews record layers can look like a model mistake; the pit test guards against that.

@@ -619,13 +619,13 @@ def build(data: dict[str, pd.DataFrame], st: Settings, model: dict, say: Callabl
     return {"0-summary.txt": "\n".join(first) + "\n", **out}
 
 
-def write(root: Path, texts: dict[str, str]) -> Path:
+def write(root: Path, texts: dict[str, str], folder: str = "reports") -> Path:
     """A new folder in the vault for each run."""
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    out, k = root / "reports" / stamp, 1
+    out, k = root / folder / stamp, 1
     while out.exists():
         k += 1
-        out = root / "reports" / f"{stamp}-{k}"
+        out = root / folder / f"{stamp}-{k}"
     out.mkdir(parents=True)
     for name, text in texts.items():
         (out / name).write_text(text, encoding="utf-8")

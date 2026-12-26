@@ -20,5 +20,5 @@ Design rules, enforced in code (``guard.py``):
 Research and decision support only. Not an avalanche forecast.
 """
 
-TOOL_VERSION = "infoex-local-8"
+TOOL_VERSION = "infoex-local-9"
 FAKE_MARKER = "# FAKE SAMPLE - invented for software testing, not InfoEx data"

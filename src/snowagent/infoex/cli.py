@@ -14,6 +14,7 @@
     snowagent-infoex pieces /Volumes/InfoEx --versions FILE           # do the records favour the freeze pieces?
     snowagent-infoex instability /Volumes/InfoEx --show   # does the instability measure learn from your avalanche days?
     snowagent-infoex reports /Volumes/InfoEx              # private reports: wrong depths, worst winters, missed layers
+    snowagent-infoex patterns /Volumes/InfoEx             # which mistakes from a fixed list does the model keep repeating?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -540,6 +541,41 @@ def reports(path: Path,
         _fail(str(e))
     except Exception as e:  # the place in the code is safe to show, the message is not
         _fail(f"The reports stopped: {R.where(e)}. The vault is still open. Nothing left it.")
+    if keep_open:
+        typer.echo("The vault is still open, as you asked.")
+    else:
+        Q.close_vault(v, typer.echo)
+
+
+@app.command("patterns")
+def patterns(path: Path,
+             last: Annotated[bool, typer.Option("--last", help="only open the newest answer again")] = False,
+             read: Annotated[bool, typer.Option("--read/--no-read", help="open the answer on this screen when it is written")] = True,
+             keep_open: Annotated[bool, typer.Option("--keep-open", help="do not close the vault at the end")] = False) -> None:
+    """Which of ten possible mistakes the model keeps repeating, for you alone. Written to <vault>/patterns/; then the vault is closed."""
+    from snowagent.infoex import patterns as P
+    from snowagent.infoex import queue as Q
+    from snowagent.infoex import reports as R
+
+    v = _open(path)
+    try:
+        if last:
+            done = sorted(p.parent for p in (v.root / "patterns").glob("*/patterns.txt"))
+            if not done:
+                _fail("No answer in this vault yet: run the command without --last.")
+            out = done[-1]
+        else:
+            st = _settings(v)
+            data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+            _say_exclusions(counts, undated)
+            out = R.write(v.root, {"patterns.txt": P.build(data, st, R.load_model())}, "patterns")
+            typer.echo("The answer is written. It is in the vault's patterns folder.")
+        if read:
+            R.show(out)
+    except guard.VaultError as e:
+        _fail(str(e))
+    except Exception as e:  # the place in the code is safe to show, the message is not
+        _fail(f"The pattern finder stopped: {R.where(e)}. The vault is still open. Nothing left it.")
     if keep_open:
         typer.echo("The vault is still open, as you asked.")
     else:
