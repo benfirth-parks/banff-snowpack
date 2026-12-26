@@ -710,14 +710,22 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
     return out
 
 
+DROPPED = ("ConnectionError", "ReadTimeout", "ConnectTimeout", "ChunkedEncodingError")  # not HTTPError (a refusal)
+
+
 def fetch_models(now: pd.Timestamp | None = None) -> dict:
     """Only the two nine-model requests (ADR-405, ADR-611), for a run just after 00 UTC, when Open-Meteo's daily limit
-    starts again (ADR-845). A day that is already stored is not asked for twice."""
+    starts again (ADR-845). A day that is already stored is not asked for twice. A dropped connection gets one second
+    try, since nothing else runs after this until the morning; a refusal does not."""
     from snowagent.ops.model_blend import fetch_blend
     from snowagent.ops.model_runs import fetch_runs
 
     now = now or pd.Timestamp.now(tz="UTC")
-    res: dict = {"model_blend": fetch_blend(now), "model_runs": fetch_runs(now)}
+    res: dict = {}
+    for name, ask in (("model_blend", fetch_blend), ("model_runs", fetch_runs)):
+        res[name] = ask(now)
+        if (res[name].get("failed") or "").startswith(DROPPED):
+            res[name] = ask(now)
     res["warnings"] = [w for r in list(res.values()) for w in r["warnings"]]
     res["failed_steps"] = [{"step": k, "error": res[k]["failed"]} for k in ("model_blend", "model_runs")
                            if res[k].get("failed")]

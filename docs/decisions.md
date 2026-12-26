@@ -8044,7 +8044,9 @@ tables were counted on earlier versions of the model and were not rebuilt. Repor
 refused on 24 and 25 December, so neither ADR-405's day-3 snowfall nor ADR-611's spread reached the site. The cloud's addresses
 are probably shared with others: on 25 December one small request passed and the next ten were refused.
 **Decision.** `update fetch-models` makes the two requests and nothing else, at 00:05 UTC. `from_hour_utc` (0) in the two configs
-replaces the fixed 06 UTC; the morning fetch still asks when a day's file is missing. No repeated tries to get round the limit.
+replaces the fixed 06 UTC; the morning fetch still asks when a day's file is missing. No repeated tries to get round the limit;
+a dropped connection gets one second try. First try, 26 December 00:04 UTC: all nine models arrived for both requests, one of them
+on a second try after a dropped connection.
 **Cost.** The files hold runs started 6 to 12 hours before the 00 UTC issue in place of the 00 UTC runs. ADR-405's test took
 values forecast 48 to 72 hours ahead, so day 3 is now up to 12 hours further out than tested; not tested on past winters.
 
