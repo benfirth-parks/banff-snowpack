@@ -118,8 +118,8 @@ const PlotSheet = (() => {
   function seen(site, main, pits, now, weak) {
     const t = utc(now.t), marks = [], hoarLines = [], breakLines = [];
     for (const h of ReportedHoar.at(weak && weak.reported, now, t).filter((x) => x.state === "buried")) {
-      const name = h.day ? `${h.about ? "about " : ""}${isoDay(h.day)}` : "undated";
-      marks.push({ cm: h.height, text: `${name} SH, ${Math.round(h.depth)} cm down`, dash: "6 3" });
+      const name = h.day ? `${h.about ? "about " : ""}${isoDay(h.day)}` : `seen ${isoDay(h.seen[0].t)}`;
+      marks.push({ cm: h.height, text: `${h.day ? `${name} SH` : `SH ${name}`}, ${Math.round(h.depth)} cm down`, dash: "6 3" });
       hoarLines.push(`${name}, ${Math.round(h.depth)} cm down`);
     }
     const o = PitBreaks.at(main, pits, now, t, t), P = PitBreaks.PAST;

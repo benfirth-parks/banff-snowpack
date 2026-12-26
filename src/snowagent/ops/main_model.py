@@ -317,12 +317,12 @@ def weather_spread(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]
 
 def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | None = None, spec=None,
                     observed: Path | None = None, forecasts: dict | bool | None = None,
-                    spread: bool = False) -> dict:
+                    spread: bool = False, ten_day: bool = False) -> dict:
     """The main model's run of season ``y`` at ``plot``: profiles every 6 h (daily at 18 UTC in a reanalysis season),
     daily snow depth and a score at each pit, with the run's traceability. With ``forecasts`` (True, or the previous
     forecasts file to reuse issues from) a measured season also gets its 72 h forecasts under ``"_forecasts"``
     (``main_forecasts``, ADR-222), and with ``spread`` its weather copies' disagreement under ``"_spread"``
-    (``weather_spread``, ADR-580)."""
+    (``weather_spread``, ADR-580); with ``ten_day`` its ten-day range under ``"_ten_day"`` (``ops.ten_day``, ADR-690)."""
     from snowagent.baseline.evaluate import plot_pits
     from snowagent.baseline.run import plot_unit
     from snowagent.baseline.snow_depth import observed_snow_depth, snow_depth_plan
@@ -374,6 +374,14 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
             spread_out = weather_spread(wx, smet.index, starts, g, new_ext, site_code, nowcast, f"{plot}|{y}")
         except Exception:  # noqa: BLE001
             spread_out = None
+    ten_day_out = None
+    if ten_day and measured:  # ADR-690: never stops the run; build_main reports a failure
+        from snowagent.ops.ten_day import plot_range
+
+        try:
+            ten_day_out = plot_range(plot, wx, smet.index, starts, g, new_ext, site_code, now)
+        except Exception as exc:  # noqa: BLE001
+            ten_day_out = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     fh = hashlib.sha256()
     for a in (wx.t, wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.measured.astype(float),
               wx.hs if wx.hs is not None else np.zeros(0)):
@@ -397,6 +405,7 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
                       "hs_model": [None if pd.isna(v) else round(v * 100, 1) for v in hs_daily.reindex(days)]},
             "pits": pit_scores} | ({"_deep_slab": deep_slab} if deep_slab is not None else {}) | (
         {"_spread": spread_out} if spread_out is not None else {}) | (
+        {"_ten_day": ten_day_out} if ten_day_out is not None else {}) | (
         {"_forecasts": main_forecasts(plot, cfg, unit, smet, wx, ref, starts, g, new_ext, site_code,
                                       {"genome_hash": ghash, "code_version": cver, "id": genome.agent_id,
                                        "name": model.name},
@@ -430,8 +439,9 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     """72 h forecasts of the main model for every 00 UTC issue of the season with a forecast run (the site's
     ``forecast_source``: HRDPS for 48 h then GFS, or GFS) and measured weather up to the issue hour. Each issue runs
     the season to the issue hour on measured weather (restarting from the pits dug before it), then on the forecast
-    alone. An issue of ``previous`` made by the same genome and code is kept as it is."""
-    from snowagent.ops import model_blend
+    alone. An issue of ``previous`` made by the same genome and code is kept as it is. The newest issue also gets the
+    snow depths of the same forecast on each of nine weather models (``models``, ADR-611), when they were fetched."""
+    from snowagent.ops import model_blend, model_runs
     from snowagent.spatial_forcing.builder import ForcingConfig, build_unit_forcing
     from snowagent.web.build import _dirs, _forecast_weather
 
@@ -447,7 +457,10 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
     out, reused = [], 0
     for issue in issues:
         key = issue.strftime("%Y-%m-%dT%H")
-        if key in keep:
+        # ADR-611: the newest issue is run again when the nine weather models arrived after it was made
+        late = issue == issues[-1] and "models" not in keep.get(key, {}) and model_runs.day_path(
+            issue, model_runs.ARCHIVE).exists()
+        if key in keep and not late:
             out.append(keep[key])
             reused += 1
             continue
@@ -477,13 +490,21 @@ def main_forecasts(plot: str, cfg: dict, unit, smet: pd.DataFrame, wx, ref: pd.T
             a = getattr(fwx, name, None)
             if a is not None:
                 fh.update(name.encode() + np.ascontiguousarray(np.round(np.asarray(a, float), 6)).tobytes())
+        nine = None
+        if issue == issues[-1]:  # ADR-611: the same forecast on each of nine weather models; never stops the run
+            try:
+                nine = model_runs.spread(plot, issue, fwx, ftimes, before[-1][1] if before else None, g, new_ext,
+                                         site_code, archive=model_runs.ARCHIVE)
+            except Exception:  # noqa: BLE001
+                nine = None
         out.append({"issue": key, "weather": info, "forecast_surface_m": round(gelev),
                     "forcing_hash": fh.hexdigest()[:16], "forcing_hash_scope": "all variables, whole run",
                     "restart_pit": used[-1]["id"] if used else None,
                     "restart_pits": [u["id"] for u in used], "P": prof,
                     "wx": {"ta": (fc.TA - 273.15).round(1).tolist(), "rh": (fc.RH * 100).round().tolist(),
                            "vw": fc.VW.round(1).tolist(), "iswr": fc.ISWR.round().tolist(),
-                           "psum": fc.PSUM.clip(lower=0).round(2).tolist()}})
+                           "psum": fc.PSUM.clip(lower=0).round(2).tolist()},
+                    **({"models": nine} if nine else {})})
     return {"label": FC_LABEL, "hours": FC_HOURS, "forecast_source": source, "model": model, "issues": out,
             "reused": reused}
 
@@ -516,6 +537,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
     built: dict[str, list[str]] = {}
     fc_built: list[str] = []
     deep_built = False
+    ranges: dict[str, dict] = {}  # ADR-690: each plot's ten-day range
     for yy in seasons or [y]:
         season = f"{yy}-{yy + 1}"
         for plot in SITES:
@@ -527,7 +549,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                 except (OSError, ValueError):
                     fc_arg = True
             try:
-                run = (run_main_season(plot, yy, model, now, spec, observed, forecasts=fc_arg, spread=True) if fc_arg
+                run = (run_main_season(plot, yy, model, now, spec, observed, forecasts=fc_arg, spread=True, ten_day=True) if fc_arg
                        else run_main_season(plot, yy, model, now, spec, observed))
             except Exception as exc:  # noqa: BLE001 - the main model never stops the update
                 kept = (out_dir / plot / f"{season}_main.json").exists()
@@ -547,6 +569,12 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                     deep_built = True
                 except OSError:
                     pass
+            td = run.pop("_ten_day", None)
+            if td is not None and "error" in td:
+                warnings.append({"level": "warning", "source": f"ten_day:{plot}",
+                                 "message": f"no ten-day range at {SITES[plot]}: {td['error']}"})
+            elif td is not None:
+                ranges[plot] = td
             # ADR-580: where slightly different weather changes the layers. A failed day keeps the last file: the
             # page uses it only with the run it was made for (run_id).
             sp = run.pop("_spread", None)
@@ -566,6 +594,11 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                                      "generated_utc": now.isoformat(timespec="seconds"), "main": run},
                                     separators=(",", ":")))
             built.setdefault(plot, []).append(season)
+    if y in (seasons or [y]):
+        from snowagent.ops.ten_day import write_file
+
+        write_file(out_dir, ranges, {"id": genome.agent_id, "name": model.name, "genome_hash": genome.genome_hash,
+                                     "code_version": code_version()}, now)
     if deep_built:
         from snowagent.web import deep_slab as ds
 
@@ -576,4 +609,5 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
                        "chosen_utc": model.chosen_utc, "decision": model.decision}}
     out_dir.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, indent=1))
-    return {"model": genome.agent_id, "plots": built, "forecasts": fc_built, "warnings": warnings}
+    return {"model": genome.agent_id, "plots": built, "forecasts": fc_built, "ten_day": sorted(ranges),
+            "warnings": warnings}

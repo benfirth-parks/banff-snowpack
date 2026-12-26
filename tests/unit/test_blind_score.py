@@ -227,6 +227,37 @@ def test_an_entry_frozen_with_the_hardness_fix_keeps_its_own_fit_file(tmp_path):
     assert frozen_fix(tmp_path, "2026-2027", "a", on) == f
 
 
+def test_an_entry_frozen_with_the_layer_cuts_keeps_its_own_odds_file(tmp_path, monkeypatch):
+    """ADR-801: as the hardness fix, for the layer thickness odds; the variables are put back after the scoring."""
+    import os
+    from types import SimpleNamespace
+
+    import pytest
+
+    from snowagent.ops.blind_test import FROZEN_ODDS, _frozen_files, frozen_odds
+
+    on, off = SimpleNamespace(genes={"col_layer_cuts": "on"}), SimpleNamespace(genes={})
+    assert frozen_odds(tmp_path, "2026-2027", "a", off) is None
+    with pytest.raises(FileNotFoundError):
+        frozen_odds(tmp_path, "2026-2027", "a", on)
+    f = tmp_path / FROZEN_ODDS / "2026-2027" / "a.json"
+    f.parent.mkdir(parents=True)
+    f.write_text("{}")
+    assert frozen_odds(tmp_path, "2026-2027", "a", on) == f
+    monkeypatch.setenv("SNOWAGENT_HARDFIX", "before")
+    monkeypatch.delenv("SNOWAGENT_LAYER_ODDS", raising=False)
+    with _frozen_files(f, f):
+        assert os.environ["SNOWAGENT_HARDFIX"] == os.environ["SNOWAGENT_LAYER_ODDS"] == str(f.resolve())
+    assert os.environ["SNOWAGENT_HARDFIX"] == "before" and "SNOWAGENT_LAYER_ODDS" not in os.environ
+
+
+def test_the_2026_27_candidate_entry_has_its_frozen_files():
+    from pathlib import Path
+
+    for d in ("blind_test_hardfix", "blind_test_layer_odds"):
+        assert (Path(__file__).resolve().parents[2] / "config" / d / "2026-2027/process_settle-eca70207d4.json").is_file()
+
+
 def test_the_2026_27_main_model_entry_has_its_frozen_fit():
     from pathlib import Path
 

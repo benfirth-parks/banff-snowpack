@@ -34,7 +34,7 @@
     crusts: { name: "Crusts in the snowpack", unit: "", fmt: (v) => `${Math.round(v)}` },
     // ADR-365: groups of spots whose modelled profiles look alike (live/groups.json from the daily build); a reading aid
     group: { name: "Groups of similar snowpacks (model only)", unit: "", cat: true, fmt: (v) => { const g = groupInfo(v); return g ? `${g.id}: ${g.name}` : `group ${v}`; } },
-    reliab: { name: "How sure the layers are (past pits)", unit: "%", fmt: (v) => `${Math.round(v)}%`, rel: true },  // ADR-440
+    reliab: { name: "How sure the layers are (past pits and ten weather runs)", unit: "%", fmt: (v) => `${Math.round(v)}%`, rel: true },  // ADR-440
   };
   const GROUP_COL = ["#E69F00", "#56B4E9", "#009E73", "#CC79A7", "#0072B2", "#D55E00"];  // Okabe-Ito, colour-blind safe
   const curGroups = (k = liveKeys()[S.lt] || "now") => (S.live && S.live.groups && S.live.groups.times[k]) || null;
@@ -59,6 +59,8 @@
     }
     return out;
   }
+  // ADR-743: ten runs on slightly different weather, for the current profile only
+  const liveRuns = (id, t) => (REL && S.unsure ? REL.runsAt(S.unsure, S.unsureFit, S.live.index.run_id, id, t) : null);
   const liveKeys = () => ["now", ...Object.keys((S.live && S.live.forecastKeys) || [])];
   function liveState(rec, k) {
     // layers and most-unstable layer at the nowcast ("now") or a forecast step ("+24h" ...)
@@ -74,7 +76,7 @@
     if (metric === "dhs") { const n = liveState(rec, "now"); return st.hs != null && n && n.hs != null ? st.hs - n.hs : null; }
     if (metric === "instab") return st.pmax && st.pmax[0] != null ? st.pmax[0] * 100 : null;
     if (metric === "pslab") return k === "now" ? (rec.ps_signal || {})[st.t] ?? null : ((rec.forecast || {})[k] || {}).ps ?? null;
-    if (metric === "reliab") { const e = S.rel && REL.covers(S.rel, st.t) ? REL.expected(S.rel, st.layers) : null; return e == null ? null : 100 * e; }
+    if (metric === "reliab") { const e = S.rel && REL.covers(S.rel, st.t) ? REL.expected(S.rel, st.layers, k === "now" ? liveRuns(rec.id, st.t) : null) : null; return e == null ? null : 100 * e; }
     const tot = st.layers.reduce((a, l) => a + (l[0] > 0 ? l[0] : 0), 0); if (!tot) return null;
     if (metric === "facet") return 100 * st.layers.filter((l) => /^(FC|DH)/.test(l[1])).reduce((a, l) => a + l[0], 0) / tot;
     if (metric === "crusts") return mergeLive(st.layers).filter((l) => l[1] === "MFcr").length;
@@ -414,7 +416,10 @@
     if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days better than the instability number but not checked against field pits."}` }));
     else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
     if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
-    if (curMetric().rel) lg.append(el("span", { text: `· about how much of the profile past pits would show as the same layer type, December to April. It follows which layers are drawn, not the terrain, and it read about 10 points too high at the ${S.rel.by_height[2].pits} high pits away from the plots` }));
+    const runsNow = isLive() && S.unsure && liveKeys()[S.lt] === "now";  // ADR-743
+    if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· low = less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
+    else if (curMetric().rel && isLive() && S.unsure) lg.append(el("span", { text: '· the ten weather runs cover the current snowpack only: forecast steps use past pits alone, so don\'t compare them with "now"' }));
+    if (curMetric().rel && !runsNow) lg.append(el("span", { text: `· about how much of the profile past pits would show as the same layer type, December to April. It follows which layers are drawn, not the terrain, and it read about 10 points too high at the ${S.rel.by_height[2].pits} high pits away from the plots` }));
     if (S.rel && S.pits) lg.append(el("span", { text: "· white circles: past pits, with the percent of depth where the map had the right layer type" }));
     if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
     if (S.idx.spots.some((s) => s.named)) {
@@ -737,7 +742,8 @@
     if (!total) return;
     const iso = (W.dates && W.dates[S.snap]) || S.snap;  // ADR-440: past-pit agreement, default setting, December to April
     const rel = S.rel && (W.dates || S.variant === S.rel.variant) ? S.rel : null; const relOn = rel && REL.covers(rel, iso);
-    if (relOn) $("profile-rel").textContent = `Past pits would agree with about ${REL.pct(REL.expected(rel, layers) ?? 0)} of this profile. ` + (s.stationSpot ? "" : REL.placeWords(rel, s));
+    const runs = relOn && W.runs && S.snap === "now" ? W.runs : null;  // ADR-743
+    if (relOn) $("profile-rel").textContent = `Past pits would agree with about ${REL.pct(REL.expected(rel, layers, runs) ?? 0)} of this profile. ` + (runs ? "That counts in ten runs on slightly different weather. " : "") + (s.stationSpot ? "" : REL.placeWords(rel, s));
     else if (rel) $("profile-rel").textContent = "No past pits to judge the layers by at this time of year (they run December to April).";
     const top = [...layers].reverse();
     const hoarLines = ((W.rsh && W.rsh[S.snap]) || []).filter((x) => x[1] != null && x[1] >= 1 && x[1] <= total).sort((a, b) => a[1] - b[1]);
@@ -755,7 +761,7 @@
       const ly = 10 + (i + 0.5) * ((ht - 20) / top.length);
       svg.append(sv("path", { d: `M${30 + colW + 2},${(y1 + y2) / 2} L${30 + colW + 18},${ly}`, stroke: "var(--axis)", fill: "none" }));
       const t = sv("text", { x: 30 + colW + 22, y: ly + 3.5, class: "lab" }); t.textContent = `${th < 1 ? th.toFixed(1) : Math.round(th)} cm  ${gname(g)}`; svg.append(t);
-      const ra = relOn ? REL.layer(rel, g, z - th, z, total) : null;
+      const ra = relOn ? REL.layer(rel, g, z - th, z, total, runs) : null;
       if (ra) {
         const rt = sv("text", { x: 312, y: ly + 3.5, "text-anchor": "end", class: "relnum" }); rt.textContent = REL.short(ra);
         rt.addEventListener("pointermove", (e) => showTip(e, `<b>${gname(g)}</b><br>${REL.words(ra)}`)); rt.addEventListener("pointerleave", hideTip);
@@ -817,6 +823,7 @@
       W.profiles[k] = mergeLive(rec.profiles[k]); W.pmax[k] = (rec.pmax || {})[k]; W.dates[k] = k; W.labels[k] = fmtDate(k.slice(0, 10)); W.longLabels[k] = fmtDateY(k.slice(0, 10));
     }
     W.profiles.now = mergeLive(now.layers); W.pmax.now = now.pmax; W.dates.now = now.t; W.labels.now = "Now"; W.longLabels.now = `Now (${fmtHour(now.t)})`;
+    W.runs = liveRuns(rec.id, now.t);
     for (const k of Object.keys(rec.forecast || {})) {
       const f = liveState(rec, k); W.profiles[k] = mergeLive(f.layers); W.pmax[k] = f.pmax; W.dates[k] = f.t; W.labels[k] = `Forecast ${k}`; W.longLabels[k] = `Forecast ${k} (${fmtHour(f.t)})`;
     }
@@ -964,6 +971,10 @@
       } catch (e) { S.rsh = null; }
     } catch (e) { S.live = null; }
     try { S.rel = REL ? await getJSON(BASE + "reliability.json") : null; } catch (e) { S.rel = null; }
+    try {  // ADR-743: optional files
+      const [u, f] = S.live && S.rel ? await Promise.all([getJSON(BASE + "live/unsure.json"), getJSON(BASE + "weather_copies.json")]) : [null, null];
+      if (u && f && u.run_id === S.live.index.run_id) { S.unsure = u; S.unsureFit = f; }
+    } catch (e) { S.unsure = null; }
     setupControls(); drawReliability(); drawGrains(); trace(); resetForecastBox(); await ensureInstab(); computeScale(); setupMap(); refresh();
   }
   main();

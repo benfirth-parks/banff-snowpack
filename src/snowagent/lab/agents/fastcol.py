@@ -1,5 +1,6 @@
 """The column model's hourly loop, compiled (ADR-545; owner's eighth list, 2026-12-23): ``fastcol.c`` run from
-``column.simulate`` in place of the Python loop, with the same numbers to the last bit.
+``column.simulate`` in place of the Python loop, with the same numbers to the last bit. ``run_at`` reads a
+run on the way for the regional map (ADR-750).
 
 The Python code in ``column.py`` and ``process.py`` stays the reference and is what runs whenever this module cannot
 vouch for the compiled copy. ``run`` returns None, and the caller steps the column in Python, when:
@@ -24,6 +25,7 @@ then everything still works, at the Python version's speed.
 
 from __future__ import annotations
 
+import copy
 import ctypes
 import hashlib
 import inspect
@@ -35,7 +37,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass, field
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -199,7 +203,7 @@ class _Library:
         self.run = lib.fastcol_run
         self.run.restype = ctypes.c_int
         self.run.argtypes = [dp, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, dp,
-                             ctypes.c_double, dp, ip, ip, ip, ctypes.c_int, dp]
+                             ctypes.c_double, dp, ip, ip, ip, ctypes.c_int, dp, dp, ip, ctypes.c_int, dp, ip, ip]
         self.share = lib.fastcol_snow_share
         self.share.restype = None
         self.share.argtypes = [ctypes.c_int, dp, dp, dp, ctypes.c_double, ctypes.c_int, dp]
@@ -377,9 +381,18 @@ def handles(ext) -> bool:
             and library() is not None)
 
 
-def run(st, g: dict, ext, horizon_h: float, lib: _Library | None = None):
+@dataclass
+class Track:
+    """What ``run`` is to keep on the way: the snow depth after every hour, and the column at the hours ``at``."""
+
+    at: list[int]  # hours on the run's own clock (0: its first hour), in increasing order
+    hs: np.ndarray | None = None  # filled by the run, one per hour stepped
+    cols: list = field(default_factory=list)  # filled by the run, one Column per hour of ``at``
+
+
+def run(st, g: dict, ext, horizon_h: float, lib: _Library | None = None, track: Track | None = None):
     """The column at ``horizon_h`` and its notes from a run just begun (``column.begin_run``), or None when the
-    Python loop has to do it. ``st`` is only changed when the run succeeds."""
+    Python loop has to do it. ``st`` and ``track`` are only changed when the run succeeds."""
     from snowagent.lab.agents import process as pr
 
     process = type(ext) is pr.ProcessExt
@@ -405,15 +418,31 @@ def run(st, g: dict, ext, horizon_h: float, lib: _Library | None = None):
     code2 = np.full(lib.cap, -1, dtype=np.intc)
     code2[:n] = [-1 if c is None else seconds.index(c) for c in col.code2]
     tot = np.zeros(5)
+    kept: tuple = (None, None, 0, None, None, None)  # nothing on the way
+    if track is not None:
+        if any(b <= a for a, b in pairwise([-1, *track.at])) or (track.at and track.at[-1] >= wx.shape[1]):
+            raise ValueError("track.at must be increasing hours inside the run")
+        hs, at, k = np.zeros(wx.shape[1]), np.array(track.at, dtype=np.intc), len(track.at)
+        snap, snap_int = np.empty((k, len(ROWS), lib.cap)), np.empty((k, 3, lib.cap), dtype=np.intc)
+        snap_n = np.zeros(k, dtype=np.intc)
+        kept = (_d(hs), _i(at), k, _d(snap), _i(snap_int), _i(snap_n))
     m = lib.run(_d(_params(g, ext, process)), lib.exp, lib.exp_data, lib.gtsv, wx.shape[1], _d(wx),
-                float(st.hs_off), _d(state), _i(cls), _i(code), _i(code2), n, _d(tot))
+                float(st.hs_off), _d(state), _i(cls), _i(code), _i(code2), n, _d(tot), *kept)
     if m < 0:
         return None
-    for k, name in enumerate(ROWS):
-        setattr(col, name, state[k, :m].astype(bool) if name == "new" else state[k, :m].copy())
-    col.cls = [CLASSES[k] for k in cls[:m]]
-    col.code = [names[k] for k in code[:m]]
-    col.code2 = [None if k < 0 else seconds[k] for k in code2[:m]]
+
+    def fill(c, rows, kinds, m):
+        for k, name in enumerate(ROWS):
+            setattr(c, name, rows[k, :m].astype(bool) if name == "new" else rows[k, :m].copy())
+        c.cls = [CLASSES[k] for k in kinds[0][:m]]
+        c.code = [names[k] for k in kinds[1][:m]]
+        c.code2 = [None if k < 0 else seconds[k] for k in kinds[2][:m]]
+        return c
+
+    fill(col, state, (cls, code, code2), m)
+    if track is not None:
+        track.hs = hs
+        track.cols = [fill(type(col).empty(), snap[k], snap_int[k], int(snap_n[k])) for k in range(len(snap_n))]
     # numpy and Python round halves of a printed digit differently: keep the type the Python loop ends up with
     sensor, melt = tot[0] if tot[0] else 0.0, tot[3] if tot[4] else 0.0
     st.notes |= {"hours": wx.shape[1], "sensor_snow_m": round(sensor, 3), "precip_snow_mm": round(float(tot[1]), 3),
@@ -421,4 +450,35 @@ def run(st, g: dict, ext, horizon_h: float, lib: _Library | None = None):
     return col, st.notes
 
 
-__all__ = ["REFERENCE_SHA", "enabled", "handles", "library", "reference_sha", "reference_unchanged", "run", "same"]
+def run_at(wx, pit, g: dict, new_ext, plot: str, horizon_h: float, hours):
+    """A run read on the way (the regional map, ADR-750): the snow depth (m) after each hour of ``wx`` (NaN for an hour
+    not stepped) and an iterator of ``(column, i)`` at the hours ``hours`` (indices into ``wx.t``; those outside the run
+    are left out), in time order. Compiled where ``handles`` allows it, otherwise ``column.run_hours``: the same numbers
+    either way. ``new_ext`` makes a fresh extension (``main_model.model_parts``)."""
+    from snowagent.lab.agents import column as cm
+
+    want = sorted({int(i) for i in hours})
+    depth = np.full(len(wx.t), np.nan)
+    ext = new_ext()
+    if handles(ext):
+        st = cm.begin_run(wx, pit, g, ext, plot)
+        late = np.flatnonzero(wx.t[st.i0:] > horizon_h + 1e-6)
+        end = st.i0 + int(late[0]) if len(late) else len(wx.t)
+        want = [i for i in want if st.i0 <= i < end]
+        track = Track([i - st.i0 for i in want])
+        if run(st, g, ext, horizon_h, track=track) is not None:
+            depth[st.i0:end] = track.hs
+            return depth, zip(track.cols, want, strict=True)
+        ext = new_ext()
+    picked, wanted = [], set(want)
+    for col, _notes, i in cm.run_hours(wx, pit, g, ext, plot, horizon_h):
+        if i < 0:
+            continue
+        depth[i] = col.hs
+        if i in wanted:
+            picked.append((copy.deepcopy(col), i))
+    return depth, iter(picked)
+
+
+__all__ = ["REFERENCE_SHA", "Track", "enabled", "handles", "library", "reference_sha", "reference_unchanged", "run",
+           "run_at", "same"]

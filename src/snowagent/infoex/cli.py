@@ -7,6 +7,7 @@
     snowagent-infoex check /Volumes/InfoEx                # which tables were recognised (headings only)
     snowagent-infoex score /Volumes/InfoEx                # results written inside the vault, nothing shown
     snowagent-infoex score /Volumes/InfoEx --show         # ... and the summary printed on your screen
+    snowagent-infoex bank /Volumes/InfoEx --pack PACK --models FILE   # do the records rank models as hidden pits do?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -24,8 +26,20 @@ from typing import Annotated
 
 import typer
 
-from snowagent.infoex import TOOL_VERSION, formats, guard, model, report, samples, settings
+from snowagent.infoex import (
+    TOOL_VERSION,
+    exclude,
+    formats,
+    guard,
+    layerlink,
+    model,
+    report,
+    samples,
+    settings,
+    terms,
+)
 from snowagent.infoex import checks as C
+from snowagent.infoex.download import count_names, location_names
 
 app = typer.Typer(add_completion=False, help=__doc__, no_args_is_help=True, pretty_exceptions_enable=False)
 vault_app = typer.Typer(add_completion=False, help="Create, open, set up and close the encrypted vault.",
@@ -41,6 +55,14 @@ def _fail(msg: str) -> None:
 def _open(path: Path) -> guard.Vault:
     try:
         return guard.open_vault(path)
+    except guard.VaultError as e:
+        _fail(str(e))
+        raise
+
+
+def _settings(v: guard.Vault) -> settings.Settings:
+    try:
+        return settings.load(v.settings_file)
     except guard.VaultError as e:
         _fail(str(e))
         raise
@@ -108,19 +130,120 @@ def make_samples(out: Annotated[Path, typer.Argument(help="Folder for the invent
 def check(path: Path) -> None:
     """Which table each CSV was read as, how many rows, and any headings not used. Shows no record content."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     try:
         tables = formats.read_folder(v.incoming, v.fake, st.columns)
     except guard.VaultError as e:
         _fail(str(e))
-    for t in tables:
+    downloads = [t for t in tables if t.frame.empty or "rec" in t.frame]
+    if downloads:
+        _say_download(downloads, st)
+    for t in [t for t in tables if t not in downloads]:
         typer.echo(f"{t.file}: read as {t.kind}, {len(t.frame)} rows")
         if t.unknown_headings:
             typer.echo(f"  headings not used (skipped): {', '.join(t.unknown_headings)}")
         for f, n in t.bad_cells.items():
             typer.echo(f"  {n} cells in field '{f}' could not be read")
+    if tables:
+        try:
+            data, counts, undated = exclude.apply(formats.combine(tables), st)
+        except guard.VaultError as e:
+            _fail(str(e))
+        _say_exclusions(counts, undated)
+        _say_joined(data)
     if not tables:
         typer.echo(f"No CSV files in {v.incoming}.")
+
+
+def _say_joined(data: dict) -> None:
+    """How many layers of the layer table have a date now, as counts only."""
+    n = layerlink.join(data["pwl"])[1] if "pwl" in data else {"layers": 0}
+    if n["layers"]:
+        typer.echo(f"Layer table: {n['layers']} layers. Dated by their own name: {n['own']}. Joined to a dated name by ID: "
+                   f"{n['ID']}, by the days they were in use: {n['days']}. Left without a date: {n['none']}.")
+
+
+def _say_download(tables: list[formats.Table], st: settings.Settings) -> None:
+    """What was understood in InfoEx's own download, as counts and shares only."""
+    typer.echo(f"InfoEx download files read: {len({t.file for t in tables})}")
+    joined = formats.combine(tables)
+    for kind, df in joined.items():
+        parts = [t for t in tables if t.kind == kind]
+        n = sum(len(t.frame) for t in parts)
+        typer.echo(f"{kind}: {len(df)} rows" + (f" ({n - len(df)} repeats across files dropped)" if n > len(df) else ""))
+        for label, share in checks_of(kind, df, st):
+            typer.echo(f"  {label}: {'none filled in' if share is None else f'{share:.0%} understood'}")
+    bad: dict[tuple[str, str], int] = {}
+    for t in tables:
+        for f, k in t.bad_cells.items():
+            bad[(t.kind, f)] = bad.get((t.kind, f), 0) + k
+    for (kind, f), k in bad.items():
+        typer.echo(f"  {kind}: {k} not readable in '{f}' (repeats counted)")
+    shapes: dict[str, dict[str, int]] = {}
+    for t in tables:
+        for col, c in t.shapes.items():
+            have = shapes.setdefault(col, {})
+            for k, n in c.items():
+                have[k] = have.get(k, 0) + n
+    typer.echo("How the layer and test columns are filled in (counts only, repeats counted):")
+    for col, c in shapes.items():
+        rest = ", ".join(f"{n} {k}" for k, n in c.items() if k not in ("records", "filled") and n)
+        typer.echo(f"  {col}: {c['filled']} filled in, {c['records']} records" + (f" ({rest})" if rest else ""))
+
+
+def checks_of(kind: str, df, st: settings.Settings) -> list[tuple[str, float | None]]:
+    """(field, share of its filled-in cells the checks can use) for the fields that matter; None when all are blank."""
+    def share(col, ok):
+        cells = [] if col not in df else [v for v in df[col] if not exclude._blank(v)]
+        return None if not cells else sum(bool(ok(v)) for v in cells) / len(cells)
+
+    placed = ("place matched to a plot", share("location", lambda v: any(n in st.locations for n in location_names(v))))
+    if kind == "avalanche":
+        return [placed, ("character", share("character", terms.known_character))]
+    if kind == "test":
+        return [placed, ("depth found in the test", None if df.empty else float(df["depth_cm"].notna().mean()))]
+    if kind == "weather":
+        return [placed]
+    if kind == "pwl":
+        if "mention" in df:  # layers named in other tables are listed with the columns below
+            df = df[df["mention"].isna()]
+        return [("burial date in the layer name", share("layer_name", lambda v: terms.date_in_name(v, "2000-2001"))),
+                ("layer type", share("grain", terms.grain_family))]
+    if kind == "hazard":
+        named = df[df["problem"].notna()]
+        return [("problem type", share("problem", terms.known_character)),
+                ("sensitivity and distribution", float(named["likelihood_rank"].notna().mean()) if len(named) else None)]
+    return []
+
+
+@app.command("locations")
+def locations(path: Path) -> None:
+    """List the place names in your files in <vault>/locations.yaml, for you to match to plots. Prints no names."""
+    v = _open(path)
+    st = _settings(v)
+    try:
+        tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data = formats.combine(tables)
+        exclude.require_list(st)
+        cells = [c for k in ("avalanche", "test", "weather", "profile") if k in data and "location" in data[k]
+                 for c in data[k]["location"].dropna()]
+        names = count_names(cells)
+        settings.write_locations(v.root, names)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"{len(names)} place names listed in {v.root / settings.LOCATIONS_FILE}. Open it, write a plot after the "
+               "places that stand for one, and save.")
+
+
+def _say_exclusions(counts: list[int], undated: int) -> None:
+    """Entry numbers and counts for the owner's own screen: no dates or places."""
+    for i, n in enumerate(counts, 1):
+        typer.echo(f"Fatality exclusion entry {i}: {n} records left out"
+                   + ("" if n else " (check its dates and place, unless you already removed those records)"))
+    if not counts:
+        typer.echo("Fatality exclusion list: empty, nothing left out")
+    if undated:
+        typer.echo(f"  {undated} records without a readable date left out (they cannot be checked against the list)")
 
 
 def _inputs(tables: list[formats.Table], folder: Path) -> dict:
@@ -136,12 +259,13 @@ def score(path: Path,
                                                          "repository's web/research-data)")] = None) -> None:
     """Check the model against the vault's records. Results go to <vault>/results/<time>/ and nowhere else."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     try:
         tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data, counts, undated = exclude.apply(formats.combine(tables), st)
     except guard.VaultError as e:
         _fail(str(e))
-    data = formats.combine(tables)
+    _say_exclusions(counts, undated)
     mdir = model_dir or (Path(st.model_dir).expanduser() if st.model_dir else guard.repo_root() / "web" / "research-data")
     md = model.load(mdir, st.plots)
     if not md.trackers:
@@ -160,12 +284,93 @@ def score(path: Path,
         typer.echo((out / "summary.md").read_text())
 
 
+Pack = Annotated[Path, typer.Option("--pack", help="the unzipped training pack")]
+
+
+def _training(path: Path, pack: Path, need_data: bool = True, join: bool = False):
+    """(vault, records for training or None, this training's folder name)."""
+    from snowagent.infoex import train as T
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        T.load_pack(pack)
+        tables = formats.read_folder(v.incoming, v.fake, st.columns)
+        data, counts, undated = exclude.apply(formats.combine(tables), st)
+    except guard.VaultError as e:
+        _fail(str(e))
+    files = sorted(x["sha256"] or "" for x in _inputs(tables, v.incoming)["files"])
+    keep = st.model_dump(mode="json", include={"plots", "region_wide_plots", "locations", "matching", "first_season", "last_season"})
+    name = hashlib.sha256(json.dumps([files, keep, exclude.list_hash(st)], sort_keys=True).encode()).hexdigest()[:12]
+    return v, (T.observed(data, st, join) if need_data else None), name, counts, undated
+
+
+@app.command("train")
+def train(path: Path, pack: Pack,
+          workers: Annotated[int, typer.Option(help="model runs at a time (default: all cores but two)")] = 0) -> None:
+    """Train the snowpack model against the pits and the vault's records. Every score stays in <vault>/training/."""
+    from snowagent.infoex import train as T
+
+    pack = pack.expanduser()
+    v, obs, name, counts, undated = _training(path, pack)
+    _say_exclusions(counts, undated)
+    if not obs.layers and not obs.depth:
+        _fail("No dated weak layer or snow depth in the open winters could be matched to a plot. Run `check` first.")
+    typer.echo(f"Records used: weak layers in {len({s for _, s in obs.layers})} winters, snow depth in "
+               f"{len({s for _, s in obs.depth})}. 2023-24 onward is left out.")
+    try:
+        T.run(pack, v.root, obs, name, workers or max(1, (os.cpu_count() or 4) - 2), typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo("Training finished. Next: snowagent-infoex train-export (the settings only).")
+
+
+@app.command("train-export")
+def train_export(path: Path, pack: Pack,
+                 out: Annotated[Path, typer.Option("--out", help="file for the settings, outside the vault")]) -> None:
+    """Copy out the trained model settings only: no record, score or count."""
+    from snowagent.infoex import train as T
+
+    pack, out = pack.expanduser(), out.expanduser()
+    v, _, name, _, _ = _training(path, pack, need_data=False)
+    try:
+        res = T.export(v.root / "training" / f"{T.pack_id(pack)}-{name}", pack)
+    except guard.VaultError as e:
+        _fail(str(e))
+    out.write_text(json.dumps(res, indent=1))
+    typer.echo(f"{len(res['runs'])} sets of model settings written to {out}. It holds no InfoEx record, score or count.")
+
+
+@app.command("bank")
+def bank(path: Path, pack: Pack,
+         models: Annotated[Path, typer.Option("--models", help="the models file (public)")],
+         show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False,
+         workers: Annotated[int, typer.Option(help="model runs at a time (default: all cores but two)")] = 0) -> None:
+    """Do stored models that fit the records better also score better on hidden pits? The answer stays in <vault>/bank/."""
+    from snowagent.infoex import bank as B
+    from snowagent.infoex import train as T
+
+    pack, models = pack.expanduser(), models.expanduser()
+    v, obs, name, counts, undated = _training(path, pack, join=True)
+    _say_exclusions(counts, undated)
+    if not obs.layers and not obs.depth:
+        _fail("No dated weak layer or snow depth in the open winters could be matched to a plot. Run `check` first.")
+    base = v.root / "bank" / T.pack_id(pack)
+    try:
+        out = B.answer(pack, models, obs, base / "runs", base / name, workers or max(1, (os.cpu_count() or 4) - 2), typer.echo)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
 @app.command("export-summary")
 def export_summary(path: Path,
                    run: Annotated[str | None, typer.Option(help="Results folder name (default: latest)")] = None) -> None:
     """Write an aggregate summary (small counts suppressed) INSIDE the vault, only if settings allow it."""
     v = _open(path)
-    st = settings.load(v.settings_file)
+    st = _settings(v)
     if not st.allow_summary_export:
         _fail("Not allowed: allow_summary_export is off in the vault's settings.yaml (your decision; it stays off "
               "unless you change it).")
@@ -173,7 +378,11 @@ def export_summary(path: Path,
     if not runs:
         _fail("No results yet: run `snowagent-infoex score` first.")
     src = (v.results / run) if run else runs[-1]
-    out = report.shareable(src / "summary.json", st)
+    try:
+        exclude.require_list(st)
+        out = report.shareable(src / "summary.json", st)
+    except guard.VaultError as e:
+        _fail(str(e))
     if sys.stdin.isatty() and not v.fake:
         typer.confirm("Write an aggregate summary file inside the vault for you to review?", abort=True)
     dest = v.root / "share" / f"summary-{src.name}.json"

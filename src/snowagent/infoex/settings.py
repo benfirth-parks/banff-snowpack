@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from snowagent.infoex.guard import VaultError
 
@@ -30,7 +32,32 @@ class Matching(BaseModel):
     deep_min_cm: float = 100.0       # deep persistent: slab at least this thick, or so labelled
 
 
+class FatalityExclusion(BaseModel):
+    """Days to leave out because records on them relate to a fatality (ADR-780)."""
+
+    model_config = ConfigDict(extra="forbid")
+    first: dt.date
+    last: dt.date
+    place: str | None = Field(None, min_length=1)  # plot or InfoEx location name; none = the whole day everywhere
+
+    @model_validator(mode="before")
+    @classmethod
+    def _one_date(cls, v):
+        """``date: X`` is short for ``first: X, last: X``."""
+        if isinstance(v, dict) and "date" in v and not {"first", "last"} & set(v):
+            v = {**v, "first": v["date"], "last": v["date"]}
+            del v["date"]
+        return v
+
+    @model_validator(mode="after")
+    def _in_order(self):
+        if self.last < self.first:
+            raise ValueError("last is before first")
+        return self
+
+
 class Settings(BaseModel):
+    fatality_exclusions: list[FatalityExclusion] | None = None  # None = not filled in yet: nothing is scored
     allow_summary_export: bool = False   # owner's open decision: off until he chooses otherwise
     min_cell: int = Field(10, ge=5)      # aggregate cells built from fewer records are suppressed in an export
     first_season: str = "2012-2013"
@@ -56,6 +83,15 @@ TEMPLATE = """# InfoEx vault settings (ADR-280). This file stays in the vault. N
 # you would still have to copy it out yourself.
 allow_summary_export: false
 min_cell: 10
+
+# Fatality-related records are always left out (ADR-780). The tools cannot recognise them, so list the dates here, or
+# write [] if there are none; nothing is scored until you do. Everything on a listed date is left out, in every table.
+# Include the days of any site investigation. Add a place (a plot name or an InfoEx location name) to leave out only
+# that place; records whose place is unclear are left out too. Example:
+# fatality_exclusions:
+#   - date: 2001-01-01
+#   - {first: 2001-02-01, last: 2001-02-04, place: "Example Location Name"}
+fatality_exclusions:
 
 # Winters to score. 2026-27 is the blind test winter: it stays out until the season is over.
 first_season: 2012-2013
@@ -96,11 +132,44 @@ model_dir:
 """
 
 
+LOCATIONS_FILE = "locations.yaml"
+LOCATIONS_HELP = """# InfoEx location names found in your files, most used first. This file stays in the vault.
+# After the colon, write the plot a place stands for: bow_summit, goats_eye, simpson, parker_ridge or all.
+# Leave the rest blank. Avalanches, tests and weather at a blank place are not scored.
+"""
+
+
+def load_locations(vault: Path) -> dict[str, str]:
+    """The owner's place list (``snowagent-infoex locations`` writes it): name -> plot, blanks left out."""
+    f = vault / LOCATIONS_FILE
+    if not f.is_file():
+        return {}
+    try:
+        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        items = [(str(k), str(v).strip()) for k, v in data.items() if v is not None and str(v).strip()]
+    except Exception as e:
+        raise VaultError(f"{LOCATIONS_FILE} could not be read ({type(e).__name__}).") from None
+    wrong = sorted({v for _, v in items} - {*PLOTS, "all"})
+    if wrong:
+        raise VaultError(f"{LOCATIONS_FILE}: {len(wrong)} plot name(s) not known. Use {', '.join(PLOTS)} or all.")
+    return dict(items)
+
+
+def write_locations(vault: Path, names: list[tuple[str, int]]) -> None:
+    """List place names with how often each is used, keeping the plots already filled in."""
+    have = load_locations(vault)
+    rows = names + [(n, 0) for n in have if n not in dict(names)]
+    body = "".join(f"{json.dumps(n, ensure_ascii=False)}: {have.get(n, '')}  # {c}\n" for n, c in rows)
+    (vault / LOCATIONS_FILE).write_text(LOCATIONS_HELP + body, encoding="utf-8")
+
+
 def load(path: Path) -> Settings:
     if not path.is_file():
         return Settings()
     try:
         data = yaml.safe_load(path.read_text()) or {}
-        return Settings.model_validate(data)
+        st = Settings.model_validate(data)
     except Exception as e:
         raise VaultError(f"{path.name} has a setting that could not be read ({type(e).__name__}).") from None
+    st.locations = {**load_locations(path.parent), **st.locations}
+    return st

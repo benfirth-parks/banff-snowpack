@@ -259,3 +259,12 @@ The order matters because each step may only use pits that no later-judged model
   `archive/region_live/2026-2027/issued/` (ADR-470, PR 283), complete from 7 December 2026. Earlier days and any later
   rerun are shown beside it, never instead. Reason: that archive did not exist when this file was written; no score
   was looked at to make this change.
+- 2026-12-24 05:05 UTC. New check beside the others, on Ben's card of 24 December: a season outlook saved unseen on
+  1 February 2027 (snow depth range and weak-base chance to 15 April), scored once on the full pits of 22 February to
+  15 April at the four older plots. Rules and marks in
+  `lab/analysis/season-outlook-2026-12-24/feb-2027/test-card.md`. It cannot change the model or any other check; a pass
+  earns one question to Ben about showing the outlook next winter. Reason: the 1 February start met its marks on past
+  winters but was not the deciding start date. No 2026-27 pit or score was read to write it.
+- 2026-12-25. B11: one of the two unused freezes was used today, 15:19:42 UTC: `process_settle-eca70207d4`, the main model of 24 December with
+  Hedstrom new-snow density, the grain blend and the new layer drawing (ADR-801). As issued, on Bow Summit, Goat's Eye and Simpson pits dug
+  after that time, beside check 1, never official. No 2026-27 pit or score was read to choose it. One freeze is left.

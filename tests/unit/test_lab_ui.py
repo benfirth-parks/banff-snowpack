@@ -427,6 +427,37 @@ def test_lab_app_command_launches_streamlit_local_only(tmp_path, monkeypatch):
     assert "no login" in res.output
 
 
+def test_stop_while_a_step_is_starting_still_ends_it(tmp_path, monkeypatch):
+    """A Stop that reaches the runner just before its step's process exists ends that step too."""
+    import json
+    import os
+    import signal
+    import sys
+    import time
+
+    from snowagent.lab.services import jobs
+
+    sleeper = [sys.executable, "-c", "import time; time.sleep(15)"]
+    (tmp_path / "job.json").write_text(json.dumps(
+        {"steps": [jobs.step("sleep", sleeper)], "log": str(tmp_path / "output.log"), "cwd": str(tmp_path)}))
+    real = jobs.subprocess.Popen
+
+    def popen(*a, **kw):
+        os.kill(os.getpid(), signal.SIGTERM)  # the runner alone gets it: the step has not started yet
+        return real(*a, **kw)
+
+    monkeypatch.setattr(jobs.subprocess, "Popen", popen)
+    before = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+    t0 = time.monotonic()
+    try:
+        assert jobs.run_job(tmp_path) == 1
+    finally:
+        for s, h in before.items():
+            signal.signal(s, h)
+    assert time.monotonic() - t0 < 10
+    assert json.loads((tmp_path / "status.json").read_text())["state"] == "stopped"
+
+
 def test_job_runs_detached_refuses_a_duplicate_stops_and_resumes(tmp_path):
     import sys
 

@@ -98,3 +98,14 @@ def test_season_check_file_and_site_list_show_a_copied_report_once(tmp_path, mon
     assert build.write_public(web, arc) == {"goats_eye": 1}
     site = json.loads((web / "goats_eye" / "2026-2027_public.json").read_text())
     assert "check" not in site["reports"][0] and "read" not in site["reports"][0]  # off the site (owner)
+
+
+def test_surface_hoar_something_broke_on_is_buried_not_on_the_surface():
+    def hoar(text):
+        return [(s.where, s.depth_cm) for s in read_text(text)[0] if s.kind == "surface_hoar"]
+
+    assert hoar("Strong planar fracture at 40cm on surface hoar layer") == [("buried", 40.0)]
+    assert hoar("Avalanche ran on surface hoar.") == [("buried", None)]
+    assert hoar("Surface hoar on the surface.") == [("surface", None)]
+    assert hoar("8 mm surface hoar growing on the surface") == [("surface", None)]
+    assert hoar("Collapses on the surface hoar. We found the surface hoar down 52cm.") == [("buried", 52.0)]

@@ -99,13 +99,26 @@ summer) are one `info` entry, never a failed step.
 The fetch also keeps the 00 UTC GEFS ensemble runs of the last 3 days (`archive/forecasts/gefs`, November to April,
 10-30 s a run; commit them with the other archives), and `update build` turns the newest into
 `web/data/storm_chance.json`, the chance of 15 cm or more in a day on the Today page (ADR-352).
+It also keeps the newest run's ten-day weather of 11 members (`archive/forecasts/gefs_ten_day`, about 40 s and 85 kB a
+day, 1 November to 5 April; commit it too); the main-model step turns it into `web/data/ten_day_range.json` (ADR-690).
 
-The fetch also stores, once a day after 06 UTC from November to April, nine weather models' hourly precipitation
+The fetch also stores, once a day from November to April, nine weather models' hourly precipitation
 at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small
 file a day, never rewritten; commit it with the other archives). `update build` uses their scaled average as the
 snowfall of hours 48-72 of the main model's forecast (ADR-405, `config/forecast_blend.json`). Open-Meteo's free limit
 is per address and per day: when the fetch is refused the step leaves a note, the forecast keeps GFS snowfall for day
 3, and the next fetch tries again.
+
+A second Open-Meteo request a day stores the same nine models' temperature, humidity, wind, sun and precipitation at
+all five plots (`archive/forecasts/model_runs`, one file of about 50 kB a day; commit it with the other archives).
+`update build` steps the main model's newest 3-day forecast once on each model (`models` of that issue in
+`<season>_main_forecasts.json`) and the Today page shows how far they are apart (ADR-611, `config/model_runs.json`).
+When the request is refused, the page shows no spread for that day's forecast.
+
+Both requests run on their own at 00:05 UTC, just after Open-Meteo's daily limit starts again (ADR-845):
+`snowagent update fetch-models`, then commit `archive/forecasts/model_blend` and `archive/forecasts/model_runs`. The
+morning fetch finds the day's files and does not ask again; without them it tries as before. To go back to the morning
+only: stop the evening run and set `from_hour_utc` to 6 in `config/model_runs.json` and `config/forecast_blend.json`.
 
 Parker Ridge (ADR-139) has a `new_sites` part of the fetch: Big Bend and Tangle Ridge from FTS360 (archived in
 `archive/fts360/<key>`, converted to `data/interim/new_sites/stations`), GFS and HRDPS at `parker_ridge_plot` into
@@ -157,6 +170,10 @@ it is a running check only: nothing is tuned on the live (blind-test) season.
 The same step keeps the whole run as issued in `archive/region_live/<season>/issued/` (ADR-470; committed in step 5 with
 the rest of `archive/`; never edit or delete one). A `region:issued` warning means the day was not kept: after the
 publish, recover it from the `site` branch with `scripts/recover_region_issued.py`.
+Since ADR-743 each spot is stepped ten more times on slightly different weather, up to "now", and `unsure.json` says how many
+of the ten draw another layer type (about 1 s per spot on the compiled column; `unsure_spots` in the step's result counts
+them). Zero spots means the compiled column did not run (no C compiler, or a rule changed without `fastcol.c`): the map
+still publishes, with the past-pit numbers alone.
 Since ADR-205 the spots take RDPS 10 km (`data/interim/forecasts/region/rdps`, step `region:rdps`) where it has
 the hour, GFS before that. The Datamart keeps ~7 weeks of RDPS: a container that misses more than that loses those
 days to GFS (a fresh container re-extracts what is still there in ~25 min).
@@ -226,6 +243,10 @@ The pull request that changes `config/site_main_model.json` adds the entry at th
 model's id and the scores from the change's own report (our score and the published measure, past and check winters,
 from a pit and weather-only). Leave out what was not measured; never estimate it. `python scripts/research_updates.py
 check` and the unit tests fail while the current main model has no entry.
+
+"For the date" on the Today page (ADR-747) needs no daily step either. After a main model change, and once a winter is
+finished, run `python scripts/build_past_winters.py` (about 4 minutes, needs `snowagent lab prepare` once) and commit
+`web/research-data/past_winters.json`; until then the page leaves its ground-layer line out.
 
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.

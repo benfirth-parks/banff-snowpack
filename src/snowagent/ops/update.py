@@ -180,7 +180,9 @@ STEP_EFFECT = {
              "(45 days)",
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
     "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
+    "gefs_ten_day": "no new ten-day ensemble run archived; the ten-day range is not shown without a recent run",
     "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses GFS snowfall",
+    "model_runs": "the nine weather models were not fetched; the Today page shows no spread for today's forecast",
     "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
     "era5": "no new ERA5 months this run; retried at the next fetch",
     "new_sites": "no new inputs for a plot outside Banff this run (Parker Ridge's stations, forecasts or ERA5 box, or "
@@ -708,6 +710,29 @@ def fetch_new_sites(now: pd.Timestamp | None = None) -> dict:
     return out
 
 
+DROPPED = ("ConnectionError", "ReadTimeout", "ConnectTimeout", "ChunkedEncodingError")  # not HTTPError (a refusal)
+
+
+def fetch_models(now: pd.Timestamp | None = None) -> dict:
+    """Only the two nine-model requests (ADR-405, ADR-611), for a run just after 00 UTC, when Open-Meteo's daily limit
+    starts again (ADR-845). A day that is already stored is not asked for twice. A dropped connection gets one second
+    try, since nothing else runs after this until the morning; a refusal does not."""
+    from snowagent.ops.model_blend import fetch_blend
+    from snowagent.ops.model_runs import fetch_runs
+
+    now = now or pd.Timestamp.now(tz="UTC")
+    res: dict = {}
+    for name, ask in (("model_blend", fetch_blend), ("model_runs", fetch_runs)):
+        res[name] = ask(now)
+        if (res[name].get("failed") or "").startswith(DROPPED):
+            res[name] = ask(now)
+    res["warnings"] = [w for r in list(res.values()) for w in r["warnings"]]
+    res["failed_steps"] = [{"step": k, "error": res[k]["failed"]} for k in ("model_blend", "model_runs")
+                           if res[k].get("failed")]
+    res["ok"] = not res["failed_steps"]
+    return res
+
+
 def fetch(now: pd.Timestamp | None = None) -> dict:
     """Every source in its own error boundary (``Steps``): a failed source is ``None`` in the result, listed in
     ``failed_steps`` and as an ``error`` warning; ``ok`` is false when any step failed."""
@@ -723,9 +748,17 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     from snowagent.ops.storm_chance import fetch_gefs  # ensemble precipitation at the plots (ADR-352)
 
     res["gefs"] = step("gefs", fetch_gefs, now)
+    from snowagent.ops.ten_day import fetch_ten_day  # the ensemble's weather for ten days (ADR-690)
+
+    res["gefs_ten_day"] = step("gefs_ten_day", fetch_ten_day, now)
     from snowagent.ops.model_blend import fetch_blend  # several models' snowfall for forecast day 3 (ADR-405)
 
     res["model_blend"] = step("model_blend", fetch_blend, now)
+    from snowagent.ops.model_runs import (
+        fetch_runs,  # nine models' weather, for the forecast's spread (ADR-611)
+    )
+
+    res["model_runs"] = step("model_runs", fetch_runs, now)
     from snowagent.ops.region_live import (  # GFS and RDPS at the named regional spots (ADR-201, ADR-205)
         fetch_region_gfs,
         fetch_region_hrdps,
@@ -744,7 +777,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's and Tak Falls' inputs (ADR-139, ADR-353)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "region_gfs", "region_rdps", "region_hrdps", "era5",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "model_runs", "region_gfs", "region_rdps",
+                                   "region_hrdps", "era5",
                                    "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]
@@ -984,6 +1018,9 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
 
     res["main_model"] = step("main_model", build_main, y, out_dir, now,
                              default={"model": None, "plots": {}, "warnings": []})
+    from snowagent.ops.what_if import build_what_if  # its latest forecast on made-up weather (ADR-695)
+
+    res["what_if"] = step("what_if", build_what_if, y, out_dir, now, default={"plots": [], "warnings": []})
     from snowagent.ops.forecast_check import (
         check_main_forecasts,  # its 72 h forecasts vs the sensors (ADR-223)
     )
@@ -1026,6 +1063,7 @@ def build(now: pd.Timestamp | None = None, workers: int = 4, out_dir: Path = WEB
     warnings += observed_warnings  # profile files kept but not read (ADR-048)
     warnings += res["site_agents"]["warnings"]  # an experimental agent skipped or failed (ADR-084)
     warnings += res["main_model"]["warnings"]  # the main model not run at a plot: standard SNOWPACK shown (ADR-137)
+    warnings += res["what_if"]["warnings"]  # no what-if runs at a plot today (ADR-695)
     warnings += res["main_forecast_check"]["warnings"]  # a plot's forecast check skipped (ADR-223)
     warnings += res["pillow_check"]["warnings"]  # a plot's snow pillow check skipped (ADR-498)
     warnings += res["storm_chance"]["warnings"]  # no recent GEFS run (ADR-352)

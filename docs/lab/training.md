@@ -1771,3 +1771,93 @@ No promotion is claimed. Against SNOWPACK both winners pass clearly, but against
 Docs only. No model, score, site or config change.
 
 Research and decision support only, not an avalanche forecast.
+
+## Clean check of the seed-118 early-season winner, on a hardness fix refitted without the held-out winters (2026-12-24)
+
+The hardness fix behind the full checks of 19 and 20 December was fitted on the three fixed held-out winters (2020-21, 2021-22
+and 2022-23), so those checks were not clean (ADR-245, ADR-246). Under the owner's approval (dashboard `snowpack-104-p27`), the
+Mac refitted the fix without those winters (`hardfix-refit-clean-s118-s119-2026-12-24`: 22,994 layers from 1,076 cases, 94 s;
+in-sample hardness error 0.708 to 0.435 on pits and 0.792 to 0.463 on hidden pits), then ran the seed-118 full-strength check
+on it (`check-loso-train-early-main-s118-2026-12-19-full-3s-cleanfit`, same settings, 08:02 to 08:52 UTC on 24 December).
+
+Same 50 held-out cases, pooled composite:
+
+| Check | Evolved | SNOWPACK | Against SNOWPACK | Against the main model |
+|---|---|---|---|---|
+| Earlier full check, fix fitted on the held-out winners (19 to 20 Dec) | 0.6558 | 0.4334 | +0.2224, 3 wins 0 losses, PASS | -0.0031, 1 win 2 losses, FAIL |
+| Clean full check, fix refitted without them (24 Dec) | 0.6504 | 0.4334 | +0.2170, 3 wins 0 losses, PASS | -0.0106, 0 wins 3 losses, FAIL |
+
+The clean fix lowers the seed-118 winner's margin over the main model a little, and it still does not beat it in any winter.
+The main model's own pooled composite also moved between the two runs (0.6589 to 0.6610), so the two runs are not perfectly like
+for like; both are recorded as the check wrote them. The start-genome caveat in the check log still applies: the genomes it
+started from have no recorded training history. No promotion is claimed and the site stays on `config/site_main_model.json`.
+
+The seed-119 full-strength check on the same clean fix is queued on the Mac (`check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`).
+
+## Clean full-strength check of the seed-119 early-season winner (2026-12-24)
+
+Run on the owner's Mac through the Mac queue (ADR-148), entry `check-loso-train-early-main-s119-2026-12-20-full-3s-cleanfit`, on the
+clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three fixed held-out winters), with the
+settings of the seed-118 clean check (10 rounds of 12, three fixed winters). It ran from 15:55 to 17:34 UTC on 24 December
+(about 1 h 40 min). The winner is `r06-x01-process_settle` (genome `train-early-main-s119-2026-12-20/10/1`); its training
+composite was 0.6449, in sample.
+
+Same 50 held-out cases, pooled composite:
+
+| Check | Evolved | SNOWPACK | Against SNOWPACK | Against the main model |
+|---|---|---|---|---|
+| Full check, fix fitted on the held-out winners (24 Dec, 00:21 UTC) | not recorded here | 0.4334 | PASS | -0.2 as printed, 0 wins 3 losses, FAIL |
+| Clean full check, fix refitted without them (24 Dec) | 0.6569 | 0.4334 | +0.2235, 3 wins 0 losses, PASS | +0.6 as printed, 2 wins 1 loss, PASS |
+
+The check's rule is PASS when the evolved agent's pooled held-out composite beats SNOWPACK's on the same cases and it loses on at
+most floor(n/2) of the n held-out seasons. Against SNOWPACK it wins all three winters: 2020-21 +0.2533, 2021-22 +0.2148 and
+2022-23 +0.1923 (the per-fold margins the check printed). Against the main model,
+the same rule passes with 2 wins and 1 loss. That margin is very small, and the main model was trained on these winters, so the
+comparison is against an in-sample incumbent. The seed-118 clean check against the main model failed (0 wins, 3 losses), so the
+early-season family still shows no clean, measured gain over the main model across seeds.
+
+Caveats, as the check printed them: the start genomes it used (`basemerge-main` and `start-m01` to `start-m12`) have no recorded
+training history, so if they trained on the held-out winters the folds start from agents that already saw them; and the hardness
+fix is refitted without the three fixed winters, so this is a clean fix only for those winters. No promotion is claimed. The
+site stays on `config/site_main_model.json`, and no model, score or site output changes.
+
+## Clean draw-5296 check of the seed-117 winner, and seed 120 (2026-12-23)
+
+**Hardness refit without the draw's winters** (`hardfix-refit-draw5296-2026-12-22`, approved as `snowpack-104-p22`, code in PR #234): finished 22 Dec 22:33 UTC. The fit leaves out 2000-01, 2003-04 and 2013-14. Hardness error on pits 0.701 to 0.424, in sample.
+
+**Clean draw-5296 check** (`check-loso-train-early-main-s117-2026-12-18-draw5296-3w-hardfix`, genome `train-early-main-s117-2026-12-18/10/1`, 3 random winters with draw seed 5296, 5 rounds of 6, `--hardfix` on the refit): **PASS** against SNOWPACK. Pooled 0.6489 against 0.5019 (+0.147) on 58 held-out cases; 3 wins of 3, 0 losses. Against the main model the rule also passes (pooled 0.6480 against the evolved 0.6489, +0.0009; 1 win, 0 losses), but the main model was trained on these winters, so that comparison is not held-out. The draw now counts as clean against SNOWPACK. No promotion is claimed: the winner is level with the main model.
+
+**Seed-120 early-season retrain** (`train-early-main-s120-2026-12-22`, same family and start as seed 118, 10 rounds of 12): finished 18:44 UTC on 23 Dec. Winner `r10-x01-process_settle`, training composite 0.6453 (in sample, 468 cases; not a held-out score). Its reduced check is queued (`check-loso-train-early-main-s120-2026-12-22-reduced-3s`).
+
+**Seed-119 full check**: stopped by the runner at 21:46 UTC on 22 Dec, in its third winter, before the hardness refit started. Re-queued as `check-loso-train-early-main-s119-2026-12-20-full-3s-requeue`, with the first try's settings. It is not clean until re-run with the refit.
+
+Docs only. No model, score, site or config change.
+
+Research and decision support only, not an avalanche forecast.
+
+## Full-strength check of the seed-118 winner and the seed-119 reduced check (2026-12-22)
+
+**Seed-118 full-strength check** (`check-loso-train-early-main-s118-2026-12-19-full-3s`, genome `train-early-main-s118-2026-12-19/10/1`, `--engine auto` on the three fixed winters 2020-21, 2021-22 and 2022-23, 10 rounds of 12, 3 survivors; code `9cc5a9d6`): **PASS** against SNOWPACK. Pooled 0.6558 against 0.4334 on 50 held-out cases (+0.2224); 3 wins of 3, 0 losses. By winter: 2020-21 0.7220 against 0.4642 (+0.2578, fold winner `r07-m01-process_settle`); 2021-22 0.6028 against 0.3943 (+0.2085, `r10-m07-process_settle`); 2022-23 0.6849 against 0.5004 (+0.1845, `r09-x01-process_settle`). Against today's main model the same rule gives **FAIL**: pooled −0.3 as printed (one decimal), 1 win and 2 losses. Ran 23:54 UTC on 20 December to 22:37 UTC on 21 December, about 23 h, against an estimate of 2 to 8 h; the Mac's heartbeat was silent from 23:54 UTC on 20 December until 03:04 UTC on 22 December. The check's own note: the monitor season was in training data, a warning-only flag, and the start genomes' training history is not recorded.
+
+**Seed-119 reduced check** (`check-loso-train-early-main-s119-2026-12-20-reduced-3s`, genome `train-early-main-s119-2026-12-20/10/1`, the same three winters, 5 rounds of 6; code `4e5b2482`): **PASS** against SNOWPACK. Pooled 0.6603 against 0.4334 on 50 held-out cases (+0.2269); 3 wins of 3, 0 losses. By winter: 2020-21 0.7209 against 0.4642 (+0.2567, `r04-x01-process_settle`); 2021-22 0.6141 against 0.3943 (+0.2198, `r03-x01-process_settle`); 2022-23 0.6962 against 0.5004 (+0.1958, `r04-x01-process_settle`). Against today's main model: **PASS**, pooled +0.1 as printed, 1 win and 1 loss. Training winner composite 0.6449, level with seeds 116 (0.6449), 117 (0.6447) and 118 (0.6454). Ran 22:43 UTC on 21 December to 03:02 UTC on 22 December, about 4 h 20 min, inside the 2 to 8 h estimate band for a reduced check.
+
+Both checks carry the ADR-243 caveats: the hardness fix in use was fitted on the held-out winters, and the start genomes' training history is not recorded, so neither check is clean. The main model was also trained on these winters, so the comparison against it is against an in-sample incumbent. Read with the earlier checks, seed 118 fails against the main model both as a reduced and as a full check, while seed 119 passes its reduced check, so the early-season family shows no measured gain over the main model. The clean refit of the hardness fix without the draw-5296 winters is queued (`hardfix-refit-draw5296-2026-12-22`, dashboard decision `snowpack-104-p22`); the clean draw-5296 check follows it, and the seed-119 full-strength check is queued behind it (`check-loso-train-early-main-s119-2026-12-20-full-3s`).
+
+No promotion is claimed. The site stays on the current main model (`config/site_main_model.json`). Docs only. No model, score, site or config change.
+
+Research and decision support only, not an avalanche forecast.
+
+
+## Clean reduced check of the seed-121 winner, and seed 122 (2026-12-25)
+
+**Seed-121 clean reduced check** (`check-loso-train-early-main-s121-2026-12-25-clean-reduced-3s`, genome `train-early-main-s121-2026-12-25/10/1`, `--engine auto` on the three fixed winters 2020-21, 2021-22 and 2022-23, 5 rounds of 6, 3 survivors, `--hardfix` on the clean refit `hardfix-refit-clean-s118-s119-2026-12-24`; code `93db5c10`): **PASS** against SNOWPACK. Pooled 0.6482 against 0.4334 on 50 held-out cases (+0.2148); 3 wins of 3, 0 losses. By winter: 2020-21 0.7179 against 0.4642 (+0.2537, fold winner `r03-x01-process_settle`); 2021-22 0.6080 against 0.3943 (+0.2136, `r03-x01-process_settle`); 2022-23 0.6522 against 0.5004 (+0.1518, `r05-x01-process_settle`). Against today's main model the same rule gives **FAIL**: pooled -0.3, 1 win and 2 losses. Published measure (shown, not used for picking): evolved 55.7 against SNOWPACK 50.2 (+5.4, 90% range +2.4 to +8.2); against the main model 55.7 against 58.4 (-2.7, 90% range -5.1 to -0.5). Ran 18:08 to 18:23 UTC on 25 December, about 15 min.
+
+The check's own caveats apply: it is a reduced run (5 rounds of 6, a weaker test of the training run), and the start genomes' training history is not recorded, so the folds may start from agents that saw the held-out winters. The main model was trained on these winters, so the comparison against it is against an in-sample incumbent. No promotion is claimed.
+
+**Seed-122 early-season retrain** (`train-early-main-s122-2026-12-25`, same family and start as seeds 120 and 121, start genome `ce78241e6f`, 10 rounds of 12, 3 survivors, `forecast_h72`, pits hidden, Jasper training area; code `93db5c10`): finished 18:44 UTC on 25 December, about 20 min of training. Winner `r05-m04-process_settle`, training composite 0.6444 (in sample, 468 cases; not a held-out score). That is level with seeds 116 to 120 (0.6447 to 0.6454). The round-10 locked test on 2023-24, 2024-25 and 2025-26 (38 cases) gives 0.5846 for the winner. The run's monitor-season gap on 2022-23 is -0.0735; the run itself marks that as a warning only, because the monitor season is training data.
+
+Queued on the Mac: the clean reduced check of the seed-122 winner (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, rule b), and seed 123 of the same family (`train-early-main-s123-2026-12-25`, rule c).
+
+Docs only. No model, score, site or config change.
+
+Research and decision support only, not an avalanche forecast.
