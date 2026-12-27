@@ -1,0 +1,71 @@
+runs {'B': 6, 'P': 12, 'W': 12} | rule on {'B': 6, 'P': 12, 'W': 12}
+unscored ours/published by side {'composite': {'B': 0, 'P': 0, 'W': 0}, 'pub': {'B': 42, 'P': 84, 'W': 84}}
+
+P minus W, 12 pairs. DECIDING lines (from a pit with the second-opinion rule on)
+Banff ours weather-only                               +1.24 [+0.42..+2.07] pairs up 11/12 blocks +1.25 +1.23 n=4560  need +0.7 PASS
+Banff ours from a pit, rule on                        +0.43 [-0.43..+1.24] pairs up 9/12 blocks +1.04 -0.19 n=4560  need +0.0 PASS
+Banff published weather-only                          +0.81 [-0.16..+1.85] pairs up 8/12 blocks +0.85 +0.76 n=4518  need +0.0 PASS
+Banff published from a pit, rule on                   -0.17 [-0.59..+0.25] pairs up 4/12 blocks -0.29 -0.05 n=4518  need +0.0 FAIL
+Parker ours weather-only                              +0.62 [-0.25..+1.56] pairs up 9/12 blocks +0.76 +0.48 n=1098  need -1.0 PASS
+Parker ours from a pit, rule on                       -0.25 [-0.99..+0.56] pairs up 6/12 blocks -0.38 -0.12 n=1098  need -1.0 PASS
+
+as trained (rule off)
+Banff ours from a pit, rule off                       +0.41 [-0.49..+1.21] pairs up 8/12 blocks +1.19 -0.36 n=4560  need +0.0 PASS
+Banff published from a pit, rule off                  -0.19 [-0.65..+0.27] pairs up 4/12 blocks -0.14 -0.25 n=4518  need +0.0 FAIL
+Parker ours from a pit, rule off                      -0.24 [-0.93..+0.55] pairs up 6/12 blocks -0.10 -0.37 n=1098  need -1.0 PASS
+
+shown only
+Parker published hide                                 +0.73 [-0.63..+2.37] pairs up 9/12 blocks +0.22 +1.24 n=1098
+Parker published pits                                 -0.08 [-0.72..+0.70] pairs up 5/12 blocks -0.31 +0.15 n=1098
+case ids look like ['BOW_19981124T1930Z_H72', 'BOW_19981203T1853Z_H72']
+BOW_ hide composite                                   +1.21 [+0.24..+2.16] pairs up 10/12 blocks +1.28 +1.14 n=2340
+BOW_ hide pub                                         +0.31 [-0.84..+1.52] pairs up 8/12 blocks -0.02 +0.63 n=2322
+BOW_ pits composite                                   +0.35 [-0.64..+1.39] pairs up 8/12 blocks +0.51 +0.20 n=2340
+BOW_ pits pub                                         -0.19 [-0.70..+0.33] pairs up 5/12 blocks -0.31 -0.07 n=2322
+GOAT hide composite                                   +1.20 [+0.07..+2.32] pairs up 9/12 blocks +1.04 +1.35 n=2028
+GOAT hide pub                                         +1.21 [-0.11..+2.54] pairs up 8/12 blocks +1.46 +0.95 n=2016
+GOAT pits composite                                   +0.32 [-0.60..+1.17] pairs up 8/12 blocks +1.32 -0.68 n=2028
+GOAT pits pub                                         -0.17 [-0.83..+0.53] pairs up 6/12 blocks -0.21 -0.13 n=2016
+SIM hide composite                                    +1.67 [-0.56..+4.17] pairs up 9/12 blocks +2.49 +0.84 n=192
+SIM hide pub                                          +1.80 [-0.72..+5.62] pairs up 8/12 blocks +3.86 -0.25 n=180
+SIM pits composite                                    +2.21 [+0.04..+3.76] pairs up 10/12 blocks +3.64 +0.78 n=192
+SIM pits pub                                          +0.94 [-0.55..+2.75] pairs up 9/12 blocks -0.77 +2.66 n=180
+
+P against the bundle side B, starts 41-43 (pits with the rule on); P minus B, and each minus W
+P-B Banff hide composite                              +1.27 [+0.57..+1.95] pairs up 6/6 blocks +0.96 +1.58 n=2280
+P-B Banff hide pub                                    +0.74 [-0.61..+2.27] pairs up 3/6 blocks +2.04 -0.56 n=2259
+P-B Banff pits composite                              +1.82 [+1.11..+2.55] pairs up 6/6 blocks +0.95 +2.69 n=2280
+P-B Banff pits pub                                    +0.22 [-0.30..+0.75] pairs up 4/6 blocks -0.31 +0.75 n=2259
+   mean of the four P-B: +1.01
+P-B Parker hide composite                             +0.69 [-0.45..+1.75] pairs up 6/6 blocks +0.78 +0.61 n=549
+P-B Parker pits composite                             +0.80 [-0.16..+1.67] pairs up 5/6 blocks -0.05 +1.65 n=549
+P-W Banff hide composite                              +1.43 [+0.28..+2.47] pairs up 6/6 blocks +1.93 +0.92 n=2280
+P-W Banff hide pub                                    +1.46 [+0.55..+2.40] pairs up 5/6 blocks +0.90 +2.02 n=2259
+P-W Banff pits composite                              +0.84 [+0.13..+1.63] pairs up 5/6 blocks +1.15 +0.54 n=2280
+P-W Banff pits pub                                    -0.20 [-0.69..+0.28] pairs up 2/6 blocks -0.47 +0.07 n=2259
+   mean of the four P-W: +0.88
+P-W Parker hide composite                             +1.16 [+0.20..+2.15] pairs up 6/6 blocks +1.32 +1.00 n=549
+P-W Parker pits composite                             -0.04 [-1.16..+1.11] pairs up 4/6 blocks -0.46 +0.38 n=549
+B-W Banff hide composite                              +0.16 [-0.96..+1.47] pairs up 3/6 blocks +0.97 -0.66 n=2280
+B-W Banff hide pub                                    +0.72 [-0.61..+1.93] pairs up 4/6 blocks -1.14 +2.58 n=2259
+B-W Banff pits composite                              -0.98 [-1.72..-0.22] pairs up 2/6 blocks +0.19 -2.15 n=2280
+B-W Banff pits pub                                    -0.42 [-1.05..+0.17] pairs up 1/6 blocks -0.16 -0.68 n=2259
+   mean of the four B-W: -0.13
+B-W Parker hide composite                             +0.47 [-0.99..+1.95] pairs up 4/6 blocks +0.55 +0.39 n=549
+B-W Parker pits composite                             -0.84 [-1.74..+0.22] pairs up 1/6 blocks -0.41 -1.27 n=549
+
+levels (mean score, rule on from a pit)
+                  composite    pub
+area   mode side                  
+banff  hide B         62.24  59.65
+            P         63.30  60.47
+            W         62.06  59.65
+       pits B         64.27  61.76
+            P         65.69  61.97
+            W         65.21  62.15
+parker hide B         61.77  59.21
+            P         62.49  59.18
+            W         61.85  58.51
+       pits B         63.23  60.62
+            P         63.98  60.64
+            W         64.24  60.74
