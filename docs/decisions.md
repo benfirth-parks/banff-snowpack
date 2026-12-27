@@ -8213,3 +8213,20 @@ names it. New data source: README section 6.
 **Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
+
+## ADR-930: the locked instability measure on 2023-24 to 2025-26 (owner, 2026-12-27; persistent holds, deep fails)
+**Context.** The owner asked why the test had to wait for July 2027 and approved one look at the three kept-aside winters: this measure's bulletins and weather only.
+Their pits stay closed, 2026-27 bulletins stay unread, and the July test is unchanged.
+**Method.** Marks written first. Numbers of ADR-882, code of commit de31e2a, 48 spots, 525 days. The older bulletin archive stops in 2022-23; the same public service
+lists later bulletins by date in the same layout (`fetch_bulletins.py`). Scored once with `three.py`.
+**Result, weather plus ours against weather.** Persistent holds: 0.685 against 0.643, gain +0.042 (+0.015 to +0.070), better in 2 of 3 winters (+0.064, +0.064, -0.002).
+Deep fails: 0.681 against 0.686, gain -0.005 (-0.035 to +0.025), better in 2 of 3 (+0.007, -0.085, +0.062). Both together, shown only: +0.027 (0.000 to +0.054).
+**Follow-up, a lead only (all 13 winters were looked at before).** `daily_layers.py`, marks first: the part of our persistent number that weather and date do not explain, moved to other
+days of the same winter, loses 0.052 (+0.032 to +0.073; 11 of 13 winters; +0.055 on the held-back spots). Other winters' same dates lose 0.041. The locked version on the three new winters: +0.066, +0.071,
++0.028. So the daily layers do carry signal. A first check, with the number held flat all winter, had suggested otherwise; it also removed the weather-driven part the weights were fitted with, so it is withdrawn.
+2025-26 was weakest: the number moved least that winter, and across winters it helps more when it moves more.
+**Winter 2022-23, scored once (owner's yes, 2026-12-27; marks first).** Persistent against weather: 0.720 v 0.680, +0.040, range -0.007 to +0.100: unclear by the one-winter marks. Daily layers moved to other days
+(`unseen_winter.py`): -0.054, all 20 moves beaten: supports the lead. Beside: deep -0.005; both labels as one -0.010. Four unseen winters: persistent +0.041 (+0.017 to +0.067), deep -0.005, as one +0.018 (-0.004 to
++0.040). That winter's bulletins carry no title and are found by area id (`fetch_bulletins.py`). The snow model had trained on pits of 2022-23.
+
+**Consequences.** The instability tab lists the four winters (owner's yes, 2026-12-27) and stays labelled unproven; nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.

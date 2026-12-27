@@ -99,6 +99,14 @@
 - Weather plus our buried-layer number, with its rules, pass marks and scorer, fixed before any 2026-27 bulletin is read. Not shown
   anywhere; no model, score, site or forecast change.
 
+## 2026-12-27 instability tab lists the tests on unseen winters (ADR-930)
+- Page text and one table only (`web/instability.html`): persistent slab and deep slab against weather alone, 2022-23 to 2025-26. The unproven label stays; no number shown for today changes.
+- Winter 2022-23 scored once: persistent +0.040, unclear on its own; its daily weak layers matter (0.054).
+
+## 2026-12-27 locked instability measure scored on 2023-24 to 2025-26 (ADR-930, research only)
+- Persistent slab holds against plain weather (+0.042); deep slab fails (-0.005). A follow-up on used winters finds the daily weak layers do help persistent slab (a lead).
+  No model, score, site or forecast change; the July 2027 test stands.
+
 ## 2026-12-26 instability tab, unproven; storm part stays plain weather (ADR-883, experimental)
 - New page `instability.html` and a daily file `research-data/region/live/instability.json`: storm, persistent and deep slab ranks for the
   steep high spots against ten past winters, with how often the bulletin listed the problem on such days. Labelled unproven.

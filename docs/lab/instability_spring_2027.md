@@ -32,3 +32,6 @@ the 48 held-back spots.
 ## Dated notes (nothing above is changed)
 - 2026-12-26: the owner asked for a site tab that shows these numbers from forecast weather, labelled unproven (ADR-883). The test stays as written,
   on ERA5 and the frozen code. If the bulletin writers read the tab, the bulletins could lean toward it; say so beside the result, with the date the tab went live.
+- 2026-12-26: the tab went live at 14:05 UTC. Bulletins issued before then were written without it.
+- 2026-12-27: the same locked numbers were scored once on 2023-24 to 2025-26 (ADR-930): persistent holds, deep fails. This test is unchanged.
+- 2026-12-27: persistent was also scored once on 2022-23 (ADR-930): gain +0.040, unclear. The site tab now lists these results. This test is unchanged.
