@@ -1,5 +1,6 @@
 """Step 3: one row per spot and day (storm snow and weather) and one row per buried weak layer, from columns.py's files.
 usage: python features.py COLS_DIR OUT_NPZ [--workers 3] [--repeat 0]"""
+import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -8,11 +9,12 @@ import numpy as np
 
 DAY, TOP, DZ, RHO, HARD, LOAD, AGE, T, GBAR, CLS, TAU, SK, RC, PU, WET = range(15)
 FC, DH, SH, MF, MFCR = 3, 4, 5, 6, 8
+MAXAGE = float(os.environ.get("HOAR_MAX_AGE_D", 1e9)) * 24  # hours; older surface hoar is not read as weak
 SPOT = ["season", "day", "spot", "hs", "h24", "h72", "load72", "rho72", "rho_top", "weak_ratio", "inversion", "pen",
         "w24", "w72", "w168", "vmax24", "drift24_4", "drift72_4", "drift24_3", "drift72_3", "ta24", "dta", "tmax24", "sw24",
         "rh24", "pu_max", "sk_min", "rate6", "early", "t_new", "loose"]
 LAYER = ["row", "depth", "thick", "hard", "slab_rho", "slab_hard", "step_above", "step_below", "crust_below", "age", "tau",
-         "ratio", "rc", "pu", "gbar", "load", "dh", "wet", "sk"]
+         "ratio", "rc", "pu", "gbar", "load", "dh", "wet", "sk", "sh"]
 
 
 def one(a):
@@ -61,7 +63,7 @@ def one(a):
                   np.diff(cs[max(i - 24, 0):i + 1:6]).max() if i > 30 else 0.0, cs[min(i, first + 24 * 61)] - cs[first],
                   ta[max(i - 72, 0):i][snow[max(i - 72, 0):i] > 0.05].mean() if (snow[max(i - 72, 0):i] > 0.05).any() else 0.0,
                   loose])
-        weak = np.isin(e[:, CLS], (FC, DH, SH)) & (e[:, TOP] >= 0.1)
+        weak = np.isin(e[:, CLS], (FC, DH, SH)) & (e[:, TOP] >= 0.1) & ~((e[:, CLS] == SH) & (e[:, AGE] > MAXAGE))
         edge = np.flatnonzero(np.diff(np.concatenate([[0], weak.astype(int), [0]])))
         for a0, a1 in zip(edge[::2], edge[1::2], strict=False):
             # a thick faceted run is cut into 15 cm pieces, each read at its weakest element
@@ -81,7 +83,7 @@ def one(a):
                           bh - e[j, HARD], float((e[be, CLS] >= MF).any()), e[j, AGE] / 24, e[j, TAU], ratio[j],
                           e[j, RC] if np.isfinite(e[j, RC]) else 2.0, np.nan_to_num(e[j, PU]), e[j, GBAR], e[j, LOAD],
                           float(e[j, CLS] == DH), e[j, WET],
-                          e[j, SK]])
+                          e[j, SK], float((e[k, CLS] == SH).any())])
     return np.array(S, "f4"), np.array(L, "f4").reshape(-1, len(LAYER))
 
 

@@ -59,7 +59,7 @@ GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old
          "col_max_density_kg_m3", "col_facet_gradient_k_m", "col_facet_hours", "col_dh_gradient_k_m",
          "col_dh_hours", "col_round_hours", "col_pp_hours", "col_df_hours", "col_temp_coeff",
          "col_sh_max_wind_ms", "col_sh_destroy_wind_ms", "col_sh_growth_m_h")
-GENE_DEFAULTS = {"col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_visc_mult": 1.0,
+GENE_DEFAULTS = {"col_sh_store": 0.0, "col_sh_min_buried_m": 0.0, "col_cond_fc_mult": 1.0, "col_cond_dh_mult": 1.0, "col_facet_visc_mult": 1.0,
                  "col_facet_visc_cold": 0.0, "col_pit_visc_mult": 1.0, "col_pit_destructive_mult": 1.0,
                  "col_albedo_refresh_mm": 0.0, "col_df_facet_frac": 1.0, "col_df_max_days": 0.0,
                  "col_df_old_fac": 0.5, "col_slow_facet_frac": 1.0, "col_slow_facet_mult": 10.0,

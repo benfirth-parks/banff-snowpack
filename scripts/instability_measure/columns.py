@@ -6,6 +6,7 @@ west-to-east bands; scripts/region_terrain/region_columns.json) with the regiona
 the 18 UTC column of each day from November to April plus the spot's hourly weather. One .npz per spot and winter.
 Decision support research only, not an avalanche forecast."""
 import json
+import os
 import sys
 import time
 import warnings
@@ -16,6 +17,7 @@ warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "region_terrain"))
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d  # noqa: E731
+EXTRA = json.loads(os.environ.get("HOAR_GENES", "{}"))  # extra column settings for a test run
 CLASSES = ["PP", "DF", "RG", "FC", "DH", "SH", "MF", "IF", "MFcr"]
 FIELDS = ["day", "top", "dz", "rho", "hard", "load", "age", "T", "gbar", "cls", "tau", "sk38", "rc", "pu", "wet_h"]
 
@@ -42,7 +44,7 @@ def job(a):
         how, genes = rc.VARIANTS["combined_v3"]
         boost = c["boost"] * (float(c.get("wetness", 1.0)) if "wetness" in how else 1.0) \
             + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
-        genes = (rc.SLOW if c["tree_share"] < 0.5 else {}) | {"col_albedo_refresh_mm": 5.0}
+        genes = (rc.SLOW if c["tree_share"] < 0.5 else {}) | {"col_albedo_refresh_mm": 5.0} | EXTRA
         end = rc.winter_end(y)
         if not end:
             return c["id"], y, "no weather"
@@ -107,6 +109,7 @@ if __name__ == "__main__":
     rep = arg("--repeat", "0")
     cols = json.loads((HERE.parent / "region_terrain" / "region_columns.json").read_text())
     cols = [c for c in cols if c["steep"] == "steep" and c["elev_m"] >= 2200 and c["id"].endswith("-" + rep)]
+    cols = cols[::int(arg("--every", 1))]
     todo = [(c, y, out) for c in cols for y in range(y0, y1 + 1)]
     todo = todo[:int(arg("--limit", len(todo)))]
     t = time.time()

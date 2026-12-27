@@ -777,6 +777,8 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     int process = G(process) != 0.0;
     double tg = G(col_ground_temp_c), ts = 0.0, since = 240.0, alb_h = 240.0, fresh = 0.0, ta_bar = 0.0;
     int have_bar = 0, joint = G(surface_joint) != 0.0, k_at = 0;
+    double sh_store = 0.0;
+    const double sh_min = G(col_sh_min_buried_m) > 0.0 ? G(col_sh_min_buried_m) : G(SH_MIN_BURIED_M);
     for (int i = 0; i < nh; i++) {
         double ta = Ta[i], vw = Vw[i], pr = Pr[i], sf = Sf[i], rain = pr * (1.0 - sf), rn = Rn[i], add = 0.0;
         if (isfinite(Hs[i])) {
@@ -791,7 +793,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         }
         if (add > 0.0) { /* 1 snowfall */
             int m = c->n - 1;
-            if (c->n > 1 && c->cls[m] == SH && c->dz[m] < G(SH_MIN_BURIED_M)) {
+            if (c->n > 1 && c->cls[m] == SH && c->dz[m] < sh_min) {
                 merge(c, m - 1);
                 m = c->n - 1;
                 if (c->cls[m] == SH) set_cls(c, m, DF);
@@ -856,6 +858,7 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
         if (process && G(on_wind) != 0.0) wind_pack(e, c, vw, q_melt);
         /* 7 surface hoar */
         int m = c->n - 1, top_sh = c->cls[m] == SH;
+        if (vw > G(col_sh_destroy_wind_ms) || rain > 0.05 || q_melt > 0 || pr > 0.01) sh_store = 0.0;
         if (top_sh && (vw > G(col_sh_destroy_wind_ms) || rain > 0.05 || q_melt > 0)) {
             if (c->n > 1) {
                 merge(c, m - 1);
@@ -869,13 +872,19 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
                 if (top_sh) {
                     c->dz[m] += grow;
                     c->ice[m] += grow * 100.0;
-                } else if (append(c, grow, grow * 100.0, ts, SH)) {
-                    return -1;
+                } else if (G(col_sh_store) != 0.0 && sh_store + grow <= 2.5 * G(MIN_DZ)) {
+                    sh_store += grow;
+                } else {
+                    grow += sh_store;
+                    sh_store = 0.0;
+                    if (append(c, grow, grow * 100.0, ts, SH)) return -1;
                 }
             } else if (top_sh && ts > td) {
                 double ic = c->ice[m] - d * 100.0;
                 c->dz[m] -= d;
                 c->ice[m] = MAX2(ic, 0.0);
+            } else if (sh_store > 0.0 && ts > td) {
+                sh_store = MAX2(sh_store - d, 0.0);
             }
         }
         tidy(e, c);
