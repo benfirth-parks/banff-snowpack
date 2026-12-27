@@ -268,3 +268,10 @@ The order matters because each step may only use pits that no later-judged model
 - 2026-12-25. B11: one of the two unused freezes was used today, 15:19:42 UTC: `process_settle-eca70207d4`, the main model of 24 December with
   Hedstrom new-snow density, the grain blend and the new layer drawing (ADR-801). As issued, on Bow Summit, Goat's Eye and Simpson pits dug
   after that time, beside check 1, never official. No 2026-27 pit or score was read to choose it. One freeze is left.
+- 2026-12-27 17:00 UTC. C9 added, on Ben's card of 27 December (16:57 UTC, "Keep the slot, check it in spring"): the new layer drawing, names and
+  cuts chosen together (ADR-900, ADR-910). Fixed version: `process_settle-6322d6f866`, all settings and data files as in commit
+  `5ff7dd81c93f` (branch `claude/project-thread-ju0w96`, PR 329, not merged). Bow Summit, Goat's Eye and Simpson pits dug after this line was
+  written. Compared with the site's main model at the close, as the rest of C, and with the 25 December entry `process_settle-eca70207d4`, both
+  versions run together on the same inputs. The rules of C hold: one batch, one look, it cannot change the model. Reason: about 13 more pits can only
+  show a gain near 3 points clearly, and about 0.1 is expected, so it does not get the last freeze, which stays unused. No 2026-27 score was
+  used to choose it.

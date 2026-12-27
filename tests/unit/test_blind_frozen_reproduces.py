@@ -1,6 +1,7 @@
 """ADR-261 (second audit): the blind test scores its frozen entries with today's code, not the code of the freeze. This
 guard re-runs the frozen 2026-27 entries of the lab's own model (3 December: the main model; 25 December: the candidate with
-Hedstrom density, the grain blend and the layer cuts, ADR-801) on a fixed synthetic lab and checks their scores are exactly
+Hedstrom density, the grain blend and the layer cuts, ADR-801; and the prepared fifth entry, the same with names and cuts
+chosen together, ADR-910) on a fixed synthetic lab and checks their scores are exactly
 those their own freeze commit gives. A failure means a code change altered a frozen blind-test model: put the change behind a gene
 that is off for that genome, or record why in docs/decisions.md before updating the golden file."""
 
@@ -15,11 +16,13 @@ pytest.importorskip("pyarrow", reason="lab extra not installed (pip install -e '
 
 ROOT = Path(__file__).resolve().parents[2]
 FIX = ROOT / "tests" / "fixtures"
-AGENT = {"main": "process_settle-991196ba50", "candidate": "process_settle-eca70207d4"}
-GOLDEN = {"main": "blind_frozen_2026-27_golden.json", "candidate": "blind_frozen_2026-27_candidate_golden.json"}
+AGENT = {"main": "process_settle-991196ba50", "candidate": "process_settle-eca70207d4",
+         "joint": "process_settle-6322d6f866"}
+GOLDEN = {"main": "blind_frozen_2026-27_golden.json", "candidate": "blind_frozen_2026-27_candidate_golden.json",
+          "joint": "blind_frozen_2026-27_joint_golden.json"}
 
 
-@pytest.mark.parametrize("entry", ["main", "candidate"])
+@pytest.mark.parametrize("entry", ["main", "candidate", "joint"])
 def test_a_frozen_2026_27_entry_gives_its_freeze_scores(entry, tmp_path, monkeypatch):
     from snowagent.lab.benchmark.builder import build_cases
     from snowagent.lab.competition.runner import EngineSpec, select_cases

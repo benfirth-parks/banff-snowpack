@@ -8214,6 +8214,38 @@ names it. New data source: README section 6.
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
 
+## ADR-900: layers named and cut in one search (2026-12-26, lab option, off)
+**Context.** Drawing the pit's own layers with the site's rules loses about 6 points at Banff on weather alone (5.3 measured on 25 December). Switching rules off one by one:
+the learned hardness fix costs 2.0, the lower trust in lone facets (ADR-204) 2.8, the joins 1.4. On real forecasts the first two help (0.8 and 0.2 on weather alone), so most of the
+loss is not room. The drawing also cut the layers first and renamed them afterwards (second opinion, grain blend), so the cuts never saw the final names.
+**Decision.** `proc_grain_blend: v1-cuts`, off by default, needs `col_layer_cuts`. The second opinion acts on the thin elements, then each plain element counts 0.2 as its own
+grain and 0.8 as the grain blend's shares at its height, and one exact search picks cuts and names (`layer_cuts.Naming`). Crusts, ice and surface hoar stay the
+column's. The ADR-790 prices are unchanged. A choice on an existing gene, so no stored genome or frozen entry changes.
+**Test.** Marks written first; base = the fourth freeze's recipe; 95 stored models on winters hidden from them. This version: Banff +0.70 weather-only / +0.84 from a pit, Parker
++0.86 / +1.02; published at Banff +0.91 / +0.73 (seven rebuilds) and +0.60 / +0.57 (others). With prices repicked on other winters: +0.69 / +1.09, +1.27 / +0.85.
+Choosing among 21 drawings per forecast by past look-alike pits added nothing over one fixed drawing.
+**Consequences.** On the site model itself the gain is +0.30 / -0.02 at Banff (published +0.13 / +0.33), within chance, so no site change. It stays an off switch.
+**Trained in (26 December).** Six 60-round trainings with it on from round 1, against the same starts with the frozen pieces switched on afterwards: mean of the four Banff numbers
++0.47 (90% -0.02 to +0.94; mark +0.5), so it fails narrowly. Against switching it on afterwards: +0.07, a tie. Not worth a training of its own.
+Reports: lab/analysis/drawing-rework-2026-12-26 and drawing-retrain-2026-12-26 in the project folder.
+
+## ADR-910: a fifth 2026-27 blind-test entry prepared, not frozen (2026-12-27)
+**Context.** The owner asked on 27 December to get the last of the winter's five freezes ready: the fourth entry (ADR-801) with names and cuts chosen
+together (ADR-900). A freeze is permanent and waits for a second yes from the owner.
+**Decision.** Prepared entry `process_settle-6322d6f866` = the frozen fourth entry `process_settle-eca70207d4` with `proc_grain_blend: v1-cuts`; no other
+gene differs. Its hardness fix and thickness odds are byte copies of the fourth entry's, under `config/blind_test_hardfix/` and
+`config/blind_test_layer_odds/`. The frozen-entry guard test covers it. Nothing is on the `site-agents` branch, and the files do nothing until an entry is.
+**Checks.** On all 2,160 open past forecasts (Banff and Parker Ridge, weather only and from a pit) the site model and both frozen column-model
+entries give the same prediction, byte for byte, with this code and with main; the rebuild from raw files gives the site model's 82,080 stored numbers.
+The new entry, read by the three networks that had each winter hidden, gives the site-gain-check scores on 2,145 of 2,160; the other 15 differ by at most
+1.5 points, as the fast copy used there is known to (8 differ for the fourth entry). The daily blind scoring ran end to end on 2022-23 with a pretend
+freeze: 21 forecasts, five entries and standard SNOWPACK, and the four existing entries and the standard scored the same on main.
+**What it could show.** Over 25 past winters 7 to 18 Banff pits (mean 13) were dug after 28 December. The two drawings differ by 4.7 points a pit
+(standard deviation, from a pit, both forecasts averaged), so with 13 pits only a true gain of about 3.2 points would show clearly four times in five. On the
+site model the expected gain at Banff is about 0.1 (site-gain-check).
+**Limits.** As ADR-801: the entry averages all 21 networks, which cannot be tested fairly on past winters. It would be shown beside the official
+spring result and decide nothing (spring pass rules, B11). Merging this does not use the freeze.
+
 ## ADR-930: the locked instability measure on 2023-24 to 2025-26 (owner, 2026-12-27; persistent holds, deep fails)
 **Context.** The owner asked why the test had to wait for July 2027 and approved one look at the three kept-aside winters: this measure's bulletins and weather only.
 Their pits stay closed, 2026-27 bulletins stay unread, and the July test is unchanged.
