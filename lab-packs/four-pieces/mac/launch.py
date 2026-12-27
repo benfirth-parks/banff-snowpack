@@ -20,7 +20,10 @@ if ROUNDS:
 HEAT = "heat" in sys.argv[1:]  # launch.py heat: 12 trainings with the past sky heat and sun put right (heat-card.md)
 if HEAT:
     CHAINS = {n: " ".join([f"{k}-{b}-{s}" for k in ("H", "SH") for s in ss for b in (1, 2)]) for n, ss in (("A", (41, 42, 43)), ("B", (44, 45, 46)))}
-KIND = "heat" if HEAT else "rounds" if ROUNDS else "chain"
+NAMES = "names" in sys.argv[1:]  # launch.py names: 6 trainings with 22 settings free and 6 with all 65, new drawing on (names-card.md)
+if NAMES:
+    CHAINS = {"A": "N-1-44 P-1-44 N-2-44 P-2-44 N-1-45 P-1-45", "B": "P-2-45 N-2-45 P-1-46 N-1-46 P-2-46 N-2-46"}
+KIND = "names" if NAMES else "heat" if HEAT else "rounds" if ROUNDS else "chain"
 (OUT / "tmp").mkdir(parents=True, exist_ok=True)
 for name in CHAINS:
     f = OUT / f"chain-{name}.pid"

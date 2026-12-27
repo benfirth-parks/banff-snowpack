@@ -56,7 +56,7 @@ if __name__ == "__main__":  # macOS workers re-import this file: run once, in th
     opts = _train_options(cfg, ROUNDS, 12, 3, None, None, SEED, None, ["forecast_h72"], [start], None, None, "auto", None,
                           hide_pits=True, stop_when_flat=0)
     opts = replace(opts, train_area="jasper", area_config="config/lab_jasper.yaml")
-    evolve = json.loads((P / "gene-plan.json").read_text())["evolve"]
+    evolve = json.loads((P / ("free-P.json" if SIDE == "P" else "gene-plan.json")).read_text())["evolve"]  # P: 22 of the 65
     opts = replace(opts, trim=True, trimmed_genes=_gene_lists(cfg, opts, [",".join(evolve)]))
     res = loso.check_loso(LabPaths(Path("data/lab")), cfg, start, opts, workers=int(os.environ.get("WORKERS", 6)),
                           check_id=os.environ.get("TAG", "fp") + f"{SIDE}-b{BLOCK}-s{SEED}", source=Path(".").resolve(), seasons=HIDDEN,

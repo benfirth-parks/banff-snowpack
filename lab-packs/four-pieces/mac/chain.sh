@@ -24,8 +24,8 @@ S=$BASE/starts-$NAME; mkdir -p $S
 for bs in ${RUNS:?}; do
   IFS=- read -r SIDE b seed <<< "$bs"; run=$bs; R=$OUT/$run; mkdir -p $R; [ -f $R/done ] && continue
   export SNOWAGENT_LAYER_ODDS=$IN/odds-b$b.json; unset SNOWAGENT_HARDFIX
-  if [ $SIDE = Q ] || [ $SIDE = H ]; then
-    [ $SIDE = H ] && grep -q "^HEAT_LW_WM2, HEAT_SW = 20.9, 0.84" src/snowagent/lab/agents/column.py || [ $SIDE = Q ]
+  if [[ $SIDE == [QHNP] ]]; then  # N: new drawing (v1-cuts), 65 settings free; P: the same with 22 free
+    if [ $SIDE = H ]; then grep -q "^HEAT_LW_WM2, HEAT_SW = 20.9, 0.84" src/snowagent/lab/agents/column.py; else ! grep -q "^HEAT_" src/snowagent/lab/agents/column.py; fi
     [ -f $S/fix-$SIDE-b$b.json ] || { $PY $PACK/hfx.py $PACK/start-$SIDE.json table $S/table-$SIDE-b$b.parquet --workers $W; fitfix $PACK/start-$SIDE.json $S/table-$SIDE-b$b.parquet $S/fix-$SIDE-b$b.json $b; }
     T=data/lab/outputs/training/${TAG:-fp}$SIDE-b$b-s$seed-fold1of1
     echo "== $run train $(date -u +%FT%TZ)"

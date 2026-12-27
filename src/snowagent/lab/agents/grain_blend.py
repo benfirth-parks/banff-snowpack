@@ -13,6 +13,9 @@ winter this agent is therefore NOT a fair test: 18 of the 21 networks have seen 
 
 The gene ``proc_grain_blend`` (fixed, default off) names the version. A version's file never changes (its hash is checked);
 new networks are a new version. Only numpy is needed.
+
+``v1-cuts`` (ADR-900): the same networks, but their shares are used while the layers are cut (``layer_cuts.Naming``), so a
+layer's name and its boundaries are chosen together and nothing is relabelled afterwards.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ from snowagent.lab.schemas.prediction import SnowpackPrediction
 ROOT = Path(__file__).resolve().parents[4]
 VERSIONS = {"v1": ("config/grain_blend_v1.npz", "7bf8540eb3e6093acd689f32c8299a27be008e1a1b041cef6ace1216adb44114")}
 THRESHOLD = 0.60
+JOINT = "-cuts"
 BANDS = 40
 BULK = ("PP", "DF", "RG", "FC", "DH", "MF")
 PLOTS = ("BOW", "GOAT", "SIMP", "PARK")  # the plots the networks were trained on; any other has none marked
@@ -43,6 +47,24 @@ PIT_FEATURES = len(BULK) + 5
 
 def is_on(g: dict) -> bool:
     return str(g.get("proc_grain_blend", "off")) != "off"
+
+
+def joint(g: dict) -> bool:
+    """ADR-900: the shares go into the search for the cuts (``col_layer_cuts`` must be on)."""
+    if not str(g.get("proc_grain_blend", "off")).endswith(JOINT):
+        return False
+    if g.get("col_layer_cuts", "off") != "on":
+        raise ValueError("proc_grain_blend v1-cuts needs col_layer_cuts on")
+    return True
+
+
+def case_shares(case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase, version: str) -> np.ndarray | None:
+    """The mean shares (bands from the ground up, bulk types) of the networks that may read ``case``; None without a day of
+    weather. Research branch: only the three networks that had this winter left out."""
+    days, pit, hs, age = case_inputs(case, bare)
+    if not len(days):
+        return None
+    return _fold_shares(case.case_key, version.removesuffix(JOINT), days, pit, hs, age)
 
 
 @lru_cache(maxsize=2)
@@ -215,7 +237,7 @@ def case_inputs(case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase) -> tuple
     and age, or None."""
     from snowagent.lab.competition.scoring import hardness_index
 
-    wx = cm.raw_forcing(bare, -math.inf)  # the networks were trained on ERA5 as it is
+    wx = cm.column_forcing(bare, -math.inf)
     end = int(np.searchsorted(wx.t, float(case.horizon_hours) + 1e-6, side="right")) - 1
     plot = str(getattr(case.site_code, "value", case.site_code))
     days = daily_features(wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.hs, end, plot,
@@ -258,10 +280,8 @@ def relabel(pred: SnowpackPrediction, shares: np.ndarray, threshold: float = THR
 def apply(pred: SnowpackPrediction, case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase, version: str
           ) -> tuple[SnowpackPrediction, int]:
     """``pred`` for ``case`` after the blend ``version``, and how many layers changed grain type."""
-    days, pit, hs, age = case_inputs(case, bare)
-    if not len(days):
-        return pred, 0
-    return relabel(pred, _fold_shares(case.case_key, version, days, pit, hs, age))
+    shares = case_shares(case, bare, version)
+    return (pred, 0) if shares is None else relabel(pred, shares)
 
 
 @lru_cache(maxsize=1)
