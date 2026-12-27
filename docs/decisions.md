@@ -8213,3 +8213,11 @@ names it. New data source: README section 6.
 **Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
+
+## ADR-935: measured ridge wind does not improve the storm part; a wind slab number locked for July 2027 (2026-12-27)
+**Context.** ADR-883 stopped storm work until better ridge wind existed. Five ridge stations already archived here (Lookout, Vulture, Whymper, Bosworth Upper, Simpson Upper) cover the winters 2015-16 to 2021-22.
+**Test.** Marks written first, each winter hidden. Storm 0.695 against 0.691 for plain weather: fails. Wind slab 0.683 against 0.651, but only 0.007 above the same sums on ERA5 wind (0.010 needed): fails.
+The gain comes mostly from tracking loose and blown snow, not from the stations: on ERA5 wind it is +0.019 over ten winters (+0.011 to +0.025), better in 8.
+**Decision.** Storm stays plain weather. The ERA5 version was a control picked after scoring, so it is locked and tested once on the 2026-27 bulletins: `wind_slab.py`,
+`config/instability_wind_slab_2026-12-27.json`, rules in `docs/lab/wind_slab_spring_2027.md`. The persistent and deep numbers (ADR-882) are untouched.
+**Consequences.** No site change. It can be dropped before July. One winter will most likely read "unclear".
