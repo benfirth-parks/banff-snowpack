@@ -8221,7 +8221,8 @@ Their pits stay closed, 2026-27 bulletins stay unread, and the July test is unch
 lists later bulletins by date in the same layout (`fetch_bulletins.py`). Scored once with `three.py`.
 **Result, weather plus ours against weather.** Persistent holds: 0.685 against 0.643, gain +0.042 (+0.015 to +0.070), better in 2 of 3 winters (+0.064, +0.064, -0.002).
 Deep fails: 0.681 against 0.686, gain -0.005 (-0.035 to +0.025), better in 2 of 3 (+0.007, -0.085, +0.062). Both together, shown only: +0.027 (0.000 to +0.054).
-**Looked at afterwards, decides nothing.** Giving our persistent number one flat value all winter still gains +0.032, so about three quarters of the gain comes from the
-weather weights that were fitted beside it, not from the daily weak layers. On the ten older winters the flat value lost (-0.022 against +0.041). Alone, our number scores 0.49.
-Another winter's number gives +0.020 and -0.012 (persistent), -0.060 and -0.083 (deep).
+**Follow-up, a lead only (all 13 winters were looked at before).** `daily_layers.py`, marks first: the part of our persistent number that weather and date do not explain, moved to other
+days of the same winter, loses 0.052 (+0.032 to +0.073; 11 of 13 winters; +0.055 on the held-back spots). Other winters' same dates lose 0.041. The locked version on the three new winters: +0.066, +0.071,
++0.028. So the daily layers do carry signal. A first check, with the number held flat all winter, had suggested otherwise; it also removed the weather-driven part the weights were fitted with, so it is withdrawn.
+2025-26 was weakest: the number moved least that winter, and across winters it helps more when it moves more.
 **Consequences.** Nothing on the site changes and nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.

@@ -100,7 +100,7 @@
   anywhere; no model, score, site or forecast change.
 
 ## 2026-12-27 locked instability measure scored on 2023-24 to 2025-26 (ADR-930, research only)
-- Persistent slab holds against plain weather (+0.042); deep slab fails (-0.005). Most of the persistent gain does not come from the daily weak layers.
+- Persistent slab holds against plain weather (+0.042); deep slab fails (-0.005). A follow-up on used winters finds the daily weak layers do help persistent slab (a lead).
   No model, score, site or forecast change; the July 2027 test stands.
 
 ## 2026-12-26 instability tab, unproven; storm part stays plain weather (ADR-883, experimental)
