@@ -8213,3 +8213,15 @@ names it. New data source: README section 6.
 **Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
+
+## ADR-930: the locked instability measure on 2023-24 to 2025-26 (owner, 2026-12-27; persistent holds, deep fails)
+**Context.** The owner asked why the test had to wait for July 2027 and approved one look at the three kept-aside winters: this measure's bulletins and weather only.
+Their pits stay closed, 2026-27 bulletins stay unread, and the July test is unchanged.
+**Method.** Marks written first. Numbers of ADR-882, code of commit de31e2a, 48 spots, 525 days. The older bulletin archive stops in 2022-23; the same public service
+lists later bulletins by date in the same layout (`fetch_bulletins.py`). Scored once with `three.py`.
+**Result, weather plus ours against weather.** Persistent holds: 0.685 against 0.643, gain +0.042 (+0.015 to +0.070), better in 2 of 3 winters (+0.064, +0.064, -0.002).
+Deep fails: 0.681 against 0.686, gain -0.005 (-0.035 to +0.025), better in 2 of 3 (+0.007, -0.085, +0.062). Both together, shown only: +0.027 (0.000 to +0.054).
+**Looked at afterwards, decides nothing.** Giving our persistent number one flat value all winter still gains +0.032, so about three quarters of the gain comes from the
+weather weights that were fitted beside it, not from the daily weak layers. On the ten older winters the flat value lost (-0.022 against +0.041). Alone, our number scores 0.49.
+Another winter's number gives +0.020 and -0.012 (persistent), -0.060 and -0.083 (deep).
+**Consequences.** Nothing on the site changes and nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.
