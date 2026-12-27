@@ -1,0 +1,27 @@
+
+== Mac's six: 6 pairs, P minus N
+mean of the four +0.27 [-0.11..+0.67]  need +0.5 and range above 0: False
+banff ours hide +0.25 need +0.5 False  up 4/6  blocks {'1': 0.37, '2': 0.13}
+banff ours pits +0.01 need -0.3 True  up 3/6  blocks {'1': -0.04, '2': 0.05}
+banff pub hide +0.72 need -0.3 True  up 3/6  blocks {'1': 1.52, '2': -0.08}
+banff pub pits +0.13 need -0.3 True  up 3/6  blocks {'1': 0.29, '2': -0.03}
+parker ours hide +0.98 need -1.0 True   published +0.46
+parker ours pits +0.37 need -1.0 True   published +0.14
+  plot BOW_ {'ours hide': np.float64(0.23), 'ours pits': np.float64(0.1), 'pub hide': np.float64(0.64), 'pub pits': np.float64(0.1)}
+  plot GOAT {'ours hide': np.float64(0.32), 'ours pits': np.float64(0.01), 'pub hide': np.float64(0.88), 'pub pits': np.float64(0.22)}
+  plot SIM {'ours hide': np.float64(0.3), 'ours pits': np.float64(-1.73), 'pub hide': np.float64(-0.53), 'pub pits': np.float64(-0.63)}
+training score {'N': 66.06, 'P': 66.24}
+
+== cloud's six and Mac's six (deciding): 12 pairs, P minus N
+mean of the four +0.11 [-0.28..+0.46]  need +0.5 and range above 0: False
+banff ours hide +0.31 need +0.5 False  up 9/12  blocks {'1': 0.19, '2': 0.44}
+banff ours pits +0.12 need -0.3 True  up 7/12  blocks {'1': -0.04, '2': 0.29}
+banff pub hide -0.04 need -0.3 True  up 4/12  blocks {'1': 0.07, '2': -0.15}
+banff pub pits +0.03 need -0.3 True  up 6/12  blocks {'1': -0.04, '2': 0.1}
+parker ours hide +0.46 need -1.0 True   published +0.70
+parker ours pits +0.28 need -1.0 True   published +0.15
+  plot BOW_ {'ours hide': np.float64(0.14), 'ours pits': np.float64(0.24), 'pub hide': np.float64(-0.26), 'pub pits': np.float64(0.03)}
+  plot GOAT {'ours hide': np.float64(0.53), 'ours pits': np.float64(0.07), 'pub hide': np.float64(0.25), 'pub pits': np.float64(0.03)}
+  plot SIM {'ours hide': np.float64(0.54), 'ours pits': np.float64(-1.14), 'pub hide': np.float64(-0.64), 'pub pits': np.float64(0.01)}
+
+VERDICT: TIE

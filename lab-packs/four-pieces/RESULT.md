@@ -43,3 +43,21 @@ Same 12 trainings, their leader after round 60 against after round 12, hidden wi
 - Correcting the weather without retraining (SH minus Q) cost -1.26 on published weather only at Banff, all 12 down. Training on it won back
   +0.75 of that, but that range includes zero.
 - By the card the lead is closed for this recipe. Nothing changes on the site or in the frozen entry.
+
+## Names set, 26/27 December: search only the 22 settings the network can't fix (P) or all 65 (N), new drawing on
+
+**Result: TIE. The lead is closed for this recipe.** Card: `names-card.md`, written before any score. Numbers: `result-names.txt`.
+12 trainings on the Mac (blocks 1 and 2, starts 44-46), pooled with the cloud's 12 (starts 41-43): 12 pairs, P minus N, points out of 100.
+
+| | Mac's six | All 12 (deciding) | Needed |
+|---|---|---|---|
+| Mean of the four Banff numbers | +0.27 [-0.11, +0.67] | +0.11 [-0.28, +0.46] | +0.5, range above 0 |
+| Banff ours, weather only | +0.25 | +0.31 (9 of 12 up) | +0.5 |
+| Banff ours, from a pit | +0.01 | +0.12 | -0.3 |
+| Banff published, weather only | +0.72 | -0.04 | -0.3 |
+| Banff published, from a pit | +0.13 | +0.03 | -0.3 |
+| Parker ours, weather only / from a pit | +0.98 / +0.37 | +0.46 / +0.28 | -1.0 |
+
+- The cloud's published weather-only drop (-0.80) did not repeat: the Mac's six gave +0.72. Neither is evidence of a real effect.
+- The search finds as good a model with 22 free settings as with 65. It is not shown to be better.
+- 0 forecast errors. Nothing changes on the site or in the frozen entry.
