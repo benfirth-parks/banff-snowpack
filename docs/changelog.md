@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-27 research: danger rating two days ahead, small model locked for one test in July 2027 (ADR-990)
+- `scripts/hazard_two_day/two_day.py`, `config/hazard_two_day_2026-12-27.json`, rules in `docs/lab/hazard_two_day_spring_2027.md`. No model, score or site change.
+
 ## 2026-12-27 lab: full-strength clean checks of the seed-122 and seed-123 winners (both PASS against SNOWPACK, both FAIL against the main model); seed-124 clean reduced check and seed-125 retrain queued
 - Seed-122 full-strength check (`check-loso-train-early-main-s122-2026-12-25-full-3s-cleanfit`, approved by Ben in chat on 26 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6416 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -1.0, 1 win, 2 losses).
 - Seed-123 full-strength check (`check-loso-train-early-main-s123-2026-12-25-full-3s-cleanfit`, same approval) on the same refit: PASS against SNOWPACK (pooled 0.6459 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.5, 1 win, 2 losses).

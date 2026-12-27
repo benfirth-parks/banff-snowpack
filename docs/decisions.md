@@ -8213,3 +8213,9 @@ names it. New data source: README section 6.
 **Consequences.** On backup days the forecast calls no 15 cm day (0 of 58; GFS called 5), so a big storm on day 3 will read too low. The five
 winters are the ones the check used. Parker Ridge and Tak Falls are untested and keep GFS. An issue already stored is not made again when
 one of the files arrives later.
+
+## ADR-990 (2026-12-27) Danger rating two days ahead: small model locked for one test on 2026-27
+- Going straight from weather to the public rating (no layers, no instability number) was tried on 2012-22. For today's rating the fair test on 2022-26 failed on catching rises (34% against 35% for last rating + new snow).
+- Two days ahead a small model (whole winter's weather, last rating, GFS forecast) had 9% less error than last rating + new snow and caught 57% of rises against 49%, in ten winters each hidden in turn. A weather-token network did worse than it in 9 of 10.
+- Decision (owner, 2026-12-27): lock the small model and score it once on the 2026-27 ratings in July 2027. Rules: `docs/lab/hazard_two_day_spring_2027.md`. Research only, not on the site, never called a danger rating or an avalanche forecast.
+- The training table is not in this repository; its fingerprint is in `config/hazard_two_day_2026-12-27.json`.
