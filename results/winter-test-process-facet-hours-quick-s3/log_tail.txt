@@ -1,0 +1,148 @@
+
+=== 2026-12-27T16:15:31+00:00 step 1/1: winter-test
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab winter-test --initial process-facet-hours --seed 3 --check-id winter-test-process-facet-hours-quick-s3 --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+caveat: the run started from given genomes (process-facet-hours) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them
+caveat: today's main model was not scored (--main-model none): PASS says nothing about beating it
+timed the process agents on this computer: 0.008 s an agent a case (30 cases, 8 agents each, 6 workers, 5 s)
+kept out of every fold (the locked test winters): 2023-2024, 2024-2025, 2025-2026
+winter test estimate (measured timings, 6 workers): 5 folds (25 winters dealt out in turn, so each fold's winters are spread over the years), 0 case sets to build (0 s), total about 49 min
+fold 1/5: training without 1997-1998, 2003-2004, 2008-2009, 2013-2014, 2018-2019 (run winter-test-process-facet-hours-quick-s3-fold1of5)
+  [fold1of5] estimate (measured timings, 6 workers): round 1 32 s (7190 of 7190 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-6 about 30 s-30 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+  [fold1of5] training run winter-test-process-facet-hours-quick-s3-fold1of5: 719 cases of case set loso_1997-1998+2003-2004+2008-2009+2013-2014+2018-2019 (seasons 1998-1999 to 2022-2023), 6 rounds, population 10, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/winter-test-process-facet-hours-quick-s3-fold1of5  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold1of5] round 1/6: 10 agents (0 survivors), 7190 of 7190 pairs to run, estimate 32 s
+  [fold1of5] round 1 committed: best start-m07-process composite 0.6232; next survivors start-m07-process, process-facet-hours; gap +0.011 on 2022-2023; cache hit rate 0%, 0 engine runs, 2 min
+  [fold1of5] round 2/6: 10 agents (2 survivors), 5752 of 7190 pairs to run, estimate 29 s
+  [fold1of5] round 2 committed: best r02-x01-process composite 0.6275; next survivors r02-x01-process, start-m07-process; gap +0.009 on 2022-2023; cache hit rate 20%, 0 engine runs, 2 min
+  [fold1of5] round 3/6: 10 agents (2 survivors), 5752 of 7190 pairs to run, estimate 30 s
+  [fold1of5] round 3 committed: best r02-x01-process composite 0.6275; next survivors r02-x01-process, r03-m02-process; gap +0.012 on 2022-2023; cache hit rate 20%, 0 engine runs, 85 s
+  [fold1of5] round 4/6: 10 agents (2 survivors), 5752 of 7190 pairs to run, estimate 30 s
+  [fold1of5] round 4 committed: best r04-x01-process composite 0.6312; next survivors r04-x01-process, r04-m04-process; gap +0.006 on 2022-2023; cache hit rate 20%, 0 engine runs, 84 s
+  [fold1of5] round 5/6: 10 agents (2 survivors), 5752 of 7190 pairs to run, estimate 30 s
+  [fold1of5] round 5 committed: best r04-x01-process composite 0.6312; next survivors r04-x01-process, r05-m04-process; gap +0.009 on 2022-2023; cache hit rate 20%, 0 engine runs, 2 min
+  [fold1of5] round 6/6: 10 agents (2 survivors), 5752 of 7190 pairs to run, estimate 30 s
+  [fold1of5] round 6 committed: best r06-x01-process composite 0.6327; next survivors r06-x01-process, r06-x02-process; gap +0.003 on 2022-2023; cache hit rate 20%, 0 engine runs, 83 s
+  [fold1of5] finished: winner r06-x01-process (process) composite 0.6327; cache hit rate 17%
+fold fold1of5: 158 held-out cases; winner r06-x01-process 0.639 vs SNOWPACK 0.6403 (untrained start 0.6033) -> loss
+fold 2/5: training without 1998-1999, 2004-2005, 2009-2010, 2014-2015, 2019-2020 (run winter-test-process-facet-hours-quick-s3-fold2of5)
+  [fold2of5] estimate (measured timings, 6 workers): round 1 31 s (7070 of 7070 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-6 about 29 s-29 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+  [fold2of5] training run winter-test-process-facet-hours-quick-s3-fold2of5: 707 cases of case set loso_1998-1999+2004-2005+2009-2010+2014-2015+2019-2020 (seasons 1997-1998 to 2022-2023), 6 rounds, population 10, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/winter-test-process-facet-hours-quick-s3-fold2of5  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold2of5] round 1/6: 10 agents (0 survivors), 7070 of 7070 pairs to run, estimate 31 s
+  [fold2of5] round 1: restart store emptied (5 MB)
+  [fold2of5] round 1 committed: best start-m07-process composite 0.6298; next survivors start-m07-process, process-facet-hours; gap +0.018 on 2022-2023; cache hit rate 0%, 0 engine runs, 87 s
+  [fold2of5] round 2/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold2of5] round 2 committed: best r02-x01-process composite 0.6319; next survivors r02-x01-process, start-m07-process; gap +0.015 on 2022-2023; cache hit rate 20%, 0 engine runs, 83 s
+  [fold2of5] round 3/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold2of5] round 3 committed: best r03-m02-process composite 0.6374; next survivors r03-m02-process, r02-x01-process; gap +0.015 on 2022-2023; cache hit rate 20%, 0 engine runs, 82 s
+  [fold2of5] round 4/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold2of5] round 4 committed: best r04-x02-process composite 0.6382; next survivors r04-x02-process, r02-x01-process; gap +0.017 on 2022-2023; cache hit rate 20%, 0 engine runs, 81 s
+  [fold2of5] round 5/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold2of5] round 5 committed: best r05-x02-process composite 0.6379; next survivors r05-x02-process, r05-m04-process; gap +0.016 on 2022-2023; cache hit rate 20%, 0 engine runs, 84 s
+  [fold2of5] round 6/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold2of5] round 6 committed: best r06-x02-process composite 0.6408; next survivors r06-x02-process, r05-x02-process; gap +0.019 on 2022-2023; cache hit rate 20%, 0 engine runs, 82 s
+  [fold2of5] finished: winner r06-x02-process (process) composite 0.6408; cache hit rate 17%
+fold fold2of5: 170 held-out cases; winner r06-x02-process 0.6247 vs SNOWPACK 0.5909 (untrained start 0.5794) -> win
+fold 3/5: training without 1999-2000, 2005-2006, 2010-2011, 2015-2016, 2020-2021 (run winter-test-process-facet-hours-quick-s3-fold3of5)
+  [fold3of5] estimate (measured timings, 6 workers): round 1 32 s (6950 of 6950 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-6 about 30 s-30 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+  [fold3of5] training run winter-test-process-facet-hours-quick-s3-fold3of5: 695 cases of case set loso_1999-2000+2005-2006+2010-2011+2015-2016+2020-2021 (seasons 1997-1998 to 2022-2023), 6 rounds, population 10, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/winter-test-process-facet-hours-quick-s3-fold3of5  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold3of5] round 1/6: 10 agents (0 survivors), 6950 of 6950 pairs to run, estimate 32 s
+  [fold3of5] round 1: restart store emptied (5 MB)
+  [fold3of5] round 1 committed: best start-m07-process composite 0.6226; next survivors start-m07-process, process-facet-hours; gap +0.011 on 2022-2023; cache hit rate 0%, 0 engine runs, 88 s
+  [fold3of5] round 2/6: 10 agents (2 survivors), 5560 of 6950 pairs to run, estimate 29 s
+  [fold3of5] round 2 committed: best r02-x01-process composite 0.6263; next survivors r02-x01-process, start-m07-process; gap +0.008 on 2022-2023; cache hit rate 20%, 0 engine runs, 88 s
+  [fold3of5] round 3/6: 10 agents (2 survivors), 5560 of 6950 pairs to run, estimate 29 s
+  [fold3of5] round 3 committed: best r02-x01-process composite 0.6263; next survivors r02-x01-process, r03-m02-process; gap +0.011 on 2022-2023; cache hit rate 20%, 0 engine runs, 85 s
+  [fold3of5] round 4/6: 10 agents (2 survivors), 5560 of 6950 pairs to run, estimate 29 s
+  [fold3of5] round 4 committed: best r04-x01-process composite 0.6293; next survivors r04-x01-process, r04-m04-process; gap +0.004 on 2022-2023; cache hit rate 20%, 0 engine runs, 88 s
+  [fold3of5] round 5/6: 10 agents (2 survivors), 5560 of 6950 pairs to run, estimate 29 s
+  [fold3of5] round 5 committed: best r04-x01-process composite 0.6293; next survivors r04-x01-process, r05-m04-process; gap +0.007 on 2022-2023; cache hit rate 20%, 0 engine runs, 85 s
+  [fold3of5] round 6/6: 10 agents (2 survivors), 5560 of 6950 pairs to run, estimate 29 s
+  [fold3of5] round 6 committed: best r06-x01-process composite 0.6318; next survivors r06-x01-process, r06-x02-process; gap +0.006 on 2022-2023; cache hit rate 20%, 0 engine runs, 75 s
+  [fold3of5] finished: winner r06-x01-process (process) composite 0.6318; cache hit rate 17%
+fold fold3of5: 182 held-out cases; winner r06-x01-process 0.6386 vs SNOWPACK 0.6256 (untrained start 0.6013) -> win
+fold 4/5: training without 2000-2001, 2006-2007, 2011-2012, 2016-2017, 2021-2022 (run winter-test-process-facet-hours-quick-s3-fold4of5)
+  [fold4of5] estimate (measured timings, 6 workers): round 1 31 s (6800 of 6800 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-6 about 28 s-28 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+  [fold4of5] training run winter-test-process-facet-hours-quick-s3-fold4of5: 680 cases of case set loso_2000-2001+2006-2007+2011-2012+2016-2017+2021-2022 (seasons 1997-1998 to 2022-2023), 6 rounds, population 10, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/winter-test-process-facet-hours-quick-s3-fold4of5  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold4of5] round 1/6: 10 agents (0 survivors), 6800 of 6800 pairs to run, estimate 31 s
+  [fold4of5] round 1: restart store emptied (6 MB)
+  [fold4of5] round 1 committed: best start-m07-process composite 0.6217; next survivors start-m07-process, process-facet-hours; gap +0.010 on 2022-2023; cache hit rate 0%, 0 engine runs, 89 s
+  [fold4of5] round 2/6: 10 agents (2 survivors), 5440 of 6800 pairs to run, estimate 29 s
+  [fold4of5] round 2 committed: best r02-x01-process composite 0.6238; next survivors r02-x01-process, start-m07-process; gap +0.006 on 2022-2023; cache hit rate 20%, 0 engine runs, 79 s
+  [fold4of5] round 3/6: 10 agents (2 survivors), 5440 of 6800 pairs to run, estimate 29 s
+  [fold4of5] round 3 committed: best r02-x01-process composite 0.6238; next survivors r02-x01-process, r03-m02-process; gap +0.007 on 2022-2023; cache hit rate 20%, 0 engine runs, 90 s
+  [fold4of5] round 4/6: 10 agents (2 survivors), 5440 of 6800 pairs to run, estimate 29 s
+  [fold4of5] round 4 committed: best r04-x01-process composite 0.6278; next survivors r04-x01-process, r04-m04-process; gap +0.002 on 2022-2023; cache hit rate 20%, 0 engine runs, 89 s
+  [fold4of5] round 5/6: 10 agents (2 survivors), 5440 of 6800 pairs to run, estimate 29 s
+  [fold4of5] round 5 committed: best r04-x01-process composite 0.6278; next survivors r04-x01-process, r05-m04-process; gap +0.002 on 2022-2023; cache hit rate 20%, 0 engine runs, 85 s
+  [fold4of5] round 6/6: 10 agents (2 survivors), 5440 of 6800 pairs to run, estimate 29 s
+  [fold4of5] round 6 committed: best r06-x01-process composite 0.6310; next survivors r06-x01-process, r06-x02-process; gap -0.001 on 2022-2023; cache hit rate 20%, 0 engine runs, 81 s
+  [fold4of5] finished: winner r06-x01-process (process) composite 0.631; cache hit rate 17%
+fold fold4of5: 197 held-out cases; winner r06-x01-process 0.641 vs SNOWPACK 0.6076 (untrained start 0.6038) -> win
+fold 5/5: training without 2001-2002, 2007-2008, 2012-2013, 2017-2018, 2022-2023 (run winter-test-process-facet-hours-quick-s3-fold5of5)
+  [fold5of5] estimate (measured timings, 6 workers): round 1 32 s (7070 of 7070 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-6 about 30 s-30 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+  [fold5of5] training run winter-test-process-facet-hours-quick-s3-fold5of5: 707 cases of case set loso_2001-2002+2007-2008+2012-2013+2017-2018+2022-2023 (seasons 1997-1998 to 2021-2022), 6 rounds, population 10, survivors 2, seed 3 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/winter-test-process-facet-hours-quick-s3-fold5of5  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+  [fold5of5] round 1/6: 10 agents (0 survivors), 7070 of 7070 pairs to run, estimate 32 s
+  [fold5of5] round 1: restart store emptied (7 MB)
+  [fold5of5] round 1 committed: best start-m07-process composite 0.6232; next survivors start-m07-process, process-facet-hours; gap +0.043 on 2021-2022; cache hit rate 0%, 0 engine runs, 88 s
+  [fold5of5] round 2/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold5of5] round 2 committed: best r02-x01-process composite 0.6283; next survivors r02-x01-process, r02-m01-process; gap +0.032 on 2021-2022; cache hit rate 20%, 0 engine runs, 89 s
+  [fold5of5] round 3/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold5of5] round 3 committed: best r02-x01-process composite 0.6283; next survivors r02-x01-process, r03-m02-process; gap +0.024 on 2021-2022; cache hit rate 20%, 0 engine runs, 90 s
+  [fold5of5] round 4/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold5of5] round 4 committed: best r04-x01-process composite 0.6313; next survivors r04-x01-process, r04-m04-process; gap +0.018 on 2021-2022; cache hit rate 20%, 0 engine runs, 88 s
+  [fold5of5] round 5/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 30 s
+  [fold5of5] round 5 committed: best r05-x01-process composite 0.6315; next survivors r05-x01-process, r05-m03-process; gap +0.019 on 2021-2022; cache hit rate 20%, 0 engine runs, 82 s
+  [fold5of5] round 6/6: 10 agents (2 survivors), 5656 of 7070 pairs to run, estimate 29 s
+  [fold5of5] round 6 committed: best r06-m05-process composite 0.6322; next survivors r06-m05-process, r06-x02-process; gap +0.020 on 2021-2022; cache hit rate 20%, 0 engine runs, 90 s
+  [fold5of5] finished: winner r06-m05-process (process) composite 0.6322; cache hit rate 17%
+fold fold5of5: 170 held-out cases; winner r06-m05-process 0.6044 vs SNOWPACK 0.6237 (untrained start 0.6076) -> loss
+
+Winter-by-winter test winter-test-process-facet-hours-quick-s3  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+winter     group       pits  trained untrained  SNOWPACK  vs SNOWPACK  training added
+1997-1998  fold1of5      19     64.2      61.0      60.9         +3.3            +3.2
+1998-1999  fold2of5      28     61.3      58.9      61.5         -0.2            +2.4
+1999-2000  fold3of5      38     62.0      59.1      62.8         -0.7            +3.0
+2000-2001  fold4of5      37     68.1      65.6      62.6         +5.5            +2.5
+2001-2002  fold5of5      34     58.1      63.0      63.1         -5.0            -4.9
+2003-2004  fold1of5      36     65.1      62.5      64.3         +0.7            +2.6
+2004-2005  fold2of5      42     68.6      64.8      64.4         +4.2            +3.8
+2005-2006  fold3of5      34     66.7      64.1      66.3         +0.5            +2.6
+2006-2007  fold4of5      44     61.5      59.4      62.7         -1.2            +2.1
+2007-2008  fold5of5      40     64.6      63.7      65.8         -1.3            +0.9
+2008-2009  fold1of5      40     62.0      57.9      63.9         -1.8            +4.1
+2009-2010  fold2of5      40     63.5      60.1      58.7         +4.8            +3.4
+2010-2011  fold3of5      38     63.8      58.6      63.0         +0.8            +5.3
+2011-2012  fold4of5      46     66.6      63.2      60.9         +5.7            +3.4
+2012-2013  fold5of5      38     57.9      57.3      60.2         -2.3            +0.6
+2013-2014  fold1of5      36     65.9      61.3      65.9          0.0            +4.6
+2014-2015  fold2of5      15     45.6      39.6      49.0         -3.4            +6.1
+2015-2016  fold3of5      43     64.5      60.0      59.7         +4.8            +4.5
+2016-2017  fold4of5      33     65.2      59.1      58.7         +6.6            +6.2
+2017-2018  fold5of5      33     61.8      60.9      63.0         -1.2            +0.9
+2018-2019  fold1of5      27     63.1      58.6      63.1          0.0            +4.5
+2019-2020  fold2of5      45     64.0      56.6      57.0         +6.9            +7.4
+2020-2021  fold3of5      29     64.0      61.0      65.3         -1.3            +3.0
+2021-2022  fold4of5      37     59.7      55.5      58.9         +0.8            +4.2
+2022-2023  fold5of5      25     61.1      58.2      61.2          0.0            +2.9
+Each of 25 winters was forecast by agents trained only on the other winters. On those unseen winters the trained agents scored 62.9 out of 100, standard SNOWPACK 61.6 and the same model before any training 59.9.
+Against SNOWPACK: on average +1.0 points a winter (a typical winter differs from that average by about 3.2 points; from -5.0 in the worst winter to +6.9 in the best). Better in 12 winters, worse in 13. The true average is likely between 0.0 and +2.1 (90% range from resampling the winters).
+What training added: +3.0 points over all the held-out pits. Winter by winter it helped in 24 winters and hurt in 1 (on average +3.2 points a winter, likely between +2.3 and +3.9), so training adds something that holds on new winters.
+Memorising: on the winters they trained on, training changed the score by +3.4 points; on the pits of winters they had not seen, by +3.0. No clear sign of memorising (the two are within half a point).
+The locked test winters (2023-2024, 2024-2025, 2025-2026) were kept out of every part of this test, so they remain a clean final test.
+published measure (Herla 2021, x100; shown, not used for picking): evolved 59.1, SNOWPACK 58.7, untrained 57.9; evolved vs SNOWPACK +0.4 (90% range -0.2 to +1.0)
+Computing time: 50 min (each training round: 1 min).
+
+Beside the tougher bars (shown, not used for picking):
+  evolved against the usual pit, our score: 62.6 vs 50.3, +12.3 (90% range +10.3 to +14.5; ahead; 831 cases)
+  evolved against the usual pit, published measure: 58.9 vs 57.6, +1.3 (90% range -0.4 to +2.9; could be chance; 826 cases)
+  evolved against a real pit up to two weeks earlier, our score: 63.9 vs 60.6, +3.3 (90% range +1.7 to +4.9; ahead; 383 cases)
+  evolved against a real pit up to two weeks earlier, published measure: 61.6 vs 60.6, +1.0 (90% range -0.3 to +2.3; could be chance; 379 cases)
+  SNOWPACK against the usual pit, our score: 61.2 vs 50.3, +10.9 (90% range +8.8 to +13.1; ahead; 831 cases)
+  SNOWPACK against the usual pit, published measure: 58.5 vs 57.6, +0.8 (90% range -0.8 to +2.5; could be chance; 826 cases)
+  SNOWPACK against a real pit up to two weeks earlier, our score: 62.7 vs 60.6, +2.1 (90% range +0.3 to +3.8; ahead; 383 cases)
+  SNOWPACK against a real pit up to two weeks earlier, published measure: 60.1 vs 60.6, -0.5 (90% range -2.2 to +1.2; could be chance; 379 cases)
+  untrained against the usual pit, our score: 59.1 vs 50.3, +8.8 (90% range +6.6 to +11.1; ahead; 831 cases)
+  untrained against the usual pit, published measure: 57.8 vs 57.6, +0.1 (90% range -1.7 to +1.9; could be chance; 826 cases)
+  untrained against a real pit up to two weeks earlier, our score: 60.6 vs 60.6, +0.0 (90% range -1.8 to +1.7; could be chance; 383 cases)
+  untrained against a real pit up to two weeks earlier, published measure: 60.9 vs 60.6, +0.3 (90% range -1.3 to +2.0; could be chance; 379 cases)
+
+=== 2026-12-27T17:13:09+00:00 job finished
