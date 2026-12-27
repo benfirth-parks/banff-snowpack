@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27 lab: full-strength clean check of the seed-124 winner (PASS against SNOWPACK, PASS against the main model on 2 wins of 3); clean reduced check of the seed-125 winner (PASS against SNOWPACK, PASS against the main model); seed-125 retrain finished
+- Seed-124 full-strength check (`check-loso-train-early-main-s124-2026-12-26-full-3s-cleanfit`, approved by Ben on the dashboard, 27 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6530 against 0.4334, 3 wins of 3); PASS against today's main model on the check's rule (pooled +0.2, 2 wins, 1 loss). About 47 min.
+- Seed-125 early-season retrain (`train-early-main-s125-2026-12-27`): winner `r06-m05-process_settle`, training composite 0.6437 (in sample).
+- Seed-125 clean reduced check (`check-loso-train-early-main-s125-2026-12-27-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run (5 rounds, population 6), about 15 min; the start-genome and in-sample caveats apply.
+- No promotion is claimed. Queued on the Mac: seed 126 of the same early-season family (rule c) and seed 3 of the facet-hours quick winter test. Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
+
 ## 2026-12-27 lab: full-strength clean checks of the seed-122 and seed-123 winners (both PASS against SNOWPACK, both FAIL against the main model); seed-124 clean reduced check and seed-125 retrain queued
 - Seed-122 full-strength check (`check-loso-train-early-main-s122-2026-12-25-full-3s-cleanfit`, approved by Ben in chat on 26 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6416 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -1.0, 1 win, 2 losses).
 - Seed-123 full-strength check (`check-loso-train-early-main-s123-2026-12-25-full-3s-cleanfit`, same approval) on the same refit: PASS against SNOWPACK (pooled 0.6459 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.5, 1 win, 2 losses).
