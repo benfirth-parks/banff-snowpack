@@ -47,8 +47,9 @@
 </nav>
 <div class="rs">
   <h1>Instability <span class="muted" style="font-weight:400">(unproven experiment)</span></h1>
-  <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> These are our own numbers, still being tested. The
-    one fair test comes in July 2027. Do not use them to decide where to go. Use the public bulletin and what you see in
+  <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> These are our own numbers, still being tested. On
+    past winters they had never seen, the persistent slab number did a little better than weather alone and the deep slab number did
+    not. The next test comes in July 2027. Do not use them to decide where to go. Use the public bulletin and what you see in
     the field.</p>
   <p>Each number says how today ranks against the winter days of ten past winters, for the steep high spots of the
     <a href="region.html">regional map</a> taken together. It cannot tell one slope from another.</p>
@@ -79,15 +80,35 @@
     </table></div>
   </details>
 
+  <h2>Tests on winters the numbers had never seen</h2>
+  <div class="table-wrap"><table id="in-tests">
+    <thead><tr><th>Winter</th><th class="n">Persistent slab</th><th class="n">Weather alone</th><th class="n">Deep slab</th><th class="n">Weather alone</th></tr></thead>
+    <tbody>
+      <tr><td>2022-23</td><td class="n">0.72</td><td class="n">0.68</td><td class="n">0.60</td><td class="n">0.61</td></tr>
+      <tr><td>2023-24</td><td class="n">0.65</td><td class="n">0.59</td><td class="n">0.72</td><td class="n">0.72</td></tr>
+      <tr><td>2024-25</td><td class="n">0.61</td><td class="n">0.54</td><td class="n">0.56</td><td class="n">0.64</td></tr>
+      <tr><td>2025-26</td><td class="n">0.80</td><td class="n">0.80</td><td class="n">0.76</td><td class="n">0.70</td></tr>
+      <tr class="now"><td>Average</td><td class="n">0.69</td><td class="n">0.65</td><td class="n">0.66</td><td class="n">0.67</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">The score is the chance that a day with the problem ranks above a day without it, judged by the Banff, Yoho and Kootenay public
+    bulletin. 0.50 is a coin toss and 1.00 is perfect. Each winter was scored once, in December 2026, with the numbers already locked.</p>
+  <ul>
+    <li><b>Persistent slab beat weather alone in three of four winters.</b> The gain is small, about 0.04. Over 2023-24 to 2025-26 together it
+      met the mark set beforehand. 2022-23 alone was too uncertain to settle it.</li>
+    <li><b>Deep slab did not beat weather alone.</b> It was ahead in two winters and behind in two. Treat that part as no better than weather.</li>
+    <li>Forecasters sometimes switch between the persistent and deep slab labels. With the two counted as one problem, the gain is smaller and less certain.</li>
+  </ul>
+
   <h2>How much to trust this</h2>
   <ul>
     <li><b>Storm is plain weather.</b> It uses snowfall, wind, temperature and snow depth only. We tried twice to do better by
       reading the storm snow itself, and could not. It covers storm slabs, wind slabs and dry loose avalanches together.</li>
-    <li><b>Persistent and deep slab add a snowpack number to the weather.</b> On past winters that ranked days a little better
-      than weather alone, but the idea was found on those same winters. It may not hold.</li>
+    <li><b>Persistent and deep slab add a snowpack number to the weather.</b> The idea was found on the ten winters up to
+      2021-22. On four later winters it held up for persistent slab, by a little, and not for deep slab.</li>
     <li id="in-scores"></li>
-    <li><b>The test is fixed.</b> The persistent and deep slab numbers were locked on 25 December 2026. They will be scored once,
-      in July 2027, on this winter's bulletins. Nothing here is adjusted before then.</li>
+    <li><b>The test is fixed.</b> The persistent and deep slab numbers were locked on 25 December 2026. They were not
+      changed after the tests above, and will be scored once more in July 2027, on this winter's bulletins.</li>
     <li><b>The weather source differs.</b> The past winters used a weather record. This page uses forecasts, which have
       stronger gusts, so the wind is first scaled down to match the record. A weather value beyond anything in the ten winters is held at the edge, and the page says so.</li>
     <li><b>Bulletins stand in for avalanches.</b> The numbers were matched to what forecasters wrote, not to a full

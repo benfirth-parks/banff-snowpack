@@ -8225,4 +8225,8 @@ Deep fails: 0.681 against 0.686, gain -0.005 (-0.035 to +0.025), better in 2 of 
 days of the same winter, loses 0.052 (+0.032 to +0.073; 11 of 13 winters; +0.055 on the held-back spots). Other winters' same dates lose 0.041. The locked version on the three new winters: +0.066, +0.071,
 +0.028. So the daily layers do carry signal. A first check, with the number held flat all winter, had suggested otherwise; it also removed the weather-driven part the weights were fitted with, so it is withdrawn.
 2025-26 was weakest: the number moved least that winter, and across winters it helps more when it moves more.
-**Consequences.** Nothing on the site changes and nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.
+**Winter 2022-23, scored once (owner's yes, 2026-12-27; marks first).** Persistent against weather: 0.720 v 0.680, +0.040, range -0.007 to +0.100: unclear by the one-winter marks. Daily layers moved to other days
+(`unseen_winter.py`): -0.054, all 20 moves beaten: supports the lead. Beside: deep -0.005; both labels as one -0.010. Four unseen winters: persistent +0.041 (+0.017 to +0.067), deep -0.005, as one +0.018 (-0.004 to
++0.040). That winter's bulletins carry no title and are found by area id (`fetch_bulletins.py`). The snow model had trained on pits of 2022-23.
+
+**Consequences.** The instability tab lists the four winters (owner's yes, 2026-12-27) and stays labelled unproven; nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.
