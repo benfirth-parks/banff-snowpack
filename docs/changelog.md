@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-27 lab: the unused pit sheet notes checked (measurement only)
+- Penetration, moisture, sky, wind, snowfall and pit position from 578 open-winter pits. No fault worth a fix: top-snow hardness is level with the pits, and pits dug away from the plot do not score clearly lower. No model, score, site or config change.
+
 ## 2026-12-27 lab: full-strength clean checks of the seed-122 and seed-123 winners (both PASS against SNOWPACK, both FAIL against the main model); seed-124 clean reduced check and seed-125 retrain queued
 - Seed-122 full-strength check (`check-loso-train-early-main-s122-2026-12-25-full-3s-cleanfit`, approved by Ben in chat on 26 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6416 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -1.0, 1 win, 2 losses).
 - Seed-123 full-strength check (`check-loso-train-early-main-s123-2026-12-25-full-3s-cleanfit`, same approval) on the same refit: PASS against SNOWPACK (pooled 0.6459 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.5, 1 win, 2 losses).
