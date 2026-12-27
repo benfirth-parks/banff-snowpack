@@ -8230,3 +8230,11 @@ days of the same winter, loses 0.052 (+0.032 to +0.073; 11 of 13 winters; +0.055
 +0.040). That winter's bulletins carry no title and are found by area id (`fetch_bulletins.py`). The snow model had trained on pits of 2022-23.
 
 **Consequences.** The instability tab lists the four winters (owner's yes, 2026-12-27) and stays labelled unproven; nothing is refitted. These winters are used up for this measure. The snow model, but not these bulletins, had met pits of these winters before.
+
+## ADR-940: a stronger weak-layer slab version (owner, 2026-12-27; no room, stopped at the first check)
+**Question.** Can loading on the weak layer, a fading memory of it, or the share of weak spots beat the locked form (ADR-882)? Target: a persistent or a deep problem, since forecasters swap the labels.
+
+**Result.** 14 used winters, each hidden (`scripts/instability_measure/stronger.py`, marks first): weather 0.661, locked form 0.678, all three added 0.682 (+0.004, -0.001 to +0.011), a small tree model on the same
+inputs 0.677. One of the last two needed +0.010, so the single versions were not scored. Afterwards: repeating yesterday's bulletin scores 0.699; an invented signal right on 65% of days adds 0.012.
+
+**Consequences.** Nothing is locked beside the July 2027 entry, which is unchanged. New formulas on these inputs are closed; reopen only with new information.
