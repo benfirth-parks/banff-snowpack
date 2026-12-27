@@ -8247,3 +8247,104 @@ Because the numbers were fitted on Banff bulletins of the same winters, a refit 
 problem (described avalanches: 53 shared days, 45 by chance), while our number is nearly the same in both.
 
 **Consequences.** The gain over weather is claimed for Banff, Yoho and Kootenay only, and the instability tab says so once the owner merges it. July 2027 is unchanged. Jasper 2014-15 and 2015-16 stay unread.
+
+
+## Decision records written afterwards (weekly audit, 2026-12-27)
+The weekly audit of 27 December found eleven decision numbers cited in the code or documents with no entry in this file:
+their branches were never merged, or only their switches were. The entries below were written on 27 December from the
+finished reports in the project folder (`lab/analysis/`) and the experiment-log inbox. They record what those sources say
+and add nothing. "Not known" marks what no source at hand confirms. No model, score, site or config change.
+
+## ADR-273: only thick surface hoar survives burial (recorded afterwards; tested 2026-12-21, not adopted)
+**Context.** The model drops surface hoar thinner than 2 mm when snow buries it. With the lab-only hoar build-up fix on
+(ADR-255/256) and site-like wind, that survival bar was raised.
+**Result (open winters, our score, change against the main model).** Bar 3 mm: Banff weather-only -5.67, from a pit -0.56,
+Parker Ridge -1.68 / -0.36. 4 mm: -4.27 / -0.34, -0.96 / -0.25. 6 mm: -1.69 / -0.09, -0.44 / -0.15; still about 8 false
+hoar layers for each real one. Every version loses, so no random-winter draws were made and the locked winters were not used.
+**Status.** Not adopted; a lab-only patch, not on main. Report: `buried-hoar-2026-12-21`.
+
+## ADR-274: surface hoar added from reports (recorded afterwards; details not known)
+Cited by ADR-276, ADR-341 and `web/reported_hoar.py` as one of three ways of putting buried surface hoar into the model
+that lost on open past winters ("hoar from reports"). Date, branch, versions tried and numbers: not known; no report
+naming this number was found on 27 December. **Status as cited:** not adopted.
+
+## ADR-275: ageing of buried surface hoar (recorded afterwards; details not known)
+Cited by ADR-276, ADR-341 and `web/region_hoar.py` as the third of those three ways ("ageing"). Date, branch, versions
+tried and numbers: not known; no report naming this number was found on 27 December. **Status as cited:** not adopted.
+
+## ADR-297: snow physics switches, ideas 5 to 10 (recorded afterwards; tested 2026-12-22, none adopted then)
+**What.** Six ideas added as switches that change nothing when off (branch `claude/project-thread-3ejy35`, commit 8996506,
+no PR): new-snow density by wind; wind packing of the surface; facet growth by grain size; water held at density jumps;
+clear-night sky cooling; ground temperature shifts, including a ground 0.5 K colder from 1 February (`proc_ground_late_k`).
+**Test.** Open winters only, Banff 875 and Parker Ridge 201 cases, weather-only and from a pit; draws 4257, 2912, 1048
+fixed before scoring. A change under about 0.3 is noise-sized.
+**Result (our score).** Wind density -0.06 to -0.18 at Banff; wind packing +0.06 to -0.24 with more false crusts; grain-size
+faceting loses (Parker -0.8 to -1.9); density-jump ponding ties (held-out -0.09 to +0.17); night cooling no gain; ground
+shifts tie at best (late cooling +0.15 Banff weather-only, held-out +0.06 to +0.12).
+**Status.** None adopted on 22 December. The late ground cooling was later one of the eight rules switched on in the site's
+main model (ADR-680), which also gave the site run the forcing's day of year that this rule needs.
+Report: `snow-physics-ideas-2026-12-22`.
+
+## ADR-345: a number used by two unmerged branches (recorded afterwards; both tested 2026-12-22, neither adopted)
+**ADR-345 (weather filter).** The main model run on 24 slightly different versions of the weather, each day keeping the
+versions whose snow depth matches the plot's depth sensor (branch `claude/project-thread-zwt4a6`; off by default). Open
+winters, weather-only, pass mark +0.3 written first: Banff -0.21 (-0.52 to +0.04) and -0.04 for the two forms; Parker Ridge
++0.46 for one form, which a follow-up traced to no longer taking snowfall from the Big Bend sensor, not to the filter.
+Not adopted. The locked winters were not used. Report: `weather-filter-2026-12-22`.
+**ADR-345 (published-measure pick).** A switch that lets training pick each version half on our score and half on the
+published measure; off by default. A from-scratch retrain with it, tested on three winters it never saw, tied. Not
+adopted. Report: `train-published-2026-12-22`.
+
+## ADR-382: Tak Falls snowfall factor (recorded afterwards; details not known)
+Cited by ADR-452 and `docs/lab/spring_pass_rules_2026-27.md`: its follow-up tested a Tak Falls snowfall factor of 1.30
+and said "write the pass mark first"; the mark is check 4 of the spring pass rules (1.30 against 0.956). The original
+decision text, date and numbers: not known here (the project folder's `tak-snowfall-2026-12-23` report does not name this
+number).
+
+## ADR-403: five near-miss rules switched on together (recorded afterwards; 2026-12-22 to 23, not adopted)
+**What.** Weak-layer confidence (ADR-204), depth hoar by size (ADR-235), slow depth hoar (ADR-212), late ground cooling
+(ADR-297) and lighter pit snow (ADR-281), list and pass mark fixed first; branch `claude/project-thread-s5lqmr`.
+**Result on the 22 December main model (7ab692eacb), each winter judged by rules chosen on the others.** Ours: Banff
+weather-only +0.53 (+0.25 to +0.81), from a pit +0.28; Parker Ridge +0.13 / -0.28. Published: +1.22 / -0.15, +1.16 / +0.53.
+Passed its card, two lines narrowly. **One look at the locked winters 2023-26 (owner's card):** mean of the four sets +0.31
+ours, +0.71 published; passed.
+**Repeated on the ADR-450 model, same card.** Ours: Banff +0.35 (+0.12 to +0.57) / +0.17, Parker Ridge 0.00 / -0.31;
+published +1.32 / -0.05, +1.17 / +0.53. Fails two of four lines (Banff weather-only needed +0.4; no set below -0.3).
+**Status.** Not adopted; switches off; pull request 277 closed. The locked look was made on the older model and not
+repeated. Report: `combine-small-gains-2026-12-22`.
+
+## ADR-441: thin layers joined in April or in deep snow (recorded afterwards; tested 2026-12-23, not adopted then)
+**What.** A drawing rule: layers thinner than 3 cm join their neighbour when it is April or later, or the model has 1.5 m
+of snow or more. Sixteen versions; open winters only; no locked winter and no 2026-27 pit.
+**Result (winters that had no say in the pick).** Ours: Banff weather-only +0.16 (+0.03 to +0.28), Parker Ridge -0.27
+(-0.84 to +0.20); from a pit -0.06 and -0.37. Published: +0.19 (-0.17 to +0.54), +0.34. Weather-only it met its card,
+two marks narrowly; from a pit it failed.
+**Status.** Not adopted on 23 December; switches in the lab, off. A late or deep joining rule, Banff only
+(`col_late_merge_where`), was later one of the eight rules of ADR-680. Report: `late-deep-merge-2026-12-23`.
+
+## ADR-449: crusts near the ground break down sooner (recorded afterwards; tested 2026-12-23, not adopted then)
+**What.** `proc_crust_base_mult`, `proc_crust_base_frac`, fixed and off; branch `claude/project-thread-m9hzuv`, commit
+0fd7982, no PR. Card written before scoring.
+**Result (open winters).** Banff station winters, weather-only: invented crusts 360 to 264, found 113 to 112, our score
++0.18 (+0.07 to +0.30). All Banff weather-only +0.08, from a pit +0.01; Parker Ridge -0.17 / +0.09. Draws 5637, 9697, 8112
+kept the main model in two of three. **One look at the locked winters (owner's card, mark first):** Banff weather-only
+-0.24 (-0.58 to +0.04), from a pit 0.00; Parker Ridge +0.17 / +0.11. Fails.
+**Status.** Not adopted on 23 December. Later one of the eight rules of ADR-680. Report: `crusts-missed-invented-2026-12-23`.
+
+## ADR-461: older snow settles more easily in a deep pack (recorded afterwards; tested 2026-12-23, not adopted then)
+**Context.** From a pit, the model is 7.0 cm too deep by the next pit where the first pit was over 130 cm (100 Banff
+pairs; 0.7 cm in shallower snow).
+**What.** `col_deep_visc_mult`: older snow (not new snow or fragments) is less stiff once the pack is deeper than a
+threshold. Five versions, open winters, card first.
+**Result (best version: pit snow only, a quarter as stiff).** Deep-snow bias 7.0 to 2.3 cm. Banff from a pit +0.18
+(+0.09 to +0.29), mark +0.3: fails. Held-out draws: lost in all three on the mean of the four tests (-0.26, -0.13, -0.06).
+**Status.** Not adopted on 23 December. Later one of the eight rules of ADR-680 (pit snow). Report:
+`quiet-spell-depth-2026-12-23`.
+
+## ADR-495: brighter old snow on station-weather hours (recorded afterwards; tested 2026-12-23, not adopted)
+**Context.** April is the weak month (Banff about 55 against 66 to 67 in midwinter; Parker Ridge 41 against 69). In
+winters run on the plots' own stations the model melts the upper pack too much in March, April and November.
+**What.** `proc_st_albedo_old`: old snow reflects more sunlight on hours whose air temperature is a plot station's. Fixed, off.
+**Result.** The false melt halved but the score did not rise: the snow that stopped melting became facet layers the pits
+do not have. Numbers: not copied here; see the report. A later pairing with a facet rule (ADR-605) also failed.
+**Status.** Not adopted. Report: `weak-months-2026-12-23`.
