@@ -8224,5 +8224,7 @@ column's. The ADR-790 prices are unchanged. A choice on an existing gene, so no 
 **Test.** Marks written first; base = the fourth freeze's recipe; 95 stored models on winters hidden from them. This version: Banff +0.70 weather-only / +0.84 from a pit, Parker
 +0.86 / +1.02; published at Banff +0.91 / +0.73 (seven rebuilds) and +0.60 / +0.57 (others). With prices repicked on other winters: +0.69 / +1.09, +1.27 / +0.85.
 Choosing among 21 drawings per forecast by past look-alike pits added nothing over one fixed drawing.
-**Consequences.** On the site model itself the gain is +0.30 / -0.02 at Banff (published +0.13 / +0.33), within chance, so no site change. It is a piece for the next trainings or the last freeze.
-Report: lab/analysis/drawing-rework-2026-12-26 in the project folder.
+**Consequences.** On the site model itself the gain is +0.30 / -0.02 at Banff (published +0.13 / +0.33), within chance, so no site change. It stays an off switch.
+**Trained in (26 December).** Six 60-round trainings with it on from round 1, against the same starts with the frozen pieces switched on afterwards: mean of the four Banff numbers
++0.47 (90% -0.02 to +0.94; mark +0.5), so it fails narrowly. Against switching it on afterwards: +0.07, a tie. Not worth a training of its own.
+Reports: lab/analysis/drawing-rework-2026-12-26 and drawing-retrain-2026-12-26 in the project folder.

@@ -3,6 +3,7 @@
 ## 2026-12-26 lab: layers named and cut in one search (ADR-900, off)
 - New option `proc_grain_blend: v1-cuts`: the grain network's shares are weighed while the layers are cut, not after. Off everywhere; site, frozen entries and stored models unchanged.
 - 95 stored models on hidden winters, over the fourth freeze's recipe: Banff +0.70 on weather alone, +0.84 from a pit; the published measure agrees. The site model itself: about level.
+- Trained in from the start (six 60-round trainings): +0.47 at Banff over the frozen recipe, mark +0.5, fails narrowly; a tie with switching it on afterwards.
 
 ## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
 - When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
