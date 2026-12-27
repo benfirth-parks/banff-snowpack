@@ -35,3 +35,4 @@ the 48 held-back spots.
 - 2026-12-26: the tab went live at 14:05 UTC. Bulletins issued before then were written without it.
 - 2026-12-27: the same locked numbers were scored once on 2023-24 to 2025-26 (ADR-930): persistent holds, deep fails. This test is unchanged.
 - 2026-12-27: persistent was also scored once on 2022-23 (ADR-930): gain +0.040, unclear. The site tab now lists these results. This test is unchanged.
+- 2026-12-27: persistent was scored once on eight Jasper winters (ADR-941): it fails, -0.010. This test, on Banff's bulletins, is unchanged.

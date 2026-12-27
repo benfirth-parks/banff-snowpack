@@ -8238,3 +8238,12 @@ days of the same winter, loses 0.052 (+0.032 to +0.073; 11 of 13 winters; +0.055
 inputs 0.677. One of the last two needed +0.010, so the single versions were not scored. Afterwards: repeating yesterday's bulletin scores 0.699; an invented signal right on 65% of days adds 0.012.
 
 **Consequences.** Nothing is locked beside the July 2027 entry, which is unchanged. New formulas on these inputs are closed; reopen only with new information.
+
+## ADR-941: the locked persistent slab number on Jasper's bulletins (owner's yes, 2026-12-27; fails)
+**Test.** Scored once, marks first (`neighbour.py`), numbers of ADR-882 unchanged, on eight Jasper winters with stored weather (2012-13, 2013-14, 2016-17 to 2021-22). Spots: Banff's 48 steep slopes on three Jasper weather squares.
+Because the numbers were fitted on Banff bulletins of the same winters, a refit without the judged winter had to pass too.
+
+**Result.** 0.572 v weather 0.581: -0.010 (-0.041 to +0.030), 4 of 8 winters; refit -0.014. Daily layers moved to other days: -0.013, 5 of 8, unclear. Beside: deep -0.027. Afterwards: the two parks' bulletins agree little on this
+problem (described avalanches: 53 shared days, 45 by chance), while our number is nearly the same in both.
+
+**Consequences.** The gain over weather is claimed for Banff, Yoho and Kootenay only, and the instability tab says so once the owner merges it. July 2027 is unchanged. Jasper 2014-15 and 2015-16 stay unread.

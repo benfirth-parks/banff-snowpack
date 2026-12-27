@@ -99,6 +99,9 @@
 - Weather plus our buried-layer number, with its rules, pass marks and scorer, fixed before any 2026-27 bulletin is read. Not shown
   anywhere; no model, score, site or forecast change.
 
+## 2026-12-27 the locked persistent slab number fails on Jasper's bulletins (ADR-941)
+- Scored once on eight winters: 0.572 against 0.581 for weather alone. The instability tab says the gain is for Banff only (page text only).
+
 ## 2026-12-27 stronger weak-layer slab version tried and stopped (ADR-940, research only)
 - No room over the locked form on 14 used winters (+0.004, needed +0.010). The July 2027 entry is unchanged.
 
