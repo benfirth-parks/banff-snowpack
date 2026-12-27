@@ -19,6 +19,10 @@
 - Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
 - Docs only. No model, score, site or config change.
 
+## 2026-12-27 blind test: a fifth entry prepared, not frozen (ADR-910)
+- The fourth entry with names and cuts chosen together is ready to freeze: its files and guard test are in place. No freeze was made.
+- Site model and the four frozen entries give the same forecasts as before. No model, score or site change.
+
 ## 2026-12-26 lab: layers named and cut in one search (ADR-900, off)
 - New option `proc_grain_blend: v1-cuts`: the grain network's shares are weighed while the layers are cut, not after. Off everywhere; site, frozen entries and stored models unchanged.
 - 95 stored models on hidden winters, over the fourth freeze's recipe: Banff +0.70 on weather alone, +0.84 from a pit; the published measure agrees. The site model itself: about level.

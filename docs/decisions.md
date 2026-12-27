@@ -8228,3 +8228,20 @@ Choosing among 21 drawings per forecast by past look-alike pits added nothing ov
 **Trained in (26 December).** Six 60-round trainings with it on from round 1, against the same starts with the frozen pieces switched on afterwards: mean of the four Banff numbers
 +0.47 (90% -0.02 to +0.94; mark +0.5), so it fails narrowly. Against switching it on afterwards: +0.07, a tie. Not worth a training of its own.
 Reports: lab/analysis/drawing-rework-2026-12-26 and drawing-retrain-2026-12-26 in the project folder.
+
+## ADR-910: a fifth 2026-27 blind-test entry prepared, not frozen (2026-12-27)
+**Context.** The owner asked on 27 December to get the last of the winter's five freezes ready: the fourth entry (ADR-801) with names and cuts chosen
+together (ADR-900). A freeze is permanent and waits for a second yes from the owner.
+**Decision.** Prepared entry `process_settle-6322d6f866` = the frozen fourth entry `process_settle-eca70207d4` with `proc_grain_blend: v1-cuts`; no other
+gene differs. Its hardness fix and thickness odds are byte copies of the fourth entry's, under `config/blind_test_hardfix/` and
+`config/blind_test_layer_odds/`. The frozen-entry guard test covers it. Nothing is on the `site-agents` branch, and the files do nothing until an entry is.
+**Checks.** On all 2,160 open past forecasts (Banff and Parker Ridge, weather only and from a pit) the site model and both frozen column-model
+entries give the same prediction, byte for byte, with this code and with main; the rebuild from raw files gives the site model's 82,080 stored numbers.
+The new entry, read by the three networks that had each winter hidden, gives the site-gain-check scores on 2,145 of 2,160; the other 15 differ by at most
+1.5 points, as the fast copy used there is known to (8 differ for the fourth entry). The daily blind scoring ran end to end on 2022-23 with a pretend
+freeze: 21 forecasts, five entries and standard SNOWPACK, and the four existing entries and the standard scored the same on main.
+**What it could show.** Over 25 past winters 7 to 18 Banff pits (mean 13) were dug after 28 December. The two drawings differ by 4.7 points a pit
+(standard deviation, from a pit, both forecasts averaged), so with 13 pits only a true gain of about 3.2 points would show clearly four times in five. On the
+site model the expected gain at Banff is about 0.1 (site-gain-check).
+**Limits.** As ADR-801: the entry averages all 21 networks, which cannot be tested fairly on past winters. It would be shown beside the official
+spring result and decide nothing (spring pass rules, B11). Merging this does not use the freeze.
