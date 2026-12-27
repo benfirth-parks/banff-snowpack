@@ -1927,3 +1927,13 @@ Read together with the clean reduced checks of seeds 121 and 122 and the seed-12
 **Seed-124 clean reduced check and seed-125 retrain** (queued on the Mac on 27 December): the seed-124 winner `r08-m05-process_settle` (training composite 0.6448, in sample) gets its clean reduced check under rule (b), `check-loso-train-early-main-s124-2026-12-26-clean-reduced-3s`, genome `train-early-main-s124-2026-12-26/10/1`, the three fixed winters, 5 rounds of 6, 3 survivors, `--hardfix` on the same clean refit. Seed 125 of the same early-season family (`train-early-main-s125-2026-12-27`, rule c) uses the same settings as seed 124, with `--seed 125`. Its full-strength check is put to Ben on the dashboard as `snowpack-104-p30` and is not queued until he answers.
 
 Research and decision support only, not an avalanche forecast.
+
+## Seed-126 retrain and facet-hours winter test, seed 3 (2026-12-27)
+
+**Seed-126 early-season retrain** (`train-early-main-s126-2026-12-27`, `--seed 126`, start genome `ce78241e6f`, pits hidden, Jasper training area; code `da22401e`): 10 rounds of 12, 3 survivors, 468 cases. Winner `r07-x02-process_settle` (genome `bd6da35b47`), training composite 0.6459 (in sample). Round-10 locked test on 2023-24 to 2025-26 (38 cases): 0.5854; the next two were 0.5853 and 0.5829. Ran 15:54 to 16:11 UTC, about 17 min. Its clean reduced check is queued as `check-loso-train-early-main-s126-2026-12-27-clean-reduced-3s` (rule b), genome `train-early-main-s126-2026-12-27/10/1`.
+
+**Facet-hours quick winter test, seed 3** (`winter-test-process-facet-hours-quick-s3`, `--initial process-facet-hours --seed 3`; code `da22401e`): 25 held-out winters, 877 cases, each fold trained without its winters (6 rounds, population 10, 2 survivors). Pooled held-out composite: evolved 0.6295, SNOWPACK 0.6161 (+0.0134), untrained start 0.5990. Evolved beats SNOWPACK in 12 winters and loses in 13. The rule allows at most floor(25/2) = 12 losses, so the check **FAILS by one winter**. Published measure (shown, not used for picking): evolved 59.1 against SNOWPACK 58.7 (+0.4, 90% range -0.2 to +1.0). Seeds 0, 1 and 2 passed with pooled edges of +1.2, +1.8 and +1.9. Training added +3.0 over the held-out pits, helping in 24 winters and hurting in 1. Caveats: the start genome's training history is not recorded (if it trained on held-out winters, the folds start from agents that already saw them), and the main model was not scored (`--main-model none`), so this says nothing about beating it. Ran 16:15 to 17:13 UTC, about 58 min.
+
+Seed 127 of the early-season family is queued (`train-early-main-s127-2026-12-27`, rule c), with the same settings as seed 126.
+
+Research and decision support only, not an avalanche forecast.
