@@ -29,3 +29,17 @@ Same 12 trainings, their leader after round 60 against after round 12, hidden wi
 - Parker ours +0.56 weather only, +1.06 from a pit. Training score rose 0.91.
 - The gain is mostly in block 1 (+0.97 against +0.17 weather only in block 2). 8 of 12 trainings gained weather only.
 - 60 rounds stays the recipe. Most of the weather-only gain is in by round 30. Nothing changes on the site or in the frozen entry.
+
+# Trained on corrected past sky heat and sun, 26 Dec 2026 (against heat-card.md; full output in result-heat.txt)
+
+12 four-piece trainings on corrected weather (H) against the 12 on ERA5 as it is (Q), hidden winters. **Fail.** Three of the six marks missed.
+
+| H minus Q | Ours, weather only | Ours, from a pit | Published, weather only | Published, from a pit |
+|---|---|---|---|---|
+| Banff | +0.11 (needed +0.5) | -0.10 | -0.51 (needed 0.0) | -0.18 (needed 0.0) |
+| Parker | -0.30 | -0.27 | -0.57 (shown only) | +0.29 (shown only) |
+
+- All these ranges include zero, so this reads as no clear difference, not as proven harm. Training score 65.02 against 65.18.
+- Correcting the weather without retraining (SH minus Q) cost -1.26 on published weather only at Banff, all 12 down. Training on it won back
+  +0.75 of that, but that range includes zero.
+- By the card the lead is closed for this recipe. Nothing changes on the site or in the frozen entry.
