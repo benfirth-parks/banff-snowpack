@@ -36,7 +36,7 @@
   .table-wrap { overflow-x: auto; }
   .rs details { margin: 10px 0; font-size: 14px; }
   .rs summary { cursor: pointer; }
-  #in-ladder th { white-space: normal; }
+  #in-ladder th, #in-tests th { white-space: normal; }
   #in-ladder td { white-space: normal; }
   #in-ladder tbody th { color: var(--text-primary); font-size: 13.5px; padding-top: 12px; }
 </style>
@@ -82,13 +82,13 @@
 
   <h2>Tests on winters the numbers had never seen</h2>
   <div class="table-wrap"><table id="in-tests">
-    <thead><tr><th>Winter</th><th class="n">Persistent slab</th><th class="n">Weather alone</th><th class="n">Deep slab</th><th class="n">Weather alone</th></tr></thead>
+    <thead><tr><th>Winter</th><th class="n">Persistent slab: ours / weather alone</th><th class="n">Deep slab: ours / weather alone</th></tr></thead>
     <tbody>
-      <tr><td>2022-23</td><td class="n">0.72</td><td class="n">0.68</td><td class="n">0.60</td><td class="n">0.61</td></tr>
-      <tr><td>2023-24</td><td class="n">0.65</td><td class="n">0.59</td><td class="n">0.72</td><td class="n">0.72</td></tr>
-      <tr><td>2024-25</td><td class="n">0.61</td><td class="n">0.54</td><td class="n">0.56</td><td class="n">0.64</td></tr>
-      <tr><td>2025-26</td><td class="n">0.80</td><td class="n">0.80</td><td class="n">0.76</td><td class="n">0.70</td></tr>
-      <tr class="now"><td>Average</td><td class="n">0.69</td><td class="n">0.65</td><td class="n">0.66</td><td class="n">0.67</td></tr>
+      <tr><td>2022-23</td><td class="n">0.72 / 0.68</td><td class="n">0.60 / 0.61</td></tr>
+      <tr><td>2023-24</td><td class="n">0.65 / 0.59</td><td class="n">0.72 / 0.72</td></tr>
+      <tr><td>2024-25</td><td class="n">0.61 / 0.54</td><td class="n">0.56 / 0.64</td></tr>
+      <tr><td>2025-26</td><td class="n">0.80 / 0.80</td><td class="n">0.76 / 0.70</td></tr>
+      <tr class="now"><td>Average</td><td class="n">0.69 / 0.65</td><td class="n">0.66 / 0.67</td></tr>
     </tbody>
   </table></div>
   <p class="small">The score is the chance that a day with the problem ranks above a day without it, judged by the Banff, Yoho and Kootenay public
