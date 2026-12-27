@@ -25,10 +25,11 @@ if NAMES:
     CHAINS = {"A": "N-1-44 P-1-44 N-2-44 P-2-44 N-1-45 P-1-45", "B": "P-2-45 N-2-45 P-1-46 N-1-46 P-2-46 N-2-46"}
 KIND = "names" if NAMES else "heat" if HEAT else "rounds" if ROUNDS else "chain"
 (OUT / "tmp").mkdir(parents=True, exist_ok=True)
-for name in CHAINS:
+for name in list(CHAINS):
     f = OUT / f"chain-{name}.pid"
     if f.exists() and subprocess.run(["ps", "-p", f.read_text().strip()], capture_output=True).returncode == 0:
-        sys.exit(f"chain {name} is already running (pid {f.read_text().strip()})")
+        print(f"chain {name} is already running (pid {f.read_text().strip()})")
+        CHAINS.pop(name)
 for name, todo in CHAINS.items():
     env = {"HOME": str(H), "USER": os.environ.get("USER", ""), "LANG": "en_US.UTF-8", "TMPDIR": str(OUT / "tmp"),
            "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
