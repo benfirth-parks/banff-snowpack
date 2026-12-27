@@ -181,7 +181,10 @@ STEP_EFFECT = {
     "hrdps:archive_sync": "new HRDPS runs extracted but not copied to archive/; retried at the next fetch",
     "gefs": "no new GEFS ensemble run archived this run; retried at the next fetch",
     "gefs_ten_day": "no new ten-day ensemble run archived; the ten-day range is not shown without a recent run",
-    "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses GFS snowfall",
+    "model_blend": "the weather-model average was not fetched; day 3 of today's main-model forecast uses the AI forecast "
+                   "backup, or GFS snowfall without it",
+    "ai_backup": "the AI forecast backup was not fetched; without the weather-model average, day 3 of today's main-model "
+                 "forecast uses GFS snowfall",
     "model_runs": "the nine weather models were not fetched; the Today page shows no spread for today's forecast",
     "storm_chance": "the chance of a big snow day was not rebuilt; the site hides days that have passed",
     "era5": "no new ERA5 months this run; retried at the next fetch",
@@ -754,6 +757,9 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     from snowagent.ops.model_blend import fetch_blend  # several models' snowfall for forecast day 3 (ADR-405)
 
     res["model_blend"] = step("model_blend", fetch_blend, now)
+    from snowagent.ops.ai_backup import fetch_backup  # GraphCast, only when that average is missing (ADR-890)
+
+    res["ai_backup"] = step("ai_backup", fetch_backup, now)
     from snowagent.ops.model_runs import (
         fetch_runs,  # nine models' weather, for the forecast's spread (ADR-611)
     )
@@ -777,8 +783,8 @@ def fetch(now: pd.Timestamp | None = None) -> dict:
     res["webcams"] = step("webcams", fetch_webcams, now)
     res["snowpackbc"] = step("snowpackbc", fetch_snowpackbc, now)  # outside forecast for the blind test (ADR-112)
     res["new_sites"] = step("new_sites", fetch_new_sites, now)  # Parker Ridge's and Tak Falls' inputs (ADR-139, ADR-353)
-    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "model_runs", "region_gfs", "region_rdps",
-                                   "region_hrdps", "era5",
+    res["warnings"] = [w for k in ("fts360", "gfs", "hrdps", "gefs", "model_blend", "ai_backup", "model_runs", "region_gfs",
+                                   "region_rdps", "region_hrdps", "era5",
                                    "era5_previous",
                                    "snowpackbc", "new_sites")
                        for w in (res.get(k) or {}).get("warnings", [])]

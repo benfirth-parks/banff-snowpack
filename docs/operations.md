@@ -106,8 +106,11 @@ The fetch also stores, once a day from November to April, nine weather models' h
 at Bow Summit, Goat's Eye and Simpson from the Open-Meteo forecast API (`archive/forecasts/model_blend`, one small
 file a day, never rewritten; commit it with the other archives). `update build` uses their scaled average as the
 snowfall of hours 48-72 of the main model's forecast (ADR-405, `config/forecast_blend.json`). Open-Meteo's free limit
-is per address and per day: when the fetch is refused the step leaves a note, the forecast keeps GFS snowfall for day
-3, and the next fetch tries again.
+is per address and per day: when the fetch is refused the step leaves a note and the next fetch tries again.
+On such a day the fetch also stores the day 3 snowfall of NOAA's two GraphCast runs (AI weather model, open data, a few
+seconds; `archive/forecasts/ai_backup`, commit it with the other archives), and the forecast uses that instead
+(ADR-890, `backup` in `config/forecast_blend.json`). Without either, day 3 keeps GFS snowfall. The page's forecast
+label says which one was used. To turn the backup off, set its `enabled` to false.
 
 A second Open-Meteo request a day stores the same nine models' temperature, humidity, wind, sun and precipitation at
 all five plots (`archive/forecasts/model_runs`, one file of about 50 kB a day; commit it with the other archives).
