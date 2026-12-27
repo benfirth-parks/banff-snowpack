@@ -1009,16 +1009,18 @@ def run_hours(wx: Forcing, pit, g: dict, ext: ColumnExt | None, plot: str, horiz
     yield col, notes, -1
 
 
-def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase) -> list[Lyr]:
-    """Elements -> layers (surface first), merged by grain form and hardness as SNOWPACK's are."""
+def column_layers(col: Column, g: dict, case: VisibleBenchmarkCase, naming=None) -> list[Lyr]:
+    """Elements -> layers (surface first), merged by grain form and hardness as SNOWPACK's are. ``naming``: ADR-900."""
     doy = (case.as_of_day_of_year + case.horizon_hours / 24.0 - 1.0) % 365.25 + 1.0  # the valid day of the year
-    return layers_from_column(col, g, latest_season_pit(case), doy, str(getattr(case.site_code, "value", case.site_code)))
+    return layers_from_column(col, g, latest_season_pit(case), doy, str(getattr(case.site_code, "value", case.site_code)),
+                              naming)
 
 
-def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot: str = "") -> list[Lyr]:
+def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot: str = "", naming=None) -> list[Lyr]:
     """``column_layers`` with the start pit given (None: no pit); the site's main model reads layers this way.
     ``doy``: the valid day of the year, for output rules that act only late in the winter (ADR-441); None: unknown,
-    those rules then go by snow depth alone. ``plot``: the plot code, for a rule kept to one area (ADR-680)."""
+    those rules then go by snow depth alone. ``plot``: the plot code, for a rule kept to one area (ADR-680).
+    ``naming``: a ``layer_cuts.Naming`` when names and cuts are chosen together (ADR-900)."""
     from snowagent.lab.agents.snowpack import EngineLayer, merge_engine_layers
 
     hs = col.hs
@@ -1056,7 +1058,7 @@ def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot
     if g.get("col_layer_cuts", "off") == "on":  # ADR-790: one best set of cuts in place of every joining rule
         from snowagent.lab.agents.layer_cuts import draw
 
-        merged = draw(els, hs, nopit, plot)
+        merged = draw(els, hs, nopit, plot, naming)
     else:
         if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
             merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
@@ -1086,8 +1088,10 @@ def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot
     for ly in merged:
         lyr = Lyr(top=ly.top_depth_m, bottom=ly.bottom_depth_m, grain=ly.grain or "UNKNOWN",
                   hardness_index=ly.hardness_index, density=ly.density_kg_m3, prob=prob, source="column")
+        if naming is not None and len(out) in naming.not_weak:
+            lyr.extra = {"second_opinion": True, "not_weak": True}
         if floor is not None and lyr.critical in NEW_WEAK and hs - (lyr.top + lyr.bottom) / 2 > floor:
-            lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], {"in_new_snow": True}
+            lyr.prob, lyr.extra = prob * g["col_new_weak_factor"], lyr.extra | {"in_new_snow": True}
         if len(out) in low:
             lyr.prob, lyr.extra = g.get("col_weak_conf_p", 0.45), lyr.extra | {"low_weak_confidence": True}
         out.append(lyr)
