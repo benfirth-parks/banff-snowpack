@@ -1936,4 +1936,19 @@ Research and decision support only, not an avalanche forecast.
 
 Seed 127 of the early-season family is queued (`train-early-main-s127-2026-12-27`, rule c), with the same settings as seed 126.
 
+
+## Full-strength check of the seed-124 winner, clean reduced check of the seed-125 winner, and the seed-126 queue (2026-12-27)
+
+**Seed-124 full-strength clean check** (`check-loso-train-early-main-s124-2026-12-26-full-3s-cleanfit`, genome `train-early-main-s124-2026-12-26/10/1`, `--engine auto` on the three fixed winters 2020-21, 2021-22 and 2022-23, 10 rounds of 12, 3 survivors, `--hardfix` on the clean refit `hardfix-refit-clean-s118-s119-2026-12-24`; code `da22401e`; approved by Ben on the dashboard on 27 December): **PASS** against SNOWPACK. Pooled 0.6530 against 0.4334 on 50 held-out cases (+0.2196); 3 wins of 3, 0 losses. By winter: 2020-21 0.7137 against 0.4642 (+0.2495, 16 cases, fold winner `r06-x01-process_settle`); 2021-22 0.6089 against 0.3943 (+0.2145, 20 cases, `r10-x02-process_settle`); 2022-23 0.6856 against 0.5004 (+0.1852, 14 cases, `r08-x02-process_settle`). Against today's main model the same rule gives **PASS**: pooled +0.2, 2 wins and 1 loss. Published measure (shown, not used for picking): evolved 56.9 against SNOWPACK 50.2 (+6.7, 90% range +3.6 to +9.8); against the main model 56.9 against 58.4 (-1.4, 90% range -3.8 to +0.7). Ran 14:10 to 14:57 UTC on 27 December, about 47 min.
+
+**Seed-125 early-season retrain** (`train-early-main-s125-2026-12-27`, same family and start as seeds 120 to 124, `--seed 125`, pits hidden, Jasper training area): winner `r06-m05-process_settle`, training composite 0.6437 (in sample, not a held-out score).
+
+**Seed-125 clean reduced check** (`check-loso-train-early-main-s125-2026-12-27-clean-reduced-3s`, genome `train-early-main-s125-2026-12-27/10/1`, same three fixed winters, 5 rounds of 6, 3 survivors, same clean refit; code `da22401e`): **PASS** against SNOWPACK. Pooled 0.6538 against 0.4334 (+0.2204); 3 wins of 3, 0 losses. By winter: 2020-21 0.7188 against 0.4642 (+0.2546, fold winner `r02-x01-process_settle`); 2021-22 0.6081 against 0.3943 (+0.2137, `r02-x01-process_settle`); 2022-23 0.6802 against 0.5004 (+0.1798, `r02-x01-process_settle`). Against today's main model: **PASS**, pooled +0.2, 2 wins and 1 loss. Published measure (shown, not used for picking): evolved 55.6 against SNOWPACK 50.2 (+5.3, 90% range +2.3 to +8.2); against the main model 55.6 against 58.4 (-2.8, 90% range -5.1 to -0.6). This is the reduced procedure, a weaker test of the training run. Ran 14:57 to 15:12 UTC on 27 December, about 15 min.
+
+Read together with the seed-120 to seed-124 checks already recorded: every clean check of this family so far passes against SNOWPACK, and the main-model comparison is against an in-sample incumbent, so the start-genome caveat applies to every check here. No promotion is claimed. The site stays on `config/site_main_model.json`.
+
+**Queued on the Mac:** seed 126 of the same early-season family (`train-early-main-s126-2026-12-27`, rule c, same settings as seed 125; its clean reduced check goes in once its winner is known) and seed 3 of the facet-hours quick winter test (`winter-test-process-facet-hours-quick-s3`, rule c, to check the facet-hours edge holds beyond seeds 1 and 2). The seed-125 full-strength check has not been queued; it is put to Ben on the dashboard.
+
+Docs only. No model, score, site or config change.
+
 Research and decision support only, not an avalanche forecast.
