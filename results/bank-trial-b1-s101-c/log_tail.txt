@@ -1,0 +1,42 @@
+
+=== 2026-12-28T15:11:44+00:00 step 1/1: bank-train
+$ nice -n 10 caffeinate -i -s /Users/benfirth/banff-snowpack/.venv/bin/python -m snowagent.cli lab bank-train --block 1 --seed 101 --run-id bank-trial-b1-s101-c --data-root /Users/benfirth/banff-snowpack/data/lab --config /Users/benfirth/banff-snowpack/config/lab.yaml --workers 6
+building 1 leave-one-season-out case sets (1998-1999+2001-2002+2003-2004+2007-2008+2008-2009+2009-2010+2010-2011+2011-2012+2014-2015+2017-2018+2021-2022+2022-2023) from /Users/benfirth/banff-snowpack
+  loso_1998-1999+2001-2002+2003-2004+2007-2008+2008-2009+2009-2010+2010-2011+2011-2012+2014-2015+2017-2018+2021-2022+2022-2023: 945 cases, leakage {'pass': 945, 'fail': 0}, 242 s
+leak check banff: 248 training cases, 0 from hidden, locked or blind winters
+leak check parker: 102 training cases, 0 from hidden, locked or blind winters
+estimate (measured timings, 6 workers): round 1 19 s (2976 of 2976 agent-case pairs to run, 0 SNOWPACK engine runs); rounds 2-12 about 16 s-16 s each (depends on the survivors' families and on how many children carry new SNOWPACK physics, each needing one engine run per case); total about 3 min
+training run bank-trial-b1-s101-c: 248 cases of case set loso_1998-1999+2001-2002+2003-2004+2007-2008+2008-2009+2009-2010+2010-2011+2011-2012+2014-2015+2017-2018+2021-2022+2022-2023 (seasons 1997-1998 to 2020-2021), 12 rounds, population 12, survivors 3, seed 101 -> /Users/benfirth/banff-snowpack/data/lab/outputs/training/bank-trial-b1-s101-c  [Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.]
+round 1/12: 12 agents (0 survivors), 2976 of 2976 pairs to run, estimate 19 s
+round 1 committed: best start-m06-process_settle composite 0.5642; next survivors start-m06-process_settle, plain-column-recipe-start, start-m03-process_settle; gap -0.027 on 2020-2021; cache hit rate 0%, 0 engine runs, 51 s
+round 2/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 2 committed: best r02-m05-process_settle composite 0.5894; next survivors r02-m05-process_settle, r02-x01-process_settle, start-m06-process_settle; gap -0.032 on 2020-2021; cache hit rate 25%, 0 engine runs, 51 s
+round 3/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 3 committed: best r03-x01-process_settle composite 0.5930; next survivors r03-x01-process_settle, r02-m05-process_settle, r03-m07-process_settle; gap -0.040 on 2020-2021; cache hit rate 25%, 0 engine runs, 51 s
+round 4/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 4 committed: best r03-x01-process_settle composite 0.5930; next survivors r03-x01-process_settle, r04-m04-process_settle, r04-m03-process_settle; gap -0.061 on 2020-2021; cache hit rate 25%, 0 engine runs, 52 s
+round 5/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 5 committed: best r03-x01-process_settle composite 0.5930; next survivors r03-x01-process_settle, r04-m04-process_settle, r04-m03-process_settle; gap -0.061 on 2020-2021; cache hit rate 25%, 0 engine runs, 53 s
+round 6/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 6 committed: best r03-x01-process_settle composite 0.5930; next survivors r03-x01-process_settle, r04-m04-process_settle, r04-m03-process_settle; gap -0.061 on 2020-2021; cache hit rate 25%, 0 engine runs, 52 s
+round 7/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 7 committed: best r03-x01-process_settle composite 0.5930; next survivors r03-x01-process_settle, r07-x01-process_settle, r04-m03-process_settle; gap -0.056 on 2020-2021; cache hit rate 25%, 0 engine runs, 51 s
+round 8/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 8 committed: best r08-x02-process_settle composite 0.5933; next survivors r08-x02-process_settle, r07-x01-process_settle, r04-m03-process_settle; gap -0.056 on 2020-2021; cache hit rate 25%, 0 engine runs, 51 s
+round 9/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 16 s
+round 9 committed: best r09-m06-process_settle composite 0.6025; next survivors r09-m06-process_settle, r08-x02-process_settle, r07-x01-process_settle; gap -0.049 on 2020-2021; cache hit rate 25%, 0 engine runs, 46 s
+round 10/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 15 s
+round 10 committed: best r10-x02-process_settle composite 0.5973; next survivors r10-x02-process_settle, r08-x02-process_settle, r10-m04-process_settle; gap -0.039 on 2020-2021; cache hit rate 25%, 0 engine runs, 50 s
+round 11/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 15 s
+round 11 committed: best r11-x02-process_settle composite 0.5981; next survivors r11-x02-process_settle, r10-x02-process_settle, r10-m04-process_settle; gap -0.023 on 2020-2021; cache hit rate 25%, 0 engine runs, 53 s
+FLAG round 11: the train-vs-held-out gap of the top two on 2020-2021 widened 3 rounds in a row (warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`)
+round 12/12: 12 agents (3 survivors), 2232 of 2976 pairs to run, estimate 15 s
+round 12 committed: best r11-x02-process_settle composite 0.5981; next survivors r11-x02-process_settle, r12-x01-process_settle, r10-m04-process_settle; gap -0.018 on 2020-2021; cache hit rate 25%, 0 engine runs, 51 s
+FLAG round 12: the train-vs-held-out gap of the top two on 2020-2021 widened 4 rounds in a row (warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`)
+finished: winner r11-x02-process_settle (process_settle) composite 0.5981; cache hit rate 23%
+{
+ "status": "error",
+ "message": "the start model scores 0.560378 here and 0.560935 in the bank: this computer's pits, weather or model code differ, so the result does not belong in the bank"
+}
+
+=== 2026-12-28T15:26:23+00:00 job failed
