@@ -1928,6 +1928,27 @@ Read together with the clean reduced checks of seeds 121 and 122 and the seed-12
 
 Research and decision support only, not an avalanche forecast.
 
+## Seed-125 full-strength check, and seeds 127 to 129 (2026-12-28)
+
+**Seed-125 full-strength check** (`check-loso-train-early-main-s125-2026-12-27-full-3s-cleanfit`, approved on the dashboard as snowpack-104-p31, code `13153bc3`): 3 held-out winters, 50 cases. Against SNOWPACK: pooled 0.6421 against 0.4334 (+0.2087), 3 wins of 3, PASS. Components against SNOWPACK: snow depth 0.6167 against 0.3169, layer structure 0.5701 against 0.4250, critical layers 0.7175 against 0.4103, uncertainty 0.6870 against 0.5462, robustness 0.6263 against 0.4792; depth MAE 0.082 m against 0.23 m. Against the main model (in sample, pooled 0.6513): evolved pooled -0.0092, 2 wins and 1 loss, so it **FAILS the main-model rule**. Ran 04:03 to 04:49 UTC, about 46 min.
+
+**Seeds 127, 128 and 129** (`--seed` 127 to 129, same settings as seeds 120 to 126: start genome `ce78241e6f`, Nov-Dec pits 3 times, Banff and Parker, pits hidden, 10 rounds of 12, 3 survivors, 468 cases):
+- Seed 127 (`train-early-main-s127-2026-12-27`, code `bb6b03fb`): winner `r03-m07-process_settle` (genome `2b1d4469a5`), training composite 0.6452 (in sample). Ran 02:01 to 02:21 UTC, about 20 min. The gap monitor flagged round 4 (warning only; the monitor season is also training data).
+- Seed 128 (`train-early-main-s128-2026-12-28`, code `13153bc3`): winner `r04-x02-process_settle` (genome `11e349ab3a`), training composite 0.6442 (in sample). Ran 05:05 to 05:25 UTC, about 20 min.
+- Seed 129 (`train-early-main-s129-2026-12-28`, code `13153bc3`): winner `r05-x01-process_settle` (genome `1bdc2d69b7`), training composite 0.6440 (in sample). Ran 05:26 to 05:46 UTC, about 21 min.
+
+**Clean reduced checks of those winners** (rule b; 3 winters, 5 rounds, population 6, clean hardness refit; code `13153bc3`):
+
+| Seed | Pooled against SNOWPACK (0.4334) | Wins against SNOWPACK | Pooled against main (0.6513, in sample) | Ran (UTC) |
+|---|---|---|---|---|
+| 127 | 0.6538 (+0.2204) | 3 of 3, PASS | +0.0025, 2 wins and 1 loss, PASS | 04:49 to 05:05 |
+| 128 | 0.6538 (+0.2204) | 3 of 3, PASS | +0.0025, 2 wins and 1 loss, PASS | 05:47 to 06:03 |
+| 129 | 0.6536 (+0.2202) | 3 of 3, PASS | +0.0023, 2 wins and 1 loss, PASS | 06:03 to 06:18 |
+
+The margin over the main model is about 0.002 on 50 cases against an in-sample main-model score: level with the main model, not better. The seed-127 and seed-128 checks report identical pooled and component scores to four decimals although their winners have different genomes; not explained yet, to verify before either is relied on.
+
+Seeds 130 and 131 of the early-season family are queued (rule c). The full-strength check of the seed-129 winner is put to the owner as a dashboard question (snowpack-104-p32), not queued. Seed-127 to 129 checks against the main model are therefore a tie on this evidence, and the seed-125 full-strength result above is the stronger test so far.
+
 ## Seed-126 retrain and facet-hours winter test, seed 3 (2026-12-27)
 
 **Seed-126 early-season retrain** (`train-early-main-s126-2026-12-27`, `--seed 126`, start genome `ce78241e6f`, pits hidden, Jasper training area; code `da22401e`): 10 rounds of 12, 3 survivors, 468 cases. Winner `r07-x02-process_settle` (genome `bd6da35b47`), training composite 0.6459 (in sample). Round-10 locked test on 2023-24 to 2025-26 (38 cases): 0.5854; the next two were 0.5853 and 0.5829. Ran 15:54 to 16:11 UTC, about 17 min. Its clean reduced check is queued as `check-loso-train-early-main-s126-2026-12-27-clean-reduced-3s` (rule b), genome `train-early-main-s126-2026-12-27/10/1`.
