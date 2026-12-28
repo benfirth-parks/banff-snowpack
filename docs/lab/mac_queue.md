@@ -73,9 +73,13 @@ One file per job, `queue/<id>.json` on the `mac-queue` branch:
 ```
 
 - `kind` is one of `train`, `compete`, `check-loso`, `winter-test`, `group-check`, `stability-check`,
-  `sensitivity`, `rescore`, `build-cases` or `hardness-fit` (ADR-246: refits the hardness fix without named winters,
+  `sensitivity`, `rescore`, `build-cases`, `bank-train` or `hardness-fit` (ADR-246: refits the hardness fix without named winters,
   `--exclude-season`; its file goes to `outputs/hardness_fit/<id>/hardness_fix.json` for `check-loso --hardfix`).
   Nothing else can be queued.
+- `bank-train` (ADR-950) makes one more model for the stored model bank, by the bank's fixed recipe. It takes only
+  `--block` (1 to 4) and `--seed`: `{"id": "bank-b1-s401", "kind": "bank-train", "args": ["--block", "1", "--seed",
+  "401"]}`. The model, its hardness fix and `done.json` come back in `outputs/bank_train/<id>/`. Pick a seed the bank
+  does not have yet.
 - `args` are the command's own options as a list. The runner adds `--data-root`, `--config` and `--workers`, and
   refuses an entry that sets them.
 - The run or check is named after `id` (`--run-id` or `--check-id`) unless `args` name it.
