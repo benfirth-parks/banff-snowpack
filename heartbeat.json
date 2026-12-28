@@ -1,12 +1,12 @@
 {
- "at": "2026-12-28T01:45:52+00:00",
+ "at": "2026-12-28T02:55:05+00:00",
  "host": "Bens-MacBook-Pro.local",
- "status": "check-loso-train-early-main-s126-2026-12-27-clean-reduced-3s: started",
- "idle": false,
- "idle_since": null,
+ "status": "queue empty",
+ "idle": true,
+ "idle_since": "2026-12-28T02:22:23+00:00",
  "workers": 6,
  "mains_power": true,
- "free_gb": 112.5,
+ "free_gb": 105.3,
  "entries": {
   "smoke-stability-2026-11-23": {
    "state": "finished",
@@ -1610,12 +1610,24 @@
    "published": true
   },
   "check-loso-train-early-main-s126-2026-12-27-clean-reduced-3s": {
-   "state": "running",
+   "state": "finished",
    "job_id": "job-check-loso-20261228T014552Z-24e030",
    "attempts": 1,
    "workers": 6,
    "kind": "check-loso",
-   "started_at": "2026-12-28T01:45:52+00:00"
+   "started_at": "2026-12-28T01:45:52+00:00",
+   "ended_at": "2026-12-28T02:01:20+00:00",
+   "published": true
+  },
+  "train-early-main-s127-2026-12-27": {
+   "state": "finished",
+   "job_id": "job-train-20261228T020124Z-bd7098",
+   "attempts": 1,
+   "workers": 6,
+   "kind": "train",
+   "started_at": "2026-12-28T02:01:24+00:00",
+   "ended_at": "2026-12-28T02:21:57+00:00",
+   "published": true
   }
  }
 }
