@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 lab: the Mac queue can run the model bank's trainings (ADR-950)
+- New command `snowagent lab bank-train` and queue kind `bank-train`: one training of the bank's fixed recipe (`config/model_bank/`), chosen by block of hidden winters and seed. It refuses a plan that trains on a kept-out winter and a computer whose start score is not the bank's, and scores no hidden winter.
+- Checked in the cloud against a finished bank model (block 1, seed 101): all 12 rounds' models and scores, the winner and its hardness fix come out identical. Not yet run on the Mac itself; the start-score check covers a difference there.
+- `scripts/fit_hardness_fix.py` builds its table in case order, so the same cases always give the same fit (it used to vary in the last digits with the workers' timing).
+- `scripts/fit_hardness_fix.py table` takes `--exclude-season`, so those winters' pits are not read at all.
+- No model, score or site change; `config/lab.yaml` and `config/site_main_model.json` are unchanged.
+
 ## 2026-12-27 lab: seed-126 early-season retrain (winner 0.6459, in sample); facet-hours winter test seed 3 FAILS its rule by one winter (pooled edge over SNOWPACK +0.013, but it loses on 13 of 25)
 - Seed-126 retrain (`train-early-main-s126-2026-12-27`, same settings as seeds 120 to 125, `--seed 126`): winner `r07-x02-process_settle`, training composite 0.6459 (in sample, not a held-out score); round-10 locked test on 2023-24 to 2025-26 (38 cases) 0.5854. Finished 16:11 UTC, about 17 min.
 - Facet-hours quick winter test, seed 3 (`winter-test-process-facet-hours-quick-s3`): 25 held-out winters, 877 cases. Evolved pooled 0.6295 against SNOWPACK 0.6161 (+0.0134), but evolved loses on 13 of 25 winters, one more than the 12 the rule allows, so the check FAILS. Seeds 0, 1 and 2 passed (+1.2, +1.8, +1.9). Caveats: the start genome's training history is not recorded, and the main model was not scored, so this says nothing about the main model. About 58 min.

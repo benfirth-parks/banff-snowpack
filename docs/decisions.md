@@ -8247,3 +8247,12 @@ Because the numbers were fitted on Banff bulletins of the same winters, a refit 
 problem (described avalanches: 53 shared days, 45 by chance), while our number is nearly the same in both.
 
 **Consequences.** The gain over weather is claimed for Banff, Yoho and Kootenay only, and the instability tab says so once the owner merges it. July 2027 is unchanged. Jasper 2014-15 and 2015-16 stay unread.
+
+## ADR-950: the Mac queue can run the model bank's trainings (owner's card, 2026-12-28)
+**Context.** The bank judges an idea by switching it on in many models trained alike. Its recipe could not run in the Mac queue: it evolves 17 settings that `config/lab.yaml` keeps fixed, and an entry may not name another configuration. The early-season retrains the Mac did instead stopped gaining (seeds 117 to 129 all within 64.2 to 65.5), and the owner chose to stop them and ready the Mac for this.
+
+**Decision.** One command, `snowagent lab bank-train --block N --seed S --run-id ID`, and a queue kind of the same name. The recipe is data in `config/model_bank/` (start genome, 65 evolving settings, the 17 to free, four blocks of hidden winters, a start hardness fix per block), and an entry chooses only block and seed. The 17 are freed by an environment variable the command sets for itself and its workers (`SNOWAGENT_FREE_GENES`); `config/lab.yaml`, its hash and every other run are unchanged. Letting the queue take any configuration was rejected: it would open far more than this needs.
+
+**Guards.** Before round 1 the plan is refused if a hidden, locked or blind winter trains at either area. The start genome's round-1 score must equal the bank's, or the result is refused as made on other pits, weather or code. No hidden winter is scored. The winner's hardness fix is refitted without them (`fit_hardness_fix.py table` can now leave winters out).
+
+**Consequences.** Nothing about the site, its model or any score changes. When pits, weather or the column model change, the bank and `start_scores` must be redone together; until then the command refuses its own result at the start-score check.

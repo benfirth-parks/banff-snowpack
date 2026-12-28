@@ -1399,6 +1399,27 @@ def lab_hardness_fit(
     typer.echo(json.dumps(summary, indent=1))
 
 
+@lab_app.command("bank-train")
+def lab_bank_train(
+    block: Annotated[str, typer.Option(help="which block of hidden winters to hold out: 1, 2, 3 or 4")],
+    seed: Annotated[int, typer.Option(help="the training's seed (the bank's own start at 101)")],
+    run_id: Annotated[str, typer.Option("--run-id", help="name of this training; the same name resumes it")],
+    workers: Workers = 1, data_root: DataRoot = Path("data/lab"), config: ConfigPath = Path("config/lab.yaml"),
+) -> None:
+    """One training of the stored model bank's fixed recipe (ADR-950, config/model_bank/recipe.json): the block's
+    winters are held out everywhere, no hidden winter is scored, and the winner gets its own hardness fix. Files go to
+    outputs/bank_train/<run id>/. Resumable. Research and decision support only, not an avalanche forecast."""
+    from snowagent.lab.storage.paths import LabPaths
+    from snowagent.lab.training.bank import train_bank
+
+    try:
+        done = train_bank(LabPaths(data_root), config, block, seed, run_id, workers=workers, log=typer.echo)
+    except (ValueError, RuntimeError) as exc:
+        typer.echo(json.dumps({"status": "error", "message": str(exc)}, indent=1))
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps({"status": "ok"} | done, indent=1))
+
+
 mac_queue_app = typer.Typer(help="The Mac queue (ADR-148): heavy lab jobs the cloud queues for the owner's Mac. "
                                  "scripts/mac_runner/install.sh runs `tick` every 30 minutes.", no_args_is_help=True)
 lab_app.add_typer(mac_queue_app, name="mac-queue")
