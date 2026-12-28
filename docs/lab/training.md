@@ -1937,6 +1937,8 @@ Research and decision support only, not an avalanche forecast.
 - Seed 128 (`train-early-main-s128-2026-12-28`, code `13153bc3`): winner `r04-x02-process_settle` (genome `11e349ab3a`), training composite 0.6442 (in sample). Ran 05:05 to 05:25 UTC, about 20 min.
 - Seed 129 (`train-early-main-s129-2026-12-28`, code `13153bc3`): winner `r05-x01-process_settle` (genome `1bdc2d69b7`), training composite 0.6440 (in sample). Ran 05:26 to 05:46 UTC, about 21 min.
 
+**Seed-126 clean reduced check** (`check-loso-train-early-main-s126-2026-12-27-clean-reduced-3s`, rule b, code `bb6b03fb`, ran 01:45 to 02:01 UTC): PASS against SNOWPACK, 3 of 3, pooled 0.6527 against 0.4334 (+0.2193). Against the main model (in sample, pooled 0.6513): pooled +0.0014, 2 wins and 1 loss, PASS on the rule. Reported on 27 December; recorded here for completeness.
+
 **Clean reduced checks of those winners** (rule b; 3 winters, 5 rounds, population 6, clean hardness refit; code `13153bc3`):
 
 | Seed | Pooled against SNOWPACK (0.4334) | Wins against SNOWPACK | Pooled against main (0.6513, in sample) | Ran (UTC) |
