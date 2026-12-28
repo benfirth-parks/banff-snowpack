@@ -105,8 +105,8 @@ def table(out: Path, workers: int, exclude: list[str] | tuple = ()) -> None:
     jobs = [(area, d) for area, root in AREAS for d in sorted((root / "benchmark" / "all").glob("*/*"))
             if (d / "manifest.json").is_file() and (not exclude or read_manifest(d).season not in exclude)]
     t0 = time.time()
-    with Pool(workers) as pool:
-        rows = [r for rs in pool.imap_unordered(case_rows, jobs, chunksize=4) for r in rs]
+    with Pool(workers) as pool:  # in case order, so the same cases always give the same fit (ADR-950)
+        rows = [r for rs in pool.imap(case_rows, jobs, chunksize=4) for r in rs]
     df = pd.DataFrame(rows)
     df.to_parquet(out)
     print(f"{len(df)} layers from {df.case_id.nunique()} cases ({len(jobs)} case folders) in {time.time() - t0:.0f} s")

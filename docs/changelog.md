@@ -2,7 +2,8 @@
 
 ## 2026-12-28 lab: the Mac queue can run the model bank's trainings (ADR-950)
 - New command `snowagent lab bank-train` and queue kind `bank-train`: one training of the bank's fixed recipe (`config/model_bank/`), chosen by block of hidden winters and seed. It refuses a plan that trains on a kept-out winter and a computer whose start score is not the bank's, and scores no hidden winter.
-- CHECKLINE
+- Checked in the cloud against a finished bank model (block 1, seed 101): all 12 rounds' models and scores, the winner and its hardness fix come out identical. Not yet run on the Mac itself; the start-score check covers a difference there.
+- `scripts/fit_hardness_fix.py` builds its table in case order, so the same cases always give the same fit (it used to vary in the last digits with the workers' timing).
 - `scripts/fit_hardness_fix.py table` takes `--exclude-season`, so those winters' pits are not read at all.
 - No model, score or site change; `config/lab.yaml` and `config/site_main_model.json` are unchanged.
 
