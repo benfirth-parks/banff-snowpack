@@ -165,6 +165,13 @@ It checks ten possible model mistakes, writes one page to the vault's `patterns`
 newest page again and `--keep-open` leaves the vault open. Up to three letters marked STANDS OUT may be passed on, if the owner wants to. Nothing else
 on the page leaves the vault.
 
+## After the season: does the frozen model fit this winter's records? (ADR-893)
+
+From 1 July 2027, with 2026-27 downloaded into the vault: `snowagent-infoex spring /Volumes/InfoEx --model ~/spring-model.json --show`
+
+Its rules were fixed in December 2026. It is read once, and giving the command again shows the same answer. The answer is weak evidence either way:
+on invented records a good model passed only 2 to 3 times in ten, and luck passed once in ten. It is for you: nothing asks you to share it.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

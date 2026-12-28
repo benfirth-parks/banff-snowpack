@@ -15,6 +15,10 @@
 ## 2026-12-25 InfoEx local tools: seven other ways for the records to steer a training (ADR-880)
 - New training sides for `run-all`: count the records only when they agree with the pits, only to break ties, only for layer settings, before the
   pits, as a second kind of survivor, more where pits are few, or half the winters at a time. `run.json` can ask for more than one random start.
+
+## 2026-12-25 InfoEx local tools: the spring check fixed in advance, and faster trainings (ADR-893)
+- `snowagent-infoex spring` opens on 1 July 2027 and asks once whether the frozen model fits the 2026-27 records better than other winters' records.
+  Its rules are set now. On invented records it is weak evidence, so it decides nothing alone. The answer stays in the vault.
 - Built and tested on invented files only. No model, score, site or forecast change.
 
 ## 2026-12-25 InfoEx local tools: does the model hold a weak layer where avalanches broke? (ADR-884)
