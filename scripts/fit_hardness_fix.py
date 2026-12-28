@@ -1,13 +1,13 @@
 """Fit the learned hardness fix (ADR-177) and write config/hardness_fix.json.
 
-  python scripts/fit_hardness_fix.py table OUT.parquet [--workers 4]
+  python scripts/fit_hardness_fix.py table OUT.parquet [--workers 4] [--exclude-season S ...]
       runs the main model (config/site_main_model.json, fix off) on every Banff and Parker Ridge case, with pits and
       with pits hidden (ADR-173), and writes one row per forecast layer: its features (hardness_fix.layer_rows) and
       what the pit later showed at that depth (mean hand hardness over the layer). The locked test winters and the
       blind winter and later are left out here already: their pits are never read (ADR-291: both are read from the
       training loop's named settings, not fixed dates, so the spring retrain moves them in one place). The
       environment variable SNOWAGENT_HARDFIT_GENOME names another genome file (``{"genome": ...}`` or a bare genome)
-      to run instead of the main model, e.g. a retrain winner.
+      to run instead of the main model, e.g. a retrain winner. A winter excluded here is not read at all (ADR-950).
   python scripts/fit_hardness_fix.py fit TABLE.parquet [--out config/hardness_fix.json] [--exclude-season S ...]
       fits the two models (pits: columns started from a pit; hidden: no pit) and stores their trees as numbers.
 
@@ -99,9 +99,11 @@ def case_rows(args):
     return out
 
 
-def table(out: Path, workers: int) -> None:
+def table(out: Path, workers: int, exclude: list[str] | tuple = ()) -> None:
+    from snowagent.lab.benchmark.loader import read_manifest
+
     jobs = [(area, d) for area, root in AREAS for d in sorted((root / "benchmark" / "all").glob("*/*"))
-            if (d / "manifest.json").is_file()]
+            if (d / "manifest.json").is_file() and (not exclude or read_manifest(d).season not in exclude)]
     t0 = time.time()
     with Pool(workers) as pool:
         rows = [r for rs in pool.imap_unordered(case_rows, jobs, chunksize=4) for r in rs]
@@ -165,13 +167,14 @@ def main(argv: list[str]) -> None:
     a = sub.add_parser("table")
     a.add_argument("out", type=Path)
     a.add_argument("--workers", type=int, default=4)
+    a.add_argument("--exclude-season", action="append", default=[])
     b = sub.add_parser("fit")
     b.add_argument("table", type=Path)
     b.add_argument("--out", type=Path, default=ROOT / "config/hardness_fix.json")
     b.add_argument("--exclude-season", action="append", default=[])
     ns = ap.parse_args(argv)
     if ns.cmd == "table":
-        table(ns.out, ns.workers)
+        table(ns.out, ns.workers, ns.exclude_season)
     else:
         fit(ns.table, ns.out, ns.exclude_season)
 
