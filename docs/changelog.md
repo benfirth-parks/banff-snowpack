@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 lab: seed-126 early-season retrain (winner 0.6459, in sample); facet-hours winter test seed 3 FAILS its rule by one winter (pooled edge over SNOWPACK +0.013, but it loses on 13 of 25)
+- Seed-126 retrain (`train-early-main-s126-2026-12-27`, same settings as seeds 120 to 125, `--seed 126`): winner `r07-x02-process_settle`, training composite 0.6459 (in sample, not a held-out score); round-10 locked test on 2023-24 to 2025-26 (38 cases) 0.5854. Finished 16:11 UTC, about 17 min.
+- Facet-hours quick winter test, seed 3 (`winter-test-process-facet-hours-quick-s3`): 25 held-out winters, 877 cases. Evolved pooled 0.6295 against SNOWPACK 0.6161 (+0.0134), but evolved loses on 13 of 25 winters, one more than the 12 the rule allows, so the check FAILS. Seeds 0, 1 and 2 passed (+1.2, +1.8, +1.9). Caveats: the start genome's training history is not recorded, and the main model was not scored, so this says nothing about the main model. About 58 min.
+- No promotion is claimed. Queued on the Mac: the clean reduced check of the seed-126 winner (rule b) and seed 127 of the early-season family (rule c). Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
 ## 2026-12-27 lab: full-strength clean check of the seed-124 winner (PASS against SNOWPACK, PASS against the main model on 2 wins of 3); clean reduced check of the seed-125 winner (PASS against SNOWPACK, PASS against the main model); seed-125 retrain finished
 - Seed-124 full-strength check (`check-loso-train-early-main-s124-2026-12-26-full-3s-cleanfit`, approved by Ben on the dashboard, 27 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6530 against 0.4334, 3 wins of 3); PASS against today's main model on the check's rule (pooled +0.2, 2 wins, 1 loss). About 47 min.
 - Seed-125 early-season retrain (`train-early-main-s125-2026-12-27`): winner `r06-m05-process_settle`, training composite 0.6437 (in sample).
