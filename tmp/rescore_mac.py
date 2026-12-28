@@ -33,7 +33,7 @@ def main():
         for which, cs, split in (("labs_own", f"loso_{y}", ["holdout"]), ("fresh", "all", None)):
             cases = [c for c in select_cases(paths, cs, split, None, ["forecast_h72"]) if c[1].season == y]
             lib = loso.build_library(paths, cs, loso.TrainingCache(paths.outputs / "cache"), 4, exclude_seasons=())
-            ctx = loso.EvalContext(paths=paths, case_set=cs, seed=129, weights=cfg.scoring_weights, config_hash=cfg.config_hash(), engine=EngineSpec(kind="none"), library_file=lib)
+            ctx = loso.EvalContext(paths=paths, case_set=cs, seed=129, weights=cfg.scoring_weights, config_hash=cfg.config_hash(), engine=EngineSpec(kind="none", hide_pits=True), library_file=lib)
             res = loso.evaluate_population(loso.case_refs(cases), u, ctx, 4)
             bd = {r["agent_id"]: r["composite"] for r in loso.rank_agents(res.scores, cfg.scoring_weights, u)}
             rows += [(who, y, which, len(cases), bd[g.agent_id], stored.get(who)) for who, g in roles.items()]
