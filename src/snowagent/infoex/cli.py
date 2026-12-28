@@ -15,6 +15,7 @@
     snowagent-infoex instability /Volumes/InfoEx --show   # does the instability measure learn from your avalanche days?
     snowagent-infoex reports /Volumes/InfoEx              # private reports: wrong depths, worst winters, missed layers
     snowagent-infoex patterns /Volumes/InfoEx             # which mistakes from a fixed list does the model keep repeating?
+    snowagent-infoex second-judge /Volumes/InfoEx --show  # from 1 July 2027: did the measure pick out the winter's avalanche days?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -474,6 +475,34 @@ def spring(path: Path,
             data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
             _say_exclusions(counts, undated)
             out = S.answer(v.root, data, st, model_file.expanduser())
+        else:
+            typer.echo("This check is read once, and it has been. This is the same answer.")
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
+@app.command("second-judge")
+def second_judge(path: Path,
+                 file: Annotated[Path, typer.Option("--file", help="infoex-second-judge.json (public, made in July 2027)")] =
+                 Path("~/Downloads/infoex-second-judge.json"),
+                 show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """After the season, once: did the locked instability measure pick out the 2026-27 avalanche days? Stays in <vault>/second-judge/."""
+    from snowagent.infoex import second_judge as J
+    from snowagent.infoex.spring import may_open
+
+    v = _open(path)
+    st = _settings(v)
+    try:
+        may_open(v.fake)
+        exclude.require_list(st)
+        out = J.existing(v.root, st)
+        if out is None:
+            data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+            _say_exclusions(counts, undated)
+            out = J.answer(v.root, data, st, file.expanduser())
         else:
             typer.echo("This check is read once, and it has been. This is the same answer.")
     except guard.VaultError as e:

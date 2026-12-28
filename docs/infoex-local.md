@@ -172,6 +172,13 @@ From 1 July 2027, with 2026-27 downloaded into the vault: `snowagent-infoex spri
 Its rules were fixed in December 2026. It is read once, and giving the command again shows the same answer. The answer is weak evidence either way:
 on invented records a good model passed only 2 to 3 times in ten, and luck passed once in ten. It is for you: nothing asks you to share it.
 
+## After the season: did the instability measure pick out this winter's avalanche days? (ADR-960)
+
+From 1 July 2027, with 2026-27 downloaded into the vault: `snowagent-infoex second-judge /Volumes/InfoEx --show`
+
+It needs `infoex-second-judge.json` in Downloads, which is made from public weather in July. It is read once. If you change the fatality list afterwards, the
+command makes the answer again. One winter will mostly say "can't tell", even if the measure works. It is for you: nothing asks you to share it.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |

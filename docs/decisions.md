@@ -8199,6 +8199,18 @@ did not help. The records may still be useful in another role than that of a sec
 a gain: extra pits in place of the records gave +0.13. Flawless records still gave -0.15. The sides are offered for the vault run because the owner
 chose to try the training ideas on real records; hidden pits decide. No model, site or forecast change.
 
+## ADR-960: a second judge for the locked instability measure, on the winter's recorded avalanches (2026-12-28)
+**Context.** The measure fixed for July 2027 (ADR-882) is judged on what forecasters wrote. The owner asked for a check against avalanches that ran.
+**Decision.** `snowagent-infoex second-judge` (`infoex/second_judge.py`). The locked numbers are only read. A public file holds the daily weather score and
+weather-plus-ours score of 2026-27. An avalanche day has a persistent or deep slab of size 2 or larger that day or the next. Persistent leads; deep and
+"either" are shown beside it. Days of the other kind, of doubtful size or kind, without any record, or touching the fatality list are unknown.
+- *Yes*: gain 0.02 or more and the 90% range above zero, four-week blocks redrawn. *No*: the range stays under 0.02. Otherwise *can't tell*.
+- It opens on 1 July 2027 and is read once; a changed fatality list makes the answer again. It stays in the vault.
+**Test.** Rule chosen on one batch of invented winters and judged on another. A useless number got "yes" 1 to 5 times in 100. A real gain of 0.04 with 20
+avalanche days got "yes" 28, a wrong "no" 5 and "can't tell" 67. The mark of half firm answers is **missed**, so one winter will mostly not settle it. Four
+winters joined gave "yes" 74 in 100, five gave 79. Weekly blocks and beating the wrong winters let useless numbers through up to 12 and 15 in 100.
+**Merged in.** The `spring` check (ADR-893), without its pit score cache, so that July needs one version of the tools.
+
 ## ADR-893: the spring InfoEx check, fixed before the winter's records are read; trainings share pit scores (2026-12-25)
 **Context.** The spring pass rules cover pits, not InfoEx. The records of 2026-27 must not be looked at before their marks are fixed. Also, the
 sides of a vault training share their random draws, so many of the versions they try are the same.
@@ -8211,7 +8223,7 @@ sides of a vault training share their random draws, so many of the versions they
 - *What it can say.* On invented records luck passed 9 to 10% of the time and a good model only 18% (dates off by a typical 6 days) to 32%
   (2 days). So it is weak evidence either way and decides nothing alone. One winter puts the better of two versions ahead only 55 to 57% of the
   time, so the check never compares models.
-- *Speed.* `train.pit_scores` keeps each version's pit score in the vault, per start and per version of the model code. Every version is averaged
+- *Speed (not in this version of the tools, see ADR-960).* `train.pit_scores` keeps each version's pit score in the vault, per start and per version of the model code. Every version is averaged
   by itself, so its score no longer depends in the last digit on which others are scored with it. Trained states are identical with and without.
 **Not built.** Weighting layers by how suspect the visited places are (idea 78) ranked no better than plain mention shares (+0.331 against +0.330).
 A reader for profiles held in InfoEx (idea 80): at the size of today's training, 80 extra pits improved the pick by 0.03 points.
