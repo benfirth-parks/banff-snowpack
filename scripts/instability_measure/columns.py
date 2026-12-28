@@ -1,5 +1,6 @@
 """Our own instability measure, step 1: daily snow columns at steep start-zone spots, every element with its numbers.
 usage: python scripts/instability_measure/columns.py OUT_DIR [--workers 4] [--years 2012-2021] [--repeat 0]
+elsewhere: --columns SPOTS_JSON --era5 WEATHER_DIR [--short-end MM-DD, for a winter whose weather stops before March]
 
 Runs the site's main snowpack model at the regional map's steep columns (2,200 to 2,800 m, eight aspects, three
 west-to-east bands; scripts/region_terrain/region_columns.json) with the regional snowfall rule (combined_v3), and keeps
@@ -21,7 +22,7 @@ FIELDS = ["day", "top", "dz", "rho", "hard", "load", "age", "T", "gbar", "cls", 
 
 
 def job(a):
-    c, y, out = a
+    c, y, out, era5, short = a
     f = out / f"{c['id']}_{y}.npz"
     if f.is_file():
         return c["id"], y, "cached"
@@ -43,7 +44,7 @@ def job(a):
         boost = c["boost"] * (float(c.get("wetness", 1.0)) if "wetness" in how else 1.0) \
             + 0.14 * max(c["elev_m"] - c["station_elev_m"], 0.0) / 100.0
         genes = (rc.SLOW if c["tree_share"] < 0.5 else {}) | {"col_albedo_refresh_mm": 5.0}
-        end = rc.winter_end(y)
+        end = rc.winter_end(y, era5) or (short and f"{y + 1}-{short} 23:00")
         if not end:
             return c["id"], y, "no weather"
         t0 = pd.Timestamp(f"{y}-09-15", tz="UTC")
@@ -88,7 +89,7 @@ def job(a):
 
         fastcol.run_at = run_at
         try:
-            cap.run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes, unit=TerrainUnit(**c["unit"]), end_date=end)
+            cap.run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes, unit=TerrainUnit(**c["unit"]), end_date=end, era5_dir=era5)
         finally:
             fastcol.run_at = orig_run_at
         tmp = f.with_suffix(".tmp.npz")
@@ -105,9 +106,10 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     y0, y1 = (int(v) for v in arg("--years", "2012-2021").split("-"))
     rep = arg("--repeat", "0")
-    cols = json.loads((HERE.parent / "region_terrain" / "region_columns.json").read_text())
+    cols = json.loads(Path(arg("--columns", HERE.parent / "region_terrain" / "region_columns.json")).read_text())
+    era5, short = Path(arg("--era5", "data/interim/era5")), arg("--short-end", "")
     cols = [c for c in cols if c["steep"] == "steep" and c["elev_m"] >= 2200 and c["id"].endswith("-" + rep)]
-    todo = [(c, y, out) for c in cols for y in range(y0, y1 + 1)]
+    todo = [(c, y, out, era5, short) for c in cols for y in range(y0, y1 + 1)]
     todo = todo[:int(arg("--limit", len(todo)))]
     t = time.time()
     with ProcessPoolExecutor(max_workers=int(arg("--workers", 4)), max_tasks_per_child=8) as pool:

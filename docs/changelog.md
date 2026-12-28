@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-27 lab: seed-126 early-season retrain (winner 0.6459, in sample); facet-hours winter test seed 3 FAILS its rule by one winter (pooled edge over SNOWPACK +0.013, but it loses on 13 of 25)
+- Seed-126 retrain (`train-early-main-s126-2026-12-27`, same settings as seeds 120 to 125, `--seed 126`): winner `r07-x02-process_settle`, training composite 0.6459 (in sample, not a held-out score); round-10 locked test on 2023-24 to 2025-26 (38 cases) 0.5854. Finished 16:11 UTC, about 17 min.
+- Facet-hours quick winter test, seed 3 (`winter-test-process-facet-hours-quick-s3`): 25 held-out winters, 877 cases. Evolved pooled 0.6295 against SNOWPACK 0.6161 (+0.0134), but evolved loses on 13 of 25 winters, one more than the 12 the rule allows, so the check FAILS. Seeds 0, 1 and 2 passed (+1.2, +1.8, +1.9). Caveats: the start genome's training history is not recorded, and the main model was not scored, so this says nothing about the main model. About 58 min.
+- No promotion is claimed. Queued on the Mac: the clean reduced check of the seed-126 winner (rule b) and seed 127 of the early-season family (rule c). Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
+## 2026-12-27 lab: full-strength clean check of the seed-124 winner (PASS against SNOWPACK, PASS against the main model on 2 wins of 3); clean reduced check of the seed-125 winner (PASS against SNOWPACK, PASS against the main model); seed-125 retrain finished
+- Seed-124 full-strength check (`check-loso-train-early-main-s124-2026-12-26-full-3s-cleanfit`, approved by Ben on the dashboard, 27 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6530 against 0.4334, 3 wins of 3); PASS against today's main model on the check's rule (pooled +0.2, 2 wins, 1 loss). About 47 min.
+- Seed-125 early-season retrain (`train-early-main-s125-2026-12-27`): winner `r06-m05-process_settle`, training composite 0.6437 (in sample).
+- Seed-125 clean reduced check (`check-loso-train-early-main-s125-2026-12-27-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run (5 rounds, population 6), about 15 min; the start-genome and in-sample caveats apply.
+- No promotion is claimed. Queued on the Mac: seed 126 of the same early-season family (rule c) and seed 3 of the facet-hours quick winter test. Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
+
+## 2026-12-27 lab: full-strength clean checks of the seed-122 and seed-123 winners (both PASS against SNOWPACK, both FAIL against the main model); seed-124 clean reduced check and seed-125 retrain queued
+- Seed-122 full-strength check (`check-loso-train-early-main-s122-2026-12-25-full-3s-cleanfit`, approved by Ben in chat on 26 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6416 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -1.0, 1 win, 2 losses).
+- Seed-123 full-strength check (`check-loso-train-early-main-s123-2026-12-25-full-3s-cleanfit`, same approval) on the same refit: PASS against SNOWPACK (pooled 0.6459 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.5, 1 win, 2 losses).
+- Both checks carry the start-genome caveat and the in-sample caveat for the main model. No promotion is claimed.
+- Queued on the Mac: the clean reduced check of the seed-124 winner (rule b) and seed 125 of the same early-season family (rule c). Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
+
 ## 2026-12-26 lab: full-strength clean check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); clean reduced check of the seed-123 winner (PASS against both)
 - Seed-121 full-strength check (`check-loso-train-early-main-s121-2026-12-25-full-3s-cleanfit`, approved as dashboard decision snowpack-104-p29) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6499 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.1, 1 win, 2 losses).
 - Seed-123 early-season retrain's clean reduced check (`check-loso-train-early-main-s123-2026-12-25-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run; its in-sample incumbent caveats apply.
@@ -91,6 +110,20 @@
 ## 2026-12-25 instability measure fixed for one spring test (ADR-882, research only)
 - Weather plus our buried-layer number, with its rules, pass marks and scorer, fixed before any 2026-27 bulletin is read. Not shown
   anywhere; no model, score, site or forecast change.
+
+## 2026-12-27 the locked persistent slab number fails on Jasper's bulletins (ADR-941)
+- Scored once on eight winters: 0.572 against 0.581 for weather alone. The instability tab says the gain is for Banff only (page text only).
+
+## 2026-12-27 stronger weak-layer slab version tried and stopped (ADR-940, research only)
+- No room over the locked form on 14 used winters (+0.004, needed +0.010). The July 2027 entry is unchanged.
+
+## 2026-12-27 instability tab lists the tests on unseen winters (ADR-930)
+- Page text and one table only (`web/instability.html`): persistent slab and deep slab against weather alone, 2022-23 to 2025-26. The unproven label stays; no number shown for today changes.
+- Winter 2022-23 scored once: persistent +0.040, unclear on its own; its daily weak layers matter (0.054).
+
+## 2026-12-27 locked instability measure scored on 2023-24 to 2025-26 (ADR-930, research only)
+- Persistent slab holds against plain weather (+0.042); deep slab fails (-0.005). A follow-up on used winters finds the daily weak layers do help persistent slab (a lead).
+  No model, score, site or forecast change; the July 2027 test stands.
 
 ## 2026-12-26 instability tab, unproven; storm part stays plain weather (ADR-883, experimental)
 - New page `instability.html` and a daily file `research-data/region/live/instability.json`: storm, persistent and deep slab ranks for the

@@ -1,5 +1,5 @@
 """Step 2: the two answer keys, one row per winter day, from Avalanche Canada's public past bulletins for Banff, Yoho and
-Kootenay (2012-13 to 2021-22). usage: python labels.py ARCHIVE_DIR OUT_CSV
+Kootenay (2012-13 to 2021-22). usage: python labels.py ARCHIVE_DIR OUT_CSV [AREA, default Banff]
 
 Key A, the forecaster's own list: for each part (storm, persistent, deep) and storm sub-part, the likelihood (1 unlikely
 to 5 almost certain, middle of the range) and size of the listed problem; 0 = not listed.
@@ -38,14 +38,14 @@ def text(rep):
     return re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", " ", t))).strip()
 
 
-def main(src, out):
+def main(src, out, area="Banff"):
     rep = {}
     for f in sorted(Path(src).glob("*.jsonl.gz")):
         if f.name.startswith("2022"):  # one November bulletin repeated all winter
             continue
         for line in gzip.open(f, "rt"):
             r = json.loads(line)
-            if r["area"].startswith("Banff") and r["report"]:
+            if area in r["area"] and r["report"]:
                 rep[r["date"]] = r["report"]
     rows = []
     for d, r in sorted(rep.items()):
@@ -95,7 +95,7 @@ def main(src, out):
 
 if __name__ == "__main__":
     import collections
-    rows = main(sys.argv[1], sys.argv[2])
+    rows = main(*sys.argv[1:4])
     print(len(rows), "days")
     for k in WORDS:
         ok = [r for r in rows if r["text_ok"]]
