@@ -8199,6 +8199,16 @@ did not help. The records may still be useful in another role than that of a sec
 a gain: extra pits in place of the records gave +0.13. Flawless records still gave -0.15. The sides are offered for the vault run because the owner
 chose to try the training ideas on real records; hidden pits decide. No model, site or forecast change.
 
+## ADR-961: the second judge on the four earlier winters, 2022-23 to 2025-26 (2026-12-28)
+**Context.** One winter mostly cannot answer (ADR-960). The owner chose to use his kept-aside avalanche records of these winters, once, in a separate run.
+**Decision.** `second-judge --earlier`, open now, with its own readings file, folder and single look. Same days, score and rule as ADR-960; each winter is
+judged by itself and the gains are averaged. At least 3 of the 4 winters need 5 avalanche days. The 2026-27 records are not read, and July is unchanged.
+**Checked.** Snow and weather rebuilt with the locked commit de31e2a: 2021-22 is identical to the stored file, and the gains on the public bulletins of all
+four winters equal the ones published in ADR-930.
+**Test.** Invented records, 600 a row, persistent slab. A real gain of 0.04 got "yes" 74 in 100 with 20 avalanche days a winter, 47 with 8 and 86 with 40; a wrong "no" at
+most 2. A useless number got "yes" at most 1 in 100, but 5 to 7 when weather acts in ways the weather formula cannot follow: the mark of 5 is missed there by a little.
+**Not independent.** The measure was already scored on these winters' bulletins, written by the same operation. No result changes the measure or the site.
+
 ## ADR-960: a second judge for the locked instability measure, on the winter's recorded avalanches (2026-12-28)
 **Context.** The measure fixed for July 2027 (ADR-882) is judged on what forecasters wrote. The owner asked for a check against avalanches that ran.
 **Decision.** `snowagent-infoex second-judge` (`infoex/second_judge.py`). The locked numbers are only read. A public file holds the daily weather score and

@@ -5,6 +5,9 @@ public weather, holds what the locked measure says on each day of 2026-27, with 
 which days a persistent or deep slab of size 2 or larger ran. No model runs here. The answer is written in the vault, is read once, and is
 shown only with ``--show``. Nothing leaves the vault.
 
+``--earlier`` (ADR-961) is a separate check on 2022-23 to 2025-26, open now: the same rules, each winter judged by itself and the gains averaged.
+The two checks have their own files, folders and single look, and neither reads the other's winters.
+
 Research and decision support only. Not an avalanche forecast.
 """
 
@@ -28,15 +31,31 @@ from snowagent.infoex.spring import WINTER
 from snowagent.infoex.terms import problem_kind, season_of
 
 FORMAT = 1
-FOLDER = "second-judge"
 PARTS = ("persistent", "deep")
 LINES = (*PARTS, "either")
 LEAD = "persistent"            # the line that carries the answer; the others are shown beside it
 UNKNOWN = -1
+MIN_WINTERS = 3                # of the four earlier ones
 MARK = 0.02                    # smallest gain that counts, as in the bulletin test
 MIN_YES, MIN_QUIET = 5, 20
 DRAWS, SEED = 2000, 960
 MONTH = 28                     # days redrawn together, so that one long avalanche cycle counts about once
+
+
+@dataclass(frozen=True)
+class Check:
+    folder: str
+    seasons: tuple[str, ...]
+    need: int       # winters with enough avalanche days
+    odds: str
+
+
+JULY = Check("second-judge", (WINTER,), 1,
+             "On invented winters with about 20 avalanche days, a real gain the size seen on public bulletins got 'yes' about 3 times in 10, a wrong 'no' "
+             "1 time in 20, and otherwise 'can't tell'. A useless number got 'yes' at most about 1 time in 20.")
+EARLIER = Check("second-judge-earlier", ("2022-2023", "2023-2024", "2024-2025", "2025-2026"), MIN_WINTERS,
+                "On invented winters with about 20 avalanche days each, a real gain the size seen on public bulletins got 'yes' about 3 times in 4, and otherwise "
+                "'can't tell'. With about 8 days each it got 'yes' about half the time. A useless number got 'yes' at most about 1 time in 14.")
 
 
 class Judge:
@@ -74,32 +93,35 @@ class Judge:
 # ---------------------------------------------------------------------------------------------------------- the public file
 
 @dataclass
-class Readings:
-    """What the locked measure says on each day of the winter. ``scores``: line -> (weather, weather + ours, the same with other winters' numbers)."""
+class Winter:
+    """What the locked measure says on each day of a winter. ``scores``: line -> (weather, weather + ours, the same with other winters' numbers)."""
+    season: str
     days: list[dt.date]
     scores: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]
-    name: str
 
 
-def load(f: Path) -> Readings:
+def load(f: Path, check: Check = JULY) -> tuple[list[Winter], str]:
+    """(the check's winters, the file's fingerprint)."""
     if not f.is_file():
         raise VaultError(f"No readings file at {f}.")
     try:
         d = json.loads(f.read_text())
-        season = d.get("season") if d.get("format") == FORMAT else None
-        if season == WINTER:
-            days = [dt.date.fromisoformat(x) for x in d["days"]]
-            s = {p: tuple(np.array(d["parts"][p][k], float) for k in ("weather", "ours", "wrong")) for p in PARTS}
+        seasons = tuple(x["season"] for x in d["winters"]) if d.get("format") == FORMAT else ()
+        rows = [([dt.date.fromisoformat(x) for x in w["days"]],
+                 {p: tuple(np.array(w["parts"][p][k], float) for k in ("weather", "ours", "wrong")) for p in PARTS}) for w in d["winters"]]
     except (ValueError, KeyError, TypeError, AttributeError):
         raise VaultError(f"The readings file {f.name} could not be read.") from None
-    if season != WINTER:
-        raise VaultError(f"This readings file is not for the {WINTER} check.")
-    if len(set(days)) != len(days) or {season_of(x) for x in days} != {WINTER} or \
-            any(a.shape != (len(days),) or b.shape != a.shape or w.shape[1:] != a.shape or not all(np.isfinite(v).all() for v in (a, b, w))
-                for a, b, w in s.values()):
-        raise VaultError(f"The readings file {f.name} is damaged.")
-    s["either"] = tuple((a + b) / 2 for a, b in zip(s["persistent"], s["deep"], strict=True))
-    return Readings(days, s, hashlib.sha256(f.read_bytes()).hexdigest()[:12])
+    if seasons != check.seasons:
+        raise VaultError(f"This readings file is not for the {check.seasons[0]}{' to ' + check.seasons[-1] if len(check.seasons) > 1 else ''} check.")
+    out = []
+    for season, (days, s) in zip(seasons, rows, strict=True):
+        if len(set(days)) != len(days) or {season_of(x) for x in days} != {season} or \
+                any(a.shape != (len(days),) or b.shape != a.shape or w.shape[1:] != a.shape or not all(np.isfinite(v).all() for v in (a, b, w))
+                    for a, b, w in s.values()):
+            raise VaultError(f"The readings file {f.name} is damaged.")
+        s["either"] = tuple((a + b) / 2 for a, b in zip(s["persistent"], s["deep"], strict=True))
+        out.append(Winter(season, days, s))
+    return out, hashlib.sha256(f.read_bytes()).hexdigest()[:12]
 
 
 # ------------------------------------------------------------------------------------------------------------- the records
@@ -152,33 +174,46 @@ def verdict(gain: float, low: float, high: float) -> str:
     return "yes" if gain >= MARK and low > 0 else "no" if high < MARK else "can't tell"
 
 
-def judge(y: np.ndarray, days: list[dt.date], scores: tuple[np.ndarray, np.ndarray, np.ndarray]) -> dict:
-    start = dt.date(int(WINTER[:4]), 9, 15)
-    J = Judge(y, np.array([(d - start).days for d in days]))
-    res = {"avalanche_days": len(J.a), "quiet_days": len(J.b), "unknown_days": int((y == UNKNOWN).sum())}
-    if not J.enough:
+def judge(winters: list[Winter], ys: list[np.ndarray], line: str, need: int = 1) -> dict:
+    """One line over the check's winters: the average of the gains inside each winter that has enough days."""
+    used, per, redrawn, wrong = [], [], [], []
+    for k, (w, y) in enumerate(zip(winters, ys, strict=True)):
+        start = dt.date(int(w.season[:4]), 9, 15)
+        j = Judge(y, np.array([(d - start).days for d in w.days]))
+        row = {"season": w.season, "avalanche_days": len(j.a), "quiet_days": len(j.b), "unknown_days": int((y == UNKNOWN).sum()), "counts": j.enough}
+        if j.enough:
+            weather, ours, other = w.scores[line]
+            a, b = j.score(weather), j.score(ours)
+            row |= {"weather": a, "ours": b, "gain": b - a}
+            redrawn.append(j.redrawn(ours, weather, MONTH, seed=SEED + k))
+            wrong.append([j.score(x) for x in other])
+            used.append(row)
+        per.append(row)
+    res = {"avalanche_days": sum(r["avalanche_days"] for r in per), "quiet_days": sum(r["quiet_days"] for r in per), "winters": per}
+    if len(used) < need:
         return res | {"answer": "too few records"}
-    weather, ours, wrong = scores
-    a, b = J.score(weather), J.score(ours)
-    low, high = np.nanpercentile(J.redrawn(ours, weather, MONTH), [5, 95])
-    return res | {"answer": verdict(b - a, low, high), "weather": a, "ours": b, "gain": b - a, "range": [float(low), float(high)],
-                  "wrong_winters_as_good": sum(J.score(w) >= b for w in wrong), "wrong_winters": len(wrong)}
+    mean = {k: float(np.mean([r[k] for r in used])) for k in ("weather", "ours", "gain")}
+    low, high = np.nanpercentile(np.mean(redrawn, 0), [5, 95])
+    return res | mean | {"answer": verdict(mean["gain"], low, high), "range": [float(low), float(high)]} | (
+        {"wrong_winters_as_good": int(sum(x >= mean["ours"] for x in wrong[0])), "wrong_winters": len(wrong[0])} if len(winters) == 1 else {})
 
 
 ANSWER = {
     "yes": "Yes. With our buried-layer number, the measure picked out your avalanche days better than weather alone.",
     "no": "No. Our buried-layer number added nothing useful to weather on your avalanche days.",
-    "can't tell": "Can't tell. One winter's avalanches did not settle it either way.",
-    "too few records": "Too few recorded avalanche days this winter to answer.",
+    "can't tell": "Can't tell. The recorded avalanches did not settle it either way.",
+    "too few records": "Too few recorded avalanche days to answer.",
 }
 NAMES = {"persistent": "Persistent slab", "deep": "Deep persistent slab", "either": "Either kind"}
 
 
-def words(res: dict[str, dict], name: str, today: dt.date) -> str:
-    out = [f"# Did the instability measure pick out this winter's avalanche days ({WINTER})?", "",
+def words(res: dict[str, dict], name: str, today: dt.date, check: Check = JULY) -> str:
+    many = len(check.seasons) > 1
+    span = f"{check.seasons[0]} to {check.seasons[-1]}" if many else check.seasons[0]
+    out = [f"# Did the instability measure pick out your avalanche days ({span})?", "",
            "Research and decision support only, not an avalanche forecast. This answer stays in the vault. It is for you: nobody will ask for it.", "",
            f"**{ANSWER[res[LEAD]['answer']]}**", "", "That is for persistent slab, the part that counts here. The other two lines are for information.", "",
-           "Score: how often an avalanche day ranks above a quiet day (0.50 = coin toss, 1.00 = always).", "",
+           "Score: how often an avalanche day ranks above a quiet day of the same winter (0.50 = coin toss, 1.00 = always).", "",
            "| | Avalanche days | Quiet days | Weather | Weather + ours | Gain | 90% range | Answer |", "|---|---|---|---|---|---|---|---|"]
     for k in LINES:
         r = res[k]
@@ -186,22 +221,25 @@ def words(res: dict[str, dict], name: str, today: dt.date) -> str:
         out.append(n + ("| | | | " if "gain" not in r else f"| {r['weather']:.3f} | {r['ours']:.3f} | {r['gain']:+.3f} | {r['range'][0]:+.3f} to {r['range'][1]:+.3f} ")
                    + f"| {r['answer']} |")
     lead = res[LEAD]
+    if many:
+        out += ["", "Persistent slab, winter by winter (for information, one winter alone settles nothing):", "", "| Winter | Avalanche days | Gain |", "|---|---|---|"]
+        out += [f"| {r['season']} | {r['avalanche_days']} | " + (f"{r['gain']:+.3f} |" if r["counts"] else "too few days, not counted |") for r in lead["winters"]]
     out += ["", f"- Yes needs a gain of {MARK:+.2f} and a range above zero. No needs a range that stays under {MARK:+.2f}. These marks were set in December 2026."]
-    if "gain" in lead:
+    if "wrong_winters" in lead:
         out.append(f"- With our number taken from another winter instead, {lead['wrong_winters_as_good']} of {lead['wrong_winters']} did as well or better. "
                    "For information only.")
-    out += ["- On invented winters with about 20 avalanche days, a real gain the size seen on public bulletins got 'yes' about 3 times in 10, a wrong 'no' "
-            "1 time in 20, and otherwise 'can't tell'. A useless number got 'yes' at most about 1 time in 20.",
-            "- The measure and the July bulletin test do not change because of this answer.",
-            "- Records also show where people looked and did control work, and the measure has been on the site since 26 December 2026.",
+    if many:
+        out.append("- These winters' public bulletins were already used to check the measure, so this is a second witness on the same winters, not new ones.")
+    out += [f"- {check.odds}", "- The measure and the July 2027 tests do not change because of this answer.",
+            "- Records also show where people looked and did control work." + ("" if many else " The measure has been on the site since 26 December 2026."),
             "- Fatality-related records were left out, and the days on your list were not counted either way.",
             f"- Readings file {name}. Read once, on {today}.", ""]
     return "\n".join(out)
 
 
-def existing(root: Path, st: Settings) -> Path | None:
+def existing(root: Path, st: Settings, check: Check = JULY) -> Path | None:
     """The answer already read, unless the fatality list has changed since: that answer must go and be made again."""
-    f, r = root / FOLDER / "answer.md", root / FOLDER / "result.json"
+    f, r = root / check.folder / "answer.md", root / check.folder / "result.json"
     if not (f.is_file() and r.is_file()):
         return None
     try:
@@ -210,13 +248,13 @@ def existing(root: Path, st: Settings) -> Path | None:
         return None
 
 
-def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path) -> Path:
-    r = load(file)
-    y = avalanche_days(data, r.days, st)
-    res = {k: judge(y[k], r.days, r.scores[k]) for k in LINES}
-    out = root / FOLDER
+def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path, check: Check = JULY) -> Path:
+    winters, name = load(file, check)
+    ys = [avalanche_days(data, w.days, st) for w in winters]
+    res = {k: judge(winters, [y[k] for y in ys], k, check.need) for k in LINES}
+    out = root / check.folder
     out.mkdir(parents=True, exist_ok=True)
     today = dt.date.today()
-    (out / "answer.md").write_text(words(res, r.name, today))
-    (out / "result.json").write_text(json.dumps({"season": WINTER, "readings": r.name, "list": exclude.list_hash(st), "read": str(today), "lines": res}, indent=1))
+    (out / "answer.md").write_text(words(res, name, today, check))
+    (out / "result.json").write_text(json.dumps({"seasons": check.seasons, "readings": name, "list": exclude.list_hash(st), "read": str(today), "lines": res}, indent=1))
     return out / "answer.md"

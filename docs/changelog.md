@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 InfoEx local tools: the same check on the four earlier winters (ADR-961)
+- `snowagent-infoex second-judge --earlier` judges the locked measure on the avalanche days of 2022-23 to 2025-26, once. The answer stays in the vault.
+  Built and tested on invented records only. Tools version `infoex-local-11`. No model, score, site or forecast change.
+
 ## 2026-12-28 InfoEx local tools: the instability measure against this winter's avalanches, July 2027 (ADR-960)
 - New command `snowagent-infoex second-judge`: from 1 July 2027, once, compares the locked measure with plain weather on the 2026-27 avalanche days.
   The answer stays in the vault. Built and tested on invented records only. The measure and its bulletin test are not touched.

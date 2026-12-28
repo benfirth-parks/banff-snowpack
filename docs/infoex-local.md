@@ -179,6 +179,11 @@ From 1 July 2027, with 2026-27 downloaded into the vault: `snowagent-infoex seco
 It needs `infoex-second-judge.json` in Downloads, which is made from public weather in July. It is read once. If you change the fatality list afterwards, the
 command makes the answer again. One winter will mostly say "can't tell", even if the measure works. It is for you: nothing asks you to share it.
 
+### The four earlier winters (ADR-961)
+
+Open now: `snowagent-infoex second-judge /Volumes/InfoEx --earlier --show`, with `infoex-second-judge-earlier.json` in Downloads. The same check on 2022-23 to
+2025-26, read once and apart from July's.
+
 ## What the checks measure
 
 | Check | InfoEx records | Model | Measure |
