@@ -8256,3 +8256,17 @@ problem (described avalanches: 53 shared days, 45 by chance), while our number i
 **Guards.** Before round 1 the plan is refused if a hidden, locked or blind winter trains at either area. The start genome's round-1 score must equal the bank's, or the result is refused as made on other pits, weather or code. No hidden winter is scored. The winner's hardness fix is refitted without them (`fit_hardness_fix.py table` can now leave winters out).
 
 **Consequences.** Nothing about the site, its model or any score changes. When pits, weather or the column model change, the bank and `start_scores` must be redone together; until then the command refuses its own result at the start-score check.
+
+## ADR-951: the Mac queue's disk report stays on the Mac and covers only the runner's own folders (owner, 2026-12-29)
+
+**Context.** The disk report (ADR-159, widened by ADR-168) measured the home folder and listed open files, and was
+pushed to `mac-results`. That branch is public, so 43 reports showed private folder and file names there. The owner had
+them removed, with their history, on 2026-12-29.
+
+**Decision.** This replaces the disk-report parts of ADR-159 and ADR-168. The report is written to
+`outputs/mac_queue/disk/` only and is never published. It measures a fixed list of the lab's own output folders by name
+(`REPORT_FOLDERS`) and swap, and counts leftover work folders and processes. It lists no folder, open file or command
+line. Separately, the publishing step refuses any path other than `results/` and `heartbeat.json`.
+
+**Consequences.** The cloud sees free space (heartbeat) but not what filled the disk. A cause outside the lab's own
+folders is no longer named; finding it is a separate, asked-for check. The guards and the recovery step are unchanged.

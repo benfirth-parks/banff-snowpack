@@ -59,8 +59,9 @@ On 2026-11-24 the Mac's disk filled to under 1 GB, and a reboot freed about 255 
   is low; clearing renames the folder aside and deletes it in the background, so it never holds up a check (ADR-160);
 - checks every 5 minutes instead of every 30, so the guard acts quickly; the heartbeat reports the free space;
 - writes a disk report when free space falls 5 GB or more between checks, or is below 50 GB (hourly at most):
-  the biggest folders, temporary folders, swap and files deleted but still open, in `outputs/mac_queue/disk/` and
-  on `mac-results` under `disk/` (ADR-159).
+  the sizes of the runner's own output folders, swap, and counts of leftovers, in `outputs/mac_queue/disk/`. It stays
+  on the Mac and never lists or measures the home folder, other folders or open files (ADR-951);
+- publishes only `results/` and `heartbeat.json` to `mac-results`, which is public; any other file is refused.
 
 ## A queue entry
 

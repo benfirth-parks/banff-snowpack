@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 lab: the Mac queue's disk report is private (ADR-951)
+- The report no longer looks at the home folder, `~/Library`, other apps' folders or open files, and is no longer published. It covers a fixed list of the lab's own folders and stays on the Mac.
+- The queue refuses to publish anything but job results and its heartbeat, because `mac-results` is public.
+- No model, score, site or config change.
+
 ## 2026-12-29 deps: pypdf 6.21.4 to 7.2.0 (security)
 - Clears the high Dependabot alert (crafted CMap entries can use excessive memory). `pyproject.toml` now asks for `pypdf>=7.2,<8`; the pin in `config/rebuild_requirements.txt` moves with it.
 - pypdf only reads pit PDF headers (`src/snowagent/obs/inventory.py`). On 281 pit PDFs, 277 give identical first-page text and 4 differ by one space. No model, score, site or config change; verification numbers are unchanged.
