@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 site: the main model draws its layers in a new way (ADR-960)
+- Layer names and edges are chosen together, with a small network's say in the names. Same simulated snow, fewer layers. Known weakness: more false crusts at the Banff plots from a pit, mostly in April.
+- Past forecasts, weather only / from a pit: Banff +0.90 / +0.49 (published +1.13 / +1.79), Parker Ridge +0.21 / +0.81 (published +1.62 / +1.29). Simpson about level (-0.12 / +0.23).
+- The regional map, the instability numbers and the frozen blind-test entries do not change. The previous model is in `config/site_main_model_previous.json`.
+
 ## 2026-12-29 lab: the Mac queue waits while the vault is open (ADR-952)
 - Every check first asks macOS whether an encrypted disk image is open. If so, the queue stops its running job, starts and publishes nothing, and carries on by itself after the vault is closed.
 - Tried on the Mac with a made-up encrypted vault: a running test job stopped, and resumed once it was closed. No model, score, site or config change.
