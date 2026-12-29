@@ -8270,3 +8270,20 @@ line. Separately, the publishing step refuses any path other than `results/` and
 
 **Consequences.** The cloud sees free space (heartbeat) but not what filled the disk. A cause outside the lab's own
 folders is no longer named; finding it is a separate, asked-for check. The guards and the recovery step are unchanged.
+
+## ADR-952: the Mac queue waits while the owner's vault is open (owner's card, 2026-12-29)
+
+**Context.** The queue had to be switched off by hand for a vault run, and could come back on unnoticed.
+
+**Decision.** A tick first asks macOS for its list of open disk images (`hdiutil info -plist`). Any encrypted image, or one
+with InfoEx in its file name or mount point, counts as the vault being open. The queue never reads a volume or an image
+file, and keeps no name from the list. Open: the queue's running job is stopped with its workers and the tick ends
+before any fetch, process listing or push. No clear answer: nothing new starts; a running job goes on (the low-disk
+stop still works). The question is asked again just before a job starts. Once the vault is closed the stopped job resumes, without
+costing an attempt.
+
+**Private.** The wait is recorded in `runner.log` and at the top of `state.json`, both on the Mac only, never in `entries`,
+which the public heartbeat carries.
+
+**Consequences.** Any other encrypted disk image also holds the queue. A job may run for up to 5 minutes after the vault
+opens. AI tools must still be closed first: this covers the queue only.

@@ -166,6 +166,7 @@ def setup(tmp_path, monkeypatch):
 
     monkeypatch.setattr(services, "jobs", fake, raising=False)
     monkeypatch.setitem(__import__("sys").modules, "snowagent.lab.services.jobs", fake)
+    monkeypatch.setattr(mq, "vault_open", lambda: False)  # never ask the real computer
     monkeypatch.setattr(mq, "on_mains_power", lambda: True)
     monkeypatch.setattr(mq, "worker_cap", lambda: 6)
     monkeypatch.setattr(mq, "free_gb", lambda p: 200.0)
@@ -512,3 +513,109 @@ def test_only_results_and_the_heartbeat_can_be_published(setup, tmp_path):
     assert q.push_files({"results/a/x.txt": f, "x.txt": f}, "no") is False
     assert _published(origin) == before
     assert q.push_files({"results/a/x.txt": f}, "yes") is True
+
+
+# --------------------------------------------------------------------------------------------- ADR-952
+
+REAL_VAULT_OPEN = mq.vault_open
+
+
+def _image(path="/x/a.dmg", mount="/Volumes/a", **k):
+    return {"image-path": path, "system-entities": [{"dev-entry": "/dev/disk5"}, {"mount-point": mount}]} | k
+
+
+@pytest.mark.parametrize(("images", "want"), [
+    ([], False),
+    ([_image(**{"image-encrypted": False})], False),                            # an app installer or a simulator
+    ([_image(**{"image-encrypted": False}), _image(**{"image-encrypted": True})], True),
+    ([_image("/h/InfoEx.sparsebundle", "/Volumes/z", **{"image-encrypted": False})], True),
+    ([_image(mount="/Volumes/InfoEx 1")], True),
+    ([_image()], None),                                                        # macOS does not say
+    (None, None),
+])
+def test_the_vault_is_recognised_from_the_list_of_open_images_only(monkeypatch, images, want):
+    asked = []
+
+    def run(cmd, **k):
+        asked.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=mq.plistlib.dumps({} if images is None else {"images": images}))
+
+    monkeypatch.setattr(mq.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(mq, "_run", run)
+    assert REAL_VAULT_OPEN() is want
+    assert asked == [["hdiutil", "info", "-plist"]]
+
+
+@pytest.mark.parametrize("fail", ["exit", "garbage", "missing", "slow"])
+def test_no_answer_from_macos_is_not_taken_for_closed(monkeypatch, fail):
+    def run(cmd, **k):
+        if fail == "missing":
+            raise FileNotFoundError(cmd[0])
+        if fail == "slow":
+            raise subprocess.TimeoutExpired(cmd, 30)
+        return subprocess.CompletedProcess(cmd, int(fail == "exit"), stdout=b"nonsense")
+
+    monkeypatch.setattr(mq.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(mq, "_run", run)
+    assert REAL_VAULT_OPEN() is None
+
+
+@pytest.mark.parametrize("answer", [True, None])
+def test_nothing_starts_or_is_looked_at_while_the_vault_may_be_open(setup, monkeypatch, answer):
+    q, fake, origin, data = setup
+    monkeypatch.setattr(mq, "vault_open", lambda: answer)
+    monkeypatch.setattr(mq, "_run", lambda *a, **k: pytest.fail("a command ran"))
+    monkeypatch.setattr(mq, "list_processes", lambda: pytest.fail("processes were listed"))
+    assert q.tick().startswith("waiting") and q.tick().startswith("waiting")
+    assert fake.states == {} and _published(origin) == []
+    assert (q.root / "runner.log").read_text().count("waiting") == 1
+
+
+def test_the_vault_opening_during_a_tick_stops_the_start(setup, monkeypatch):
+    q, fake, origin, data = setup
+    answers = iter([False, True])
+    monkeypatch.setattr(mq, "vault_open", lambda: next(answers))
+    assert q.tick().startswith("waiting") and fake.states == {}
+    monkeypatch.setattr(mq, "vault_open", lambda: False)
+    assert "night1: started" in q.tick()
+
+
+def test_a_running_job_is_stopped_for_the_vault_and_resumed_without_costing_an_attempt(setup, monkeypatch):
+    q, fake, origin, data = setup
+    q.tick()
+    job = q.load_state()["entries"]["night1"]["job_id"]
+    stopped = []
+    monkeypatch.setattr(mq.Queue, "disk_stop", lambda self, info: stopped.append(info["job_id"]) or True)
+    monkeypatch.setattr(mq, "vault_open", lambda: None)
+    q.tick()
+    assert stopped == []  # no answer: nothing new starts, but a running job is left alone
+    monkeypatch.setattr(mq, "vault_open", lambda: True)
+    q.tick()
+    assert stopped == [job]
+    fake.states[job] = "interrupted"
+    q.tick()
+    monkeypatch.setattr(mq, "vault_open", lambda: False)
+    assert "night1: resumed" in q.tick()
+    state = q.load_state()
+    rec = state["entries"]["night1"]
+    assert rec["state"] == "running" and rec["job_id"] != job and rec["attempts"] == 1 and state["paused"] == []
+
+
+def test_nothing_published_says_the_vault_was_open(setup, monkeypatch):
+    q, fake, origin, data = setup
+    q.tick()
+    monkeypatch.setattr(mq.Queue, "disk_stop", lambda self, info: True)
+    monkeypatch.setattr(mq, "vault_open", lambda: True)
+    q.tick()
+    job = q.load_state()["entries"]["night1"]["job_id"]
+    fake.states[job] = "interrupted"
+    monkeypatch.setattr(mq, "vault_open", lambda: False)
+    q.tick()
+    state = q.load_state()
+    state.pop("heartbeat_at", None)
+    q.save_state(state)
+    q.tick()
+    r = subprocess.run(["git", "log", "-p", "mac-results"], cwd=origin, capture_output=True, text=True).stdout
+    assert "heartbeat.json" in r
+    for word in ("vault", "infoex", "paused", "waiting:"):
+        assert word not in r.lower()
