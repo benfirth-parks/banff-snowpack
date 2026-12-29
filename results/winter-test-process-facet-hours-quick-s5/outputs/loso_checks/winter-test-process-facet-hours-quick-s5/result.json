@@ -1,0 +1,649 @@
+{
+ "seasons": 25,
+ "wins": 18,
+ "losses": 7,
+ "ties": 0,
+ "pooled_evolved_composite": 0.6393,
+ "pooled_incumbent_composite": 0.6176,
+ "pooled_difference": 0.0217,
+ "pooled_cases": 877,
+ "pooled_beats_incumbent": true,
+ "loses_on_majority": false,
+ "passed": true,
+ "rule": "PASS when the evolved agents' pooled held-out composite beats the SNOWPACK incumbent's on the same cases AND the evolved agent loses (composite below the incumbent's by more than 1e-4) on at most floor(n/2) of the n held-out seasons; otherwise FAIL",
+ "pooled_components": {
+  "evolved": {
+   "snow_depth": 0.6149,
+   "layer_structure": 0.591,
+   "critical_layers": 0.6909,
+   "uncertainty": 0.6436,
+   "robustness": 0.6702,
+   "depth_mae_m": 0.0934
+  },
+  "incumbent": {
+   "snow_depth": 0.629,
+   "layer_structure": 0.5539,
+   "critical_layers": 0.6613,
+   "uncertainty": 0.6627,
+   "robustness": 0.6358,
+   "depth_mae_m": 0.0866
+  },
+  "start": {
+   "snow_depth": 0.6169,
+   "layer_structure": 0.5813,
+   "critical_layers": 0.5788,
+   "uncertainty": 0.6438,
+   "robustness": 0.6678,
+   "depth_mae_m": 0.0923
+  }
+ },
+ "pooled_start_composite": 0.6023,
+ "pooled_training_gain": 0.037,
+ "published": {
+  "note": "published measure (Herla et al. 2021), shown for comparison, not used for picking (ADR-237)",
+  "roles": {
+   "evolved": {
+    "mean": 60.5,
+    "cases": 871
+   },
+   "incumbent": {
+    "mean": 59.5,
+    "cases": 871
+   },
+   "start": {
+    "mean": 58.69,
+    "cases": 871
+   }
+  },
+  "evolved_minus_incumbent": {
+   "mean": 1.0,
+   "cases": 871,
+   "range90": [
+    0.33,
+    1.65
+   ]
+  },
+  "evolved_minus_start": {
+   "mean": 1.81,
+   "cases": 871,
+   "range90": [
+    1.47,
+    2.14
+   ]
+  }
+ },
+ "work_s": 2460.9,
+ "round_s_median": 65.4,
+ "per_winter": [
+  {
+   "season": "1997-1998",
+   "cases": 19,
+   "fold": "fold1of5",
+   "evolved": 0.6627,
+   "snowpack": 0.6575,
+   "start": 0.6204,
+   "difference": 0.0052,
+   "outcome": "win",
+   "training_gain": 0.0423
+  },
+  {
+   "season": "1998-1999",
+   "cases": 28,
+   "fold": "fold2of5",
+   "evolved": 0.6471,
+   "snowpack": 0.6199,
+   "start": 0.5861,
+   "difference": 0.0272,
+   "outcome": "win",
+   "training_gain": 0.061
+  },
+  {
+   "season": "1999-2000",
+   "cases": 38,
+   "fold": "fold3of5",
+   "evolved": 0.6029,
+   "snowpack": 0.6188,
+   "start": 0.5801,
+   "difference": -0.0159,
+   "outcome": "loss",
+   "training_gain": 0.0228
+  },
+  {
+   "season": "2000-2001",
+   "cases": 37,
+   "fold": "fold4of5",
+   "evolved": 0.6635,
+   "snowpack": 0.6193,
+   "start": 0.6541,
+   "difference": 0.0442,
+   "outcome": "win",
+   "training_gain": 0.0094
+  },
+  {
+   "season": "2001-2002",
+   "cases": 34,
+   "fold": "fold5of5",
+   "evolved": 0.6399,
+   "snowpack": 0.6277,
+   "start": 0.6298,
+   "difference": 0.0122,
+   "outcome": "win",
+   "training_gain": 0.0101
+  },
+  {
+   "season": "2003-2004",
+   "cases": 36,
+   "fold": "fold1of5",
+   "evolved": 0.6707,
+   "snowpack": 0.637,
+   "start": 0.6126,
+   "difference": 0.0337,
+   "outcome": "win",
+   "training_gain": 0.0581
+  },
+  {
+   "season": "2004-2005",
+   "cases": 42,
+   "fold": "fold2of5",
+   "evolved": 0.6869,
+   "snowpack": 0.6401,
+   "start": 0.6499,
+   "difference": 0.0468,
+   "outcome": "win",
+   "training_gain": 0.037
+  },
+  {
+   "season": "2005-2006",
+   "cases": 34,
+   "fold": "fold3of5",
+   "evolved": 0.6721,
+   "snowpack": 0.6638,
+   "start": 0.6415,
+   "difference": 0.0083,
+   "outcome": "win",
+   "training_gain": 0.0306
+  },
+  {
+   "season": "2006-2007",
+   "cases": 44,
+   "fold": "fold4of5",
+   "evolved": 0.6277,
+   "snowpack": 0.6204,
+   "start": 0.5861,
+   "difference": 0.0073,
+   "outcome": "win",
+   "training_gain": 0.0416
+  },
+  {
+   "season": "2007-2008",
+   "cases": 40,
+   "fold": "fold5of5",
+   "evolved": 0.647,
+   "snowpack": 0.6531,
+   "start": 0.6322,
+   "difference": -0.0061,
+   "outcome": "loss",
+   "training_gain": 0.0148
+  },
+  {
+   "season": "2008-2009",
+   "cases": 40,
+   "fold": "fold1of5",
+   "evolved": 0.6162,
+   "snowpack": 0.6312,
+   "start": 0.5689,
+   "difference": -0.015,
+   "outcome": "loss",
+   "training_gain": 0.0473
+  },
+  {
+   "season": "2009-2010",
+   "cases": 40,
+   "fold": "fold2of5",
+   "evolved": 0.63,
+   "snowpack": 0.5883,
+   "start": 0.6021,
+   "difference": 0.0417,
+   "outcome": "win",
+   "training_gain": 0.0279
+  },
+  {
+   "season": "2010-2011",
+   "cases": 38,
+   "fold": "fold3of5",
+   "evolved": 0.6476,
+   "snowpack": 0.6305,
+   "start": 0.5856,
+   "difference": 0.0171,
+   "outcome": "win",
+   "training_gain": 0.062
+  },
+  {
+   "season": "2011-2012",
+   "cases": 46,
+   "fold": "fold4of5",
+   "evolved": 0.6667,
+   "snowpack": 0.6094,
+   "start": 0.6323,
+   "difference": 0.0573,
+   "outcome": "win",
+   "training_gain": 0.0344
+  },
+  {
+   "season": "2012-2013",
+   "cases": 38,
+   "fold": "fold5of5",
+   "evolved": 0.6119,
+   "snowpack": 0.6021,
+   "start": 0.5732,
+   "difference": 0.0098,
+   "outcome": "win",
+   "training_gain": 0.0387
+  },
+  {
+   "season": "2013-2014",
+   "cases": 36,
+   "fold": "fold1of5",
+   "evolved": 0.6398,
+   "snowpack": 0.6592,
+   "start": 0.6126,
+   "difference": -0.0194,
+   "outcome": "loss",
+   "training_gain": 0.0272
+  },
+  {
+   "season": "2014-2015",
+   "cases": 15,
+   "fold": "fold2of5",
+   "evolved": 0.4242,
+   "snowpack": 0.4894,
+   "start": 0.3977,
+   "difference": -0.0652,
+   "outcome": "loss",
+   "training_gain": 0.0265
+  },
+  {
+   "season": "2015-2016",
+   "cases": 43,
+   "fold": "fold3of5",
+   "evolved": 0.643,
+   "snowpack": 0.6219,
+   "start": 0.6016,
+   "difference": 0.0211,
+   "outcome": "win",
+   "training_gain": 0.0414
+  },
+  {
+   "season": "2016-2017",
+   "cases": 33,
+   "fold": "fold4of5",
+   "evolved": 0.6617,
+   "snowpack": 0.5885,
+   "start": 0.6026,
+   "difference": 0.0732,
+   "outcome": "win",
+   "training_gain": 0.0591
+  },
+  {
+   "season": "2017-2018",
+   "cases": 33,
+   "fold": "fold5of5",
+   "evolved": 0.6407,
+   "snowpack": 0.6126,
+   "start": 0.6261,
+   "difference": 0.0281,
+   "outcome": "win",
+   "training_gain": 0.0146
+  },
+  {
+   "season": "2018-2019",
+   "cases": 27,
+   "fold": "fold1of5",
+   "evolved": 0.6353,
+   "snowpack": 0.6378,
+   "start": 0.6301,
+   "difference": -0.0025,
+   "outcome": "loss",
+   "training_gain": 0.0052
+  },
+  {
+   "season": "2019-2020",
+   "cases": 45,
+   "fold": "fold2of5",
+   "evolved": 0.6539,
+   "snowpack": 0.5883,
+   "start": 0.5646,
+   "difference": 0.0656,
+   "outcome": "win",
+   "training_gain": 0.0893
+  },
+  {
+   "season": "2020-2021",
+   "cases": 29,
+   "fold": "fold3of5",
+   "evolved": 0.6389,
+   "snowpack": 0.656,
+   "start": 0.6199,
+   "difference": -0.0171,
+   "outcome": "loss",
+   "training_gain": 0.019
+  },
+  {
+   "season": "2021-2022",
+   "cases": 37,
+   "fold": "fold4of5",
+   "evolved": 0.6146,
+   "snowpack": 0.6028,
+   "start": 0.5709,
+   "difference": 0.0118,
+   "outcome": "win",
+   "training_gain": 0.0437
+  },
+  {
+   "season": "2022-2023",
+   "cases": 25,
+   "fold": "fold5of5",
+   "evolved": 0.632,
+   "snowpack": 0.6201,
+   "start": 0.6016,
+   "difference": 0.0119,
+   "outcome": "win",
+   "training_gain": 0.0304
+  }
+ ],
+ "vs_snowpack": {
+  "winters": 25,
+  "mean": 0.0153,
+  "sd": 0.0306,
+  "lowest": -0.0652,
+  "highest": 0.0732,
+  "better": 18,
+  "worse": 7,
+  "range90": [
+   0.0054,
+   0.0247
+  ]
+ },
+ "training_gain": {
+  "winters": 25,
+  "mean": 0.0358,
+  "sd": 0.0198,
+  "lowest": 0.0052,
+  "highest": 0.0893,
+  "better": 25,
+  "worse": 0,
+  "range90": [
+   0.0299,
+   0.0423
+  ]
+ },
+ "gain_on_training_winters": 0.0375,
+ "memorising_gap": 0.0005,
+ "check_id": "winter-test-process-facet-hours-quick-s5",
+ "genome_ref": null,
+ "checked_agent_id": null,
+ "kind": "winter_test",
+ "folds": 5,
+ "excluded_seasons": [
+  "2023-2024",
+  "2024-2025",
+  "2025-2026"
+ ],
+ "differs_from_training_run": {},
+ "rounds": 6,
+ "population": 10,
+ "held_out": [
+  "1997-1998",
+  "1998-1999",
+  "1999-2000",
+  "2000-2001",
+  "2001-2002",
+  "2003-2004",
+  "2004-2005",
+  "2005-2006",
+  "2006-2007",
+  "2007-2008",
+  "2008-2009",
+  "2009-2010",
+  "2010-2011",
+  "2011-2012",
+  "2012-2013",
+  "2013-2014",
+  "2014-2015",
+  "2015-2016",
+  "2016-2017",
+  "2017-2018",
+  "2018-2019",
+  "2019-2020",
+  "2020-2021",
+  "2021-2022",
+  "2022-2023"
+ ],
+ "draw": null,
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "caveats": [
+  "the run started from given genomes (process-facet-hours) whose training history is not recorded: if they trained on the held-out winters (the site's main model trained on every open winter), the folds start from agents that already saw them",
+  "today's main model was not scored (--main-model none): PASS says nothing about beating it"
+ ],
+ "wall_s": 2936.2,
+ "build_s": 203.9,
+ "per_season": [
+  {
+   "season": "fold1of5",
+   "holdout_cases": 158,
+   "outcome": "win",
+   "winner_composite": 0.644,
+   "incumbent_composite": 0.6435,
+   "difference": 0.0005,
+   "winner": "r06-x02-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "fold2of5",
+   "holdout_cases": 170,
+   "outcome": "win",
+   "winner_composite": 0.631,
+   "incumbent_composite": 0.595,
+   "difference": 0.036,
+   "winner": "r06-x02-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "fold3of5",
+   "holdout_cases": 182,
+   "outcome": "win",
+   "winner_composite": 0.6409,
+   "incumbent_composite": 0.6336,
+   "difference": 0.0073,
+   "winner": "r06-x02-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "fold4of5",
+   "holdout_cases": 197,
+   "outcome": "win",
+   "winner_composite": 0.6473,
+   "incumbent_composite": 0.6075,
+   "difference": 0.0398,
+   "winner": "r06-x02-process",
+   "winner_family": "process"
+  },
+  {
+   "season": "fold5of5",
+   "holdout_cases": 170,
+   "outcome": "win",
+   "winner_composite": 0.6363,
+   "incumbent_composite": 0.6205,
+   "difference": 0.0158,
+   "winner": "r05-m01-process",
+   "winner_family": "process"
+  }
+ ],
+ "bars": {
+  "note": "tougher bars than SNOWPACK (ADR-456), shown for comparison, not used for picking: the usual pit = the grain type and hardness other winters' pits most often showed at each height and month; an earlier pit = a real pit from the same plot 1 to 14 days before, scored as if it were the forecast",
+  "roles": {
+   "evolved": {
+    "usual": {
+     "ours": {
+      "cases": 875,
+      "score": 63.6,
+      "bar": 50.0,
+      "difference": 13.6,
+      "ahead": 635,
+      "range90": [
+       11.6,
+       15.7
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 871,
+      "score": 60.5,
+      "bar": 57.7,
+      "difference": 2.8,
+      "ahead": 509,
+      "range90": [
+       1.0,
+       4.7
+      ],
+      "resampled": "winters"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 411,
+      "score": 64.4,
+      "bar": 60.6,
+      "difference": 3.8,
+      "ahead": 264,
+      "range90": [
+       2.1,
+       5.3
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 407,
+      "score": 63.5,
+      "bar": 60.9,
+      "difference": 2.6,
+      "ahead": 237,
+      "range90": [
+       1.4,
+       3.7
+      ],
+      "resampled": "winters"
+     }
+    }
+   },
+   "incumbent": {
+    "usual": {
+     "ours": {
+      "cases": 875,
+      "score": 61.6,
+      "bar": 50.0,
+      "difference": 11.7,
+      "ahead": 602,
+      "range90": [
+       9.6,
+       13.7
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 871,
+      "score": 59.5,
+      "bar": 57.7,
+      "difference": 1.8,
+      "ahead": 483,
+      "range90": [
+       0.0,
+       3.7
+      ],
+      "resampled": "winters"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 411,
+      "score": 62.7,
+      "bar": 60.6,
+      "difference": 2.1,
+      "ahead": 232,
+      "range90": [
+       0.4,
+       3.7
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 407,
+      "score": 61.7,
+      "bar": 60.9,
+      "difference": 0.8,
+      "ahead": 212,
+      "range90": [
+       -0.7,
+       2.2
+      ],
+      "resampled": "winters"
+     }
+    }
+   },
+   "start": {
+    "usual": {
+     "ours": {
+      "cases": 875,
+      "score": 59.5,
+      "bar": 50.0,
+      "difference": 9.5,
+      "ahead": 567,
+      "range90": [
+       7.1,
+       11.9
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 871,
+      "score": 58.7,
+      "bar": 57.7,
+      "difference": 1.0,
+      "ahead": 463,
+      "range90": [
+       -0.9,
+       3.0
+      ],
+      "resampled": "winters"
+     }
+    },
+    "earlier": {
+     "ours": {
+      "cases": 411,
+      "score": 60.5,
+      "bar": 60.6,
+      "difference": -0.1,
+      "ahead": 210,
+      "range90": [
+       -1.9,
+       1.7
+      ],
+      "resampled": "winters"
+     },
+     "published": {
+      "cases": 407,
+      "score": 62.1,
+      "bar": 60.9,
+      "difference": 1.2,
+      "ahead": 219,
+      "range90": [
+       -0.0,
+       2.5
+      ],
+      "resampled": "winters"
+     }
+    }
+   }
+  }
+ }
+}
