@@ -16,6 +16,10 @@ leave-one-winter-out on open winters, apart for runs with and without a start pi
 ADR-900 (``Naming``, off unless ``proc_grain_blend`` is ``v1-cuts``): names and cuts are chosen in the same search. The
 second opinion acts on the elements first, and the mismatch of a plain element is ``SHARE`` x the mismatch expected from the
 grain blend's shares at its height plus (1 - ``SHARE``) x its own. A layer may then take a bulk type none of its elements has.
+
+ADR-961: with the gene ``col_crust_price_m`` above 0 a melt-freeze crust costs that much more than another layer, in runs from a
+start pit and not at Parker Ridge. Priced like any other layer, thin crusts of a spring pit were drawn far more often than
+observers draw them.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ import numpy as np
 ODDS_FILE = Path(__file__).resolve().parents[4] / "config" / "layer_thickness_odds.json"
 KINDS = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "IF", "MFcr", "other")
 SH = KINDS.index("SH")
+CRUST = KINDS.index("MFcr")
 NEAR = {("PP", "DF"), ("DF", "RG"), ("RG", "FC"), ("FC", "DH"), ("MF", "MFcr")}
 MISMATCH = np.array(
     [
@@ -116,9 +121,10 @@ def best_cuts(
     odds: float,
     hard_weight: float,
     shares: np.ndarray | None = None,
+    crust: float = 0.0,
 ) -> list[tuple[int, int, int]]:
     """The cheapest layers as (first element, one past the last, kind), surface first. ``shares``: ADR-900, bands from the
-    ground up; plain elements then also count as every bulk kind."""
+    ground up; plain elements then also count as every bulk kind. ``crust``: ADR-961, what a crust costs on top of ``price``."""
     n = len(kinds)
     if n == 0:
         return []
@@ -165,6 +171,8 @@ def best_cuts(
                 - table[use, 2] * lhs
             ) / table[use, 3]
             v = mm[j][use] - mm[i][:, use] + odds * u * u / 2.0
+            if crust:
+                v = v + crust * (use == CRUST)
             v = np.where(
                 count[j][use] > count[i][:, use], v, np.inf
             )  # only a kind that is in the layer
@@ -183,11 +191,16 @@ def best_cuts(
 
 
 def draw(
-    layers: list, hs: float, nopit: bool, plot: str, naming: Naming | None = None
+    layers: list,
+    hs: float,
+    nopit: bool,
+    plot: str,
+    naming: Naming | None = None,
+    crust: float = 0.0,
 ) -> list:
     """The column's elements (``EngineLayer``, surface first) as the best set of drawn layers. Each takes the grain of its
     thickest element among those of the chosen kind and most common concern class, thickness-weighted hardness and density.
-    """
+    ``crust``: the gene ``col_crust_price_m`` (ADR-961), used only from a start pit and not at Parker Ridge."""
     from snowagent.lab.ingest.mapping import critical_class
 
     els = [x for x in layers if x.bottom_depth_m - x.top_depth_m > 0]
@@ -226,6 +239,7 @@ def draw(
         p["odds"],
         p["hard"],
         naming.shares if naming is not None else None,
+        0.0 if nopit or plot == "PARK" else crust,
     ):
         same = [i for i in range(a, b) if ks[i] == q]
         share: dict[str, float] = {}

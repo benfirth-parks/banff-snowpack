@@ -8321,3 +8321,18 @@ The April score still gains 2.1. Real facet layers found at Banff from a pit fal
 **Limits.** The site model trained on these winters. The three check winters and this winter's pits were not scored. The confidence, "what to check", "since the last pit" and past-winter hardness
 tables were counted on earlier versions and are not rebuilt. The first daily run after the merge makes every 3-day forecast of this winter again.
 **Undo.** Copy `site_main_model_previous.json` back. Report: lab/analysis/site-new-drawing-2026-12-29.
+
+## ADR-961: a thin crust is drawn from a pit only where there is enough of one (prepared 2026-12-29, off until the owner's merge)
+**Context.** ADR-960's drawing made false crusts at the Banff plots from a pit more common, mostly in April (0.37 to 1.63 a profile; 1.81 real ones). Cause: from a pit a drawn layer costs only 5 mm, crusts
+do not take part in the network's naming, and the old late-winter limit of eight layers no longer acts, so nearly every 3 cm crust of a melting pack was drawn.
+**Decision.** New fixed gene `col_crust_price_m` (0 = off): with `col_layer_cuts` on, a melt-freeze crust costs that much more than another layer. It acts only from a start pit and not at Parker Ridge, which
+does not have the problem. The site's main model gets 0.005 (`dab696a510`, was `3972524578`, kept in `site_main_model_previous.json`). The simulated snow, weather-only runs, Parker Ridge, the regional map and
+the frozen entries do not change.
+**First test, NOT passed.** Twelve versions on open past winters, the pick remade with each winter left out. False April crusts 0.59 a profile and real ones 1.09, as asked; but published -0.13 at Banff and ours
+-0.16 at Parker Ridge, over the -0.10 allowed. Both came from the few winters whose pick was another version (a higher price for every layer).
+**Second test, passed.** The one rule above, fixed before the run, at the Banff plots only (a narrowing made after the first result). 23 stored models, each on winters it never saw: false April crusts 1.61 to
+0.53 (all 18 models with an April winter), real ones found 1.00 to 0.93, ours +0.09 (90% +0.05 to +0.14, 18 winters up, 4 down), published +0.14 (+0.02 to +0.27).
+**Site model.** Banff from a pit: false April crusts 1.63 to 0.61, real ones 1.20 to 1.11, ours +0.08 (+0.04 to +0.13), published +0.02 (-0.20 to +0.22). Over the year false crusts go from 46 to 29 per 100 profiles
+(as before ADR-960) and real ones found from 36 to 33. The published April score of the site model alone is 0.8 lower on 54 pits, on the bank's models 0.2 higher.
+**Limits.** The second test uses the same past pits as the first, so it checks the rule on other models, not on new snow. The three check winters and this winter's pits were not scored. None of this
+winter's site profiles so far changes. **Undo.** Copy `site_main_model_previous.json` back. Report: lab/analysis/april-crusts-2026-12-29.

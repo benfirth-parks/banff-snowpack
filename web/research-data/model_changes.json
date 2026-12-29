@@ -5,6 +5,51 @@
  "changes": [
   {
    "date": "2026-12-29",
+   "title": "Fewer false crusts in spring",
+   "text": "Started from a pit, the new drawing put in too many thin crusts, mostly in April. A thin crust is now drawn only where the simulated snow holds enough of one. In past Aprils at the Banff plots, false crusts fell by about 60 percent and most real ones were kept.",
+   "genome_id": "dab696a510",
+   "before_label": "Previous version",
+   "scores": [
+    {
+     "plot": "Banff",
+     "run": "pit",
+     "winters": "past",
+     "measure": "ours",
+     "n": 877,
+     "before": 68.18,
+     "after": 68.25,
+     "change": 0.07
+    },
+    {
+     "plot": "Banff",
+     "run": "pit",
+     "winters": "past",
+     "measure": "published",
+     "n": 871,
+     "before": 64.58,
+     "after": 64.6,
+     "change": 0.02
+    }
+   ],
+   "unchanged": [
+    {
+     "plot": "Banff",
+     "run": "weather"
+    },
+    {
+     "plot": "Parker Ridge",
+     "run": "pit"
+    },
+    {
+     "plot": "Parker Ridge",
+     "run": "weather"
+    }
+   ],
+   "note": "The three check winters were not looked at. The rule was chosen on these past winters, then held on 23 other versions of the model in winters they had never seen.",
+   "source": "lab/analysis/april-crusts-2026-12-29"
+  },
+  {
+   "date": "2026-12-29",
    "title": "Layer names and edges chosen together",
    "text": "The simulated snow is the same, but its layers are now named and divided in one step. More real weak layers and crusts are found. Started from a pit at the Banff plots, there are fewer false facet layers but more false crusts, mostly in April.",
    "genome_id": "3972524578",

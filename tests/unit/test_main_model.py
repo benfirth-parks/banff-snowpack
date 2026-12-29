@@ -65,13 +65,14 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["proc_ground_late_k"] == -0.5
     # and names and layer edges chosen together (ADR-900 option, on the site by ADR-960)
     assert g.genes["col_layer_cuts"] == "on" and g.genes["proc_grain_blend"] == "v1-cuts"
-    assert g.genome_hash.startswith("3972524578")  # 4a58533d4e before ADR-960, 1cbb9e3acc before ADR-680, 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    assert g.genes["col_crust_price_m"] == 0.005  # ADR-961
+    assert g.genome_hash.startswith("dab696a510")  # 3972524578 before ADR-961, 4a58533d4e before ADR-960, 1cbb9e3acc before ADR-680, 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-960 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("4a58533d4e")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-961 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("3972524578")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -403,6 +404,22 @@ def test_the_site_draws_names_and_cuts_together_only_with_the_runs_weather():
     times = pd.date_range("2027-01-01", periods=24 * 6, freq="h", tz="UTC")
     nowcast, _hs, _u = mm.step_season(wx, times, [], g, new_ext, "GOAT", lambda ts: ts.hour == 18)
     assert nowcast[-1]["L"]
+
+
+def test_the_site_passes_the_crust_price_on_only_after_a_pit(monkeypatch):
+    """ADR-961: a site run from a pit prices crusts as the lab does, a weather-only one does not."""
+    from snowagent.lab.agents import layer_cuts as lc
+
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    g, seen, real = {**g, **NEW_DRAWING, "col_crust_price_m": 0.005}, [], lc.best_cuts
+    monkeypatch.setattr(lc, "best_cuts", lambda *a: (seen.append(a[-1]), real(*a))[1])
+    wx, fix = _varied_wx(24 * 6), lambda plot: (wx, 24.0 * 5, plot, 25.0)
+    for pit, plot, want in ((_pit(0.0), "GOAT", 0.005), (_pit(0.0), "PARK", 0.0), (None, "GOAT", 0.0)):
+        *_, (col, _n, _i) = cm.run_hours(wx, _pit(0.0), g, new_ext(), plot, 24.0 * 5)
+        seen.clear()
+        mm.site_rows(col, g, pit, fix(plot))
+        assert seen == [want]
 
 
 def test_the_regional_map_keeps_the_drawing_it_was_checked_with():

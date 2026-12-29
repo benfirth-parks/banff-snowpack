@@ -158,3 +158,16 @@ def test_the_odds_file_covers_both_areas_and_another_can_be_named(
 def test_the_switch_is_off_by_default():
     assert default_genome("process_settle").genes["col_layer_cuts"] == "off"
     assert lc.kind("MFcr") != lc.kind("MF") and lc.kind(None) == lc.KINDS.index("other")
+
+
+def test_a_crust_price_drops_only_the_thinnest_crusts_and_only_from_a_pit():
+    """ADR-961: a 1 cm crust goes, a 5 cm one stays; weather-only runs, Parker Ridge and a price of 0 are unchanged."""
+    els = _els([(0.20, "RGsr", 3.0), (0.01, "MFcr", 3.5), (0.20, "RGsr", 3.0), (0.05, "MFcr", 4.5), (0.40, "FCso", 3.0)])
+
+    def crusts(nopit=False, plot="BOW", crust=0.0):
+        return [round(x.bottom_depth_m - x.top_depth_m, 2) for x in lc.draw(els, 0.86, nopit, plot, None, crust) if x.grain == "MFcr"]
+
+    assert crusts() == [0.01, 0.05]
+    assert crusts(crust=0.005) == [0.05]
+    assert crusts(nopit=True, crust=0.005) == crusts(nopit=True)
+    assert crusts(plot="PARK", crust=0.005) == crusts(plot="PARK")

@@ -1058,7 +1058,7 @@ def layers_from_column(col: Column, g: dict, pit, doy: float | None = None, plot
     if g.get("col_layer_cuts", "off") == "on":  # ADR-790: one best set of cuts in place of every joining rule
         from snowagent.lab.agents.layer_cuts import draw
 
-        merged = draw(els, hs, nopit, plot, naming)
+        merged = draw(els, hs, nopit, plot, naming, float(g.get("col_crust_price_m", 0.0)))
     else:
         if g.get("col_facet_merge_tol", -1.0) >= 0.0 or g.get("col_facet_max_m", 0.0) > 0.0:  # ADR-214
             merged = merge_facet_split(els, g["hardness_merge_tol"], g.get("col_facet_merge_tol", -1.0),
