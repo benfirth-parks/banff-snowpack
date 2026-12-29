@@ -46,6 +46,15 @@ def test_a_hardness_fit_entry_names_its_fit_and_takes_no_config():
     assert e.ref_ids() == ["fit-draw5296"]
 
 
+def test_a_bank_training_entry_gives_only_its_block_and_seed():
+    # ADR-950: the recipe is fixed in config/model_bank; the entry names which training of it to run
+    e = mq.parse_entry({"id": "bank-b1-s401", "kind": "bank-train", "args": ["--block", "1", "--seed", "401"]})
+    args = e.command_args(6, Path("/d"), Path("/c.yaml"))
+    assert args[:5] == ["bank-train", "--block", "1", "--seed", "401"]
+    assert args[args.index("--run-id") + 1] == "bank-b1-s401" and args[args.index("--workers") + 1] == "6"
+    assert e.ref_ids() == ["bank-b1-s401"]
+
+
 def test_an_entry_that_names_its_own_id_keeps_it():
     e = mq.parse_entry({"id": "q1", "kind": "check-loso", "args": ["--genome", "r/6/1", "--check-id", "r-loso"]})
     args = e.command_args(4, Path("d"), Path("c"))

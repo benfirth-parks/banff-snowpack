@@ -65,6 +65,8 @@ KINDS: dict[str, tuple[bool, str | None, bool]] = {
     "build-cases": (False, None, True),
     # ADR-246: refits the learned hardness fix without the named winters (no --config: the fit reads no config)
     "hardness-fit": (True, "--fit-id", False),
+    # ADR-950: one training of the model bank's fixed recipe (--block, --seed); its settings are not the entry's to change
+    "bank-train": (True, "--run-id", True),
 }
 RUNNER_OPTIONS = ("--data-root", "--config", "--workers")
 MAX_ATTEMPTS = 3

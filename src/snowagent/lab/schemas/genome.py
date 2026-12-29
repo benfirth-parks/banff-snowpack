@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from enum import StrEnum
 from functools import lru_cache
@@ -41,6 +42,7 @@ LEGACY_BLOCKS: dict[str, tuple[str, ...]] = {
     "lab-genome-6": ("snowpack_new_weak", "snowpack_era5_precip"),
     "lab-genome-7": ("snowpack_era5_precip",)}
 DEFAULT_LAB_CONFIG = Path(__file__).resolve().parents[4] / "config" / "lab.yaml"
+FREE_GENES_ENV = "SNOWAGENT_FREE_GENES"  # ADR-950: comma-separated fixed genes to free, set only by `lab bank-train`
 LABEL = re.compile(r"^[A-Za-z0-9_.:+-]{1,64}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 GeneValue = float | int | str
@@ -180,6 +182,19 @@ class GenomeSpec(LabModel):
                     gs["fixed"] = False
         return self.model_validate(raw)
 
+    def with_free_genes(self, names: list[str]) -> GenomeSpec:
+        """This allow-list with the named fixed genes free (ADR-950: the model bank's recipe evolves some the lab
+        keeps fixed). A freed gene also counts in genome hashes, exactly as if the file did not say ``fixed``."""
+        if not names:
+            return self
+        raw, left = self.model_dump(), set(names)
+        for genes in raw["blocks"].values():
+            for g in left & set(genes):
+                genes[g]["fixed"] = False
+        if unknown := left - {g for genes in raw["blocks"].values() for g in genes}:
+            raise ValueError(f"cannot free unknown genes {sorted(unknown)}")
+        return self.model_validate(raw)
+
     def spec_hash(self) -> str:
         return hashlib.sha256(json.dumps(self.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
 
@@ -192,17 +207,26 @@ class GenomeSpec(LabModel):
                                                     for f, bl in self.families.items()}})
 
 
-@lru_cache(maxsize=4)
-def _spec_from(path: str, _mtime_ns: int) -> GenomeSpec:
+@lru_cache(maxsize=8)
+def _spec_from(path: str, _mtime_ns: int, freed: str = "") -> GenomeSpec:
     raw = yaml.safe_load(Path(path).read_text()) or {}
     if "genome" not in raw:
         raise ValueError(f"{path} has no genome section")
-    return GenomeSpec(**raw["genome"])
+    return GenomeSpec(**raw["genome"]).with_free_genes(_names(freed))
+
+
+def _names(text: str) -> list[str]:
+    return [n.strip() for n in text.split(",") if n.strip()]
+
+
+def freed_genes() -> list[str]:
+    """ADR-950: the fixed genes this process and its workers treat as free (``FREE_GENES_ENV``); normally none."""
+    return _names(os.environ.get(FREE_GENES_ENV, ""))
 
 
 def default_spec(path: Path = DEFAULT_LAB_CONFIG) -> GenomeSpec:
     """The repository's allow-list (``config/lab.yaml``); runs pass the loaded config's spec explicitly."""
-    return _spec_from(str(path), Path(path).stat().st_mtime_ns)
+    return _spec_from(str(path), Path(path).stat().st_mtime_ns, ",".join(freed_genes()))
 
 
 def _canonical(v: GeneValue) -> GeneValue:
