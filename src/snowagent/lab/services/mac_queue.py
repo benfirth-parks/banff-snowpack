@@ -26,7 +26,7 @@ the disk is low. Clearing never holds up a tick: folders are renamed aside and d
 
 The real system temporary folder (ADR-168): the tick sets ``TMPDIR`` for its jobs, so ``tempfile.gettempdir()`` then
 names the jobs' folder. The system's own (``/private/var/folders/<x>/<y>/T`` on a Mac) is captured first and is what
-the disk report measures and the ``sp_*`` sweep clears. When free space falls by ``DROP_REPORT_GB`` or more between
+the ``sp_*`` sweep clears. The disk report stays on this computer and covers the runner's own folders only (ADR-951). When free space falls by ``DROP_REPORT_GB`` or more between
 ticks while no lab job runs, the tick recovers without a restart: orphaned snowagent/SNOWPACK process groups (their
 leader is gone, never the runner's own group or a running job's) get SIGTERM and ``sp_*`` folders older than two
 hours in the real system temporary folder are removed. Nothing else in that folder, or of any other app, is touched.
@@ -77,6 +77,8 @@ PUBLISH_EXT = {".json", ".jsonl", ".md", ".csv", ".txt", ".log", ".yaml"}
 SKIP_DIRS = {"cache", "genomes_cache", "__pycache__"}
 HEARTBEAT_EVERY = timedelta(hours=24)
 GB = 1_000_000_000
+# the only folders under <data root>/outputs that a disk report measures, by fixed name (ADR-951): never a listing
+REPORT_FOLDERS = ("cache", "training", "jobs", "mac_queue", "predictions", "reports")
 DROP_REPORT_GB = 5.0  # a fall this big between two 5-minute ticks gets a disk report (ADR-159) and, idle, recovery
 WORK_FOLDER_AGE = 2 * 3600  # seconds: a live SNOWPACK case folder is minutes old; older sp_* folders are strays
 START_TMPDIR = os.environ.get("TMPDIR")  # as the process started, before any tick overrides it (ADR-168)
@@ -472,57 +474,30 @@ class Queue:
         return notes
 
     def disk_report(self, free: float, why: str, protected: set[int] | None = None) -> Path:
-        """A snapshot of where space is going, kept in ``outputs/mac_queue/disk/`` and published to ``disk/`` on
-        ``mac-results`` so the cloud can read it (ADR-159): the biggest folders under the data root and the home
-        folder, the temporary folders, and files deleted while still open (which only a restart frees). ADR-168 adds
-        the real system temporary folders (``/private/var/folders/*/*/{T,C,0}``), ``~/Library``, the biggest open
-        files and snowagent/SNOWPACK processes outside the current job."""
+        """Where the runner's own space is going, kept on this computer only (``outputs/mac_queue/disk/``) and never
+        published (ADR-951: the results branch is public). It measures the folders named in ``REPORT_FOLDERS``, the
+        jobs' temporary folder and swap, and counts SNOWPACK leftovers. It never lists or measures the home folder, any
+        other folder, open files or command lines, so no name the runner did not choose can appear in it."""
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         out = self.root / "disk" / f"{stamp}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
-        parts = [f"{datetime.now(UTC).isoformat(timespec='seconds')} {why}; {free:.1f} GB free", ""]
-
-        def sh(title: str, cmd: list[str], timeout: int = 90) -> None:
-            try:
-                r = _run(cmd, timeout=timeout)
-                text = r.stdout.decode(errors="replace")
-            except (OSError, subprocess.SubprocessError) as exc:
-                text = f"({exc})"
-            parts.extend([f"== {title}", text.strip()[:20000], ""])
-
-        home = Path.home()
-        sh("data root folders", ["sh", "-c", f'du -sk "{self.data_root}"/outputs/* 2>/dev/null | sort -rn | head -15'])
-        sh("home folders", ["sh", "-c", f'du -sk "{home}"/* "{home}"/.[!.]* 2>/dev/null | sort -rn | head -15'], 150)
-        real = self.real_tmp()
-        sh("temporary folders (system, /private/tmp, swap files, the jobs' own)",
-           ["sh", "-c", f'du -sk "{real}" /private/tmp /private/var/vm "{self.tmp}" 2>/dev/null'])
-        user_base = real.parent if real.name == "T" else None
-        sh("system temporary and cache folders (/private/var/folders/*/*/T, C, 0)",
-           ["sh", "-c", "du -sk /private/var/folders/*/*/T /private/var/folders/*/*/C /private/var/folders/*/*/0 "
-                        "2>/dev/null | sort -rn | head -10"], 150)
-        if user_base is not None:
-            sh(f"biggest folders in {user_base}/T, C and 0",
-               ["sh", "-c", f'du -sk "{user_base}"/T/* "{user_base}"/C/* "{user_base}"/0/* 2>/dev/null '
-                            f'| sort -rn | head -10'], 150)
-        lib = home / "Library"
-        sh("Library folders (Application Support/Claude included)",
-           ["sh", "-c", f'du -sk "{lib}"/* "{lib}"/Application\\ Support/* 2>/dev/null | sort -rn | head -15; '
-                        f'echo; du -sk "{lib}/Application Support/Claude" 2>/dev/null'], 150)
-        sh("deleted but still open (size bytes, command, pid)",
-           ["sh", "-c", "lsof -nP +L1 2>/dev/null | awk 'NR>1 {print $7, $1, $2, $NF}' | sort -rn | head -20"])
-        sh("biggest open files (size bytes, command, pid, file)",
-           ["sh", "-c", "lsof -nP 2>/dev/null | awk '$5==\"REG\" {print $7, $1, $2, $NF}' | sort -rn -u "
-                        "| head -20"])
-        sh("swap", ["sysctl", "vm.swapusage"], 10)
+        lines = [f"{datetime.now(UTC).isoformat(timespec='seconds')} {why}; {free:.1f} GB free", "",
+                 "== the runner's own folders (GB)"]
+        for name in REPORT_FOLDERS:
+            size = du_bytes(self.data_root / "outputs" / name, timeout=30)
+            lines.append(f"{name}: " + ("not measured" if size is None else f"{size / GB:.1f}"))
+        try:
+            swap = _run(["sysctl", "-n", "vm.swapusage"], timeout=10).stdout.decode(errors="replace").strip()
+        except (OSError, subprocess.SubprocessError):
+            swap = ""
         procs = list_processes()
         strays = stray_processes(procs, protected or set())
-        orphans = {p.pid for ps in orphan_groups(procs, protected or set()).values() for p in ps}
-        parts.extend(["== snowagent/SNOWPACK/MeteoIO processes outside the current job (pid, group, started, command)",
-                      "\n".join(f"{p.pid} {p.pgid} {p.started} {p.command[:300]}"
-                                + (" [orphaned]" if p.pid in orphans else "") for p in strays) or "(none)", ""])
-        out.write_text("\n".join(parts))
-        self.log(f"disk report: {why} ({out.name})")
-        self.push_files({f"disk/{out.name}": out}, f"Mac queue: disk report {stamp}")
+        orphans = sum(len(ps) for ps in orphan_groups(procs, protected or set()).values())
+        lines += ["", f"swap: {swap or 'not measured'}",
+                  f"leftover sp_* work folders in the system temporary folder: {len(list(self.real_tmp().glob('sp_*')))}",
+                  f"snowagent/SNOWPACK/MeteoIO processes outside the current job: {len(strays)} ({orphans} orphaned)", ""]
+        out.write_text("\n".join(lines))
+        self.log(f"disk report: {why} ({out.name}, kept on this computer)")
         return out
 
     @staticmethod
@@ -669,7 +644,12 @@ class Queue:
 
     def push_files(self, files: dict[str, Path], message: str) -> bool:
         """Commit ``files`` (path in branch -> local file) on top of ``mac-results`` and push, without touching the
-        working tree or the checkout's own index. One retry after a refetch."""
+        working tree or the checkout's own index. One retry after a refetch. The branch is public, so anything but a
+        job's results and the heartbeat is refused (ADR-951)."""
+        refused = [p for p in files if p != "heartbeat.json" and not p.startswith("results/")]
+        if refused:
+            self.log(f"not published, only results and the heartbeat may be: {len(refused)} file(s)")
+            return False
         for _attempt in range(2):
             parent = self.git("rev-parse", "-q", "--verify", f"refs/remotes/origin/{RESULTS_BRANCH}")
             parent_sha = parent.stdout.decode().strip() if parent.returncode == 0 else ""

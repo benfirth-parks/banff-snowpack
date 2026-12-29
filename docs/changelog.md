@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 lab: the Mac queue's disk report is private (ADR-951)
+- The report no longer looks at the home folder, `~/Library`, other apps' folders or open files, and is no longer published. It covers a fixed list of the lab's own folders and stays on the Mac.
+- The queue refuses to publish anything but job results and its heartbeat, because `mac-results` is public.
+- No model, score, site or config change.
 ## 2026-12-28 lab: seed-125 full-strength check PASSES against SNOWPACK (3 of 3) but FAILS against the main model (2 of 3, pooled -0.009); clean reduced checks of the seed-127, 128 and 129 winners PASS against SNOWPACK and level with the main model (pooled +0.002); seed-127, 128 and 129 retrains finished
 - Seed-125 full-strength check (`check-loso-train-early-main-s125-2026-12-27-full-3s-cleanfit`, approved by Ben on the dashboard as snowpack-104-p31, 27 December): PASS against SNOWPACK, pooled 0.6421 against 0.4334 (+0.2087), 3 wins of 3. Against the main model (`config/site_main_model.json`, in sample, pooled 0.6513): pooled -0.0092, 2 wins and 1 loss, so it FAILS the main-model rule. About 46 min. No promotion is claimed.
 - Seed-127 retrain (`train-early-main-s127-2026-12-27`): winner `r03-m07-process_settle` (genome `2b1d4469a5`), training composite 0.6452 (in sample). About 20 min.

@@ -339,7 +339,7 @@ def test_jobs_get_the_queue_tmp_folder_as_tmpdir(setup):
     assert os.environ["TMPDIR"] == str(q.tmp.resolve())
 
 
-def test_a_sharp_fall_in_free_space_gets_a_published_disk_report(setup, monkeypatch):
+def test_a_sharp_fall_in_free_space_gets_a_disk_report_kept_on_the_mac(setup, monkeypatch):
     q, fake, origin, data = setup
     q.tick()  # remembers 200 GB free
     assert not (q.root / "disk").exists()
@@ -347,8 +347,7 @@ def test_a_sharp_fall_in_free_space_gets_a_published_disk_report(setup, monkeypa
     q.tick()
     reports = list((q.root / "disk").glob("*.txt"))
     assert len(reports) == 1 and "fell 20.0 GB" in reports[0].read_text()
-    assert "deleted but still open" in reports[0].read_text()
-    assert "fell 20.0 GB" in _results(origin, f"disk/{reports[0].name}")
+    assert _published(origin) and not [p for p in _published(origin) if p.startswith("disk")]
     monkeypatch.setattr(mq, "free_gb", lambda p: 150.0)  # another fall within the hour: no second report
     q.tick()
     assert len(list((q.root / "disk").glob("*.txt"))) == 1
@@ -475,13 +474,41 @@ def test_no_recovery_while_a_job_runs(setup, monkeypatch):
     assert killed == [] and "recovering" not in (q.root / "runner.log").read_text()
 
 
-def test_the_disk_report_covers_system_folders_library_open_files_and_strays(setup, monkeypatch):
+def _published(origin) -> list[str]:
+    """Every path in every version of the public results branch."""
+    r = subprocess.run(["git", "log", "--format=", "--name-only", "mac-results"], cwd=origin, capture_output=True)
+    return sorted(set(r.stdout.decode().split("\n")) - {""})
+
+
+def test_the_disk_report_never_looks_at_or_names_anything_private(setup, tmp_path, monkeypatch):
     q, fake, origin, data = setup
+    home = tmp_path / "home"
+    for d in ("Desktop/secret-one", "secret-two", ".secret-three", "Library/Application Support/Claude"):
+        (home / d).mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(Path, "home", lambda: pytest.fail("the report asked for the home folder"))
+    (q.data_root / "outputs" / "training").mkdir(parents=True, exist_ok=True)
+    (q.data_root / "outputs" / "secret-four.zip").write_text("x")
     monkeypatch.setattr(mq, "list_processes", _procs)
-    out = q.disk_report(42.0, "test", protected={100})
-    text = out.read_text()
-    for title in ("/private/var/folders/*/*/T, C, 0", "Library folders", "biggest open files",
-                  "deleted but still open", "outside the current job"):
-        assert title in text
-    assert "202 200 Fri Nov 27 21:00:06 2026 /opt/snowpack/bin/snowpack -c io.ini -e NOW [orphaned]" in text
-    assert "101 100" not in text  # the current job is not listed
+    commands, real_run = [], mq._run
+    monkeypatch.setattr(mq, "_run", lambda cmd, **k: commands.append(cmd) or real_run(cmd, **k))
+    text = q.disk_report(42.0, "test", protected={100}).read_text()
+
+    allowed = {str(q.data_root / "outputs" / n) for n in mq.REPORT_FOLDERS}
+    for cmd in commands:  # only sizes of the runner's own named folders, and swap: no shell, no listing, no push
+        assert cmd[:2] == ["du", "-sk"] and cmd[2:] and set(cmd[2:]) <= allowed or cmd[0] == "sysctl", cmd
+    for word in ("secret", "Desktop", "Library", "/opt/", str(home), str(tmp_path), "/Users"):
+        assert word.lower() not in text.lower()
+    assert "training: 0.0" in text and "orphaned" in text and "42.0 GB free" in text
+
+
+def test_only_results_and_the_heartbeat_can_be_published(setup, tmp_path):
+    q, fake, origin, data = setup
+    q.tick()
+    before = _published(origin)
+    f = tmp_path / "x.txt"
+    f.write_text("private")
+    assert q.push_files({"disk/x.txt": f}, "no") is False
+    assert q.push_files({"results/a/x.txt": f, "x.txt": f}, "no") is False
+    assert _published(origin) == before
+    assert q.push_files({"results/a/x.txt": f}, "yes") is True
