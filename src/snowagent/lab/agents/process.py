@@ -517,23 +517,31 @@ def second_opinion(case: VisibleBenchmarkCase, g: dict, layers: list, hs: float,
 def _naming(case: VisibleBenchmarkCase, g: dict):
     """ADR-900: the grain blend's shares and, from a pit, the weather-only column's facets, for the one search that names and
     cuts the layers; None when there is no day of weather for the networks."""
-    from snowagent.lab.agents.layer_cuts import Naming
-
     shares = gb.case_shares(case, _pitless(case), str(g["proc_grain_blend"]))
     if shares is None:
         return None
-    mode, faceted = str(g.get("proc_pit_second", "off")), None
-    if mode in SECOND_FROM and latest_season_pit(case) is not None:
-        if g.get("proc_pit_second_keep", "off") != "on":
-            raise ValueError("proc_grain_blend v1-cuts needs proc_pit_second_keep on")
+    wcol = None
+    if str(g.get("proc_pit_second", "off")) in SECOND_FROM and latest_season_pit(case) is not None:
         try:
             wcol, _ = cm.simulate(_pitless(case), g, ProcessExt(g))
         except ValueError:
             wcol = None
-        if wcol is not None and len(wcol) and wcol.hs > 0:
-            dz = np.asarray(wcol.dz, dtype=float)
+    return naming_of(g, shares, *((wcol.dz, wcol.cls) if wcol is not None else (None, None)))
+
+
+def naming_of(g: dict, shares: np.ndarray, wdz=None, wcls=None):
+    """``layer_cuts.Naming`` from the grain blend's ``shares`` and, from a pit, the weather-only column (element
+    thicknesses and classes, bottom first). The lab's agent and the site's main model both call this (ADR-900, ADR-960)."""
+    from snowagent.lab.agents.layer_cuts import Naming
+
+    mode, faceted = str(g.get("proc_pit_second", "off")), None
+    if mode in SECOND_FROM and wdz is not None:
+        if g.get("proc_pit_second_keep", "off") != "on":
+            raise ValueError("proc_grain_blend v1-cuts needs proc_pit_second_keep on")
+        dz = np.asarray(wdz, dtype=float)
+        if len(dz) and dz.sum() > 0:
             top = (dz.sum() - np.cumsum(dz)) / dz.sum()
-            faceted = np.c_[top, top + dz / dz.sum()][[c in ("FC", "DH") for c in wcol.cls]]
+            faceted = np.c_[top, top + dz / dz.sum()][[c in ("FC", "DH") for c in wcls]]
     return Naming(shares, faceted, float(g.get("proc_pit_second_frac", 0.5)), SECOND_FROM.get(mode, ()))
 
 
