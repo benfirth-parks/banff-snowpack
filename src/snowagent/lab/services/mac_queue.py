@@ -31,6 +31,10 @@ ticks while no lab job runs, the tick recovers without a restart: orphaned snowa
 leader is gone, never the runner's own group or a running job's) get SIGTERM and ``sp_*`` folders older than two
 hours in the real system temporary folder are removed. Nothing else in that folder, or of any other app, is touched.
 
+Pause while the owner's vault is open (ADR-952): before anything else a tick asks macOS whether an encrypted disk
+image is open. If one is, a queued job that runs is stopped (it resumes later, not counted as an attempt) and the tick
+ends there: nothing starts, nothing is fetched, listed or published. If macOS gives no answer, nothing new starts either.
+
 Only the lab commands in ``KINDS`` can be queued, as an argument list (never a shell string); ``--data-root``,
 ``--config`` and ``--workers`` are set by the runner and refused in a queue entry. Research and decision support only.
 """
@@ -40,6 +44,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import signal
@@ -362,6 +367,29 @@ def on_mains_power() -> bool:
     except (OSError, subprocess.SubprocessError):
         return True
     return "AC Power" in out or "Battery Power" not in out
+
+
+def vault_open() -> bool | None:
+    """Whether the owner's vault may be open: True when any encrypted disk image, or one with InfoEx in its file name or
+    mount point, is attached; None when macOS gives no clear answer; False otherwise. It reads only macOS's own list of
+    open disk images, never a volume or an image file, and hands back nothing but this answer (ADR-952)."""
+    if platform.system() != "Darwin":
+        return False  # the vault is a macOS disk image
+    try:
+        r = _run(["hdiutil", "info", "-plist"], timeout=30)
+        images = plistlib.loads(r.stdout).get("images") if r.returncode == 0 else None
+        if not isinstance(images, list):
+            return None
+        unsure = False
+        for img in images:
+            names = [str(img.get("image-path") or "")]
+            names += [str(e.get("mount-point") or "") for e in img.get("system-entities") or []]
+            if img.get("image-encrypted") is True or any("infoex" in n.lower() for n in names):
+                return True
+            unsure = unsure or img.get("image-encrypted") is not False
+        return None if unsure else False
+    except Exception:  # whatever went wrong, the answer is "cannot tell", and the caller waits
+        return None
 
 
 def gentle(cmd: list[str]) -> list[str]:
@@ -717,16 +745,48 @@ class Queue:
         if r.returncode != 0:
             self.log(f"git pull failed: {r.stderr.decode(errors='replace').strip()[:200]}")
 
+    def wait_for_vault(self, is_open: bool | None, jobs, paths) -> str:
+        """The whole tick while the vault is open (``True``) or macOS gives no answer (``None``). Open: stop the queue's
+        running job, workers too. No answer: leave it, unless the disk is nearly full. The ids to resume are kept at the
+        top of the state file, never in ``entries``, which the public heartbeat carries (ADR-952)."""
+        state = self.load_state()
+        held = set(state.get("paused") or [])
+        for eid, rec in state.get("entries", {}).items():
+            if rec.get("state") != "running":
+                continue
+            info = jobs.job_info(paths, rec["job_id"])
+            if info["state"] not in jobs.ACTIVE:
+                continue
+            if is_open:
+                self.disk_stop(info)
+                held.add(eid)
+            elif free_gb(self.data_root) < stop_free_gb():
+                self.disk_stop(info)
+                rec["disk_hold"] = True
+        why = "the vault is open" if is_open else "macOS did not say whether the vault is open"
+        if state.get("waiting") != why:  # once, not every 5 minutes; this log stays on the Mac
+            self.log(f"waiting: {why}" + (f"; stopped {', '.join(sorted(held))}, to resume later" if held else ""))
+        state["waiting"] = why
+        state["paused"] = sorted(held)
+        self.save_state(state)
+        return f"waiting: {why}"
+
     def tick(self) -> str:
         from snowagent.lab.services import jobs
         from snowagent.lab.storage.paths import LabPaths
 
         paths = LabPaths(self.data_root)
+        is_open = vault_open()
+        if is_open is not False:
+            return self.wait_for_vault(is_open, jobs, paths)
         self.tmp.mkdir(parents=True, exist_ok=True)
         self.real_tmp()  # the system's own temporary folder, captured before TMPDIR names the jobs' (ADR-168)
         os.environ["TMPDIR"] = str(self.tmp.resolve())  # jobs started below inherit it (ADR-158)
         free = free_gb(self.data_root)
         state = self.load_state()
+        if state.pop("waiting", None):
+            self.log("the vault is closed: carrying on")
+        paused = state.setdefault("paused", [])
         last = state.get("free_gb")
         drop = last - free if last is not None else 0.0  # ADR-159: a sharp fall between ticks, or a low disk, gets a report (hourly at most)
         reported = state.get("disk_report_at")
@@ -769,14 +829,17 @@ class Queue:
                 else:
                     notes.append(f"{eid}: running ({info['job_id']})")
                 continue
-            if rec.get("disk_hold") and info["state"] != "finished" and not rec.get("cancel_requested"):
+            if (rec.get("disk_hold") or eid in paused) and info["state"] != "finished" \
+                    and not rec.get("cancel_requested"):
                 if free < min_free_gb():
                     notes.append(f"{eid}: held for low disk ({free:.1f} GB free, needs {min_free_gb():.0f})")
                     continue
-                new = jobs.resume_job(paths, rec["job_id"])  # a disk stop does not count as an attempt
+                new = jobs.resume_job(paths, rec["job_id"])  # neither stop counts as an attempt
                 rec["job_id"] = new["job_id"]
-                rec.pop("disk_hold", None)
-                self.log(f"{eid}: resumed after a low-disk stop as {new['job_id']}")
+                why = "low-disk stop" if rec.pop("disk_hold", None) else "pause"
+                if eid in paused:
+                    paused.remove(eid)
+                self.log(f"{eid}: resumed after a {why} as {new['job_id']}")
                 notes.append(f"{eid}: resumed")
                 continue
             if info["state"] == "interrupted" and not rec.get("cancel_requested"):
@@ -818,6 +881,10 @@ class Queue:
         elif pending and not busy:  # battery or mains alike: the owner manages the power (ADR-151)
             e = pending[0]
             self.update_code()
+            is_open = vault_open()  # again: the fetch, the pushes and the update can take minutes
+            if is_open is not False:
+                self.save_state(state)
+                return self.wait_for_vault(is_open, jobs, paths)
             workers = worker_cap()
             cmd = gentle(jobs.lab_command(*e.command_args(workers, self.data_root.resolve(),
                                                           self.config.resolve())))
@@ -840,6 +907,7 @@ class Queue:
         status = "; ".join(notes) or "queue empty"
         # report at once when the Mac runs out of work (and when work arrives again), not only once a day, so the
         # cloud can tell the owner and refill the queue (owner, 2026-11-23: "message me when there isn't anything")
+        state["paused"] = [i for i in paused if recs.get(i, {}).get("state") == "running"]
         idle = not pending and not any(r.get("state") == "running" for r in recs.values()) and not busy
         if idle != state.get("idle"):
             state["idle"] = idle

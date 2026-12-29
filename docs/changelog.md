@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 lab: the Mac queue waits while the vault is open (ADR-952)
+- Every check first asks macOS whether an encrypted disk image is open. If so, the queue stops its running job, starts and publishes nothing, and carries on by itself after the vault is closed.
+- Tried on the Mac with a made-up encrypted vault: a running test job stopped, and resumed once it was closed. No model, score, site or config change.
+
 ## 2026-12-29 lab: the Mac queue's disk report is private (ADR-951)
 - The report no longer looks at the home folder, `~/Library`, other apps' folders or open files, and is no longer published. It covers a fixed list of the lab's own folders and stays on the Mac.
 - The queue refuses to publish anything but job results and its heartbeat, because `mac-results` is public.

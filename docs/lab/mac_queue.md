@@ -63,6 +63,17 @@ On 2026-11-24 the Mac's disk filled to under 1 GB, and a reboot freed about 255 
   on the Mac and never lists or measures the home folder, other folders or open files (ADR-951);
 - publishes only `results/` and `heartbeat.json` to `mac-results`, which is public; any other file is refused.
 
+## While the vault is open
+
+Before anything else, every check asks macOS whether an encrypted disk image is open (`hdiutil info`, the list of open
+images only; no volume or image file is read). If one is, the check stops the queue's running job, starts, fetches and
+publishes nothing, and tries again 5 minutes later; the job carries on by itself once the image is closed, and the stop
+does not count as one of its 3 attempts. Any encrypted disk image counts, not only the InfoEx vault. If macOS gives no
+answer, nothing new starts. Only `runner.log`, on the Mac, says so; nothing published does (ADR-952).
+
+A running job can go on for up to 5 minutes after the vault opens. This covers the queue only: AI tools must still be
+closed before opening the vault, and jobs started from the lab app are not stopped.
+
 ## A queue entry
 
 One file per job, `queue/<id>.json` on the `mac-queue` branch:
