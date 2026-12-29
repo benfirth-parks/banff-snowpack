@@ -13,6 +13,9 @@ winter this agent is therefore NOT a fair test: 18 of the 21 networks have seen 
 
 The gene ``proc_grain_blend`` (fixed, default off) names the version. A version's file never changes (its hash is checked);
 new networks are a new version. Only numpy is needed.
+
+``v1-cuts`` (ADR-900): the same networks, but their shares are used while the layers are cut (``layer_cuts.Naming``), so a
+layer's name and its boundaries are chosen together and nothing is relabelled afterwards.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from snowagent.lab.schemas.prediction import SnowpackPrediction
 ROOT = Path(__file__).resolve().parents[4]
 VERSIONS = {"v1": ("config/grain_blend_v1.npz", "7bf8540eb3e6093acd689f32c8299a27be008e1a1b041cef6ace1216adb44114")}
 THRESHOLD = 0.60
+JOINT = "-cuts"
 BANDS = 40
 BULK = ("PP", "DF", "RG", "FC", "DH", "MF")
 PLOTS = ("BOW", "GOAT", "SIMP", "PARK")  # the plots the networks were trained on; any other has none marked
@@ -41,6 +45,23 @@ PIT_FEATURES = len(BULK) + 5
 
 def is_on(g: dict) -> bool:
     return str(g.get("proc_grain_blend", "off")) != "off"
+
+
+def joint(g: dict) -> bool:
+    """ADR-900: the shares go into the search for the cuts (``col_layer_cuts`` must be on)."""
+    if not str(g.get("proc_grain_blend", "off")).endswith(JOINT):
+        return False
+    if g.get("col_layer_cuts", "off") != "on":
+        raise ValueError("proc_grain_blend v1-cuts needs col_layer_cuts on")
+    return True
+
+
+def case_shares(case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase, version: str) -> np.ndarray | None:
+    """The networks' mean shares (bands from the ground up, bulk types) for ``case``; None without a day of weather."""
+    days, pit, hs, age = case_inputs(case, bare)
+    if not len(days):
+        return None
+    return grain_shares(networks(version.removesuffix(JOINT)), days, pit, hs, age).mean(0)
 
 
 @lru_cache(maxsize=2)
@@ -174,15 +195,27 @@ def _gru_last(net: dict, x: np.ndarray, layer: int, keep_all: bool) -> np.ndarra
     return np.stack(out, 1) if keep_all else h
 
 
-def grain_shares(net: dict, days: np.ndarray, pit: np.ndarray | None = None, pit_hs: float = 0.0,
-                 pit_age_days: float = 0.0) -> np.ndarray:
-    """Share of each bulk grain type per band from the ground up, for every network: (networks, bands, types)."""
+def day_states(net: dict, days: np.ndarray) -> np.ndarray:
+    """Every network's memory at the end of each day: (networks, days, n). A day's state depends on that day and the ones
+    before it only, so one pass serves every profile of a run that ends at the same hour of the day (the site, ADR-960)."""
+    m = net["inp.weight"].shape[0]
+    x = _relu(_dense(net, "inp", np.broadcast_to(days, (m, *days.shape))))
+    return _gru_last(net, _gru_last(net, x, 0, True), 1, True)
+
+
+def grain_shares(net: dict, days: np.ndarray | None, pit: np.ndarray | None = None, pit_hs: float = 0.0,
+                 pit_age_days: float = 0.0, state: np.ndarray | None = None) -> np.ndarray:
+    """Share of each bulk grain type per band from the ground up, for every network: (networks, bands, types).
+    ``state``: the last day's ``day_states``, when the caller has them; ``days`` is then not read."""
     m = net["inp.weight"].shape[0]
     has = 0.0 if pit is None else 1.0
     if pit is None:
         pit, pit_hs, pit_age_days = np.zeros((BANDS, PIT_FEATURES), np.float32), 0.0, 0.0
-    x = _relu(_dense(net, "inp", np.broadcast_to(days, (m, *days.shape))))
-    h = _gru_last(net, _gru_last(net, x, 0, True), 1, False)
+    if state is None:
+        x = _relu(_dense(net, "inp", np.broadcast_to(days, (m, *days.shape))))
+        h = _gru_last(net, _gru_last(net, x, 0, True), 1, False)
+    else:
+        h = state
     age = min(max(pit_age_days / 30.0, 0.0), 4.0)
 
     def with_(*v: float) -> np.ndarray:
@@ -211,20 +244,47 @@ def grain_shares(net: dict, days: np.ndarray, pit: np.ndarray | None = None, pit
 def case_inputs(case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase) -> tuple:
     """The networks' inputs: daily weather (of ``bare``, the case without its pits), then the start pit's bands, depth
     and age, or None."""
-    from snowagent.lab.competition.scoring import hardness_index
-
     wx = cm.column_forcing(bare, -math.inf)
     end = int(np.searchsorted(wx.t, float(case.horizon_hours) + 1e-6, side="right")) - 1
     plot = str(getattr(case.site_code, "value", case.site_code))
     days = daily_features(wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.hs, end, plot,
                           float(case.as_of_day_of_year) + float(wx.t[end]) / 24.0)
-    pit = latest_season_pit(case)
+    return days, *pit_inputs(latest_season_pit(case), float(case.horizon_hours))
+
+
+def pit_inputs(pit, t_valid_h: float) -> tuple[np.ndarray | None, float, float]:
+    """The start pit's bands, depth (m) and age (days) at hour ``t_valid_h`` of the pit's clock; None and zeros without."""
+    from snowagent.lab.competition.scoring import hardness_index
+
     hs = pit_snow_depth(pit) if pit is not None else None
     if not hs:
-        return days, None, 0.0, 0.0
+        return None, 0.0, 0.0
     layers = [(x.top_depth_m, x.bottom_depth_m, x.grain_primary,
                x.hardness_index if x.hardness_index is not None else hardness_index(x.hardness)) for x in pit.layers]
-    return days, pit_features(layers, hs), float(hs), float((case.horizon_hours - pit.t_rel_h) / 24.0)
+    return pit_features(layers, hs), float(hs), float((t_valid_h - pit.t_rel_h) / 24.0)
+
+
+_STATES: list[tuple] = []  # (forcing, plot, hour of the day, day of year at hour 0, version, states), newest last
+
+
+def run_shares(wx, t_valid_h: float, pit, plot: str, doy: float, version: str) -> np.ndarray | None:
+    """``case_shares`` for a site run (ADR-960): the networks' mean shares at hour ``t_valid_h`` of the forcing ``wx`` for a
+    column started from ``pit``; ``doy``: the day of the year at that hour. Weather after the hour is never read: a day's
+    state depends only on days up to it. None before the first full day."""
+    end = int(np.searchsorted(wx.t, float(t_valid_h) + 1e-6, side="right")) - 1
+    n, hour = (end + 1) // 24, (end + 1) % 24
+    if n <= 0:
+        return None
+    net, origin = networks(version.removesuffix(JOINT)), round((doy - end / 24.0) % 365.0, 6)
+    states = next((e[5] for e in _STATES if e[0] is wx and e[1:5] == (plot, hour, origin, version)), None)
+    if states is None:
+        last = hour - 1 + 24 * ((len(wx.t) - hour) // 24)
+        days = daily_features(wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, wx.hs, last, plot, doy + (last - end) / 24.0)
+        states = day_states(net, days)
+        _STATES.append((wx, plot, hour, origin, version, states))
+        del _STATES[:-8]
+    bands, hs, age = pit_inputs(pit, t_valid_h)
+    return grain_shares(net, None, bands, hs, age, state=states[:, n - 1]).mean(0)
 
 
 def relabel(pred: SnowpackPrediction, shares: np.ndarray, threshold: float = THRESHOLD) -> tuple[SnowpackPrediction, int]:
@@ -256,7 +316,5 @@ def relabel(pred: SnowpackPrediction, shares: np.ndarray, threshold: float = THR
 def apply(pred: SnowpackPrediction, case: VisibleBenchmarkCase, bare: VisibleBenchmarkCase, version: str
           ) -> tuple[SnowpackPrediction, int]:
     """``pred`` for ``case`` after the blend ``version``, and how many layers changed grain type."""
-    days, pit, hs, age = case_inputs(case, bare)
-    if not len(days):
-        return pred, 0
-    return relabel(pred, grain_shares(networks(version), days, pit, hs, age).mean(0))
+    shares = case_shares(case, bare, version)
+    return (pred, 0) if shares is None else relabel(pred, shares)

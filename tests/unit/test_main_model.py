@@ -63,13 +63,15 @@ def test_the_configured_main_model_is_a_valid_process_genome():
     assert g.genes["col_mf_facet_mult"] == 4.0 and g.genes["col_deep_visc_mult"] == 0.25
     assert g.genes["col_weak_conf_below"] == "on" and g.genes["proc_crust_base_mult"] == 2.0
     assert g.genes["proc_ground_late_k"] == -0.5
-    assert g.genome_hash.startswith("4a58533d4e")  # 1cbb9e3acc before ADR-680, 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
+    # and names and layer edges chosen together (ADR-900 option, on the site by ADR-960)
+    assert g.genes["col_layer_cuts"] == "on" and g.genes["proc_grain_blend"] == "v1-cuts"
+    assert g.genome_hash.startswith("3972524578")  # 4a58533d4e before ADR-960, 1cbb9e3acc before ADR-680, 7152a43151 before ADR-506, 7ab692eacb before ADR-450, ce78241e6f before ADR-278, 2d8cea6ce4 before ADR-217, 783e059fdb before ADR-200, b9317fd1f7 before ADR-196, 84e20e5f96 before ADR-190, 0a7d51d8d3 before ADR-191, de4f448f89 before ADR-185
     assert m.source.genome_name == "Carver Daniels"
 
 
 def test_the_previous_main_model_is_kept_one_file_away():
-    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-680 replaced (ADR-232)
-    assert prev.checked_genome().genome_hash.startswith("1cbb9e3acc")
+    prev = mm.load_main(REPO / "config" / "site_main_model_previous.json")  # the one ADR-960 replaced (ADR-232)
+    assert prev.checked_genome().genome_hash.startswith("4a58533d4e")
     old = mm.load_main(REPO / "config" / "site_main_model_with_pits_2026-11-30.json")  # before weather-only training
     g = old.checked_genome()
     assert g.family.value == "process" and g.genome_hash.startswith("1cde34ca4b")
@@ -352,3 +354,59 @@ def test_day_three_takes_the_model_average_when_its_file_is_there(tmp_path, monk
     assert rec["issue"] == "2027-01-02T00" and rec["weather"]["day3_snowfall"]["scale"] == scale
     assert len(rec["weather"]["day3_snowfall"]["models"]) == 6 and rec["weather"]["source"] == "HRDPS+GFS"
     assert rec["wx"]["psum"][:48] == [0.2] * 48 and rec["wx"]["psum"][48:] == [round(scale, 2)] * 24
+
+
+NEW_DRAWING = {**SECOND, "col_layer_cuts": "on", "proc_grain_blend": "v1-cuts"}
+
+
+def _varied_wx(hours: int) -> cm.Forcing:
+    rng, w = np.random.default_rng(3), _wx(hours)
+    w.ta = -8.0 + 5.0 * np.sin(np.arange(hours) / 24.0) + rng.normal(0, 1, hours)
+    w.psum = np.where(rng.random(hours) < 0.2, 1.0, 0.0)
+    return w
+
+
+def test_the_networks_read_a_site_run_as_they_read_a_lab_case_and_never_ahead():
+    """ADR-960: one pass over the season gives, at any hour, what the lab's own reading of the weather up to it gives."""
+    from dataclasses import replace
+
+    from snowagent.lab.agents import grain_blend as gb
+
+    wx, pit = _varied_wx(24 * 12 + 7), _pit(100.0)
+    cut = 24 * 8 + 5  # everything after it is other weather
+    later = replace(wx, ta=np.where(wx.t > cut, 9.0, wx.ta), psum=np.where(wx.t > cut, 7.0, wx.psum))
+    for t in (47, 24 * 5, cut):
+        for p in (None, pit):
+            days = gb.daily_features(wx.ta, wx.rh, wx.vw, wx.sw, wx.lw, wx.psum, None, t, "GOAT", 20.0 + t / 24.0)
+            lab = gb.grain_shares(gb.networks("v1"), days, *gb.pit_inputs(p, float(t))).mean(0)
+            site = gb.run_shares(wx, float(t), p, "GOAT", 20.0 + t / 24.0, "v1-cuts")
+            assert np.abs(site - lab).max() < 1e-4
+            assert np.abs(gb.run_shares(later, float(t), p, "GOAT", 20.0 + t / 24.0, "v1-cuts") - lab).max() < 1e-4
+    assert gb.run_shares(wx, 10.0, None, "GOAT", 20.0, "v1-cuts") is None  # no full day of weather yet
+
+
+def test_the_site_draws_names_and_cuts_together_only_with_the_runs_weather():
+    m = _model()
+    g, new_ext, _v = mm.model_parts(m.checked_genome())
+    g = {**g, **NEW_DRAWING}
+    wx, pit = _varied_wx(24 * 6), _pit(0.0)
+    *_, (col, _n, _i) = cm.run_hours(wx, pit, g, new_ext(), "GOAT", 24.0 * 5)
+    with pytest.raises(ValueError, match="weather"):
+        mm.site_rows(col, g, pit)
+    with pytest.raises(ValueError, match="v1-cuts only"):
+        mm.site_rows(col, g | {"proc_grain_blend": "v1"}, pit)
+    fix = (wx, 24.0 * 5, "GOAT", 25.0)
+    rows = mm.site_rows(col, g, pit, fix, (np.array([0.5, 0.5]), ["FC", "FC"]))
+    assert rows[0][0] == pytest.approx(col.hs * 100, abs=0.2) and rows[-1][1] == 0.0
+    assert all(a[1] == b[0] for a, b in zip(rows, rows[1:], strict=False))  # no gap, no overlap
+    assert any(r[2] == "FCxr" and r[7] & 4 and not r[7] & 2 for r in rows)  # the second opinion, not a weak layer
+    times = pd.date_range("2027-01-01", periods=24 * 6, freq="h", tz="UTC")
+    nowcast, _hs, _u = mm.step_season(wx, times, [], g, new_ext, "GOAT", lambda ts: ts.hour == 18)
+    assert nowcast[-1]["L"]
+
+
+def test_the_regional_map_keeps_the_drawing_it_was_checked_with():
+    from snowagent.ops import region_live
+
+    genes = region_live.settings(REPO / "config" / "region_live.yaml")["genes"]
+    assert genes["col_layer_cuts"] == "off" and genes["proc_grain_blend"] == "off"

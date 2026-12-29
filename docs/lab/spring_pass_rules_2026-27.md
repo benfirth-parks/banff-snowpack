@@ -268,3 +268,11 @@ The order matters because each step may only use pits that no later-judged model
 - 2026-12-25. B11: one of the two unused freezes was used today, 15:19:42 UTC: `process_settle-eca70207d4`, the main model of 24 December with
   Hedstrom new-snow density, the grain blend and the new layer drawing (ADR-801). As issued, on Bow Summit, Goat's Eye and Simpson pits dug
   after that time, beside check 1, never official. No 2026-27 pit or score was read to choose it. One freeze is left.
+- 2026-12-29. The site's main model draws its layers in a new way from the day ADR-960 is merged (`3972524578`; until then `4a58533d4e`): names
+  and edges chosen together, the simulated snow unchanged. What that does here: **Check 1** is not touched; its two versions are frozen. **Checks 4
+  and 5, B6 and C1 to C7** compare with, or run on, "the site's main model at the season close", which now has the new drawing on both sides of
+  checks 4, B6 (our side) and C; in check 5 the retrained model is drawn the same way, so that the two differ in training only. No mark moves.
+  **Check 2** reads the main model with the new drawing. **B7** has this date as one more change in the live model. **C9** (its line is in the
+  project-folder copy) keeps its question by comparing with the model before the switch, `4a58533d4e`, and the 25 December entry. **Check 3** and
+  the July instability test are not touched: the regional spots keep the old drawing, and the instability numbers read the snow before it is drawn.
+  Reason: the owner's yes to the new drawing. No 2026-27 score was used to choose it.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 site: the main model draws its layers in a new way (ADR-960)
+- Layer names and edges are chosen together, with a small network's say in the names. Same simulated snow, fewer layers. Known weakness: more false crusts at the Banff plots from a pit, mostly in April.
+- Past forecasts, weather only / from a pit: Banff +0.90 / +0.49 (published +1.13 / +1.79), Parker Ridge +0.21 / +0.81 (published +1.62 / +1.29). Simpson about level (-0.12 / +0.23).
+- The regional map, the instability numbers and the frozen blind-test entries do not change. The previous model is in `config/site_main_model_previous.json`.
+
 ## 2026-12-29 lab: the Mac queue waits while the vault is open (ADR-952)
 - Every check first asks macOS whether an encrypted disk image is open. If so, the queue stops its running job, starts and publishes nothing, and carries on by itself after the vault is closed.
 - Tried on the Mac with a made-up encrypted vault: a running test job stopped, and resumed once it was closed. No model, score, site or config change.
@@ -60,6 +65,12 @@
 - Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
 - Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
 - Docs only. No model, score, site or config change.
+
+## 2026-12-26 lab: layers named and cut in one search (ADR-900, off)
+- New option `proc_grain_blend: v1-cuts`: the grain network's shares are weighed while the layers are cut, not after. Off everywhere; site, frozen entries and stored models unchanged.
+- 95 stored models on hidden winters, over the fourth freeze's recipe: Banff +0.70 on weather alone, +0.84 from a pit; the published measure agrees. The site model itself: about level.
+- Trained in from the start (six 60-round trainings): +0.47 at Banff over the frozen recipe, mark +0.5, fails narrowly; a tie with switching it on afterwards.
+
 ## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
 - When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
   Summit, Goat's Eye and Simpson now comes from NOAA's two GraphCast runs averaged, not from GFS alone.

@@ -8287,3 +8287,37 @@ which the public heartbeat carries.
 
 **Consequences.** Any other encrypted disk image also holds the queue. A job may run for up to 5 minutes after the vault
 opens. AI tools must still be closed first: this covers the queue only.
+
+## ADR-900: layers named and cut in one search (2026-12-26, lab option, off)
+**Context.** Drawing the pit's own layers with the site's rules loses about 6 points at Banff on weather alone (5.3 measured on 25 December). Switching rules off one by one:
+the learned hardness fix costs 2.0, the lower trust in lone facets (ADR-204) 2.8, the joins 1.4. On real forecasts the first two help (0.8 and 0.2 on weather alone), so most of the
+loss is not room. The drawing also cut the layers first and renamed them afterwards (second opinion, grain blend), so the cuts never saw the final names.
+**Decision.** `proc_grain_blend: v1-cuts`, off by default, needs `col_layer_cuts`. The second opinion acts on the thin elements, then each plain element counts 0.2 as its own
+grain and 0.8 as the grain blend's shares at its height, and one exact search picks cuts and names (`layer_cuts.Naming`). Crusts, ice and surface hoar stay the
+column's. The ADR-790 prices are unchanged. A choice on an existing gene, so no stored genome or frozen entry changes.
+**Test.** Marks written first; base = the fourth freeze's recipe; 95 stored models on winters hidden from them. This version: Banff +0.70 weather-only / +0.84 from a pit, Parker
++0.86 / +1.02; published at Banff +0.91 / +0.73 (seven rebuilds) and +0.60 / +0.57 (others). With prices repicked on other winters: +0.69 / +1.09, +1.27 / +0.85.
+Choosing among 21 drawings per forecast by past look-alike pits added nothing over one fixed drawing.
+**Consequences.** On the site model itself the gain is +0.30 / -0.02 at Banff (published +0.13 / +0.33), within chance, so no site change. It stays an off switch.
+**Trained in (26 December).** Six 60-round trainings with it on from round 1, against the same starts with the frozen pieces switched on afterwards: mean of the four Banff numbers
++0.47 (90% -0.02 to +0.94; mark +0.5), so it fails narrowly. Against switching it on afterwards: +0.07, a tie. Not worth a training of its own.
+Reports: lab/analysis/drawing-rework-2026-12-26 and drawing-retrain-2026-12-26 in the project folder.
+
+## ADR-960: the site's main model draws layers with names and edges chosen together (owner's yes, 2026-12-29)
+**Context.** ADR-900's drawing was off everywhere. The owner asked to switch it on for the site (card "Do both", 29 December 22:00 UTC; "yes on new layer drawing", 22:11).
+**Decision.** `config/site_main_model.json` gets `col_layer_cuts: on` and `proc_grain_blend: v1-cuts` (`3972524578`, was `4a58533d4e`, kept in `site_main_model_previous.json`). Hedstrom
+density, the third piece of the fourth freeze, is not switched on. `ops/main_model.site_rows` now draws this way: it reads the 21 networks once per run and hour of the day
+(`grain_blend.run_shares`), the same shares as the lab's `case_shares`, never weather after the profile's hour. The snow itself (depth, water) does not change.
+**Kept as it was.** `config/region_live.yaml` pins both settings off, so the regional map and its deep slab reading are the same; the instability numbers read the undrawn snow. The four frozen
+blind entries are untouched and reproduce (`test_blind_frozen_reproduces`). With the code in and the switch off, all 2,160 past forecasts score the same, and this winter's 2,115 site profiles are equal to
+those published on 29 December.
+**Scores.** 1,080 open past forecasts, networks and thickness odds without the scored winter, against the site model before. Weather only / from a pit: Banff ours +0.90 (+0.32 to +1.55) / +0.49 (+0.04 to +0.94),
+published +1.13 / +1.79; Parker Ridge +0.21 / +0.81, published +1.62 / +1.29. Bow Summit +0.85 / +0.11, Goat's Eye +1.13 / +0.98, Simpson -0.12 / +0.23 (65 forecasts, range about 2 either way). Weaker from a pit in
+November (-0.5) and February (-0.3). These gains are larger than ADR-900's +0.30 / -0.02 because that base already had the freeze's pieces. Tak Falls was not looked at again: there the drawing
+gave +1.5 / +1.3 on top of Hedstrom density (tak-frozen-pieces-2026-12-26).
+**Weak layers, per 100 profiles.** False facets fall in every group (Banff 41 to 37 on weather alone, 40 to 33 from a pit). False crusts fall at Parker Ridge (36 to 25 from a pit) but rise at Banff from a pit,
+29 to 46, mostly in April (0.37 to 1.63 a profile, while real crusts found go from 0.69 to 1.20 of 1.81). All kinds together, Banff from a pit draws more false ones than before (76 to 89).
+The April score still gains 2.1. Real facet layers found at Banff from a pit fall from 73 to 68 per 100 profiles.
+**Limits.** The site model trained on these winters. The three check winters and this winter's pits were not scored. The confidence, "what to check", "since the last pit" and past-winter hardness
+tables were counted on earlier versions and are not rebuilt. The first daily run after the merge makes every 3-day forecast of this winter again.
+**Undo.** Copy `site_main_model_previous.json` back. Report: lab/analysis/site-new-drawing-2026-12-29.
