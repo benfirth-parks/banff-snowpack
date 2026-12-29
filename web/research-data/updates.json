@@ -4,6 +4,73 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2026-12-29",
+   "written_utc": "2026-12-29T13:41:03Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "4a58533d4e",
+    "settings_fingerprint": "1edc65c6b6",
+    "chosen_utc": "2026-12-24T14:00:00+00:00",
+    "changed": false,
+    "previous_id": null,
+    "settings_changed": []
+   },
+   "items": [
+    {
+     "kind": "check",
+     "text": "A fourth full-strength check of a retrained model on the three check winters, with the layer-hardness correction refitted without them, beat SNOWPACK in every winter (project composite 0.642 against 0.433) but fell 0.9 points short of the evolved model, ahead in two winters of three, so it fails that comparison. Shorter checks of four further repeat retrainings beat SNOWPACK in every winter (0.653 to 0.654) and came level with the evolved model (+0.1 to +0.3 points). Two of them gave identical scores although their settings differ, which is not yet explained. No model change was adopted.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "check",
+     "text": "Training runs for the bank of stored models can now be repeated on a second computer under the same fixed recipe, and refuse any plan that would train on a kept-out winter. A repeat of one finished bank model gave identical models, scores and layer-hardness correction in all 12 rounds. The hardness-correction fit no longer varies in its last digits with the order in which cases finish.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "check",
+     "text": "At Banff a forecast fits its own pit better than the same model's forecasts for five other winters at the same plot and date: +8.8 project composite points weather-only for rebuilt evolved models and +7.5 for SNOWPACK (466 pits, 25 winters withheld from training; +5.9 and +5.4 on published similarity (Herla et al., 2021)). Most of the evolved model's 7.1-point lead over SNOWPACK remains when both are given the wrong winter (+5.8), reflecting a more typical Banff snowpack; the part tied to the right winter is +1.3 (90% range -0.1 to +2.7). At Parker Ridge it is +2.2 to +2.8 points.",
+     "verdict": "info",
+     "important": true,
+     "source": "right-winter-check-2026-12-28"
+    },
+    {
+     "kind": "test",
+     "text": "No way was found to raise the winter-specific part of the score at Banff. Forecasts follow each winter's departure from the usual about as well as a second pit from the same winter does, except for how weak the base is (agreement 0.26 against 0.51 between pits). Correcting lower-snow hardness by each winter's exact miss would add only 0.34 points (+0.5 required), so no rule was tried. Among 249 stored models none reliably knew the winter better than the others (agreement between halves -0.02; 0.40 required).",
+     "verdict": "no gain",
+     "important": false,
+     "source": "winter-skill-lead-2026-12-28"
+    },
+    {
+     "kind": "score",
+     "text": "Three-day forecasts of the evolved model against the plot sensors (68 day-1 checks, kept as issued): the day-1 change in snow depth missed by 1.9 cm on average against 3.7 cm for assuming no change, and day 3 by 4.0 against 6.3 cm; day-1 air temperature missed by 2.7 °C. On snow days the day-1 forecasts gave 61 of the 107 cm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Snow load against the Goat's Eye snow pillow: the evolved model holds 192 mm of water against 179 mm measured (7% heavier), above the usual gap for the month, with mean density 209 against 203 kg/m³. Over the last seven days the model added 23 mm and the pillow 19 mm, and on five loading days the day-1 forecasts gave 37 of the 44 mm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Regional map against this winter's field profiles (13 pits, scored on the map as issued on each pit's day): unchanged from 28 December, with the modelled layer type matching 77.6% of pit depth against 80.3% for the fixed reference picture, mean depth 16.0 cm short, and 15 of 16 pit weak layers present, none extra; none of 7 buried surface hoar layers resolved. Against 50 public backcountry reports: facets agree 28 of 29, snow depth 13 of 22, crusts 7 of 14, depth hoar 6 of 9, surface hoar 0 of 20.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    }
+   ],
+   "references": [
+    "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Snow profile alignment and similarity assessment for aggregating, clustering, and evaluating snowpack model output for avalanche forecasting. Geoscientific Model Development, 14, 239-258. doi:10.5194/gmd-14-239-2021"
+   ]
+  },
+  {
    "date": "2026-12-28",
    "written_utc": "2026-12-28T13:35:21Z",
    "main_model": {
