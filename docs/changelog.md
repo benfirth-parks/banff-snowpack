@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-29 site: fewer false crusts in spring (ADR-961)
+- From a pit at the Banff plots, a thin crust is drawn only where the simulated snow holds enough of one (`col_crust_price_m` 0.005). False April crusts 1.63 to 0.61 a profile, real ones found 1.20 to 1.11 of 1.81.
+- Banff from a pit: ours +0.08, published +0.02. Weather-only runs, Parker Ridge, the regional map and the frozen blind-test entries do not change. New main model id dab696a510.
+
+## 2026-12-29 site: the main model draws its layers in a new way (ADR-960)
+- Layer names and edges are chosen together, with a small network's say in the names. Same simulated snow, fewer layers. Known weakness: more false crusts at the Banff plots from a pit, mostly in April.
+- Past forecasts, weather only / from a pit: Banff +0.90 / +0.49 (published +1.13 / +1.79), Parker Ridge +0.21 / +0.81 (published +1.62 / +1.29). Simpson about level (-0.12 / +0.23).
+- The regional map, the instability numbers and the frozen blind-test entries do not change. The previous model is in `config/site_main_model_previous.json`.
+
+## 2026-12-29 lab: the Mac queue waits while the vault is open (ADR-952)
+- Every check first asks macOS whether an encrypted disk image is open. If so, the queue stops its running job, starts and publishes nothing, and carries on by itself after the vault is closed.
+- Tried on the Mac with a made-up encrypted vault: a running test job stopped, and resumed once it was closed. No model, score, site or config change.
+
+## 2026-12-29 lab: the Mac queue's disk report is private (ADR-951)
+- The report no longer looks at the home folder, `~/Library`, other apps' folders or open files, and is no longer published. It covers a fixed list of the lab's own folders and stays on the Mac.
+- The queue refuses to publish anything but job results and its heartbeat, because `mac-results` is public.
+- No model, score, site or config change.
+
+## 2026-12-29 deps: pypdf 6.21.4 to 7.2.0 (security)
+- Clears the high Dependabot alert (crafted CMap entries can use excessive memory). `pyproject.toml` now asks for `pypdf>=7.2,<8`; the pin in `config/rebuild_requirements.txt` moves with it.
+- pypdf only reads pit PDF headers (`src/snowagent/obs/inventory.py`). On 281 pit PDFs, 277 give identical first-page text and 4 differ by one space. No model, score, site or config change; verification numbers are unchanged.
+
 ## 2026-12-28 lab: seed-125 full-strength check PASSES against SNOWPACK (3 of 3) but FAILS against the main model (2 of 3, pooled -0.009); clean reduced checks of the seed-127, 128 and 129 winners PASS against SNOWPACK and level with the main model (pooled +0.002); seed-127, 128 and 129 retrains finished
 - Seed-125 full-strength check (`check-loso-train-early-main-s125-2026-12-27-full-3s-cleanfit`, approved by Ben on the dashboard as snowpack-104-p31, 27 December): PASS against SNOWPACK, pooled 0.6421 against 0.4334 (+0.2087), 3 wins of 3. Against the main model (`config/site_main_model.json`, in sample, pooled 0.6513): pooled -0.0092, 2 wins and 1 loss, so it FAILS the main-model rule. About 46 min. No promotion is claimed.
 - Seed-127 retrain (`train-early-main-s127-2026-12-27`): winner `r03-m07-process_settle` (genome `2b1d4469a5`), training composite 0.6452 (in sample). About 20 min.
@@ -47,6 +69,12 @@
 - Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
 - Seed-123 early-season retrain (`train-early-main-s123-2026-12-25`): winner `r07-m07-process_settle`, training composite 0.6460 (in sample). Its clean reduced check is queued.
 - Docs only. No model, score, site or config change.
+
+## 2026-12-26 lab: layers named and cut in one search (ADR-900, off)
+- New option `proc_grain_blend: v1-cuts`: the grain network's shares are weighed while the layers are cut, not after. Off everywhere; site, frozen entries and stored models unchanged.
+- 95 stored models on hidden winters, over the fourth freeze's recipe: Banff +0.70 on weather alone, +0.84 from a pit; the published measure agrees. The site model itself: about level.
+- Trained in from the start (six 60-round trainings): +0.47 at Banff over the frozen recipe, mark +0.5, fails narrowly; a tie with switching it on afterwards.
+
 ## 2026-12-26 forecast: an AI weather model as the backup for day 3 snowfall (ADR-890)
 - When the nine-model average is missing for the day (Open-Meteo refuses the request on some days), day 3 snowfall at Bow
   Summit, Goat's Eye and Simpson now comes from NOAA's two GraphCast runs averaged, not from GFS alone.

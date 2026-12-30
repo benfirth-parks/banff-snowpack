@@ -26,10 +26,14 @@ the disk is low. Clearing never holds up a tick: folders are renamed aside and d
 
 The real system temporary folder (ADR-168): the tick sets ``TMPDIR`` for its jobs, so ``tempfile.gettempdir()`` then
 names the jobs' folder. The system's own (``/private/var/folders/<x>/<y>/T`` on a Mac) is captured first and is what
-the disk report measures and the ``sp_*`` sweep clears. When free space falls by ``DROP_REPORT_GB`` or more between
+the ``sp_*`` sweep clears. The disk report stays on this computer and covers the runner's own folders only (ADR-951). When free space falls by ``DROP_REPORT_GB`` or more between
 ticks while no lab job runs, the tick recovers without a restart: orphaned snowagent/SNOWPACK process groups (their
 leader is gone, never the runner's own group or a running job's) get SIGTERM and ``sp_*`` folders older than two
 hours in the real system temporary folder are removed. Nothing else in that folder, or of any other app, is touched.
+
+Pause while the owner's vault is open (ADR-952): before anything else a tick asks macOS whether an encrypted disk
+image is open. If one is, a queued job that runs is stopped (it resumes later, not counted as an attempt) and the tick
+ends there: nothing starts, nothing is fetched, listed or published. If macOS gives no answer, nothing new starts either.
 
 Only the lab commands in ``KINDS`` can be queued, as an argument list (never a shell string); ``--data-root``,
 ``--config`` and ``--workers`` are set by the runner and refused in a queue entry. Research and decision support only.
@@ -40,6 +44,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import signal
@@ -77,6 +82,8 @@ PUBLISH_EXT = {".json", ".jsonl", ".md", ".csv", ".txt", ".log", ".yaml"}
 SKIP_DIRS = {"cache", "genomes_cache", "__pycache__"}
 HEARTBEAT_EVERY = timedelta(hours=24)
 GB = 1_000_000_000
+# the only folders under <data root>/outputs that a disk report measures, by fixed name (ADR-951): never a listing
+REPORT_FOLDERS = ("cache", "training", "jobs", "mac_queue", "predictions", "reports")
 DROP_REPORT_GB = 5.0  # a fall this big between two 5-minute ticks gets a disk report (ADR-159) and, idle, recovery
 WORK_FOLDER_AGE = 2 * 3600  # seconds: a live SNOWPACK case folder is minutes old; older sp_* folders are strays
 START_TMPDIR = os.environ.get("TMPDIR")  # as the process started, before any tick overrides it (ADR-168)
@@ -362,6 +369,29 @@ def on_mains_power() -> bool:
     return "AC Power" in out or "Battery Power" not in out
 
 
+def vault_open() -> bool | None:
+    """Whether the owner's vault may be open: True when any encrypted disk image, or one with InfoEx in its file name or
+    mount point, is attached; None when macOS gives no clear answer; False otherwise. It reads only macOS's own list of
+    open disk images, never a volume or an image file, and hands back nothing but this answer (ADR-952)."""
+    if platform.system() != "Darwin":
+        return False  # the vault is a macOS disk image
+    try:
+        r = _run(["hdiutil", "info", "-plist"], timeout=30)
+        images = plistlib.loads(r.stdout).get("images") if r.returncode == 0 else None
+        if not isinstance(images, list):
+            return None
+        unsure = False
+        for img in images:
+            names = [str(img.get("image-path") or "")]
+            names += [str(e.get("mount-point") or "") for e in img.get("system-entities") or []]
+            if img.get("image-encrypted") is True or any("infoex" in n.lower() for n in names):
+                return True
+            unsure = unsure or img.get("image-encrypted") is not False
+        return None if unsure else False
+    except Exception:  # whatever went wrong, the answer is "cannot tell", and the caller waits
+        return None
+
+
 def gentle(cmd: list[str]) -> list[str]:
     """Wrap a command: lower priority, and keep the Mac awake while it runs."""
     pre = ["nice", "-n", "10"] if shutil.which("nice") else []
@@ -472,57 +502,30 @@ class Queue:
         return notes
 
     def disk_report(self, free: float, why: str, protected: set[int] | None = None) -> Path:
-        """A snapshot of where space is going, kept in ``outputs/mac_queue/disk/`` and published to ``disk/`` on
-        ``mac-results`` so the cloud can read it (ADR-159): the biggest folders under the data root and the home
-        folder, the temporary folders, and files deleted while still open (which only a restart frees). ADR-168 adds
-        the real system temporary folders (``/private/var/folders/*/*/{T,C,0}``), ``~/Library``, the biggest open
-        files and snowagent/SNOWPACK processes outside the current job."""
+        """Where the runner's own space is going, kept on this computer only (``outputs/mac_queue/disk/``) and never
+        published (ADR-951: the results branch is public). It measures the folders named in ``REPORT_FOLDERS``, the
+        jobs' temporary folder and swap, and counts SNOWPACK leftovers. It never lists or measures the home folder, any
+        other folder, open files or command lines, so no name the runner did not choose can appear in it."""
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         out = self.root / "disk" / f"{stamp}.txt"
         out.parent.mkdir(parents=True, exist_ok=True)
-        parts = [f"{datetime.now(UTC).isoformat(timespec='seconds')} {why}; {free:.1f} GB free", ""]
-
-        def sh(title: str, cmd: list[str], timeout: int = 90) -> None:
-            try:
-                r = _run(cmd, timeout=timeout)
-                text = r.stdout.decode(errors="replace")
-            except (OSError, subprocess.SubprocessError) as exc:
-                text = f"({exc})"
-            parts.extend([f"== {title}", text.strip()[:20000], ""])
-
-        home = Path.home()
-        sh("data root folders", ["sh", "-c", f'du -sk "{self.data_root}"/outputs/* 2>/dev/null | sort -rn | head -15'])
-        sh("home folders", ["sh", "-c", f'du -sk "{home}"/* "{home}"/.[!.]* 2>/dev/null | sort -rn | head -15'], 150)
-        real = self.real_tmp()
-        sh("temporary folders (system, /private/tmp, swap files, the jobs' own)",
-           ["sh", "-c", f'du -sk "{real}" /private/tmp /private/var/vm "{self.tmp}" 2>/dev/null'])
-        user_base = real.parent if real.name == "T" else None
-        sh("system temporary and cache folders (/private/var/folders/*/*/T, C, 0)",
-           ["sh", "-c", "du -sk /private/var/folders/*/*/T /private/var/folders/*/*/C /private/var/folders/*/*/0 "
-                        "2>/dev/null | sort -rn | head -10"], 150)
-        if user_base is not None:
-            sh(f"biggest folders in {user_base}/T, C and 0",
-               ["sh", "-c", f'du -sk "{user_base}"/T/* "{user_base}"/C/* "{user_base}"/0/* 2>/dev/null '
-                            f'| sort -rn | head -10'], 150)
-        lib = home / "Library"
-        sh("Library folders (Application Support/Claude included)",
-           ["sh", "-c", f'du -sk "{lib}"/* "{lib}"/Application\\ Support/* 2>/dev/null | sort -rn | head -15; '
-                        f'echo; du -sk "{lib}/Application Support/Claude" 2>/dev/null'], 150)
-        sh("deleted but still open (size bytes, command, pid)",
-           ["sh", "-c", "lsof -nP +L1 2>/dev/null | awk 'NR>1 {print $7, $1, $2, $NF}' | sort -rn | head -20"])
-        sh("biggest open files (size bytes, command, pid, file)",
-           ["sh", "-c", "lsof -nP 2>/dev/null | awk '$5==\"REG\" {print $7, $1, $2, $NF}' | sort -rn -u "
-                        "| head -20"])
-        sh("swap", ["sysctl", "vm.swapusage"], 10)
+        lines = [f"{datetime.now(UTC).isoformat(timespec='seconds')} {why}; {free:.1f} GB free", "",
+                 "== the runner's own folders (GB)"]
+        for name in REPORT_FOLDERS:
+            size = du_bytes(self.data_root / "outputs" / name, timeout=30)
+            lines.append(f"{name}: " + ("not measured" if size is None else f"{size / GB:.1f}"))
+        try:
+            swap = _run(["sysctl", "-n", "vm.swapusage"], timeout=10).stdout.decode(errors="replace").strip()
+        except (OSError, subprocess.SubprocessError):
+            swap = ""
         procs = list_processes()
         strays = stray_processes(procs, protected or set())
-        orphans = {p.pid for ps in orphan_groups(procs, protected or set()).values() for p in ps}
-        parts.extend(["== snowagent/SNOWPACK/MeteoIO processes outside the current job (pid, group, started, command)",
-                      "\n".join(f"{p.pid} {p.pgid} {p.started} {p.command[:300]}"
-                                + (" [orphaned]" if p.pid in orphans else "") for p in strays) or "(none)", ""])
-        out.write_text("\n".join(parts))
-        self.log(f"disk report: {why} ({out.name})")
-        self.push_files({f"disk/{out.name}": out}, f"Mac queue: disk report {stamp}")
+        orphans = sum(len(ps) for ps in orphan_groups(procs, protected or set()).values())
+        lines += ["", f"swap: {swap or 'not measured'}",
+                  f"leftover sp_* work folders in the system temporary folder: {len(list(self.real_tmp().glob('sp_*')))}",
+                  f"snowagent/SNOWPACK/MeteoIO processes outside the current job: {len(strays)} ({orphans} orphaned)", ""]
+        out.write_text("\n".join(lines))
+        self.log(f"disk report: {why} ({out.name}, kept on this computer)")
         return out
 
     @staticmethod
@@ -669,7 +672,12 @@ class Queue:
 
     def push_files(self, files: dict[str, Path], message: str) -> bool:
         """Commit ``files`` (path in branch -> local file) on top of ``mac-results`` and push, without touching the
-        working tree or the checkout's own index. One retry after a refetch."""
+        working tree or the checkout's own index. One retry after a refetch. The branch is public, so anything but a
+        job's results and the heartbeat is refused (ADR-951)."""
+        refused = [p for p in files if p != "heartbeat.json" and not p.startswith("results/")]
+        if refused:
+            self.log(f"not published, only results and the heartbeat may be: {len(refused)} file(s)")
+            return False
         for _attempt in range(2):
             parent = self.git("rev-parse", "-q", "--verify", f"refs/remotes/origin/{RESULTS_BRANCH}")
             parent_sha = parent.stdout.decode().strip() if parent.returncode == 0 else ""
@@ -737,16 +745,48 @@ class Queue:
         if r.returncode != 0:
             self.log(f"git pull failed: {r.stderr.decode(errors='replace').strip()[:200]}")
 
+    def wait_for_vault(self, is_open: bool | None, jobs, paths) -> str:
+        """The whole tick while the vault is open (``True``) or macOS gives no answer (``None``). Open: stop the queue's
+        running job, workers too. No answer: leave it, unless the disk is nearly full. The ids to resume are kept at the
+        top of the state file, never in ``entries``, which the public heartbeat carries (ADR-952)."""
+        state = self.load_state()
+        held = set(state.get("paused") or [])
+        for eid, rec in state.get("entries", {}).items():
+            if rec.get("state") != "running":
+                continue
+            info = jobs.job_info(paths, rec["job_id"])
+            if info["state"] not in jobs.ACTIVE:
+                continue
+            if is_open:
+                self.disk_stop(info)
+                held.add(eid)
+            elif free_gb(self.data_root) < stop_free_gb():
+                self.disk_stop(info)
+                rec["disk_hold"] = True
+        why = "the vault is open" if is_open else "macOS did not say whether the vault is open"
+        if state.get("waiting") != why:  # once, not every 5 minutes; this log stays on the Mac
+            self.log(f"waiting: {why}" + (f"; stopped {', '.join(sorted(held))}, to resume later" if held else ""))
+        state["waiting"] = why
+        state["paused"] = sorted(held)
+        self.save_state(state)
+        return f"waiting: {why}"
+
     def tick(self) -> str:
         from snowagent.lab.services import jobs
         from snowagent.lab.storage.paths import LabPaths
 
         paths = LabPaths(self.data_root)
+        is_open = vault_open()
+        if is_open is not False:
+            return self.wait_for_vault(is_open, jobs, paths)
         self.tmp.mkdir(parents=True, exist_ok=True)
         self.real_tmp()  # the system's own temporary folder, captured before TMPDIR names the jobs' (ADR-168)
         os.environ["TMPDIR"] = str(self.tmp.resolve())  # jobs started below inherit it (ADR-158)
         free = free_gb(self.data_root)
         state = self.load_state()
+        if state.pop("waiting", None):
+            self.log("the vault is closed: carrying on")
+        paused = state.setdefault("paused", [])
         last = state.get("free_gb")
         drop = last - free if last is not None else 0.0  # ADR-159: a sharp fall between ticks, or a low disk, gets a report (hourly at most)
         reported = state.get("disk_report_at")
@@ -789,14 +829,17 @@ class Queue:
                 else:
                     notes.append(f"{eid}: running ({info['job_id']})")
                 continue
-            if rec.get("disk_hold") and info["state"] != "finished" and not rec.get("cancel_requested"):
+            if (rec.get("disk_hold") or eid in paused) and info["state"] != "finished" \
+                    and not rec.get("cancel_requested"):
                 if free < min_free_gb():
                     notes.append(f"{eid}: held for low disk ({free:.1f} GB free, needs {min_free_gb():.0f})")
                     continue
-                new = jobs.resume_job(paths, rec["job_id"])  # a disk stop does not count as an attempt
+                new = jobs.resume_job(paths, rec["job_id"])  # neither stop counts as an attempt
                 rec["job_id"] = new["job_id"]
-                rec.pop("disk_hold", None)
-                self.log(f"{eid}: resumed after a low-disk stop as {new['job_id']}")
+                why = "low-disk stop" if rec.pop("disk_hold", None) else "pause"
+                if eid in paused:
+                    paused.remove(eid)
+                self.log(f"{eid}: resumed after a {why} as {new['job_id']}")
                 notes.append(f"{eid}: resumed")
                 continue
             if info["state"] == "interrupted" and not rec.get("cancel_requested"):
@@ -838,6 +881,10 @@ class Queue:
         elif pending and not busy:  # battery or mains alike: the owner manages the power (ADR-151)
             e = pending[0]
             self.update_code()
+            is_open = vault_open()  # again: the fetch, the pushes and the update can take minutes
+            if is_open is not False:
+                self.save_state(state)
+                return self.wait_for_vault(is_open, jobs, paths)
             workers = worker_cap()
             cmd = gentle(jobs.lab_command(*e.command_args(workers, self.data_root.resolve(),
                                                           self.config.resolve())))
@@ -860,6 +907,7 @@ class Queue:
         status = "; ".join(notes) or "queue empty"
         # report at once when the Mac runs out of work (and when work arrives again), not only once a day, so the
         # cloud can tell the owner and refill the queue (owner, 2026-11-23: "message me when there isn't anything")
+        state["paused"] = [i for i in paused if recs.get(i, {}).get("state") == "running"]
         idle = not pending and not any(r.get("state") == "running" for r in recs.values()) and not busy
         if idle != state.get("idle"):
             state["idle"] = idle

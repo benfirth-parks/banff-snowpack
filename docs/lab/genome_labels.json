@@ -1687,6 +1687,55 @@
    "u": "1",
    "ch": null,
    "nov": 0.45
+  },
+  {
+   "k": "col_layer_cuts",
+   "g": "report",
+   "l": "Best set of layer edges",
+   "s": "Best layer edges",
+   "p": "report",
+   "x": "Weighs every way of cutting the thin slices of simulated snow into layers at once, and draws the one most like the layers people drew in past pits.",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "on"
+   ],
+   "nov": "off"
+  },
+  {
+   "k": "col_crust_price_m",
+   "g": "report",
+   "l": "Thin crusts from a pit",
+   "s": "Thin crusts",
+   "p": "report",
+   "x": "From a pit, a thin crust is drawn only where the simulated snow holds enough crust. 0 means every thin crust can be drawn.",
+   "min": 0.0,
+   "max": 0.05,
+   "d": 0.0,
+   "u": "m",
+   "ch": null,
+   "nov": 0.0
+  },
+  {
+   "k": "proc_grain_blend",
+   "g": "report",
+   "l": "Layer names from a small network",
+   "s": "Network layer names",
+   "p": "report",
+   "x": "A small network trained on past pits has a say in what a layer is called. With v1-cuts, names and edges are chosen together. It never changes the snow itself: depth and weight stay the same.",
+   "min": null,
+   "max": null,
+   "d": "off",
+   "u": "-",
+   "ch": [
+    "off",
+    "v1",
+    "v1-cuts"
+   ],
+   "nov": "off"
   }
  ]
 }

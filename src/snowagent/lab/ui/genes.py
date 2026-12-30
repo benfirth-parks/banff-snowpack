@@ -86,6 +86,7 @@ PLAIN = {
     "col_weak_conf_below": "less trust in facets lying on rounded snow (weather-only runs)", "col_weak_conf_p": "trust given to those facets", "col_mf_facet_mult": "melt snow resists faceting", "col_mf_resist_tmin_c": "melt-snow rule only in a pack this warm",
     "proc_grain_blend": "a small network corrects the grain type of layers it is sure about",
     "col_layer_cuts": "draws the best set of layers at once, with thicknesses like real pits",
+    "col_crust_price_m": "how much crust must be there before a thin crust is drawn, from a pit",
     "col_late_merge_doy": "day of the year from which late-winter layer joining acts", "col_late_merge_hs_m": "snow depth from which deep-snow layer joining acts", "col_late_merge_join": "late date or deep snow, or both needed", "col_late_merge_thin_m": "late or deep: layers thinner than this drawn into a neighbour", "col_late_merge_cap": "late or deep: most layers drawn", "col_late_merge_scope": "runs where late or deep layer joining acts", "col_late_merge_where": "areas where late or deep layer joining acts",
     "col_deep_visc_mult": "older snow settles more easily in deep packs", "col_deep_visc_from_m": "snow depth from which that acts", "col_deep_visc_scope": "which older snow that acts on",
     "proc_crust_base_mult": "crusts near the ground break down into facets after this much gradient", "proc_crust_base_frac": "how much of the snowpack counts as near the ground",

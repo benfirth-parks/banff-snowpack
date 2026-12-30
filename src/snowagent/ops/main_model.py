@@ -40,7 +40,7 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from snowagent.lab.agents import hardness_fix
+from snowagent.lab.agents import grain_blend, hardness_fix, layer_cuts
 from snowagent.ops.site_agents import NAME, PLOT_CODES
 
 CONFIG = Path("config/site_main_model.json")
@@ -76,7 +76,7 @@ class MainModel(BaseModel):
     genome: dict
     source: MainModelSource = Field(default_factory=MainModelSource)
     chosen_utc: str
-    decision: str = Field(default="ADR-137", max_length=40)
+    decision: str = Field(default="ADR-137", max_length=60)
 
     @field_validator("name")
     @classmethod
@@ -120,10 +120,11 @@ def code_version() -> str:
     import snowagent.lab.agents.process as pr
 
     h = hashlib.sha256()
-    for mod in (cm, common, pr, hardness_fix):
+    for mod in (cm, common, pr, hardness_fix, grain_blend, layer_cuts):
         h.update(Path(mod.__file__).read_bytes())
     h.update(Path(__file__).read_bytes())
     h.update(hardness_fix.fix_hash().encode())  # ADR-177: the hardness fix's fitted trees
+    h.update(layer_cuts.odds_hash().encode())  # ADR-790: the usual layer thicknesses (the networks' hash is in the code)
     return h.hexdigest()[:16]
 
 
@@ -221,12 +222,23 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
     bots = tops - col.dz
     water_pct = np.where(col.dz > 0, col.water / 1000.0 / np.maximum(col.dz, 1e-9) * 100.0, 0.0)
     rows = []
-    layers = layers_from_column(col, g, pit, fix[3] if fix is not None else None, fix[2] if fix is not None else "")
+    naming = None
+    if grain_blend.is_on(g):  # ADR-960: names and cuts in one search, as the lab's agent draws them (ADR-900)
+        if not grain_blend.joint(g):
+            raise ValueError("the site draws proc_grain_blend v1-cuts only")
+        if fix is None:
+            raise ValueError("proc_grain_blend needs the run's weather; switch it off for a column without it")
+        wx, t_valid, site_code, doy = fix
+        shares = grain_blend.run_shares(wx, t_valid, pit, site_code, doy, str(g["proc_grain_blend"]))
+        if shares is not None:
+            naming = pr.naming_of(g, shares, *(weather_only if weather_only is not None and pit is not None else ()))
+    layers = layers_from_column(col, g, pit, fix[3] if fix is not None else None, fix[2] if fix is not None else "",
+                                naming)
     if fix is not None and hardness_fix.is_on(g):  # ADR-177: (forcing, valid hour, plot code, day of year)
         wx, t_valid, site_code, doy = fix
         hardness_fix.apply(layers, hs, wx, t_valid, pit, site_code, doy, guard=str(g.get("proc_hardfix_guard", "off")),
                            step=str(g.get("proc_hardfix_step", "off")))
-    if weather_only is not None and pit is not None and pr.second_opinion_on(g):  # ADR-278, as the lab's agent
+    if naming is None and weather_only is not None and pit is not None and pr.second_opinion_on(g):  # ADR-278, as the lab
         pr.second_opinion_layers(layers, hs, weather_only[0], weather_only[1], str(g["proc_pit_second"]),
                                  float(g.get("proc_pit_second_frac", 0.5)), float(g.get("proc_pit_second_prob", 0.0)),
                                  keep=str(g.get("proc_pit_second_keep", "off")) == "on")

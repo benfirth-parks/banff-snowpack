@@ -48,7 +48,12 @@ Checked twice on 24 December 2026, each time in a fresh folder on a 4-core Linux
 - That morning's main model (1cbb9e3acc): 2,160 forecasts and 82,080 numbers, all exactly the same as scores stored
   earlier by a separate test.
 - The new main model (4a58533d4e, ADR-680) on the corrected pits (ADR-775): the overall score of all 2,160 forecasts exactly the
-  same as a separate test had stored. This run is the stored reference now.
+  same as a separate test had stored.
+- 29 December 2026, the main model with the new layer drawing (3972524578, ADR-960): 2,160 forecasts and 82,080 numbers. It
+  was scored from test cases already built, not from the raw files. Its scores use the drawing networks as the site
+  runs them, which saw some of these pits, so they are higher than the honest numbers in ADR-960.
+- 30 December 2026, the same model with the crust price (dab696a510, ADR-961), run the same way: 2,160 forecasts. This run is the stored
+  reference now.
 
 ## After the main model or a rule changes
 
