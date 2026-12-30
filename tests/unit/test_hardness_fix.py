@@ -109,7 +109,8 @@ def test_the_switch_is_off_by_default_and_keeps_genome_ids():
              "col_slow_dh_scope", "col_late_merge_doy", "col_late_merge_hs_m", "col_late_merge_cap",
              "col_late_merge_scope", "col_late_merge_where", "col_mf_facet_mult", "col_mf_resist_tmin_c",
              "col_deep_visc_mult", "col_deep_visc_scope", "col_weak_conf_below", "col_weak_conf_p",
-             "proc_crust_base_mult", "proc_ground_late_k"}  # the ADR-680 rules
+             "proc_crust_base_mult", "proc_ground_late_k",  # the ADR-680 rules
+             "col_layer_cuts", "proc_grain_blend"}  # and ADR-960's drawing
     raw["genes"] = {k: v for k, v in raw["genes"].items() if k not in eight} | {"col_dh_base_m": 0.5}
     off = AgentGenome.model_validate(raw | {"genes": {k: v for k, v in raw["genes"].items()
                                                                 if k not in ("proc_sw_hardfix", "snow_mult_park", "col_facet_visc_scope",

@@ -276,3 +276,6 @@ The order matters because each step may only use pits that no later-judged model
   project-folder copy) keeps its question by comparing with the model before the switch, `4a58533d4e`, and the 25 December entry. **Check 3** and
   the July instability test are not touched: the regional spots keep the old drawing, and the instability numbers read the snow before it is drawn.
   Reason: the owner's yes to the new drawing. No 2026-27 score was used to choose it.
+- 2026-12-29, second line. From the day ADR-961 is merged the site's main model (`dab696a510`; until then `3972524578`) draws fewer thin crusts from a pit at the Banff plots. As in the line above: **B7** has one
+  more change in the live model, **checks 4 and 5, B6 and C1 to C7** use the model at the close with this rule on both sides, **check 1, check 3, C9** and the July test are not touched. No mark moves. No 2026-27
+  score was used to choose it.

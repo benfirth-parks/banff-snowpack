@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29 site: fewer false crusts in spring (ADR-961)
+- From a pit at the Banff plots, a thin crust is drawn only where the simulated snow holds enough of one (`col_crust_price_m` 0.005). False April crusts 1.63 to 0.61 a profile, real ones found 1.20 to 1.11 of 1.81.
+- Banff from a pit: ours +0.08, published +0.02. Weather-only runs, Parker Ridge, the regional map and the frozen blind-test entries do not change. New main model id dab696a510.
+
 ## 2026-12-29 lab: facet-hours quick winter tests, seeds 4 to 6 all pass the rule; seed 6 is +1.9 a winter over SNOWPACK
 - Seed 4 (`winter-test-process-facet-hours-quick-s4`): 25 held-out winters. Better than SNOWPACK in 17, worse in 8 (the rule allows 12), +1.6 a winter on average (90% range +0.4 to +2.8). PASS. About 49 min.
 - Seed 5 (`winter-test-process-facet-hours-quick-s5`): better in 18, worse in 7, +1.5 a winter (+0.5 to +2.5). PASS. About 41 min, plus 3 min to prepare the cases.
