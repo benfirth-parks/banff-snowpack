@@ -76,7 +76,7 @@ class MainModel(BaseModel):
     genome: dict
     source: MainModelSource = Field(default_factory=MainModelSource)
     chosen_utc: str
-    decision: str = Field(default="ADR-137", max_length=40)
+    decision: str = Field(default="ADR-137", max_length=60)
 
     @field_validator("name")
     @classmethod
