@@ -4,6 +4,13 @@
 - From a pit at the Banff plots, a thin crust is drawn only where the simulated snow holds enough of one (`col_crust_price_m` 0.005). False April crusts 1.63 to 0.61 a profile, real ones found 1.20 to 1.11 of 1.81.
 - Banff from a pit: ours +0.08, published +0.02. Weather-only runs, Parker Ridge, the regional map and the frozen blind-test entries do not change. New main model id dab696a510.
 
+## 2026-12-29 lab: facet-hours quick winter tests, seeds 4 to 6 all pass the rule; seed 6 is +1.9 a winter over SNOWPACK
+- Seed 4 (`winter-test-process-facet-hours-quick-s4`): 25 held-out winters. Better than SNOWPACK in 17, worse in 8 (the rule allows 12), +1.6 a winter on average (90% range +0.4 to +2.8). PASS. About 49 min.
+- Seed 5 (`winter-test-process-facet-hours-quick-s5`): better in 18, worse in 7, +1.5 a winter (+0.5 to +2.5). PASS. About 41 min, plus 3 min to prepare the cases.
+- Seed 6 (`winter-test-process-facet-hours-quick-s6`, queued on Ben's dashboard approval, ran 13:35 to 20:41 UTC on 29 December): on the 25 unseen winters the trained agents scored 64.1, standard SNOWPACK 61.8 and the untrained model 60.2. Better in 19 winters, worse in 6, +1.9 a winter (90% range +0.9 to +3.0). PASS. About 38 min of computing.
+- Across the seven quick seeds (0 to 6), the average edge over SNOWPACK is between +1.0 and +1.9 a winter. Seed 3 is the only one that fails the rule (see the entry above).
+- These are winter tests, not promotion checks, so no promotion is claimed. Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
 ## 2026-12-29 site: the main model draws its layers in a new way (ADR-960)
 - Layer names and edges are chosen together, with a small network's say in the names. Same simulated snow, fewer layers. Known weakness: more false crusts at the Banff plots from a pit, mostly in April.
 - Past forecasts, weather only / from a pit: Banff +0.90 / +0.49 (published +1.13 / +1.79), Parker Ridge +0.21 / +0.81 (published +1.62 / +1.29). Simpson about level (-0.12 / +0.23).
