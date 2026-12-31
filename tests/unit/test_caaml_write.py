@@ -162,7 +162,9 @@ def test_precipitation_codes():
 def test_corrections_reach_the_file_and_not_the_record(tmp_path):
     fixes = tmp_path / "fixes.json"
     fix = {"hardness": [{"top_cm": 100, "bottom_cm": 70.5, "was": "F", "is": "4F"},
-                        {"top_cm": 70, "bottom_cm": 0, "was": "K", "is": "P"}]}  # no longer the misread value: left alone
+                        {"top_cm": 70, "bottom_cm": 0, "was": "K", "is": "P"}],  # no longer the misread value: left alone
+           "tests_missed": [a_test("CT", "CT23 SP", "CT23", 23, 40, "SP"),
+                            a_test("ECT", "ECTP14", "ECTP14", 14, 70)]}  # already in the record: not added twice
     copy_of = copy.deepcopy(REC) | {"profile_id": "copy", "source_sha256": "f" * 64}
     fixes.write_text(json.dumps({"pits": {REC["source_sha256"]: fix, "f" * 64: {"same_pit_as": REC["profile_id"]}}}))
     before = copy.deepcopy(REC)
@@ -170,4 +172,7 @@ def test_corrections_reach_the_file_and_not_the_record(tmp_path):
     f = tmp_path / "out" / "2025-2026" / f"{REC['profile_id']}.caaml"
     assert REC == before and rep["read_back_problems"] == {} and "same pit as" in rep["not_converted"]["copy"]
     assert [ly["hardness"] for ly in parse_caaml_v6(f, TZ)["layers"]] == ["4F", "F-", "4F+"]
-    assert "100-70.5 cm is 4F, first read as F" in f.read_text()
+    text = f.read_text()
+    assert "100-70.5 cm is 4F, first read as F" in text and "Test added from the sheet" in text
+    got = [(t["result"], t["height_cm"]) for t in parse_caaml_v6(f, TZ)["tests"]]
+    assert ("CT23", 40) in got and got.count(("ECTP14", 70)) == 1
