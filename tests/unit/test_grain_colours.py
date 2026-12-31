@@ -1,0 +1,26 @@
+"""ADR-1000: one grain-colour table everywhere (Horton et al. 2020, as on the AWSOME dashboards)."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from snowagent.forecast.plots import GRAIN_COLOURS
+
+WEB = Path(__file__).parents[2] / "web"
+PAGES = ("app.js", "region.js", "today.js", "judge.js", "plot-sheet.js")
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_uses_the_shared_grain_colours(page):
+    text = (WEB / page).read_text()
+    block = re.search(r"const GRAIN = \{(.*?)\};", text, re.S).group(1)
+    table = dict(re.findall(r'(\w+): \["(#[0-9a-f]{6})"', block))
+    assert len(table) >= 11
+    assert table == {k: GRAIN_COLOURS[k] for k in table}
+
+
+def test_no_page_keeps_an_old_colour():
+    old = re.compile(r"(?:#|%23)(?:00ff00|228b22|ffb6c1|add8e6|6495ed|0000ff|ff00ff|8b0000|00ffff)", re.I)
+    hits = [p.name for p in sorted(WEB.glob("*.js")) + sorted(WEB.glob("*.html")) if old.search(p.read_text())]
+    assert not hits

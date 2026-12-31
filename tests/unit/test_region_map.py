@@ -84,13 +84,13 @@ def test_region_page_is_linked_and_its_data_is_committed():
             assert (ROOT / "web" / "research-data" / "region" / "spots" / v / f"{f}.json.gz").is_file()
 
 
-def test_instability_survives_merging_and_gives_the_profile_maximum():
-    from snowagent.web.region_map import profile_pmax
+def test_instability_survives_merging_and_gives_the_lowest_value():
+    from snowagent.web.region_map import profile_ccl
 
-    layers = merge_layers([[20, "DH", 0.4], [10, "DH", 0.9], [0.0, "FC", 0.99], [30, "RG", 0.2], [1.0, "PP", None]])
-    assert layers == [[30.0, "DH", 0.9], [30.0, "RG", 0.2], [1.0, "PP", None]]
-    assert profile_pmax(layers) == [0.9, 31]  # the top 2 cm are skipped; depth is to the layer's top
-    assert profile_pmax([[10.0, "FC"]]) is None
+    layers = merge_layers([[20, "DH", 1.4], [10, "DH", 0.9], [0.0, "FC", 0.01], [30, "RG", 2.2], [1.0, "PP", None]])
+    assert layers == [[30.0, "DH", 0.9], [30.0, "RG", 2.2], [1.0, "PP", None]]  # a merged layer keeps its weakest value
+    assert profile_ccl(layers) == [0.9, 31]  # depth is to the layer's top
+    assert profile_ccl([[10.0, "FC"]]) is None
 
 
 def test_page_reads_this_winter_files_when_present() -> None:

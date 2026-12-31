@@ -192,6 +192,8 @@ def parse_caaml_v5(path: Path, tz: str) -> dict:
 def _local_time(stamp: str | None, tz: str, flags: list[str]) -> tuple[str | None, str | None]:
     if not stamp:
         return None, None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp):  # a date alone: the time of day is not known
+        return stamp, None
     ts = pd.Timestamp(stamp)
     if ts.tzinfo is None:
         flags.append("file_time_without_offset_assumed_local")
@@ -228,12 +230,16 @@ def parse_caaml_v6(path: Path, tz: str) -> dict:
         raise ValueError(f"unsupported CAAML direction {meas.get('dir')!r} in {path}")
     date, time = _local_time(txt(root, "timeRef/recordTime/TimeInstant/timePosition"), tz, flags)
 
-    hs = _num(txt(meas, "hS/Components/height"))
+    hs = _num(txt(meas, "snowPackCond/hS/Components/height"))  # the schema's place, as niViz writes it
+    if hs is None:
+        hs = _num(txt(meas, "hS/Components/height"))
     depth = _num(txt(meas, "profileDepth"))
     if hs is None:
         flags.append("no_hs_in_file_heights_from_profile_depth")
         hs = depth
 
+    density = {_num(txt(ly, "depthTop")): _num(txt(ly, "density"))
+               for ly in meas.findall(_c("densityProfile/Layer"), ns)}
     layers = []
     for ly in meas.findall(_c("stratProfile/Layer"), ns):
         d, th = _num(txt(ly, "depthTop")), _num(txt(ly, "thickness"))
@@ -244,7 +250,7 @@ def parse_caaml_v6(path: Path, tz: str) -> dict:
                             _num(txt(ly, "grainSize/Components/avgMax"))) if v is not None]
         if len(size) == 2 and size[0] == size[1]:
             size = size[:1]
-        hard, wet, note = txt(ly, "hardness"), txt(ly, "wetness"), comment(ly)
+        hard, wet, note = txt(ly, "hardness") or txt(ly, "hardnessTop"), txt(ly, "wetness"), comment(ly)
         notes = [note] if note else []
         moisture = wet if wet in {"D", "M", "W", "V", "S"} else None
         if wet and moisture is None:
@@ -254,8 +260,8 @@ def parse_caaml_v6(path: Path, tz: str) -> dict:
             "top_cm": hs - d, "bottom_cm": hs - d - th, "grain_form": txt(ly, "grainFormPrimary"),
             "grain_form_2": txt(ly, "grainFormSecondary"),
             "grain_class": (txt(ly, "grainFormPrimary") or "")[:2] or None, "grain_size_mm": size or None,
-            "hardness": hard, "hardness_bottom": None, "hardness_index": intermediate_hardness_index(hard),
-            "moisture": moisture, "density_kg_m3": _num(txt(ly, "density")),
+            "hardness": hard, "hardness_bottom": txt(ly, "hardnessBottom"), "hardness_index": intermediate_hardness_index(hard),
+            "moisture": moisture, "density_kg_m3": _num(txt(ly, "density")) or density.get(d),
             "date_tag": tag.group(1) if tag else None, "uncertain_fields": [],
             "comment": "; ".join(notes) or None,
         })
@@ -297,7 +303,7 @@ def parse_caaml_v6(path: Path, tz: str) -> dict:
             tests.append({"raw": f"{name} {score_txt or ''} {frac or ''}".strip(), "type": ttype, "result": result,
                           "score": score, "fracture_character": frac, "shear_quality": txt(fo, "Results/shearQuality"),
                           "height_cm": hs - d if d is not None and hs is not None else None,
-                          "layer_date_tag": None, "comment": note})
+                          "layer_date_tag": None, "comment": comment(find(fo, "Layer")) or note})
 
     loc = find(root, "locRef")
     point = find(loc, "ObsPoint") if find(loc, "ObsPoint") is not None else loc

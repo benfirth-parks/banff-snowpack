@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Banff Snowpack · Research notes</title>
 <meta name="description" content="What the Banff snowpack research has found so far: how the models are tested, how they improved, the score, and the evolved model's settings. Experimental.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%2300ff00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23228b22'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23add8e6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%23ffde00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23ffccd9'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23b2edff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <style>
   .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
@@ -132,7 +132,7 @@
 </header>
 <nav class="rs-nav" aria-label="Sections">
   <a href="#summary">Where things stand</a><a href="#updates">Latest updates</a><a href="#week">Recent tests</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
-  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
+  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a><a href="#start-zones">Start zones</a>
   <a href="#forecasts">3-day forecasts</a><a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
 </nav>
 
@@ -532,57 +532,56 @@
   <h2>Instability</h2>
   <!-- Instability results (ADR-192). Keep the section id. -->
   <div id="instability-body">
-    <p class="lede">Can the model tell which buried layer is the weak one, and whether a day is touchy? We tried three
-      ways of scoring each layer and checked them against pit stability tests and Avalanche Canada's daily bulletins.</p>
-    <p><b>The three ways.</b> The <i>skier index</i> (SK38) is the classic number from SNOWPACK: how strong a layer is
-      compared with the weight of a skier on a 38° slope. Low means weak. The <i>Swiss instability model</i> was
-      published by Swiss researchers in 2022 (<a href="https://doi.org/10.5194/tc-16-4593-2022">The Cryosphere 16,
-      4593</a>). It is a set of 400 decision trees that give each layer a chance of being unstable. We use the authors'
-      published trees unchanged. The <i>Rockies version</i> is our own: the same idea, retrained on our pits and on the
-      bulletins.</p>
+    <p class="lede">Can the model tell which buried layer is the weak one, and whether a day is touchy? We put several
+      numbers on each layer and checked them against pit stability tests and Avalanche Canada's daily bulletins.</p>
+    <p><b>The numbers.</b> The <i>skier index</i> (SK38) is the classic number from SNOWPACK: how strong a layer is
+      compared with the weight of a skier on a 38° slope. Low means weak. <i>SK38-CCL</i> is the number the AWSOME
+      dashboards show: how long a crack in the layer must be before it spreads, divided by how long a crack a skier
+      starts. Under 1 means a skier's crack could spread. The <i>Rockies version</i> is our own set of decision trees,
+      trained on our pits and on the bulletins.</p>
     <p><b>How it was tested.</b> Each instability number is scored on a winter using a version trained only on
       the other winters. The snowpack model that supplies the layers was itself trained on pits from these same winters,
-      so this is not a fully independent test. Only open winters are used, except for one look at the locked winters that is
-      marked below. This winter's blind test is untouched.</p>
-    <h3>The instability graph or the skier index: which finds the weak layer? (6 December check)</h3>
-    <p>The instability bars drawn beside the profiles on the <a href="region.html">regional map</a> use the Swiss
-      number. On 6 December we put both numbers on the same layers and asked one plain question: does the layer each
-      number calls the weakest match the layer that broke in the observer's pit test? The model ran the way the site runs
-      it, from the weather alone with no pit fed in, at 376 pits from 1999-2000 to 2022-23 where a test broke (Bow Summit
-      144, Goat's Eye 136, Parker Ridge 64, Simpson 32). A hit means the pick is within 10 cm of a layer that broke.</p>
+      so this is not a fully independent test. Only open winters are used. This winter's blind test is untouched.</p>
+    <h3>SK38-CCL or the skier index: which finds the weak layer? (31 December check)</h3>
+    <p>The instability bars beside the profiles on the <a href="region.html">regional map</a> now show SK38-CCL. We put
+      it and the plain skier index on the same layers and asked one question: does the layer each number calls the
+      weakest match the layer that broke in the observer's pit test? The marks were written down before scoring. The
+      main model's own layers were used at 698 pits from 1999-2000 to 2022-23 where a test broke, once from the
+      weather alone and once started from the pit before; the two are averaged here. A hit means the pick is within
+      10 cm of a layer that broke. These pits have been used in earlier checks, so this is not fresh proof.</p>
     <div class="tiles">
-      <div class="tile"><div class="k">Skier index</div><div class="v">58%</div>
+      <div class="tile"><div class="k">Skier index</div><div class="v">57%</div>
         <div class="d">of pits: its weakest layer is the one that broke</div></div>
-      <div class="tile"><div class="k">Instability graph (Swiss number)</div><div class="v">30%</div>
-        <div class="d">its most unstable layer is usually the top few centimetres of new snow</div></div>
-      <div class="tile"><div class="k">A random pick</div><div class="v">33%</div>
+      <div class="tile"><div class="k">SK38-CCL</div><div class="v">45%</div>
+        <div class="d">better than chance in 22 of 24 winters, but behind the skier index in 18</div></div>
+      <div class="tile"><div class="k">A random pick</div><div class="v">34%</div>
         <div class="d">a layer picked at random from the model's profile</div></div>
     </div>
     <figure class="chart" id="ch-skier" aria-label="How often each number finds the layer that broke, by plot"></figure>
     <div class="legend">
       <span class="key"><span class="dot" style="background:var(--series-1)"></span>Skier index</span>
-      <span class="key"><span class="dot" style="background:var(--series-2)"></span>Instability graph (Swiss number)</span>
+      <span class="key"><span class="dot" style="background:var(--series-2)"></span>SK38-CCL</span>
       <span class="key"><span class="dot" style="background:var(--text-muted)"></span>Depth alone (no layers)</span>
       <span class="key"><span class="dot" style="background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--text-muted)"></span>Random pick</span>
     </div>
     <div class="table-wrap"><table id="tb-skier">
-      <thead><tr><th class="l">Plot (pits)</th><th class="n">Skier index</th><th class="n">Instability graph</th><th class="n">Depth alone</th><th class="n">Random pick</th></tr></thead>
+      <thead><tr><th class="l">Plot (pits)</th><th class="n">Skier index</th><th class="n">SK38-CCL</th><th class="n">Depth alone</th><th class="n">Random pick</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <p><b>How to read it.</b> The skier index compares how strong a layer is with the extra weight of a skier on a 38°
-      slope; the lower it is, the weaker the layer. It finds the layer that broke about twice as often as the instability
-      graph, and beats chance at every plot. The graph does worse than a random pick because its top choice is
-      soft, fresh snow at the surface in most pits. Ignoring the top 15 cm lifts it only to 44%.</p>
     <ul>
-      <li><b>Where it will break:</b> look at the skier index. It is the best of the numbers tried here; adding the
-        model's buried facets, depth hoar and crusts to it found the broken layer no more often (58% again).</li>
-      <li><b>The instability bars:</b> read them as "the new snow is soft", not "this buried layer is the problem".
-        They almost never turn red: 3% of pits, against easy test results in about three quarters of them.</li>
-      <li><b>Be careful:</b> the skier index is only a little better than depth alone (58% against 54%; better in 13
-        of 24 winters), because tests mostly break 20 to 40 cm down. Neither number tells a touchy pit from a quiet one
-        (both close to a coin toss).</li>
-      <li><b>Locked winters, looked at once</b> (2023-24 to 2025-26, 44 pits): skier index 40%, depth alone 32%,
-        random pick 31%, instability graph 16%. The same order.</li>
+      <li><b>Where it will break:</b> look at the skier index. It is the best of the numbers tried here.</li>
+      <li><b>SK38-CCL</b> does find something real, but it misses the broken layer more often than simply guessing by
+        depth. Averaging it over eleven of our best models did not help (44%).</li>
+      <li><b>Which days are touchy:</b> here the order turns around. At 48 steep start-zone spots over ten past winters
+        (1,569 days), the typical spot's SK38-CCL sorted days of considerable or higher danger from the rest at 0.68
+        (0.5 is a coin toss), against 0.60 for the skier index. New snow over three days alone scores 0.69, so
+        SK38-CCL does not beat it.</li>
+      <li><b>Cut-offs:</b> the dashboards' cut-offs do not fit our model yet: 97% of spot-days come out "rather
+        stable".</li>
+      <li><b>Be careful:</b> the skier index is only a little better than depth alone (57% against 55%), because tests
+        mostly break 20 to 40 cm down.</li>
+      <li><b>Removed:</b> the machine-learned number that used to be drawn here did no better than a random pick on our
+        layers. It was taken out of the whole system on 31 December 2026.</li>
     </ul>
     <details><summary>Earlier checks: pit tests (5 Dec), touchy days and the bulletin's named layer</summary>
     <h3>Finding the layer that broke in a pit test (earlier check, 5 December)</h3>
@@ -592,14 +591,12 @@
     <div class="table-wrap"><table>
       <tr><th>Number, on our model's layers</th><th>Hits</th></tr>
       <tr><td>Random pick</td><td>33%</td></tr>
-      <tr><td>Swiss model, as published</td><td>33%</td></tr>
       <tr><td>Depth alone (deeper layers carry more load)</td><td>54%</td></tr>
       <tr><td>Skier index</td><td>55%</td></tr>
       <tr><td>Rockies version</td><td>56% to 57%</td></tr>
     </table></div>
     <p>The Rockies version finds the broken layer a little more often than the skier index, but only in about half the
-      winters, so the gain is not proven. The Swiss model does no better than chance on our layers. It was built for
-      SNOWPACK's layers, which carry grain size and shape. Our model has to estimate those.</p>
+      winters, so the gain is not proven.</p>
     <h3>Telling touchy days from quiet ones</h3>
     <p>Our model ran every day of 10 winters (2012-13 to 2021-22) at the four plots, as the site runs it: 6,157
       plot-days. Each day was matched to the bulletin for Banff, Yoho and Kootenay. The archive's 2022-23 winter is left
@@ -609,7 +606,6 @@
       <tr><th>Number</th><th>Size 2+ slab avalanche that day or the next</th><th>Danger Considerable or higher (treeline)</th></tr>
       <tr><td>Snow depth and new snow only (no layers)</td><td>0.59</td><td>0.70</td></tr>
       <tr><td>Skier index, weakest layer</td><td>0.57</td><td>0.57</td></tr>
-      <tr><td>Swiss model, most unstable layer below ski depth</td><td>0.62</td><td>0.73</td></tr>
       <tr><td>Rockies version, trained on pits and bulletins</td><td>0.63</td><td>0.73</td></tr>
       <tr><td>All of the above together</td><td>0.64</td><td>0.75</td></tr>
     </table></div>
@@ -623,7 +619,6 @@
     <div class="table-wrap"><table>
       <tr><th>Number</th><th>Weakest layer within 10 cm of the named layer</th></tr>
       <tr><td>Random pick</td><td>21%</td></tr>
-      <tr><td>Swiss model, as published</td><td>34%</td></tr>
       <tr><td>Depth alone</td><td>48%</td></tr>
       <tr><td>Skier index</td><td>49%</td></tr>
       <tr><td>Rockies version, trained on pits</td><td>45%</td></tr>
@@ -692,6 +687,72 @@
     wetter than their snow station (up to 1.5x): on training winters held out one at a time, depth error at field pits
     away from the plots fell from 26 to 20 cm; not checked on the locked winters, which were already used.
     Research and decision support only.</p>
+</section>
+
+<section id="start-zones">
+  <h2>Instability and hazard by start zone <span class="small">(first test, 31 December)</span></h2>
+  <p class="lede">Can the modelled snow at each start zone say how dangerous a day is? A little better than the weather alone,
+    on past winters. It is not good enough for the regional map yet.</p>
+  <p><b>This is research, not a danger rating.</b> The classes below are our own numbers from 1 to 4.</p>
+  <h3>What changed on 31 December</h3>
+  <ul>
+    <li><b>Colours:</b> profiles on all our sites now use the grain colours of the AWSOME dashboards
+      (<a href="https://nhess.copernicus.org/articles/20/1557/2020/">Horton and others, 2020</a>).</li>
+    <li><b>Instability number:</b> SK38-CCL, worked out from our own model's layers, replaced the older
+      machine-learned one. Its tests at past pits and on past days are <a href="#instability">under Instability</a>.</li>
+    <li><b>Two numbers, two jobs:</b> the plain skier index (SK38) picks the layer. SK38-CCL, with new snow, says how
+      touchy it is.</li>
+  </ul>
+  <h3>Hexagons, regions and start zones</h3>
+  <p>The area is split into 683 hexagons, 2.5 km across like the squares of Canada's HRDPS weather model. Each belongs to one of ten
+    forecast regions, pieced together from the public outlines on avalanche.ca. The borders between Banff, LLSA and
+    East Side 93N are our best reading, and Icefields, Wilson and Cirrus are one region because the outlines never split
+    them.</p>
+  <p>A start zone here is open ground between 30 and 45 degrees, on 90 m terrain data. Each height band and direction
+    with 5 hectares or more inside a hexagon counts as one: 3,342 start zones in 532 hexagons.</p>
+  <figure class="chart"><img src="research-data/start-zones/hexagons.webp" width="1800" height="1272" loading="lazy" style="width:100%;height:auto"
+    alt="Two maps of the hexagons: coloured by forecast region, and by how much start zone each one holds"></figure>
+  <h3>How the hazard number was tested</h3>
+  <p>The main model ran at 669 of the start zones for ten winters, 2012-13 to 2021-22, on older weather data about 25 km
+    wide. Each day's number was compared with the danger level in the bulletin, for alpine and treeline. The number for a winter
+    always came from a fit on the other nine. The pass marks were written down before scoring. These winters were used in
+    earlier tests, so a pass here is a reason to go on, not proof.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Number</th><th>Considerable or higher days</th><th>Days the danger went up</th></tr>
+    <tr><td>New snow over 3 days</td><td>0.70</td><td>0.65</td></tr>
+    <tr><td>First try: simple weather only</td><td>0.69</td><td>0.67</td></tr>
+    <tr><td>First try: simple weather and our snowpack</td><td>0.77</td><td>0.61</td></tr>
+    <tr><td>Second try: fuller weather only</td><td>0.79</td><td>0.58</td></tr>
+    <tr><td>Second try: fuller weather and our snowpack</td><td>0.81</td><td>0.57</td></tr>
+  </table></div>
+  <p class="small">0.5 is a coin toss and 1 is perfect. Average of alpine and treeline. The fuller weather adds one to four weeks of
+    snowfall and the days since the last storm.</p>
+  <ul>
+    <li><b>What passed:</b> the snowpack adds a little to the weather. In the second try it was better in 8 of 10
+      winters, by 0.014 (90% range 0.005 to 0.023). Most of the first try's larger gain came from comparing it with too
+      simple a weather line.</li>
+    <li><b>What failed, rises:</b> it catches days when the danger goes up less well than three days of new snow does.</li>
+    <li><b>What failed, quiet days:</b> in the second try only 28% of the days rated Low in the alpine, and 44% at treeline, came
+      out in the lowest class.</li>
+    <li><b>Exact level:</b> right on 59% of alpine days and 55% of treeline days. Repeating yesterday's rating is
+      right on about 73%.</li>
+    <li><b>A simple rule</b>, likelihood times size with nothing fitted, scored 0.71, so it was not used.</li>
+  </ul>
+  <h3>Two past days</h3>
+  <p>Below are the first try's inputs with one to four weeks of snowfall added, a version picked after its scores were
+    seen. The winter shown was left out of the fit. On 5 January 2019, rated High, 76% of start zones came out in class 4. On 10 February 2019,
+    rated Low, most came out in class 2 or 3, which is too high. In the dot plots each dot is one start zone: higher means
+    easier to trigger, further right means a bigger avalanche, and the colour is the weak layer's grain type.</p>
+  <figure class="chart"><img src="research-data/start-zones/two-days.webp" width="1595" height="1672" loading="lazy" style="width:100%;height:auto"
+    alt="Maps of the research class on 5 January and 10 February 2019, with the instability and size of every start zone plotted below each"></figure>
+  <h3>Limits and what comes next</h3>
+  <ul>
+    <li>Those winters had one rating for all three parks, so differences between the ten regions cannot be checked.</li>
+    <li>Wind slab is not covered. Avalanche size is a rough guess from how deep the weak layer is.</li>
+    <li>Nothing more will be tuned on these ten winters. The next step is to run the hexagons on this winter's 2.5 km weather.</li>
+  </ul>
+  <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
+    forecasting or local observations.</p>
 </section>
 
 <section id="forecasts">

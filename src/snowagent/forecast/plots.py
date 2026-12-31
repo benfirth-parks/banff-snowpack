@@ -14,11 +14,13 @@ from matplotlib.patches import Polygon as MplPolygon  # noqa: E402
 
 from snowagent.contracts import ProfileRecord, TerrainDomain  # noqa: E402
 
-# IACS-like colours per primary grain form
+# Grain colours of Horton et al. (2020), as the AWSOME dashboards and sarp.snowprofile draw them (ADR-1000); the web
+# pages hold the same table (tests/unit/test_grain_colours.py keeps them equal). New snow and graupel share a colour.
 GRAIN_COLOURS = {
-    "PP": "#00ff00", "PPgp": "#808080", "DF": "#228b22", "RG": "#ffb6c1", "FC": "#add8e6", "FCxr": "#6495ed",
-    "DH": "#0000ff", "SH": "#ff00ff", "MF": "#ff0000", "MFcr": "#8b0000", "IF": "#00ffff",
+    "PP": "#ffde00", "PPgp": "#ffde00", "DF": "#f1f501", "RG": "#ffccd9", "FC": "#b2edff", "FCxr": "#dacef4",
+    "DH": "#4678e8", "SH": "#ee3a1d", "MF": "#d5ebb5", "MFcr": "#addd8e", "IF": "#a3ddbb", "MM": "#999999",
 }
+GRAIN_EDGE = "#3c3c3c"  # thin outline, so the pale colours show on white
 
 
 def plot_profile(ax_h, ax_t, rec: ProfileRecord, title: str) -> None:
@@ -26,12 +28,12 @@ def plot_profile(ax_h, ax_t, rec: ProfileRecord, title: str) -> None:
         hard = ly.hand_hardness_index if ly.hand_hardness_index is not None else 0.5
         col = GRAIN_COLOURS.get(ly.grain_form_primary or "", "#cccccc")
         ax_h.barh(ly.bottom_vertical_m, hard, height=ly.thickness_vertical_m, align="edge", color=col,
-                  edgecolor="none")
+                  edgecolor=GRAIN_EDGE, linewidth=0.3)
         mid = 0.5 * (ly.top_vertical_m + ly.bottom_vertical_m)
         if ly.is_crust:
-            ax_h.plot([6.05], [mid], marker="s", color="#8b0000", ms=3)
+            ax_h.plot([6.05], [mid], marker="s", color="#333333", ms=3)
         if ly.is_candidate_weak_layer:
-            ax_h.plot([5.8], [mid], marker="<", color="#ff00ff", ms=3)
+            ax_h.plot([5.8], [mid], marker="<", color="#ee3a1d", ms=3)
     hs = rec.diagnostics.hs_vertical_m
     ax_h.set_xlim(0, 6.2)
     ax_h.set_xticks([1, 2, 3, 4, 5, 6], ["F", "4F", "1F", "P", "K", "I"])
@@ -53,8 +55,8 @@ def write_profile_figure(path: Path, recs: list[ProfileRecord], titles: list[str
         ax = axes[0, i]
         plot_profile(ax, ax.twiny(), rec, t)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in GRAIN_COLOURS.values()]
-    handles += [plt.Line2D([], [], marker="s", color="#8b0000", ls=""),
-                plt.Line2D([], [], marker="<", color="#ff00ff", ls="")]
+    handles += [plt.Line2D([], [], marker="s", color="#333333", ls=""),
+                plt.Line2D([], [], marker="<", color="#ee3a1d", ls="")]
     fig.legend(handles, list(GRAIN_COLOURS) + ["crust", "candidate WL"], loc="lower center", ncol=7, fontsize=7,
                frameon=False)
     fig.suptitle(suptitle + "\nEXPERIMENTAL structure prediction - not avalanche guidance", fontsize=8)

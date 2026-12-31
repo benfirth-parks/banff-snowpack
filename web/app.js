@@ -8,12 +8,13 @@ const NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
 
 const GRAIN = {
-  PP: ["#00ff00", "Precipitation particles"], PPgp: ["#808080", "Graupel"], MM: ["#ffd700", "Machine-made"],
-  DF: ["#228b22", "Decomposing and fragmented"], RG: ["#ffb6c1", "Rounded grains"],
-  FC: ["#add8e6", "Faceted crystals"], FCxr: ["#6495ed", "Rounding faceted"], DH: ["#0000ff", "Depth hoar"],
-  SH: ["#ff00ff", "Surface hoar"], MF: ["#ff0000", "Melt forms"], MFcr: ["#8b0000", "Melt-freeze crust"],
-  IF: ["#00ffff", "Ice formation"],
+  PP: ["#ffde00", "Precipitation particles"], PPgp: ["#ffde00", "Graupel"], MM: ["#999999", "Machine-made"],
+  DF: ["#f1f501", "Decomposing and fragmented"], RG: ["#ffccd9", "Rounded grains"],
+  FC: ["#b2edff", "Faceted crystals"], FCxr: ["#dacef4", "Rounding faceted"], DH: ["#4678e8", "Depth hoar"],
+  SH: ["#ee3a1d", "Surface hoar"], MF: ["#d5ebb5", "Melt forms"], MFcr: ["#addd8e", "Melt-freeze crust"],
+  IF: ["#a3ddbb", "Ice formation"],
 };
+const GRAIN_EDGE = "rgba(60,60,60,.55)";  // thin outline, so the pale grain colours show on white
 const HARD = ["", "F", "4F", "1F", "P", "K", "I"];
 const STATIONS = { sunshine_village_ab_env: "Sunshine Village AB station sensor (2 km W of the plot)",
   bow_summit: "Bow Summit station sensor (at the plot)", simpson_lower: "Simpson Lower station sensor (at the plot)",
@@ -366,7 +367,7 @@ function drawProfile(box, layers, opt) {
     const d = `M${x0},${yt} H${xl + r} Q${xl},${yt} ${xl},${yt + r} V${yt + hh - r} Q${xl},${yt + hh} ${xl + r},${yt + hh} H${x0} Z`;
     const unlikely = L[7] & 4;  // new-snow check: faded, dashed outline
     const path = sv("path", { d, fill: grainColor(g), "fill-opacity": h == null ? 0.45 : unlikely ? 0.3 : 1,
-      ...(unlikely ? { stroke: grainColor(g), "stroke-width": 1.2, "stroke-dasharray": "3 2" } : {}) });
+      ...(unlikely ? { stroke: GRAIN_EDGE, "stroke-width": 1.2, "stroke-dasharray": "3 2" } : { stroke: GRAIN_EDGE, "stroke-width": 0.6 }) });
     const fresh = opt.fresh && opt.fresh[li];
     const tipRows = () => [...layerTip(L, opt.kind, hr), ...(fresh ? [{ value: "New, less certain",
       label: `appeared inside the pack in the last 3 days: past pits showed such weak layers about ${Math.round(10 * NewWeak.PAST.fresh)} times in 10, others ${Math.round(10 * NewWeak.PAST.other)} in 10` }] : []), ...(cf ? confRows(cf) : [])];
