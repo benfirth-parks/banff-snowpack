@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from snowagent.obs.snowpro import _size, grain_1990, parse_snowpro
+from snowagent.obs.caaml_write import to_caaml, with_sheet_details
+from snowagent.obs.snowpro import _size, grain_1990, parse_snowpro, sheet_details
 
 V21 = """[SNOWPROFILE: version]
 2.1
@@ -124,6 +125,7 @@ def test_v3_surface_entry_dropped_and_missing_date_flagged(tmp_path):
 
 def test_1990_code_mapping():
     assert grain_1990("4c") == ("FCxr", None) and grain_1990("9e") == ("MFcr", None)
+    assert [grain_1990(c)[0] for c in ("4b", "5b", "5c")] == ["FCsf", "DHch", "DHla"]
     assert grain_1990("7") == ("SH", None) and grain_1990("PPgp") == ("PPgp", None)
     code, note = grain_1990("9")
     assert code is None and "crust_class_unspecified" in note
@@ -278,3 +280,67 @@ def test_v3_layerdown_without_snow_depth_places_nothing(tmp_path):
 def test_grain_size_without_a_leading_zero():
     assert _size(".5") == [0.5] and _size(".25-1") == [0.25, 1.0]
     assert _size("0.5-1.5") == [0.5, 1.5] and _size("2-3") == [2.0, 3.0] and _size("") is None
+
+
+def exported(path, text, name="Simpson"):
+    """(record, record completed from the file, CAAML text) of a pit in ``path``."""
+    path.write_text(text)
+    o = parse_snowpro(path, "Etc/GMT+7") | {"profile_id": "x", "site_key": name}
+    o["obs_time_utc"] = o["obs_time_utc"] or "2005-12-27T19:00:00+00:00"
+    full, head = with_sheet_details(o)
+    return o, full, to_caaml(full, "Etc/GMT+7", {"header": head}).decode()
+
+
+def test_v21_sheet_reaches_the_caaml_file(tmp_path):
+    text = V21.replace("\nNA\n0\n", "\nSW\n25\n").replace("015, ,", "015,0,").replace("016, ,9e", "016,1,9e")
+    text = text.replace('016,O, ,"CTM on crust"', '016,R,4,"on crust"\n010,R,7,"none"').replace("no]\n1\n[shr", "no]\n2\n[shr")
+    o, full, doc = exported(tmp_path / "a.PRO", text)
+    assert o["aspect"] is None and "sheet_details" not in o  # the observed record is as it was
+    assert (full["aspect"], full["slope_deg"]) == ("SW", 25)
+    assert [ly["moisture"] for ly in full["layers"]] == [None, "M", "D"]
+    for part in ('airTempPres uom="degC">5<', 'penetrationFoot uom="cm">20<', "precipTI>Nil<", "surface grains: DF 1 mm",
+                 "sky code 4 (probably overcast)", "wind speed code 2 (probably light)",
+                 "wind direction code 5 (probably S)", "testScore>RB4<", "<caaml:noFailure"):
+        assert part in doc, part
+    assert "skyCond" not in doc and "windDir" not in doc  # inferred codes never fill a field
+
+
+def test_v21_file_with_another_field_count_is_not_read_by_position(tmp_path):
+    p = tmp_path / "a.PRO"
+    p.write_text(V21.replace("\nFull\n", "\n"))
+    assert "air_temp_c" not in sheet_details(p)
+
+
+def test_v3_sheet_reaches_the_caaml_file(tmp_path):
+    text = V3.replace("Slope=0", "Slope=0\nAspect=5").replace("PackHeight=63", "PackHeight=63\nAirTemp=-4\nRoughness=Smooth")
+    text += ("[CrystalLayerGrainDiameter2]\n2=1-2\n[Penetration]\nSki=10\nFoot=30\n[Wind]\nSpeed=Light\nDirection=South West\n"
+             "[Sky]\nCondition=Obscure\n[Precip]\nType=Snow\nRate=Very Light\n")
+    _, full, doc = exported(tmp_path / "a.PRO", text)
+    assert full["layers"][-1]["grain_size_2_mm"] == [1, 2] and full["aspect"] is None
+    for part in ("menu entry 5 in the file, probably SW", "skyCond>X<", "precipTI>-SN<", "position>SW<",
+                 "surfRoughness>rsm<", "surface grains: PPgp", 'penetrationSki uom="cm">10<', "second grain size 1-2 mm"):
+        assert part in doc, part
+
+
+def test_plus_place_rime_and_pit_bottom(tmp_path):
+    text = PLUS_TOPDOWN.replace("<grainType1>", '<grainType1 rimed="true">').replace(
+        "<SnowprofileObservationType>", '<SnowprofileObservationType location="Crowfoot Glades"><site>Enter Title 1 here'
+        ":Enter Title 2 here</site><precipType>NIL</precipType><skyCond><sky>-OVC</sky></skyCond>").replace(
+        'depthTop="60" depthBottom="0"', 'depthTop="60" depthBottom="47"')
+    o, full, doc = exported(tmp_path / "a.prx", text)
+    assert o["layers"][-1]["bottom_cm"] == 0 and full["layers"][-1]["bottom_cm"] == 47
+    assert o["layers"][0]["comment"] == "rimed" and full["layers"][0]["comment"] is None
+    assert "<caaml:name>Crowfoot Glades<" in doc and "Enter Title" not in doc and "every layer as rimed" in doc
+    assert "skyCond>OVC<" in doc and "Nothing recorded below 47 cm" in doc
+    (tmp_path / "a.prx").write_text(text + " ")  # not the file the record was read from
+    assert with_sheet_details(o) == (o, {})
+
+
+def test_v21_level_indicator_1_means_depths_from_the_surface(tmp_path):
+    p = tmp_path / "AC990304.PRO"
+    p.write_text(V21.replace("\n40\n0\n[TEMP", "\n100\n1\n[TEMP"))
+    o = parse_snowpro(p, "Etc/GMT+7")
+    got = [(ly["top_cm"], ly["bottom_cm"], ly["grain_form"]) for ly in o["layers"]]
+    assert got == [(100, 85, "DH"), (85, 84, "MFcr"), (84, 60, "DF")]
+    assert o["temperatures"] == [{"height_cm": 100, "t_c": -0.1}, {"height_cm": 60, "t_c": -3.0}]
+    assert o["tests"][0]["height_cm"] == 84 and "snowpro_2_level_indicator_heights_from_depths" in o["flags"]
