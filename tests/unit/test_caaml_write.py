@@ -133,3 +133,11 @@ def test_export_lists_what_it_cannot_convert_and_updates(tmp_path):
     assert (rep["new"], rep["removed"]) == (1, 1) and (out / "mine.txt").is_file()
     assert export([renamed], out, TZ)["new"] == 0
     assert len(list(csv.DictReader(open(out / "manifest.csv")))) == 1
+
+
+def test_the_file_says_how_a_date_was_settled(tmp_path):
+    for flags, want in ((["date_order_resolved_by_filename:3/2/2001"], "writes the date as 3/2/2001"),
+                        (["date_ambiguous:11/1/2001:a|b", "date_from_filename"], "Date doubtful: the file says 11/1/2001"),
+                        (["time_from_file_date_from_filename"], "The date is from the file's name"),
+                        (["file_date_2005-01-03_differs_from_filename_2005-01-04"], "To check: file date 2005-01-03")):
+        assert want in written(tmp_path, REC | {"flags": flags})[0].read_text()

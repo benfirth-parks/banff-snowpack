@@ -16,6 +16,7 @@ higher or HS is unknown.
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import json
 import re
@@ -25,6 +26,7 @@ from pathlib import Path
 
 from snowagent.obs.localtime import to_local
 from snowagent.obs.redact import strip_observer_text
+from snowagent.obs.snowpro import sheet_details
 from snowagent.obs.transcription import GRAIN_FORMS, load_all
 
 NS_V6 = "http://caaml.org/Schemas/SnowProfileIACS/v6.0.3"
@@ -37,7 +39,10 @@ WETNESS = {"D", "D-M", "M", "M-W", "W", "W-V", "V", "V-S", "S"}
 FRACTURE = {"SDN", "SP", "SC", "RES", "PC", "RP", "BRK", "Q1", "Q2", "Q3"}
 COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 SKY = {"CLR": "CLR", "CLEAR": "CLR", "FEW": "FEW", "SCT": "SCT", "SCATTERED": "SCT", "BKN": "BKN", "BROKEN": "BKN",
-       "OVC": "OVC", "OVERCAST": "OVC", "X": "X", "OBSCURED": "X"}
+       "OVC": "OVC", "OVERCAST": "OVC", "X": "X", "OBSCURED": "X", "OBSCURE": "X"}
+ROUGHNESS = {"smooth": "rsm", "sfrsm": "rsm", "wavy": "rwa", "concave furrows": "rcv", "convex furrows": "rcx",
+             "random furrows": "rrd"}
+BOILERPLATE = re.compile(r":?\s*enter title \d here|banff yoho kootenay:?\s*(national parks)?", re.I)
 CT_TAPS = {"E": (1, 10), "M": (11, 20), "H": (21, 30)}
 NO_RESULT = re.compile(r"NO ?(RESULTS?|FRACTURES?|FAILURES?)|NR|NF", re.I)
 
@@ -144,6 +149,10 @@ def _add_test(stb: list[ET.Element], t: dict, surface: float, bottom: float) -> 
     first element of a kind); a second result at the same depth starts another. The records do not say which column a
     result came from, so the grouping carries no meaning."""
     kind = (t.get("type") or "").lower()
+    old_rb = re.match(r"[\d.\s]*,\s*R\s*,\s*([1-7])\s*(,|$)", t.get("raw") or "") if not kind else None
+    if old_rb:  # SnowPro 2.1 keeps tests as "height,kind,result,comment"; R is the rutschblock
+        kind = "rb"
+        t = {**t, "result": "no failure" if old_rb[1] == "7" else f"RB{old_rb[1]}"}
     h = t.get("height_cm")
     depth = None if h is None else round(surface - h, 2)
     if depth is not None and not 0 <= depth <= bottom + 0.5:
@@ -155,7 +164,7 @@ def _add_test(stb: list[ET.Element], t: dict, surface: float, bottom: float) -> 
         tag, score = "ExtColumnTest", ect_score(t)
     elif kind in {"rb", "rutschblock"}:
         m = re.fullmatch(r"RB([1-6])", re.sub(r"\s", "", t.get("result") or ""))
-        tag, score = "RBlockTest", m[0] if m else None
+        tag, score = "RBlockTest", m[0] if m else "none" if NO_RESULT.fullmatch(t.get("result") or "") else None
     elif kind in {"pst", "propagationsaw"}:
         m = re.fullmatch(r"PST(\d+)/(\d+)\s*\(?(End|Arr|SF)\)?", t.get("result") or "")
         tag, score = "PropSawTest", m if m and int(m[1]) <= int(m[2]) else None
@@ -200,6 +209,8 @@ def _add_test(stb: list[ET.Element], t: dict, surface: float, bottom: float) -> 
 def _add_layer(strat: ET.Element, ly: dict, depth: float, thickness: float | None, note: str | None) -> None:
     e = _el(strat, "Layer")
     notes = [ly.get("date_tag"), ly.get("comment") or note]
+    if ly.get("grain_size_2_mm"):
+        notes.append(f"second grain size {'-'.join(_n(x) for x in ly['grain_size_2_mm'])} mm")
     hard, hard2 = ly.get("hardness"), ly.get("hardness_bottom")
     if hard in {"I-", "I+"}:
         notes.append(f"hardness written {hard}")
@@ -233,25 +244,92 @@ def _add_layer(strat: ET.Element, ly: dict, depth: float, thickness: float | Non
         _el(e, "wetness", ly["moisture"], uom="")
 
 
+def _precip_code(text: str | None) -> str | None:
+    """CAAML precipitation: nil, or snow, rain or both when the text opens with them; light when it says so."""
+    s = (text or "").strip().lower()
+    if re.fullmatch(r"no|none|no precipitation|nil\b.*", s):  # "Nil Very Light": a rate left over in the menu
+        return "Nil"
+    if s.startswith("mixed rain and snow"):
+        return "RASN"
+    kind = "SN" if re.match(r"snow\b|s-?\d", s) else "RA" if re.match(r"rain\b", s) else None
+    return f"-{kind}" if kind and re.search(r"\blight\b|\bs-?1\b|<", s) else kind
+
+
+def with_sheet_details(o: dict, source: Path | None = None) -> tuple[dict, dict]:
+    """(record, header) with what the pit's SnowPro file holds and the record does not; the record is not changed.
+    (record, {}) for other sources, and when the original is missing or is not the file the record was read from."""
+    fmt = (o.get("provenance") or {}).get("source_format") or ""
+    path = source or Path(o.get("source_file") or "")
+    if not fmt.startswith("snowpro") or not path.is_file() or \
+            hashlib.sha256(path.read_bytes()).hexdigest() != o["source_sha256"]:
+        return o, {}
+    d = sheet_details(path)
+    o, notes = {**o}, [d.get("notes")]
+    if fmt == "snowpro_plus_xml":  # the record's site name is the printed title, often the program's own words
+        title = BOILERPLATE.sub("", o.get("site_name_as_written") or "").strip(" :") or None
+        o["site_name_as_written"] = d["site"] or title or (None if o.get("site_key") else path.stem)
+        if title and d["site"] and title.lower() != d["site"].lower():
+            notes.append(f"Title on the sheet: {title}.")
+    for k in ("aspect", "slope_deg"):
+        if o.get(k) is None:
+            o[k] = d.get(k)
+    extra = d["layers"]
+    if [ly["top_cm"] for ly in o["layers"]] == [e["top_cm"] for e in extra]:
+        all_rimed = len(extra) > 1 and all(e["rimed"] for e in extra)
+        if all_rimed:
+            notes.append("The file marks every layer as rimed, most likely a program default; left out.")
+        layers = []
+        for i, (ly, e) in enumerate(zip(o["layers"], extra, strict=True)):
+            ly = {**ly, "grain_size_2_mm": e["grain_size_2_mm"], "moisture": ly.get("moisture") or e["moisture"]}
+            if all_rimed:
+                parts = (ly.get("comment") or "").split("; ")
+                parts.remove("rimed")
+                ly["comment"] = "; ".join(parts) or None
+            if i == len(extra) - 1 and e["bottom_cm"] is not None and ly["bottom_cm"] < e["bottom_cm"] < ly["top_cm"]:
+                ly["bottom_cm"] = e["bottom_cm"]  # the pit stopped here; the record runs the layer to the ground
+                notes.append(f"Nothing recorded below {_n(e['bottom_cm'])} cm above the ground.")
+            layers.append(ly)
+        o["layers"] = layers
+    return o, {**d, "notes": " ".join(n for n in notes if n) or None}
+
+
+def _date_notes(flags: list[str]) -> list[str]:
+    """How the date was settled when the file did not give it plainly."""
+    out = []
+    for f in flags:
+        kind, _, rest = f.partition(":")
+        if kind.startswith("date_order_resolved_by_"):
+            out.append(f"The file writes the date as {rest}; the file's name settled the order of day and month.")
+        elif kind == "date_ambiguous":
+            out.append(f"Date doubtful: the file says {rest.split(':')[0]}, which does not fit the file's name.")
+        elif f.startswith(("printed_date_", "printed_site_name_", "file_date_")):
+            out.append(f"To check: {f.replace('_', ' ')}.")
+    if any(f in flags for f in ("date_from_filename", "time_from_file_date_from_filename")):
+        out.append("The date is from the file's name.")
+    return out
+
+
 def _add_weather(meas: ET.Element, head: dict) -> None:
     sky, precip, wind, air = (head.get(k) for k in ("sky", "precipitation", "wind", "air_temp_c"))
-    if not any(x is not None for x in (sky, precip, wind, air)):
+    coded = head.get("weather_notes") or []
+    if not any(x not in (None, "") for x in (sky, precip, wind, air)) and not coded:
         return
     w = _el(meas, "weatherCond")
     _comment(w, _text(*(f"{k} as written: {v}" for k, v in (("sky", sky), ("precipitation", precip), ("wind", wind))
-                        if v)))
-    code = SKY.get(re.split(r"[\s/]", sky.strip().upper())[0]) if sky else None
+                        if v), *coded))
+    code = SKY.get(re.split(r"[\s/]", sky.strip().upper().lstrip("-"))[0]) if sky else None
     if code:
         _el(w, "skyCond", code)
-    if precip and precip.strip().lower() in {"no", "none", "nil", "no precipitation"}:
-        _el(w, "precipTI", "Nil")
+    if _precip_code(precip):
+        _el(w, "precipTI", _precip_code(precip))
     if air is not None and -110 <= air <= 60:
         _el(w, "airTempPres", _n(air), uom="degC")
     if wind:
         words = re.split(r"[\s,/]+", wind.strip().upper())
         if "CALM" in words:  # other speeds stay in the comment: niViz shows CAAML's letter classes as "NaN km/h"
             _el(w, "windSpd", "0", uom="ms-1")
-        direction = next((x for x in words if x in COMPASS), None)
+        named = {"NORTH", "SOUTH", "EAST", "WEST"}
+        direction = aspect(" ".join(x for x in words if x in named)) or next((x for x in words if x in COMPASS), None)
         if direction and "CALM" not in words:
             _el(w, "windDir/AspectPosition/position", aspect(direction))
 
@@ -291,9 +369,7 @@ def to_caaml(o: dict, tz: str, transcription: dict | None = None) -> bytes:
         notes.append("Time of day not recorded.")
     if o.get("location_qc"):
         notes.append("The recorded GPS position is doubtful: " + ", ".join(o["location_qc"]) + ".")
-    for f in flags:
-        if f.startswith(("printed_date_", "printed_site_name_")):
-            notes.append(f"To check: {f.replace('_', ' ')}.")
+    notes += _date_notes(flags)
     if hs is None:
         notes.append("Snow depth not recorded.")
 
@@ -332,8 +408,14 @@ def to_caaml(o: dict, tz: str, transcription: dict | None = None) -> bytes:
     if hs is not None:
         _el(meas, "snowPackCond/hS/Components/height", _n(hs), uom="cm")
     foot, ski = head.get("foot_pen_cm"), head.get("ski_pen_cm")
-    if foot is not None or ski is not None:
+    rough, grains = head.get("surface_roughness"), head.get("surface_grains")
+    if any(x is not None for x in (foot, ski, rough, grains)):
         surf = _el(meas, "surfCond")
+        code = ROUGHNESS.get((rough or "").lower())
+        _comment(surf, _text(f"surface grains: {grains}" if grains else None,
+                             f"surface roughness as written: {rough}" if rough and not code else None))
+        if code:
+            _el(surf, "surfFeatures/Components/surfRoughness", code)
         for tag, v in (("penetrationFoot", foot), ("penetrationSki", ski)):
             if v is not None:
                 _el(surf, tag, _n(v), uom="cm")
@@ -351,6 +433,11 @@ def to_caaml(o: dict, tz: str, transcription: dict | None = None) -> bytes:
                          f"{'above' if d < 0 else 'below'} the surface.")
         else:
             temps.append((d, t["t_c"]))
+    if len(temps) > 2:
+        (d0, t0), (d1, t1) = min(temps), max(temps)
+        if hs is not None and d1 >= surface - 5 and d1 - d0 > 30 and t1 < t0 - 3:
+            notes.append(f"To check: the ground ({_n(t1)} C) is colder than the surface ({_n(t0)} C); the temperatures "
+                         "may have been entered the other way up. As recorded.")
     if temps:
         prof = _el(meas, "tempProfile")
         _el(prof, "tempMetaData")
@@ -434,7 +521,8 @@ def export(observed: list[dict], out: Path, tz: str, transcriptions: Path | None
                "date": (o.get("obs_time_utc") or "")[:10], "layers": len(o["layers"]), "not_converted": ""}
         rows.append(row)
         try:
-            doc = to_caaml(o, tz, readings.get(o["source_sha256"]))
+            o, sheet = with_sheet_details(o)
+            doc = to_caaml(o, tz, readings.get(o["source_sha256"]) or {"header": sheet})
         except ValueError as exc:
             row["not_converted"] = str(exc)
             continue
