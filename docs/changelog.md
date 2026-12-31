@@ -4,6 +4,7 @@
 - CAAML files from SnowPro originals now carry the real place name (194 pits had the program's title), air temperature, foot and ski penetration, sky, precipitation, wind, aspect, slope, surface grains, second grain size and wetness, and 33 old rutschblock results in their own element. Dates taken from or settled by a file name say so.
 - Old grain codes 5b, 5c and 4b get the right subtype in the pit records (46 entries, 33 pits). The main grain type, scores, models and training do not change.
 - Seven SnowPro 2.1 pits of 1998 and 1999 were stored upside down (entered as depths from the surface) and are now turned the right way. None is at a study plot or in the lab cases.
+- Nine misread hardness values in seven chart pits are corrected, and one repeated pit is left out, in the CAAML files only (`observations/caaml_corrections.json`). The pit records behind training and scoring are unchanged.
 
 ## 2026-12-31 lab and site: hazard by start zone, first test, on the research page
 - The area is split into 683 hexagons (2.5 km), ten forecast regions and 3,342 start zones. The main model ran at 669 start zones for ten past winters.

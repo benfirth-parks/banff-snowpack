@@ -411,11 +411,12 @@ def obs_caaml(
     """Write every pit as a CAAML v6 snow profile file (ADR-1020). Run `snowagent obs profiles` first."""
     import yaml
 
-    from snowagent.obs.caaml_write import export, load_observed
+    from snowagent.obs.caaml_write import CORRECTIONS, export, load_observed
     from snowagent.obs.inventory import DEFAULT_CONFIG
 
     tz = yaml.safe_load(Path(DEFAULT_CONFIG).read_text())["time_zone"]
-    rep = export(load_observed(observed), out, tz, transcriptions, zip_path)
+    rep = export(load_observed(observed), out, tz, transcriptions, zip_path,
+                 CORRECTIONS if CORRECTIONS.is_file() else None)
     typer.echo(json.dumps(rep, indent=1))
     if rep["read_back_problems"]:
         raise typer.Exit(code=1)

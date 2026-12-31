@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import csv
+import json
 
 import pytest
 
@@ -156,3 +157,17 @@ def test_precipitation_codes():
     assert {_precip_code(x) for x in light} == {"-SN"}
     assert [_precip_code(x) for x in ("Snow 2cm/hr", "S2", "NO", "Nil Light", "Rain", "Mixed Rain and Snow", None)] == [
         "SN", "SN", "Nil", "Nil", "RA", "RASN", None]
+
+
+def test_corrections_reach_the_file_and_not_the_record(tmp_path):
+    fixes = tmp_path / "fixes.json"
+    fix = {"hardness": [{"top_cm": 100, "bottom_cm": 70.5, "was": "F", "is": "4F"},
+                        {"top_cm": 70, "bottom_cm": 0, "was": "K", "is": "P"}]}  # no longer the misread value: left alone
+    copy_of = copy.deepcopy(REC) | {"profile_id": "copy", "source_sha256": "f" * 64}
+    fixes.write_text(json.dumps({"pits": {REC["source_sha256"]: fix, "f" * 64: {"same_pit_as": REC["profile_id"]}}}))
+    before = copy.deepcopy(REC)
+    rep = export([REC, copy_of], tmp_path / "out", TZ, corrections=fixes)
+    f = tmp_path / "out" / "2025-2026" / f"{REC['profile_id']}.caaml"
+    assert REC == before and rep["read_back_problems"] == {} and "same pit as" in rep["not_converted"]["copy"]
+    assert [ly["hardness"] for ly in parse_caaml_v6(f, TZ)["layers"]] == ["4F", "F-", "4F+"]
+    assert "100-70.5 cm is 4F, first read as F" in f.read_text()

@@ -33,6 +33,7 @@ NS_V6 = "http://caaml.org/Schemas/SnowProfileIACS/v6.0.3"
 NS_GML = "http://www.opengis.net/gml"
 CRS84 = "urn:ogc:def:crs:OGC:1.3:CRS84"
 MANIFEST = "manifest.csv"
+CORRECTIONS = Path("observations/caaml_corrections.json")
 HARDNESS = {f"{h}{s}" for h in ("F", "4F", "1F", "P", "K") for s in ("-", "", "+")} | {
     "I", "F-4F", "4F-1F", "1F-P", "P-K", "K-I"}
 WETNESS = {"D", "D-M", "M", "M-W", "W", "W-V", "V", "V-S", "S"}
@@ -294,6 +295,22 @@ def with_sheet_details(o: dict, source: Path | None = None) -> tuple[dict, dict]
     return o, {**d, "notes": " ".join(n for n in notes if n) or None}
 
 
+def corrected(o: dict, fix: dict | None) -> tuple[dict, str | None]:
+    """The record with misread hardness values put right, and a sentence for the file. A value that is no longer the
+    misread one is left alone. ValueError for a second copy of a pit under a wrong date."""
+    if not fix:
+        return o, None
+    if fix.get("same_pit_as"):
+        raise ValueError(f"same pit as {fix['same_pit_as']}, with a wrong printed date")
+    layers, notes = [dict(ly) for ly in o["layers"]], []
+    for h in fix["hardness"]:
+        for ly in layers:
+            if (ly["top_cm"], ly["bottom_cm"], ly.get("hardness")) == (h["top_cm"], h["bottom_cm"], h["was"]):
+                ly["hardness"] = h["is"]
+                notes.append(f"{_n(h['top_cm'])}-{_n(h['bottom_cm'])} cm is {h['is']}, first read as {h['was']}")
+    return {**o, "layers": layers}, f"Hardness corrected against the sheet: {'; '.join(notes)}." if notes else None
+
+
 def _date_notes(flags: list[str]) -> list[str]:
     """How the date was settled when the file did not give it plainly."""
     out = []
@@ -506,11 +523,12 @@ def read_back_problems(path: Path, o: dict, tz: str) -> list[str]:
 
 
 def export(observed: list[dict], out: Path, tz: str, transcriptions: Path | None = None,
-           zip_path: Path | None = None) -> dict:
+           zip_path: Path | None = None, corrections: Path | None = None) -> dict:
     """Write ``<season>/<profile_id>.caaml`` for every pit (one file for repeated exports of the same pit) and
     ``manifest.csv``, which also lists the pits not converted and why. Unchanged files are left alone; a file an earlier
     run wrote whose pit is gone or renamed is removed. Every file written is read back and compared."""
     readings = {d.get("source_sha256"): d for _p, d in load_all(transcriptions)} if transcriptions else {}
+    fixes = json.loads(corrections.read_text())["pits"] if corrections else {}
     out.mkdir(parents=True, exist_ok=True)
     before = {r["file"] for r in csv.DictReader(open(out / MANIFEST, newline=""))
               if r["file"]} if (out / MANIFEST).is_file() else set()
@@ -523,7 +541,12 @@ def export(observed: list[dict], out: Path, tz: str, transcriptions: Path | None
         rows.append(row)
         try:
             o, sheet = with_sheet_details(o)
-            doc = to_caaml(o, tz, readings.get(o["source_sha256"]) or {"header": sheet})
+            o, said = corrected(o, fixes.get(o["source_sha256"]))
+            reading = readings.get(o["source_sha256"]) or {"header": sheet}
+            if said:
+                head = reading.get("header") or {}
+                reading = {**reading, "header": {**head, "notes": " ".join(x for x in (head.get("notes"), said) if x)}}
+            doc = to_caaml(o, tz, reading)
         except ValueError as exc:
             row["not_converted"] = str(exc)
             continue
