@@ -4,6 +4,85 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2026-12-31",
+   "written_utc": "2026-12-31T13:38:12Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "dab696a510",
+    "settings_fingerprint": "a061ede237",
+    "chosen_utc": "2026-12-29T23:53:11+00:00",
+    "changed": false,
+    "previous_id": null,
+    "settings_changed": []
+   },
+   "items": [
+    {
+     "kind": "check",
+     "text": "An independent recheck of the evolved model's new layer drawing, rebuilt from the raw files with separate scripts and with networks that had never seen the winter being scored, confirms the gain at Banff: +0.97 project composite points weather-only (90% range +0.46 to +1.57; better in 17 of 25 winters) and +0.53 profile-initialised (+0.10 to +0.97; 15 of 25). At Parker Ridge (+0.27 and +0.75) the gain is within chance. Most model settings were still tuned on these winters, so only this winter's blind test measures absolute skill.",
+     "verdict": "info",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "check",
+     "text": "The same recheck found that the site set-up's scores on past winters run 1.1 (weather-only) and 0.9 (profile-initialised) project composite points high at Banff, and 2.4 and 1.8 at Parker Ridge, because 18 of the 21 networks it averages saw any given past winter; those scores are not measures of skill.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "From a pit, the evolved model finds slightly fewer real facet layers than before the new drawing (73 to 69 per 100 pits at Banff) but draws fewer false ones (40 to 33). Two fixes failed. Letting the simulated column's own facets outweigh the networks found 1 more real facet layer per 100 Banff pits for 6 more false ones, -0.45 to -0.51 project composite points. Networks trained further with missed facets weighted 1.5 to 3 times called facets more often but not in the right places: at three times, 1.3 more real and 8.0 more false per 100 Banff pits, -0.60 points.",
+     "verdict": "no gain",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "The evolved model's 80% depth ranges are too narrow: they held the pit depth 68% of the time weather-only and 74% profile-initialised at Banff, 62% at Parker Ridge. A widening factor for each area and run type, chosen on the other winters, brought coverage to 78 to 79% and improved the interval score in all four groups (within chance), but lowered the project composite by 0.07 to 0.37, whose range term rewards a narrow range more than it charges for a miss; not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "Training the same recipe many times and keeping the runs with the best training score (the four best of each of four sets, 168 stored trainings in all, scored on each set's 11 or 12 withheld winters) no longer passes with the new layer drawing: +0.26 project composite points at Banff over an average training (90% range +0.03 to +0.50), against a required +0.5 and +0.59 with the old drawing. None of the 16 kept models scored above the current site model. Several starts remain a sound habit for the spring retrain, worth about +0.3 at Banff.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "best-of-many-2026-12-30"
+    },
+    {
+     "kind": "test",
+     "text": "Three more repeats of the quick 25-winter test of the facet-growth-hours version all passed its rule: better than standard SNOWPACK in 17, 18 and 19 of the 25 withheld winters, by 1.5 to 1.9 project composite points a winter (the best: 64.1 against 61.8, untrained model 60.2). Across seven repeats the edge is 1.0 to 1.9 points a winter and one repeat fails. These are winter tests, not a promotion check; no model change.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Three-day forecasts of the evolved model against the plot sensors (76 day-1 checks, kept as issued): the day-1 change in snow depth missed by 1.7 cm on average against 3.5 cm for assuming no change, and day 3 by 3.7 against 6.1 cm; day-1 air temperature missed by 2.9 °C. On snow days the day-1 forecasts gave 61 of the 107 cm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Snow load against the Goat's Eye snow pillow: the evolved model holds 195 mm of water against 181 mm measured (8% heavier), above the usual gap for the month, with mean density 215 against 213 kg/m³. Over the last seven days the model added 25 mm and the pillow 20 mm, and on five loading days the day-1 forecasts gave 37 of the 44 mm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Regional map against this winter's field profiles (13 pits, scored on the map as issued on each pit's day): unchanged from 30 December, with the modelled layer type matching 77.6% of pit depth against 80.3% for the fixed reference picture, mean depth 16.0 cm short, and 15 of 16 pit weak layers present, none extra; none of 7 buried surface hoar layers resolved. Against 55 public backcountry reports: facets agree 31 of 32, snow depth 13 of 22, crusts 7 of 15, depth hoar 8 of 11, surface hoar 0 of 21.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    }
+   ],
+   "references": []
+  },
+  {
    "date": "2026-12-30",
    "written_utc": "2026-12-30T13:44:10Z",
    "main_model": {
