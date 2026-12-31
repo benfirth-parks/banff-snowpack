@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 lab: wide-start seeds 94 and 95 pass against SNOWPACK under ADR-243, both fail against the main model
+- Seed 94 (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s-adr243`): reduced check, 3 held-out winters. Pooled 0.667 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against today's main model: pooled -0.9, wins 0, losses 3. FAIL. About 15 min.
+- Seed 95 (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s-adr243`): pooled 0.661 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against the main model: pooled -1.5, wins 0, losses 3. FAIL. About 16 min.
+- Both carry the ADR-243 caveats: the hardness fix in use was fitted on the three held-out winters, and the training history of the starting genomes is not recorded. Clean re-checks on the hardness refit that leaves those winters out (`hardfix-refit-clean-s118-s119-2026-12-24`) are queued on the Mac. No promotion. Docs only; no model, score, site or config change.
+
 ## 2026-12-31 lab: independent audit of the main model dab696a510; two tests, neither adopted
 - The reported gain of the new drawing (ADR-960, with ADR-961) was recomputed from the raw files with separate scripts. With networks that never saw the winter: Banff +0.97 / +0.53 (weather only / from a pit), Parker Ridge +0.27 / +0.75. It holds at Banff; Parker is inside chance.
 - Third test, same day: networks trained on with missed facets weighted 1.5 to 3 times (fails: mostly adds false facet layers).
