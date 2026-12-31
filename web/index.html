@@ -21,29 +21,29 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./" aria-current="page">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./" aria-current="page">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <header class="page-head">
   <div>
-    <h1 id="today-title">Simulated snowpack at the study plots</h1>
-    <p class="sub">The site's main snowpack model at five study plots in Banff, Jasper and Yoho, built from the weather and
-      restarted from the latest pit dug at each plot. <span id="today-when"></span></p>
+    <h1 id="today-title">Today</h1>
+    <p class="sub" id="today-when">Simulated snowpack at the study plots.</p>
   </div>
   <p class="label">EXPERIMENTAL snowpack-structure simulation for expert decision support. Not an avalanche forecast, danger rating or operational guidance.</p>
 </header>
 
 <main>
+  <section class="data-warnings today-warn" id="today-warn" aria-label="Input problems" hidden></section>
   <section class="plots" id="plots" aria-label="Study plots" aria-busy="true"><p class="note">Loading today's snowpack…</p></section>
   <div class="legend grains" id="today-legend"></div>
   <p class="note"><a href="plot-sheet.html">Print all the plots, one page each</a></p>
 
-  <section class="card about today-about">
-    <h2>What you are looking at</h2>
-    <p>Each card shows the main model's snowpack at the plot for the latest hour with measured weather: the snow depth,
-      how much it changed over the last 7 days, the model's depth in 3 days on the forecast weather, and the day in plain
-      sentences: what the pack is made of, the buried weak layer to watch first, and what changed since the last pit. The small column is the layering from the surface down to the ground, coloured
-      by grain form. Open a card for the full profile, the pits, the weather that built it and the scores.</p>
-<p>The ten-day part runs today's snowpack on through 11 runs of a weather ensemble. The range is set so that 8 in 10 past winters' sensor readings fell inside it; it is wide by day ten because the weather is. The second small column is the run most like the others: one likely picture, not a promise. It is shown at the three Banff-area plots where it was tested and held up, from November to early April. Chances of a crust or a weak layer ten days ahead were tested too and were not good enough to show.</p>
+  <details class="card about today-about"><summary>What you are looking at, and how far to trust it</summary>
+    <p>Each card shows the main model's snowpack at the plot for the latest hour with measured weather: the snow depth and
+      its change over the last 7 days, the layers from the surface down to the ground, the buried weak layer to watch first,
+      the depth in 3 days on the forecast weather, and how the depth compares with the same date in past winters. All the
+      drawings share one height scale. "More detail" adds the day in plain sentences, the weather models one by one, the
+      ten-day range and what to check when you dig. Open a profile for the pits, the weather that built it and the scores.</p>
+    <p>The ten-day part runs today's snowpack on through 11 runs of a weather ensemble. The range is set so that 8 in 10 past winters' sensor readings fell inside it; it is wide by day ten because the weather is. The small column beside it is the run most like the others: one likely picture, not a promise. It is shown at the three Banff-area plots where it was tested and held up, from November to early April. Chances of a crust or a weak layer ten days ahead were tested too and were not good enough to show.</p>
     <p>The sentences are written by fixed rules from the model's own numbers. They leave out what past pits show the model does poorly: the
       date a layer was buried, how hard a weak layer is, and whether one has healed or is rounding. Bands under about 5 cm, thin crusts among them, are left out. At past pits the change in depth
       since the last pit was off by about 8 cm in Banff and 12 cm at Parker Ridge. Where the model said older snow got harder, the next
@@ -72,8 +72,9 @@
       has been trained on its pits, so expect larger errors there. Each is a model of one flat study plot, with no slope, aspect or wind loading.
       <a href="how-it-works.html">How it works</a> · <a href="research.html">How good is it?</a> ·
       <a href="weak-layers.html">Weak layer tracker</a></p>
-  </section>
+  </details>
 </main>
+<script src="common.js"></script>
 <script src="what-to-check.js"></script>
 <script src="since-pit.js"></script>
 <script src="trust-less.js"></script>

@@ -8,31 +8,26 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23184f95'/%3E%3Crect x='6' y='8' width='20' height='4' fill='%23ffde00'/%3E%3Crect x='10' y='14' width='16' height='4' fill='%23ffccd9'/%3E%3Crect x='14' y='20' width='12' height='4' fill='%23b2edff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .rm { max-width: 1240px; margin: 0 auto; padding: 0 16px 40px; }
-  .rm h2 { font-size: 18px; margin: 28px 0 6px; letter-spacing: -0.01em; }
-  .rm h3 { font-size: 15px; margin: 14px 0 4px; }
-  .rm p, .rm li { font-size: 14.5px; max-width: 80ch; }
-  .rm .small { font-size: 12.5px; color: var(--text-secondary); }
-  .rm .muted { color: var(--text-secondary); }
-  .notchecked { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-    color: var(--warn-ink); background: var(--warn-bg); border: 1px solid var(--warn-ink); border-radius: 4px; padding: 1px 7px; vertical-align: 3px; }
-  .filters-wrap summary { cursor: pointer; font-size: 14px; color: var(--accent); margin: 6px 0; }
-  .warnbox p { margin: 6px 0 0; max-width: 80ch; }
-  .warnbox summary { cursor: pointer; font-weight: 600; }
-  .warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 9px 12px; font-size: 13.5px; margin: 12px 0; max-width: none !important; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0; font-size: 13.5px; }
-  .bar select { font: inherit; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
-  .bar label { max-width: 100%; }
+  .rm { max-width: 1240px; }
+  .rm [hidden] { display: none !important; }
+  .rm h3 { font-size: 15px; margin: 16px 0 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 14px 0 10px; }
+  .bar label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text-secondary); min-width: 0; max-width: 100%; }
+  .bar .tick { flex-direction: row; align-items: center; min-height: 36px; font-size: 13.5px; }
+  .rm select { font: inherit; font-size: 14.5px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); max-width: 100%; }
+  #weekwrap { flex: 0 1 270px; } #week { width: 100%; height: 36px; margin: 0; }
+  .pick { color: var(--text-secondary); border-left: 3px solid var(--grid); padding: 4px 0 4px 14px; margin: 0; }
+  #detail h2 { margin-top: 0; } #detail { scroll-margin-top: 10px; }
   .filters { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 10px; font-size: 13px; }
   .fgroup { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
   .fgroup > span { color: var(--text-secondary); margin-right: 2px; }
   .fchip { font: inherit; font-size: 12.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; }
   .fchip.on { background: var(--accent); border-color: var(--accent); color: var(--page); }
   .fchip.clear { border-style: dashed; }
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-  #map { position: relative; height: 640px; overflow: hidden; border-radius: 6px; background: var(--grid); touch-action: none; cursor: grab; user-select: none; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .grid2 { gap: 12px; grid-template-columns: minmax(0, 1fr); } }
+  #map { position: relative; height: 720px; overflow: hidden; border-radius: 6px; background: var(--grid); touch-action: none; cursor: grab; user-select: none; }
+  @media (max-width: 860px) { #map { height: 62vh !important; min-height: 380px; } .bar label { flex: 1 1 100%; } .bar .tick { flex: 0 1 auto; } #weekwrap { flex: 1 1 100%; } }
   #map.drag { cursor: grabbing; }
   #map img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
   #map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -45,7 +40,7 @@
   #map text { font-size: 11.5px; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; fill: #222; pointer-events: none; }
   #map .pitcheck { fill: #fff; stroke: #222; stroke-width: 1.6; }
   #map text.pitnum { font-size: 10px; font-weight: 600; stroke: none; }
-  #profile text.relnum { fill: var(--text-secondary); font-size: 11.5px; }
+  #profile text.relnum { fill: var(--text-secondary); }
   #map text.plot { font-style: italic; fill: #184f95; }
   .zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
   .zoom button { width: 30px; height: 30px; font-size: 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
@@ -59,6 +54,7 @@
   .rm table { font-size: 13px; border-collapse: collapse; width: 100%; }
   .rm td, .rm th { padding: 4px 7px; border-bottom: 1px solid var(--grid); text-align: left; }
   .rm td.n, .rm th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rm th, .rm td { white-space: normal; }
   .rm th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
   #detail[hidden] { display: none; }
   .spot-title { font-size: 17px; font-weight: 650; margin: 0 0 2px; }
@@ -72,121 +68,108 @@
   #season text, #profile text { font-size: 11px; fill: var(--text-muted); }
   #profile text.lab { fill: var(--text-primary); }
   .grains { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); margin: 6px 0; }
-  .soon { border: 1px dashed var(--axis); border-radius: 8px; padding: 10px 14px; }
+  .rsh { margin: 8px 0; font-size: 13.5px; }
+  #more { margin-top: 18px; }
+  @media (max-width: 860px) {
+    .snapbar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .snapbar .fchip { flex: none; padding: 6px 10px; }
+    #profile svg[viewBox^="0 0 560"] text { font-size: 13px; } #season text { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html" aria-current="page">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html" aria-current="page">Map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
-<header class="page-head">
-  <div>
-    <h1>Regional snowpack map <span class="notchecked">Checked once on held-back winters</span></h1>
-    <p class="sub">The main snowpack model run at sample spots across Banff, Yoho and Kootenay.
-      <a href="research.html#region">What we found</a></p>
-  </div>
-  <p class="label">Research preview. Snow depth, facets and melt-out were checked once on three held-back winters (2023-24 to 2025-26); instability and the persistent-slab signal did not hold up and stay experimental. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
-</header>
+<div class="rs rm">
+  <h1>Regional snowpack map <span class="muted" style="font-weight:400">(research preview)</span></h1>
+  <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> Modelled snow on sample slopes in Banff, Yoho and
+    Kootenay. Snow depth, facets and melt-out were checked once, on three past winters. The instability numbers did not hold up
+    and stay experimental.</p>
 
-<div class="rm">
-  <details class="warnbox" id="checks"><summary>How far to trust this map</summary>
-    <p id="label">Loading…</p>
-    <p id="live-label" hidden></p>
-  </details>
-  <p>Each dot is a real 30 m patch of slope, picked to cover every mix of zone, height, aspect and steepness. The
-    model grew a snowpack at each one for every past winter from reanalysis weather, with snowfall scaled to the
-    nearest snow station. Colour the dots by a season number, narrow them down with the filters, then click a dot to
-    see its snow profile, its winter and its terrain. When this winter's daily run is on hand, "This winter" under
-    Winter shows today's modelled snowpack and the forecast at the named places and snow stations.</p>
-
-  <div class="bar">
-    <label>Model setting <select id="variant"></select></label>
+  <div class="bar" id="controls">
     <label>Winter <select id="winter"></select></label>
     <label>Colour by <select id="metric"></select></label>
-    <label id="weekwrap" hidden><span id="weekname">Week</span> <input type="range" id="week" min="0" max="0" value="0" style="vertical-align:middle"> <span id="weeklab"></span></label>
-    <label><input type="checkbox" id="heat"> Heat map</label>
-    <label hidden><input type="checkbox" id="pitchecks"> Past pit checks</label>
-    <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
+    <label id="weekwrap" hidden><span><span id="weekname">Week</span> <span id="weeklab" class="muted"></span></span> <input type="range" id="week" min="0" max="0" value="0"></label>
   </div>
-  <details class="filters-wrap"><summary>Filter spots by zone, height, aspect and steepness</summary>
-  <div class="filters" id="filters"></div>
-  </details>
 
   <div class="grid2">
-    <div class="card">
-      <div id="map" aria-label="Map of the sample spots; drag to move, scroll or use the buttons to zoom">
+    <div>
+      <div id="map" aria-label="Map of the sample spots; drag to move, pinch, scroll or use the buttons to zoom">
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit the whole region" title="Fit">⤢</button></div>
         <img id="mapimg" alt="">
         <canvas id="heatcanvas" style="position:absolute;inset:0;pointer-events:none"></canvas>
         <svg id="mapsvg"></svg>
       </div>
       <div class="legend" id="legend"></div>
-      <p class="small">Shaded relief from the 30 m national elevation model (MRDEM-30), shown at 90 m. Park boundaries are
-        not drawn. Blue italic names are the four study plots; squares are the snow stations that set each spot's snowfall. Highways
+      <p class="small" id="legend-note"></p>
+      <details class="fold"><summary>More map options</summary>
+        <div class="bar">
+          <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
+          <label class="tick"><input type="checkbox" id="heat"> Smooth colours between spots</label>
+          <label class="tick" hidden><input type="checkbox" id="pitchecks"> Past pit checks</label>
+        </div>
+        <div class="filters" id="filters"></div>
+        <p class="small">Shaded relief from the 30 m national elevation model (MRDEM-30), shown at 90 m. Park boundaries are
+        not drawn. Blue italic names are four of the five study plots; squares are the snow stations that set each spot's snowfall. Highways
         from the National Road Network.</p>
+      </details>
     </div>
-    <div>
-      <div class="card rose">
-        <h3 style="margin-top:0">By aspect and height <span class="small" id="rose-sub"></span></h3>
-        <div id="rose"></div>
-        <p class="small">Centre is the highest band, outside the lowest. Each cell averages the spots shown. Click a cell
-          to filter to that aspect and height.</p>
-      </div>
-      <div class="card" style="margin-top:12px" id="groups-card" hidden>
-        <h3 style="margin-top:0">Groups of similar snowpacks</h3>
-        <div id="groups" style="overflow-x:auto"></div>
-      </div>
-      <div class="card" style="margin-top:12px">
-        <h3 style="margin-top:0" id="zone-h">By zone and height</h3>
-        <div id="zonetable" style="overflow-x:auto"></div>
-      </div>
-      <div class="card" style="margin-top:12px" id="named-card" hidden>
-        <h3 style="margin-top:0">Named places</h3>
-        <p class="small">Highway avalanche paths are Parks Canada's closure areas on the Icefields Parkway, the Trans-Canada
-          through Yoho and Highway 93 South; the model runs at two start-zone slopes facing the road. Touring areas are
-          Parks Canada rated ski trips, with four slopes (north, east, south, west) each. Locations from public
-          government data; the slopes are real 30 m cells picked by rule, not surveyed start zones.</p>
-        <div id="named" style="max-height:340px;overflow-y:auto"></div>
-      </div>
+    <div id="side">
+      <p class="pick" id="pick">Tap a spot on the map to see its snow profile, its winter and its terrain. Triangles are highway avalanche
+        paths, diamonds are ski touring areas and squares are snow stations.</p>
+      <section id="detail" hidden>
+        <h2 id="detail-h">Spot</h2>
+        <p class="spot-title" id="spot-title"></p>
+        <h3>Snow profile</h3>
+        <div class="snapbar" id="snaps"></div>
+        <p id="profile-sum"></p>
+        <div id="profile"></div>
+        <div class="grains" id="grains"></div>
+        <p class="small" id="profile-rel"></p>
+        <h3>The winter at this spot</h3>
+        <label class="small">Winter <select id="dwinter"></select></label>
+        <div id="season"></div>
+        <p class="small" id="season-note"></p>
+        <div id="forecastbox"></div>
+        <div id="rshbox" hidden></div>
+        <details class="fold"><summary>Terrain and how this spot was run</summary>
+          <p class="small" id="spot-sub"></p>
+          <div class="terrain" id="terrain"></div>
+        </details>
+      </section>
     </div>
   </div>
 
-  <section id="detail" hidden>
-    <h2 id="detail-h">Spot</h2>
-    <div class="card">
-      <p class="spot-title" id="spot-title"></p>
-      <p class="small" id="spot-sub"></p>
-      <div class="terrain" id="terrain"></div>
-    </div>
-    <div class="grid2" style="margin-top:12px">
-      <div class="card">
-        <h3 style="margin-top:0">The winter at this spot</h3>
-        <div class="bar" style="margin:4px 0">
-          <label>Winter <select id="dwinter"></select></label>
-          <label><input type="checkbox" id="compare"> Compare model settings</label>
-        </div>
-        <div id="season"></div>
-        <p class="small" id="season-note"></p>
-      </div>
-      <div class="card">
-        <h3 style="margin-top:0">Snow profile</h3>
-        <div class="snapbar" id="snaps"></div>
-        <p id="profile-sum" style="margin:4px 0"></p>
-        <div id="profile"></div>
-        <p class="small" id="profile-rel"></p>
-      </div>
-    </div>
-    <div class="card" style="margin-top:12px" id="rshbox" hidden></div>
-    <div class="grains" id="grains"></div>
-    <div class="soon card" style="margin-top:12px" id="forecastbox">
-      <h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3>
-      <p class="small">The goal is a profile for any spot from today's station readings plus the weather forecast, using the
-        same model.</p>
-    </div>
+  <section id="more">
+  <details class="fold"><summary>By aspect and height <span class="small" id="rose-sub"></span></summary>
+    <div class="rose" id="rose"></div>
+    <p class="small">Centre is the highest band, outside the lowest. Each cell averages the spots shown. Tap a cell to filter the
+      map to that aspect and height.</p>
+  </details>
+  <details class="fold" id="named-card" hidden><summary>Named places</summary>
+    <p class="small">Highway avalanche paths are Parks Canada's closure areas on the Icefields Parkway, the Trans-Canada
+          through Yoho and Highway 93 South; the model runs at two start-zone slopes facing the road. Touring areas are
+          Parks Canada rated ski trips, with four slopes (north, east, south, west) each. Locations from public
+          government data; the slopes are real 30 m cells picked by rule, not surveyed start zones.</p>
+    <div id="named"></div>
+  </details>
+  <details class="fold" id="groups-card" hidden><summary>Groups of similar snowpacks</summary>
+    <div id="groups" style="overflow-x:auto"></div>
+  </details>
+  <details class="fold"><summary><span id="zone-h">By zone and height</span></summary>
+    <div id="zonetable" style="overflow-x:auto"></div>
+  </details>
   </section>
 
-  <section id="relbox" hidden>
-    <h2>How often past pits agreed with the layers</h2>
+  <section id="trust">
+  <h2>How far to trust this map</h2>
+  <p><a href="test-record.html#region">What we found when we tested it</a></p>
+  <details class="fold" id="checks"><summary>What was checked</summary>
+    <p>Research preview. Snow depth, facets and melt-out were checked once on three held-back winters (2023-24 to 2025-26); instability and the persistent-slab signal did not hold up and stay experimental. Decision support only: not an avalanche forecast, danger rating or operational guidance.</p>
+    <p id="label">Loading…</p>
+    <p id="live-label" hidden></p>
+  </details>
+  <details class="fold" id="relbox" hidden><summary>How often past pits agreed with the layers</summary>
     <p id="rel-intro"></p>
     <div class="card" id="rel-heights" style="overflow-x:auto;max-width:720px"></div>
     <ul>
@@ -206,9 +189,8 @@
         unchecked. The model learned from the study plots' pits of these winters, so the plots flatter it. This winter's
         map runs on forecast weather, which these past pits did not test.</li>
     </ul>
-  </section>
-
-  <h2>What to keep in mind</h2>
+  </details>
+  <details class="fold"><summary>What to keep in mind</summary>
   <ul id="caveats">
     <li><b>Surface hoar comes from reports, not from the model.</b> The model does not keep thin buried surface hoar
       (three ways of adding it made past winters worse). Under "This winter", "Colour by" lists the surface hoar
@@ -286,15 +268,21 @@
     <li>Past winters shown are training winters only. The locked test winters (2023-24 to 2025-26) were used once, for the
       check above, and are not shown; this winter's blind test is scored only at the study plots against pits; this map does not touch it.</li>
   </ul>
-
-  <h2>How this map is made</h2>
+  </details>
+  <details class="fold"><summary>How this map is made</summary>
+    <p>Each dot is a real 30 m patch of slope, picked to cover every mix of zone, height, aspect and steepness. The
+      model grew a snowpack at each one for every past winter from reanalysis weather, with snowfall scaled to the
+      nearest snow station.</p>
   <p class="small" id="trace"></p>
   <p class="small">The page reads files written by <code>scripts/build_region_map.py</code> from the region work's
     model runs. When the model improves, the runs are redone and the script is run again; the page itself does not
     change. Research and decision support only: never a substitute for field assessment, professional avalanche
     forecasting or local observations.</p>
+  </details>
+  </section>
 </div>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="common.js"></script>
 <script src="region-reliability.js"></script>
 <script src="region.js"></script>
 <script src="site.js" defer></script>

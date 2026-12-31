@@ -37,7 +37,7 @@ def _data(**kw):
 
 def _node(expr: str):
     # the page loads the four scripts one after the other, so they share one scope
-    code = "".join((WEB / f).read_text() + "\n" for f in ("since-pit.js", "reported-hoar.js", "pit-breaks.js", "plot-sheet.js"))
+    code = "".join((WEB / f).read_text() + "\n" for f in ("common.js", "since-pit.js", "reported-hoar.js", "pit-breaks.js", "plot-sheet.js"))
     out = subprocess.run([NODE, "-"], input=f"{code}console.log(JSON.stringify({expr}));", capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
@@ -100,7 +100,7 @@ def test_layer_labels_keep_apart_and_inside_the_chart():
 
 def test_the_page_is_published_and_linked():
     page = (WEB / "plot-sheet.html").read_text()
-    order = [page.index(f'src="{f}"') for f in ("since-pit.js", "reported-hoar.js", "pit-breaks.js", "plot-sheet.js")]
+    order = [page.index(f'src="{f}"') for f in ("common.js", "since-pit.js", "reported-hoar.js", "pit-breaks.js", "plot-sheet.js")]
     assert order == sorted(order)
     assert {"plot-sheet.html", "plot-sheet.js", "plot-sheet.css"} <= set(STATIC_FILES)
     assert "plot-sheet.html" in (WEB / "index.html").read_text() and "plot-sheet.html?site=" in (WEB / "today.js").read_text()

@@ -54,7 +54,7 @@ FC_LABEL = ("Main model forecast: the main simulated snowpack run on measured we
 LABEL = ("Main simulated snowpack: an evolved lab column model (no SNOWPACK), chosen by the owner on 2026-11-22 "
          "after it scored level with the best standard SNOWPACK on winters it never saw (better on facets and depth "
          "hoar, worse on crusts, spring and the next pit). Research and decision support only, not an avalanche "
-         "forecast. Standard SNOWPACK is one choice away in the Weather input menu.")
+         "forecast. Standard SNOWPACK is one choice away in the Model menu.")
 
 
 class MainModelSource(BaseModel):

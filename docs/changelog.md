@@ -10,6 +10,27 @@
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
 - Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
 
+## 2026-12-31 site: cleanup step 5, the Map page, and page guards (ADR-1015)
+- The map comes first with three controls (winter, colour, time). Picking a spot opens its profile, winter and forecast beside the map, or under it on a phone; pinch zooms and a near tap picks the closest spot. Filters, tables, checks and caveats fold, uncut.
+- The five older model settings and "Compare model settings" leave the site; the region files go from 77 to 15 MB. A copy is in the project folder and in git history. The map reads the shared grain colours.
+- Tests now fail when a page shows too many words, shows internal codes, or carries a second colour table. No model, data or score changes.
+
+## 2026-12-31 site: cleanup step 4b, the Research pages (ADR-1014)
+- Research is one short page: how good the model is, this winter's blind test (drawn from the daily file), the newest updates and the newest model change. Every test, table and chart moves uncut to "Full test record" (`test-record.html`); old links forward there. "How it works" is one plain explanation, with the detail folded. A test keeps the headline scores the same on all three. Display only: no model, data or score changes.
+
+## 2026-12-31 site: cleanup step 4a, the Instability pages (ADR-1013)
+- Instability, Weak layers and Deep slab show the readings and charts first; test tables, reading help and "How much to trust this" fold, uncut. The map shows "Big Bend" and no internal numbers in its menus. Display only: no model, data or score changes.
+
+## 2026-12-31 site: cleanup step 3, the Profiles page (ADR-1012)
+- One comparison at the top: the chosen model, the pit, and a second model if you pick one under "Compare with". The rest is in four tabs: Layers, Season, Weather, Reports and scores. The profile, pit and season drawings that appeared twice appear once. Old links still open the right place. Display only: no model, data or score changes.
+
+## 2026-12-31 site: cleanup step 2, shared look and a shorter Today page (ADR-1011)
+- Today: one card per plot with the depth, the profile on a height scale shared by all plots, the layer to watch first, the depth in 3 days, and thin or deep for the date. Everything else that was there is one tap away. Input problems show at the top.
+- One table of grain colours and names and one small profile drawing in `web/common.js`; lighter page colours; repeated page styles kept once. Display only: no model, data or score changes.
+
+## 2026-12-31 site: cleanup step 1 (ADR-1010)
+- Menu of five items that fits a phone; Weak layers and Deep slab are tabs of Instability. The weak layer tracker uses the profile colours. Dates read "30 Dec 2026". "How it works" gives the same scores as the research page. Display only: no model, data or score changes.
+
 ## 2026-12-31 pits: every pit as a CAAML snow profile file (ADR-1020)
 - `snowagent obs caaml` writes the observed pit records as CAAML v6 files, one a pit, for niViz and other snow profile software. 1,233 pits: 1,224 files; 9 left out (no date or no layers recorded), listed in `manifest.csv`. All 1,224 are valid against the published v6 schema and read back as the same layers.
 - The CAAML v6 reader now also takes the snow depth, densities and layer hardness from the places the schema gives them, and a date without a time as a date. No v6 pit file is in the pit set, so no pit, score, model or site output changes.
@@ -67,6 +88,7 @@
 - The seed-127 and seed-128 checks report identical pooled and component scores to four decimals although their winners have different genomes. Not explained yet; verify before relying on either.
 - Queued on the Mac: seeds 130 and 131 of the early-season family (rule c). The full-strength check of the seed-129 winner is a dashboard question (snowpack-104-p32), not queued.
 - Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
+
 ## 2026-12-28 lab: the Mac queue can run the model bank's trainings (ADR-950)
 - New command `snowagent lab bank-train` and queue kind `bank-train`: one training of the bank's fixed recipe (`config/model_bank/`), chosen by block of hidden winters and seed. It refuses a plan that trains on a kept-out winter and a computer whose start score is not the bank's, and scores no hidden winter.
 - Checked in the cloud against a finished bank model (block 1, seed 101): all 12 rounds' models and scores, the winner and its hardness fix come out identical. Not yet run on the Mac itself; the start-score check covers a difference there.
@@ -85,20 +107,17 @@
 - Seed-125 clean reduced check (`check-loso-train-early-main-s125-2026-12-27-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run (5 rounds, population 6), about 15 min; the start-genome and in-sample caveats apply.
 - No promotion is claimed. Queued on the Mac: seed 126 of the same early-season family (rule c) and seed 3 of the facet-hours quick winter test. Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
 
-
 ## 2026-12-27 lab: full-strength clean checks of the seed-122 and seed-123 winners (both PASS against SNOWPACK, both FAIL against the main model); seed-124 clean reduced check and seed-125 retrain queued
 - Seed-122 full-strength check (`check-loso-train-early-main-s122-2026-12-25-full-3s-cleanfit`, approved by Ben in chat on 26 December) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6416 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -1.0, 1 win, 2 losses).
 - Seed-123 full-strength check (`check-loso-train-early-main-s123-2026-12-25-full-3s-cleanfit`, same approval) on the same refit: PASS against SNOWPACK (pooled 0.6459 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.5, 1 win, 2 losses).
 - Both checks carry the start-genome caveat and the in-sample caveat for the main model. No promotion is claimed.
 - Queued on the Mac: the clean reduced check of the seed-124 winner (rule b) and seed 125 of the same early-season family (rule c). Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
 
-
 ## 2026-12-26 lab: full-strength clean check of the seed-121 winner (PASS against SNOWPACK, FAIL against the main model); clean reduced check of the seed-123 winner (PASS against both)
 - Seed-121 full-strength check (`check-loso-train-early-main-s121-2026-12-25-full-3s-cleanfit`, approved as dashboard decision snowpack-104-p29) on the clean hardness refit: PASS against SNOWPACK (pooled 0.6499 against 0.4334, 3 wins of 3); FAIL against today's main model (pooled -0.1, 1 win, 2 losses).
 - Seed-123 early-season retrain's clean reduced check (`check-loso-train-early-main-s123-2026-12-25-clean-reduced-3s`) on the same refit: PASS against SNOWPACK (pooled 0.6538 against 0.4334, 3 wins of 3); PASS against today's main model (pooled +0.2, 2 wins, 1 loss). Reduced run; its in-sample incumbent caveats apply.
 - Both checks carry the start-genome caveat and the in-sample caveat for the main model. No promotion is claimed. Seed 122's full-strength check is not queued.
 - Docs only. No model, score, site or config change; `config/site_main_model.json` is unchanged.
-
 
 ## 2026-12-26 lab: clean reduced check of the seed-122 winner, and the seed-123 retrain (docs only)
 - Seed-122 clean reduced check (`check-loso-train-early-main-s122-2026-12-25-clean-reduced-3s`, on the clean hardness refit): PASS against SNOWPACK, pooled 0.65 against 0.4334 on 50 held-out cases, 3 wins and 0 losses; FAIL against the main model (pooled -0.1, 2 wins, 1 loss).
@@ -308,6 +327,7 @@
 - Two lab switches, off by default: `col_surface_joint` (surface solved with the snow below) and `col_tidy_keep` (a
   vanishing element hands over its water), in the Python and compiled versions. They tie on open winters without a
   retrain, so the main model, its numbers and the site are unchanged. `max_genes` 108 -> 110.
+
 ## 2026-12-24 April's melt and facet errors fixed together, tested, not adopted (ADR-605)
 - Six fixed genes, off by default (`proc_st_albedo_old`, `proc_st_turb_b`, `proc_st_warm_c`, `proc_st_warm_scope`,
   `proc_st_facet_mult`, `proc_st_round_mult`), in the reference code and the compiled copy; `Forcing.station` marks hours
@@ -731,7 +751,6 @@
   on public weather alone, for the checks to compare against.
 - Built and tested on invented sample files only (`tests/unit/test_infoex.py`). No model or site change, so
   verification numbers are unchanged.
-
 
 ## 2026-12-21 reported surface hoar on the weak layer tracker (ADR-276)
 - The weak layer tracker page gains "Surface hoar people reported": surface hoar from MIN reports within 15 km and
@@ -1549,6 +1568,7 @@
 - Seed-10 10x10 winner (`r10-m03-process`, training composite 0.6406), full-strength check (10 rounds of 10) on the fixed winters 2020-21 to 2022-23: PASS, pooled 0.6347 vs SNOWPACK 0.5496 (+0.085, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - Seed-10 winner, reduced check (5 rounds of 6) on the same winters: PASS, pooled 0.6288 vs SNOWPACK 0.5496 (+0.079, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model behaviour change; verification numbers unchanged. A seed 11 is not queued; the question is with the owner.
+
 ## Lab results: seed-5 reduced random-winter check (draw 8842) PASS — 2026-12-04 (ADR-161, ADR-166, ADR-148)
 - Seed-5 10x10 winner, reduced random-winter check on draw 8842 (2001-02, 2009-10, 2013-14): PASS, pooled 0.6383 vs SNOWPACK 0.5847 (+0.054, 3 wins of 3). Recorded in `docs/lab/training.md`.
 - No model, site, scoring or data change.
@@ -1650,6 +1670,7 @@
 ## Site: faceted base as one layer on the main model — 2026-12-06 (ADR-200)
 - The site's main model (Carver Daniels) sets `col_base_merge_frac` 0.15, hardness fix refitted. Weather-only open
   winters: Banff +0.45, Parker +0.35 per forecast; with pits +0.04 / -0.02. Research page genome data rebuilt.
+
 ## Region terrain layers for extending Carver — 2026-12-05
 - `scripts/region_terrain/`: elevation, slope, aspect, position, wind shelter, horizon, sky view, winter/spring sun and
   ground cover for Banff, Yoho, Kootenay and Parker Ridge (30 m / 90 m). Exploratory; no model or site change.

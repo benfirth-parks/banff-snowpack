@@ -3,6 +3,7 @@
 import gzip
 import io
 import json
+import re
 import tarfile
 from pathlib import Path
 
@@ -74,10 +75,11 @@ def test_build_writes_index_and_gzipped_spot_files(tmp_path):
 def test_region_page_is_linked_and_its_data_is_committed():
     assert 'href="region.html"' in (ROOT / "web" / "research.html").read_text()
     html = (ROOT / "web" / "region.html").read_text()
-    assert "Checked once on held-back winters" in html and "experimental" in html and "region.js" in html and "not an avalanche forecast" in html
+    assert "Checked once on three held-back winters" in html and "experimental" in html and "region.js" in html and "Not an avalanche forecast" in html
     idx = json.loads((ROOT / "web" / "research-data" / "region" / "index.json").read_text())
     assert idx["format"] == "region-map-1" and "Checked once" in idx["label"] and "not instability" in idx["label"]
     assert idx["run_id"] and idx["model"]["genome_hash"]  # provenance on the committed map data (ADR-232)
+    assert list(idx["variants"]) == [idx["default_variant"]]  # one model setting on the site (ADR-1015)
     for v in idx["variants"]:
         zones = set(idx.get("zones_in", {}).get(v, idx["zones"]))  # the north end runs in the default setting only
         for f in {s["file"] for s in idx["spots"] if not s.get("named") and s["zone"] in zones}:  # named spots may await their runs
@@ -140,3 +142,17 @@ def test_build_reads_several_columns_files_and_the_north_zone(tmp_path):
     assert idx["zones_in"] == {"combined_v4": ["north", "west"], "base": ["west"]}
     assert len(idx["columns_sha256"].split(", ")) == 2
     assert (tmp_path / "out" / "spots" / "combined_v4" / "north_2200-2500.json.gz").is_file()
+
+
+def test_the_map_comes_first_with_three_controls():
+    """ADR-1015: winter, colour and time in view; everything else is folded, with every id once."""
+    html = (ROOT / "web" / "region.html").read_text()
+    js = (ROOT / "web" / "region.js").read_text()
+    controls = html.split('id="controls"', 1)[1].split('class="grid2"', 1)[0]
+    assert re.findall(r'<(?:select|input)[^>]* id="(\w+)"', controls) == ["winter", "metric", "week"]
+    ids = re.findall(r'\bid="([\w-]+)"', html)
+    assert len(ids) == len(set(ids))
+    assert set(re.findall(r'\$\("([\w-]+)"\)', js)) <= set(ids)
+    open_part = re.sub(r"<details.*?</details>", "", html, flags=re.S)
+    for i in ("layer", "filters", "rose", "named", "zonetable", "caveats", "trace", "terrain"):
+        assert f'id="{i}"' in html and f'id="{i}"' not in open_part, i

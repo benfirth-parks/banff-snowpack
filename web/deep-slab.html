@@ -7,12 +7,6 @@
 <meta name="description" content="Research preview: the Conlan and Jamieson (2017) deep slab avalanche flags, filled in from the main snowpack model at the study plots and at steep regional spots. Decision support only.">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
-  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
-  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
-  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
-  .rs .muted { color: var(--text-secondary); }
-  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
   .ds-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 12px 0; font-size: 14px; }
   .ds-bar select, .ds-bar button { font: inherit; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
   .ds-bar input[type=range] { flex: 1 1 260px; }
@@ -41,32 +35,22 @@
   #dr-ladder tr.now td { font-weight: 650; background: var(--surface-1); }
   #dr details { margin: 10px 0; font-size: 14px; }
   #dr summary { cursor: pointer; }
-  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
 </style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html" aria-current="page">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <div class="rs">
-  <nav class="tabs" aria-label="Weak layer tools"><a href="weak-layers.html">Weak layer tracker</a><a href="deep-slab.html" aria-current="page">Deep slab flags</a></nav>
+  <nav class="tabs" aria-label="Instability pages"><a href="instability.html">Overview</a><a href="weak-layers.html">Weak layers</a><a href="deep-slab.html" aria-current="page">Deep slab</a></nav>
   <h1>Deep slab flags <span class="muted" style="font-weight:400">(experimental)</span></h1>
   <p class="warn">Research and decision support only. Not an avalanche forecast or a danger rating. The snowpack
     answers are the main model's layers at one flat study plot, with no slope, aspect or wind loading. Check them in
     the field.</p>
-  <p>Conlan and Jamieson (2017) built a checklist for natural deep slab avalanches on persistent weak layers from
-    western Canadian avalanches and a survey of forecasters: eleven yes/no questions about the snowpack, the weather
-    and recent avalanches. Each "yes" adds points. Their reading of the total: 0 to 5 unlikely, 6 or 7 possible, 8 or
-    more likely. This page fills in nine of the questions from the main model and the plot's weather. The other two
-    need a person: tick them if they apply. This winter's season is rebuilt with each morning's site update.</p>
+  <p>A published checklist of eleven yes or no questions for natural deep slab avalanches, filled in each morning from the main model and the weather.</p>
 
   <section id="dr" hidden>
   <h2>Regional start zones</h2>
-  <p>One spot is a thin read on a region, so the same nine questions are also answered each morning at the steep
-    spots at or above 2,200 m that the <a href="region.html">regional map</a> already runs, each with its own slope,
-    aspect and forecast weather. The number to watch is how many of those spots reach 6 or more points on the same
-    day. On past winters that share followed the bulletin more closely than any single plot,
-    but it was picked after looking at those winters and is not yet tested on new ones.</p>
   <div class="ds-tiles">
     <div class="ds-tile"><div class="k" id="dr-share-k">Steep high spots at 6 or more points</div><div class="v" id="dr-share">–</div><div class="s" id="dr-share-s"></div></div>
     <div class="ds-tile"><div class="k">Past winters with this many spots</div><div class="v" id="dr-chance">–</div><div class="s" id="dr-chance-s"></div></div>
@@ -75,17 +59,22 @@
   <div id="dr-chart"></div>
   <p class="small">One bar per day this winter: the share of spots at 6 or more points. Paler bars are days still on
     forecast weather. The dashed lines are the steps of the ladder below (1 in 10 and 3 in 10 spots).</p>
-  <div class="table-wrap"><table id="dr-ladder">
+  <details class="fold"><summary>What past days with this many spots looked like</summary><div class="table-wrap"><table id="dr-ladder">
     <thead><tr><th>Spots at 6 or more points</th><th class="n">Bulletin said "likely" or higher</th><th class="n">Days in the check</th></tr></thead>
     <tbody></tbody>
-  </table></div>
-  <details><summary id="dr-spots-sum">The spots</summary>
+  </table></div></details>
+  <details class="fold"><summary id="dr-spots-sum">The spots</summary>
     <div class="table-wrap"><table id="dr-spots">
       <thead><tr><th>Spot</th><th class="n">Height</th><th>Faces</th><th class="n">Snow</th><th class="n">Points</th><th>Questions answered yes</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </details>
-  <p class="small"><b>How much to trust the regional number.</b> Checked on the regional map's 96 steep high spots
+  <details class="fold"><summary>How the regional number is made</summary><p>One spot is a thin read on a region, so the same nine questions are also answered each morning at the steep
+    spots at or above 2,200 m that the <a href="region.html">regional map</a> already runs, each with its own slope,
+    aspect and forecast weather. The number to watch is how many of those spots reach 6 or more points on the same
+    day. On past winters that share followed the bulletin more closely than any single plot,
+    but it was picked after looking at those winters and is not yet tested on new ones.</p></details>
+  <details class="fold"><summary>How much to trust the regional number</summary><p class="small">Checked on the regional map's 96 steep high spots
     over ten past winters (2012-13 to 2021-22, 1,754 days) against the Banff-Yoho-Kootenay bulletin. It ranked the
     bulletin's "deep slab avalanches likely" days well (0.81, where 0.5 is a coin toss; a fair weather-only figure is
     about 0.65). That summary was picked after looking at those winters: the planned one, the average points over
@@ -97,7 +86,7 @@
     days better still (0.87); this number is an independent check from the model, not a better one. Cautions: it was
     the best of four ways of summing up the spots (the others scored 0.55 to 0.67); the bulletin is a stand-in for real avalanche records; this winter's spots are the
     map's named places, not the same 96; they run on forecast weather, not the weather record used in the check; and
-    nothing from this winter was used to set any number. The two field questions are not counted here.</p>
+    nothing from this winter was used to set any number. The two field questions are not counted here.</p></details>
   <p class="small" id="dr-meta"></p>
   <h2>One study plot, day by day</h2>
   </section>
@@ -116,18 +105,25 @@
   </div>
   <p id="ds-layer"></p>
 
-  <h2>The eleven questions on this day</h2>
+  <details class="fold"><summary>The eleven questions on this day, two of them for you to tick</summary>
   <div class="table-wrap"><table id="ds-table">
     <thead><tr><th>Question</th><th>Answer</th><th class="n">Points</th><th>What it was read from</th></tr></thead>
     <tbody></tbody>
   </table></div>
+
+  </details>
 
   <h2>The season's daily points</h2>
   <div id="ds-chart"></div>
   <p class="small">One bar per day: the points from the nine questions the model and weather answer. The two lines
     mark the paper's "possible" (6) and "likely" (8). Click a bar to pick that day.</p>
 
-  <h2>How much to trust this</h2>
+  <details class="fold"><summary>Where the questions come from</summary><p>Conlan and Jamieson (2017) built a checklist for natural deep slab avalanches on persistent weak layers from
+    western Canadian avalanches and a survey of forecasters: eleven yes/no questions about the snowpack, the weather
+    and recent avalanches. Each "yes" adds points. Their reading of the total: 0 to 5 unlikely, 6 or 7 possible, 8 or
+    more likely. This page fills in nine of the questions from the main model and the plot's weather. The other two
+    need a person: tick them if they apply. This winter's season is rebuilt with each morning's site update.</p></details>
+  <details class="fold"><summary>How much to trust this</summary>
   <p>Checked on ten winters (2012-13 to 2021-22) against Avalanche Canada's public bulletins for
     Banff-Yoho-Kootenay. The ranking scores were made with one winter held out at a time; the percentages beside the
     points are plain counts over the same ten winters, not tested on new ones. No pits, no locked winter and nothing
@@ -153,9 +149,11 @@
     avalanches for the transitional snow climate of western Canada. Cold Regions Science and Technology 144, 16-27.
     Snowfall limits are the paper's weather-station values (15, 38 and 68 cm). The paper's solar warming estimate is
     replaced by its other wording, the first sun after a storm.</p>
+  </details>
   <p class="small" id="ds-meta" style="overflow-wrap:anywhere"></p>
 </div>
 <div id="ds-tip"></div>
+<script src="common.js"></script>
 <script src="deep-slab.js"></script>
 <script src="site.js" defer></script>
 </body>

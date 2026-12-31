@@ -1,4 +1,4 @@
-"""Write web/research-genome.js, the genome chart data of the research page (web/research.html), from the site's
+"""Write web/research-genome.js, the genome chart data of the research page (web/test-record.html), from the site's
 main model (config/site_main_model.json) and the plain-words gene labels (docs/lab/genome_labels.json).
 
 Each gene label also carries a short name ("s") and the process panel it sits in ("p") for the one-picture genome map;

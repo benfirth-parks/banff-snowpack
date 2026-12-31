@@ -14,3 +14,15 @@
     box.title = "Last daily update of the site's data (Alberta Time)";
   }).catch(function () {});
 })();
+
+// A link to something inside a folded section opens the section first (ADR-1014).
+(function () {
+  function open() {
+    var e = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1)), f = e && e.closest("details:not([open])");
+    if (!f) return;
+    for (; f; f = f.parentElement && f.parentElement.closest("details")) f.open = true;
+    e.scrollIntoView();
+  }
+  open();
+  window.addEventListener("hashchange", open);
+})();

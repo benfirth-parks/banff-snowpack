@@ -6,7 +6,7 @@
   const S = { index: null, site: null, season: null, f: null, day: 0, ticks: {} };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const fmtDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const fmtDate = Snow.dayMonthYear;
   const HW = ["F", "F+", "4F-", "4F", "4F+", "1F-", "1F", "1F+", "P-", "P", "P+", "K-", "K", "K+", "I"];
   const hardWord = (h) => h == null ? "unknown" : HW[Math.min(HW.length - 1, Math.round((Math.min(Math.max(h, 1), 5.66) - 1) * 3))];
   const GRAIN = { FC: "facets", DH: "depth hoar", SH: "surface hoar" };
@@ -100,7 +100,7 @@
       const m = modelSum(d), x = L + i * step;
       if (m > 0) s += `<rect class="bar" x="${x + 0.5}" y="${y(m)}" width="${Math.max(step - 1, 1)}" height="${y(0) - y(m)}" fill="var(--series-1)" opacity="0.55"/>`;
       else s += `<rect class="bar" x="${x}" y="${y(0)}" width="0" height="0"/>`;
-      if (d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 6}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`;
+      if (d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 6}">${Snow.month(d.t)}</text>`;
     });
     s += `<line id="ds-cursor" data-x0="${L + step / 2}" data-step="${step}" y1="${T}" y2="${y(0)}" stroke="var(--text-primary)" stroke-width="1"/>`;
     s += `<rect id="ds-hit" x="${L}" y="${T}" width="${Wd - L - R}" height="${H - T - B}" fill="transparent" style="cursor:pointer"/></svg>`;
@@ -113,7 +113,7 @@
   }
 
   // ---- regional start zones (ADR-255): research-data/region/live/deep_slab.json, written by the daily regional run
-  const shortDate = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+  const shortDate = Snow.dayMonth;
   const pct = (v) => v == null ? "–" : (v > 0 && v < 0.01 ? "under 1" : Math.round(v * 100)) + "%";
   // ADR-261: show the spread between the two halves of the past-winter check, not one in-sample share
   const span = (x) => x.half_lo == null ? pct(x.chance) : `${Math.round(x.half_lo * 100)} to ${Math.round(x.half_hi * 100)}%`;
@@ -153,7 +153,7 @@
     days.forEach((d, i) => {
       const x = L + i * stepX, h = y(0) - y(d.share);
       if (d.share > 0) s += `<rect x="${x + 0.5}" y="${y(d.share)}" width="${Math.max(stepX - 1, 1)}" height="${h}" fill="var(--series-1)" opacity="${d.forecast ? 0.35 : 0.9}"/>`;
-      if (d.t.slice(0, 7) !== month) { month = d.t.slice(0, 7); if (i === 0 || d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 6}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`; }
+      if (d.t.slice(0, 7) !== month) { month = d.t.slice(0, 7); if (i === 0 || d.t.slice(8) === "01") s += `<text x="${x}" y="${H - 6}">${Snow.month(d.t)}</text>`; }
     });
     s += `<rect id="dr-hit" x="${L}" y="${T}" width="${Wd - L - Rr}" height="${H - T - B}" fill="transparent"/></svg>`;
     $("dr-chart").innerHTML = s;

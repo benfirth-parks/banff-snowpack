@@ -7,12 +7,6 @@
 <meta name="description" content="Research preview: the main snowpack model's buried weak layers, named by burial date and followed through the season. Decision support only.">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
-  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
-  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
-  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
-  .rs .muted { color: var(--text-secondary); }
-  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
   .wl-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 12px 0; font-size: 14px; }
   .wl-bar select, .wl-bar button { font: inherit; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
   .wl-bar input[type=range] { flex: 1 1 260px; }
@@ -22,7 +16,7 @@
   #wl-hints { list-style: none; padding: 0; margin: 6px 0 0; }
   #wl-hints li { margin: 4px 0; max-width: none; }
   .wl-chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--text-secondary); margin-right: 4px; }
-  .wl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+  .wl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; box-shadow: inset 0 0 0 1px rgba(60,60,60,.55); }
   .rs table { font-size: 13px; border-collapse: collapse; width: 100%; }
   .rs td, .rs th { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
   .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
@@ -40,15 +34,14 @@
   .wl-seen { list-style: none; padding: 0; margin: 0; }
   .wl-seen li { margin: 2px 0; font-size: 12.5px; white-space: normal; }
   #wl-rep td, #wl-rep th { white-space: normal; }
-  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; font-size: 13.5px; }
 </style>
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html" aria-current="page">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <div class="rs">
-  <nav class="tabs" aria-label="Weak layer tools"><a href="weak-layers.html" aria-current="page">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></nav>
+  <nav class="tabs" aria-label="Instability pages"><a href="instability.html">Overview</a><a href="weak-layers.html" aria-current="page">Weak layers</a><a href="deep-slab.html">Deep slab</a></nav>
   <h1>Weak layer tracker <span class="muted" style="font-weight:400">(research preview)</span></h1>
   <p class="warn">Research and decision support only. Not an avalanche forecast, danger rating or likelihood. These are
     the main model's layers at one flat study plot, with no slope, aspect or wind loading. Check them in the field.</p>
@@ -75,29 +68,49 @@
       <th class="n">Warning signs (of 4)</th><th class="n">Skier index</th></tr></thead>
     <tbody></tbody>
   </table></div>
-  <p class="small">Treat the layer names as the model's view only: see "How much to trust this" below.
+  <details class="fold"><summary>How to read the table</summary><p class="small">Treat the layer names as the model's view only: see "How much to trust this" below.
     Status: <i>loading</i> = 10 mm or more of water (about 10 cm of new snow) landed on it in 3 days;
     <i>recently buried</i> = in the last 7 days; <i>deep</i> = 100 cm or more down; <i>dormant</i> = none of these.
     Warning signs: how many of four classic signs the layer shows (weak grains, soft (F+ or softer), a
     big hardness change against its neighbour, 18 to 94 cm down). Skier index (SK38): lower is weaker, under 1 is
     weak. In past winters these numbers picked the layer that broke in a pit test about half the time (55%), against
-    33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p>
+    33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p></details>
+
+  <h2>The season's weak layers</h2>
+  <div class="wl-legend"><span><span class="wl-sw" style="background:#b2edff"></span>facets</span>
+    <span><span class="wl-sw" style="background:#4678e8"></span>depth hoar</span>
+    <span><span class="wl-sw" style="background:#ee3a1d"></span>surface hoar</span>
+    <span><span class="wl-sw" style="background:#addd8e"></span>crust</span>
+    <span><span class="wl-sw" style="background:var(--grid)"></span>snowpack (top = surface, bottom = ground)</span>
+    <span>dashed line: model restarted from a pit</span>
+    <span><span class="wl-sw" style="background:#ee3a1d;opacity:.6"></span>dotted line and dots: surface hoar people reported</span></div>
+  <div id="wl-chart"></div>
+  <p class="small">Depth below the surface. A line starts when the layer is buried and stops when the model no longer
+    shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
+    layer can get a new name. Click the chart to pick a day.</p>
 
   <h2>Surface hoar people reported, beside the model's facets</h2>
-  <p>The model does not keep thin buried surface hoar, so these layers come from people instead: surface hoar seen in
+  <p>The model does not keep thin buried surface hoar, so these layers come from people instead. Check them in the field.</p>
+  <details class="fold"><summary>Where the reports come from, and how they are placed</summary>
+  <p>These are surface hoar seen in
     Mountain Information Network reports within 15 km of the plot, and in the plot's own pits. Each one is placed in the
     model's snowpack: hoar seen on the surface sits at the model's surface that day, and the snow the model adds on
     top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. A pit
     layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that
     gives a depth but no snow depth is matched to a layer that already has a date, or listed below the table.</p>
+  <p class="small">Reports can come from other slopes, aspects and elevations up to 15 km away, so a layer reported
+    there may not be at the plot. Depths are the model's: when the model has more or less snow than the slope, the
+    depth will be off by the same share. Check them in the field.</p>
+  </details>
   <p id="wl-beside-note" style="max-width:none"></p>
   <div id="wl-beside"></div>
   <p class="small">Left: layers people reported (dashed when the date is only "about"). Right: the model's own facets
-    (<span class="wl-sw" style="background:var(--series-1);margin:0"></span>), depth hoar
-    (<span class="wl-sw" style="background:var(--series-2);margin:0"></span>) and surface hoar
-    (<span class="wl-sw" style="background:var(--series-4);margin:0"></span>) on the same day, with the reported depths dotted
+    (<span class="wl-sw" style="background:#b2edff;margin:0"></span>), depth hoar
+    (<span class="wl-sw" style="background:#4678e8;margin:0"></span>) and surface hoar
+    (<span class="wl-sw" style="background:#ee3a1d;margin:0"></span>) on the same day, with the reported depths dotted
     across. The model's dates are rough once it has restarted from a pit, so compare depths, not dates.
     From a restart on, the model also carries that pit's own layers, so it can match a layer reported in the same pit.</p>
+  <details class="fold"><summary>What people saw, layer by layer</summary>
   <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
     <colgroup><col style="width:20%"><col style="width:15%"><col style="width:25%"><col></colgroup>
     <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>What the model has there</th>
@@ -105,24 +118,9 @@
     <tbody></tbody>
   </table></div>
   <div id="wl-rep-other"></div>
-  <p class="small">Reports can come from other slopes, aspects and elevations up to 15 km away, so a layer reported
-    there may not be at the plot. Depths are the model's: when the model has more or less snow than the slope, the
-    depth will be off by the same share. Check them in the field.</p>
+  </details>
 
-  <h2>The season's weak layers</h2>
-  <div class="wl-legend"><span><span class="wl-sw" style="background:var(--series-1)"></span>facets</span>
-    <span><span class="wl-sw" style="background:var(--series-2)"></span>depth hoar</span>
-    <span><span class="wl-sw" style="background:var(--series-4)"></span>surface hoar</span>
-    <span><span class="wl-sw" style="background:var(--series-5)"></span>crust</span>
-    <span><span class="wl-sw" style="background:var(--grid)"></span>snowpack (top = surface, bottom = ground)</span>
-    <span>dashed line: model restarted from a pit</span>
-    <span><span class="wl-sw" style="background:var(--series-4);opacity:.6"></span>dotted line and dots: surface hoar people reported</span></div>
-  <div id="wl-chart"></div>
-  <p class="small">Depth below the surface. A line starts when the layer is buried and stops when the model no longer
-    shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
-    layer can get a new name. Click the chart to pick a day.</p>
-
-  <h2>How much to trust this</h2>
+  <details class="fold"><summary>How much to trust this</summary>
   <p>Checked on ten open winters (2012-13 to 2021-22) against Avalanche Canada's daily bulletins and our pit tests.
     No locked winter and nothing from this winter was used.</p>
   <ul>
@@ -139,9 +137,11 @@
       falls inside one no more often than a random depth would (64% against 71%).</li>
     <li>One plot is one spot. A bulletin covers a whole region.</li>
   </ul>
+  </details>
   <p class="small" id="wl-meta"></p>
 </div>
 <script src="weak-beside.js"></script>
+<script src="common.js"></script>
 <script src="weak-layers.js"></script>
 <script src="site.js" defer></script>
 </body>
