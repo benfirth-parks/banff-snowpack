@@ -10,6 +10,10 @@
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
 - Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
 
+## 2026-12-31 pits: every pit as a CAAML snow profile file (ADR-1020)
+- `snowagent obs caaml` writes the observed pit records as CAAML v6 files, one a pit, for niViz and other snow profile software. 1,233 pits: 1,224 files; 9 left out (no date or no layers recorded), listed in `manifest.csv`. All 1,224 are valid against the published v6 schema and read back as the same layers.
+- The CAAML v6 reader now also takes the snow depth, densities and layer hardness from the places the schema gives them, and a date without a time as a date. No v6 pit file is in the pit set, so no pit, score, model or site output changes.
+
 ## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
 - Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
 

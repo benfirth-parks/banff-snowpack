@@ -254,6 +254,9 @@ finished, run `python scripts/build_past_winters.py` (about 4 minutes, needs `sn
 ## 5. Commit and push, then publish (ADR-045, ADR-107)
 In this order; a step that fails stops the ones after it.
 1. Store new pit files with `snowagent obs pits-save` (they print observer names and never go to git, ADR-165).
+   On a day with a new pit, also refresh the CAAML files (ADR-1020), after the build has read the pit in:
+   `snowagent obs caaml --out /mnt/project-files/private/pits-caaml --zip /mnt/project-files/private/pits-caaml.zip`
+   (private, never in git). If it fails, note it in the report; it does not hold up the publish.
    Commit the new raw files and the run log (`archive/`, `observations/`), and `web/research-data/updates.json`
    (step 4c), with a message
    `Daily update <date>: <n> MIN reports, <n> GFS runs, <n> profiles` and push. If the commit or the push failed
