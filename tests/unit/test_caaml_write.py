@@ -8,7 +8,7 @@ import csv
 import pytest
 
 from snowagent.obs.caaml import parse_caaml_v6, xml_kind
-from snowagent.obs.caaml_write import aspect, ct_score, ect_score, export, read_back_problems, to_caaml
+from snowagent.obs.caaml_write import _precip_code, aspect, ct_score, ect_score, export, read_back_problems, to_caaml
 
 TZ = "Etc/GMT+7"
 
@@ -141,3 +141,10 @@ def test_the_file_says_how_a_date_was_settled(tmp_path):
                         (["time_from_file_date_from_filename"], "The date is from the file's name"),
                         (["file_date_2005-01-03_differs_from_filename_2005-01-04"], "To check: file date 2005-01-03")):
         assert want in written(tmp_path, REC | {"flags": flags})[0].read_text()
+
+
+def test_precipitation_codes():
+    light = ("Snow - 1 cm/hr", "Snow, Light 1 cm/hr", "S1", "S-1", "Snow <0.5cm/hr", "Snow Very Light")
+    assert {_precip_code(x) for x in light} == {"-SN"}
+    assert [_precip_code(x) for x in ("Snow 2cm/hr", "S2", "NO", "Nil Light", "Rain", "Mixed Rain and Snow", None)] == [
+        "SN", "SN", "Nil", "Nil", "RA", "RASN", None]

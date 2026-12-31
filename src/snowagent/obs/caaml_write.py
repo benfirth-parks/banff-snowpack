@@ -245,14 +245,15 @@ def _add_layer(strat: ET.Element, ly: dict, depth: float, thickness: float | Non
 
 
 def _precip_code(text: str | None) -> str | None:
-    """CAAML precipitation: nil, or snow, rain or both when the text opens with them; light when it says so."""
+    """CAAML precipitation: nil, or snow, rain or both when the text opens with them; light when it says so
+    or gives a rate of 1 cm an hour or less (S1)."""
     s = (text or "").strip().lower()
     if re.fullmatch(r"no|none|no precipitation|nil\b.*", s):  # "Nil Very Light": a rate left over in the menu
         return "Nil"
     if s.startswith("mixed rain and snow"):
         return "RASN"
     kind = "SN" if re.match(r"snow\b|s-?\d", s) else "RA" if re.match(r"rain\b", s) else None
-    return f"-{kind}" if kind and re.search(r"\blight\b|\bs-?1\b|<", s) else kind
+    return f"-{kind}" if kind and re.search(r"\blight\b|\bs-?1\b|<|\b1 ?cm", s) else kind
 
 
 def with_sheet_details(o: dict, source: Path | None = None) -> tuple[dict, dict]:
