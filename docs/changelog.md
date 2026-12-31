@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 lab: wide-start seed 94 full-strength clean check passes against SNOWPACK, fails against the main model
+- Seed 94 (`check-loso-train-allrules-main-wide-s94-2026-12-09-full-3s-clean`): full-strength check on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three held-out winters), 10 rounds, population 12, three held-out winters. Pooled 0.657 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against today's main model: pooled -1.7, wins 0, losses 3. FAIL. About 40 min on the Mac.
+- The reduced clean check of the same winner (0.662 vs 0.525) gave the same picture, so the full run confirms it.
+- Caveat: the starting genomes' training history is not recorded, so the folds may start from agents that saw these winters. Not a promotion. Docs only; no model, score, site or config change.
+
 ## 2026-12-31 site: plainer words for SK38-CCL
 - Under 1 now reads "a skier could initiate an avalanche" on the map, the full test record, the stability check and the start-zone picture (owner's wording). Words only: no number, model or data change.
 
