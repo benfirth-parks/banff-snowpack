@@ -15,7 +15,7 @@ Research preview for the region page, not yet checked against pits. Each day:
 Output (``out_dir``): ``index.json`` (spots, settings, traceability) and ``spots.json.gz`` with, per spot, the daily
 snow depth, a profile every 7 days and at the last nowcast hour, the forecast profiles at +24/+48/+72 h, each layer
 ``[thickness cm, grain, SK38-CCL]`` bottom to top (ADR-1001; null for the top element and where the ski sinks in), and
-the weakest layer (``ccl``: [lowest SK38-CCL, depth cm of its top]; under 1 = a skier's crack could spread).
+the weakest layer (``ccl``: [lowest SK38-CCL, depth cm of its top]; under 1 = a skier could initiate an avalanche).
 """
 
 from __future__ import annotations
