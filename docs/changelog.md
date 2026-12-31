@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
+- Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
+
 ## 2026-12-31 lab: wide-start seeds 94 and 95 pass against SNOWPACK under ADR-243, both fail against the main model
 - Seed 94 (`check-loso-train-allrules-main-wide-s94-2026-12-09-reduced-3s-adr243`): reduced check, 3 held-out winters. Pooled 0.667 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against today's main model: pooled -0.9, wins 0, losses 3. FAIL. About 15 min.
 - Seed 95 (`check-loso-train-allrules-main-wide-s95-2026-12-09-reduced-3s-adr243`): pooled 0.661 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against the main model: pooled -1.5, wins 0, losses 3. FAIL. About 16 min.

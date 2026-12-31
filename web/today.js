@@ -2,9 +2,9 @@
 // data/sites.json, data/ten_day_range.json, each plot's live <season>_main.json and _main_forecasts.json, and the weak layer tracker's day file.
 "use strict";
 {
-  const GRAIN = { PP: ["#00ff00", "new snow"], PPgp: ["#808080", "graupel"], DF: ["#228b22", "decomposing"],
-    RG: ["#ffb6c1", "rounds"], FC: ["#add8e6", "facets"], FCxr: ["#6495ed", "rounding facets"], DH: ["#0000ff", "depth hoar"],
-    SH: ["#ff00ff", "surface hoar"], MF: ["#ff0000", "melt forms"], MFcr: ["#8b0000", "melt-freeze crust"], IF: ["#00ffff", "ice"] };
+  const GRAIN = { PP: ["#ffde00", "new snow"], PPgp: ["#ffde00", "graupel"], DF: ["#f1f501", "decomposing"],
+    RG: ["#ffccd9", "rounds"], FC: ["#b2edff", "facets"], FCxr: ["#dacef4", "rounding facets"], DH: ["#4678e8", "depth hoar"],
+    SH: ["#ee3a1d", "surface hoar"], MF: ["#d5ebb5", "melt forms"], MFcr: ["#addd8e", "melt-freeze crust"], IF: ["#a3ddbb", "ice"] };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const getJSON = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); };
@@ -25,7 +25,7 @@
     return `<svg class="pc-col" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Simulated layering, surface at the top">` +
       L.map((l) => { const g = GRAIN[l[2]] || ["#ccc"]; const w = Math.max(10, Math.min(W, (Number(l[3]) || 1) / 6 * W));
         const y = H * (1 - l[0] / top), h = Math.max(1, H * (l[0] - l[1]) / top);
-        return `<rect x="${(W - w).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${g[0]}"/>`; }).join("") + "</svg>";
+        return `<rect x="${(W - w).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${g[0]}" stroke="rgba(60,60,60,.55)" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`; }).join("") + "</svg>";
   }
 
   // chance of a big snow day (ADR-352): only the days that are not over yet
@@ -143,7 +143,7 @@
       $("today-when").textContent = `Model state at ${fmtTime(t)}.`;
     }
     const used = new Set(cards.flatMap((c) => (c.html.match(/fill="(#[0-9a-f]{6})"/g) || []).map((m) => m.slice(6, 13))));
-    $("today-legend").innerHTML = Object.values(GRAIN).filter((g) => used.has(g[0])).map((g) => `<span class="key"><span class="swatch" style="background:${g[0]}"></span>${esc(g[1])}</span>`).join("");
+    $("today-legend").innerHTML = Object.values(GRAIN).filter((g, i, all) => used.has(g[0]) && all.findIndex((o) => o[0] === g[0]) === i).map((g) => `<span class="key"><span class="swatch" style="background:${g[0]}"></span>${esc(g[1])}</span>`).join("");
   }
   init();
 }

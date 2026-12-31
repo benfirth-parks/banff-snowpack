@@ -8336,3 +8336,10 @@ the frozen entries do not change.
 (as before ADR-960) and real ones found from 36 to 33. The published April score of the site model alone is 0.8 lower on 54 pits, on the bank's models 0.2 higher.
 **Limits.** The second test uses the same past pits as the first, so it checks the rule on other models, not on new snow. The three check winters and this winter's pits were not scored. None of this
 winter's site profiles so far changes. **Undo.** Copy `site_main_model_previous.json` back. Report: lab/analysis/april-crusts-2026-12-29.
+
+## ADR-1000: grain colours of the AWSOME dashboards (owner's ask, 2026-12-31)
+**Context.** The pages drew grain types in the older international colours (new snow green, crusts dark red, surface hoar magenta). The owner asked to bring profiles up to the standard the AWSOME site uses.
+**Decision.** The palette of Horton, Nowak and Haegeli (2020), as in the AWSOME viewer and the R package sarp.snowprofile: PP and graupel ffde00, DF f1f501, RG ffccd9, FCxr dacef4, FC b2edff, DH 4678e8, SH
+ee3a1d, MF d5ebb5, MFcr addd8e, IF a3ddbb, machine-made 999999. Layers get a thin grey outline because several colours are pale. The table lives in `forecast/plots.py` and in each page's `GRAIN`; a test keeps
+them equal. The weather explorer and the morning meeting take the same colours in their own repositories.
+**Limits.** New snow and graupel can only be told apart by the hover text. **Undo.** Revert this commit; no data changes.
