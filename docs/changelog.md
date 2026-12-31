@@ -10,6 +10,11 @@
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
 - Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
 
+## 2026-12-31 site: cleanup step 5, the Map page, and page guards (ADR-1015)
+- The map comes first with three controls (winter, colour, time). Picking a spot opens its profile, winter and forecast beside the map, or under it on a phone; pinch zooms and a near tap picks the closest spot. Filters, tables, checks and caveats fold, uncut.
+- The five older model settings and "Compare model settings" leave the site; the region files go from 77 to 15 MB. A copy is in the project folder and in git history. The map reads the shared grain colours.
+- Tests now fail when a page shows too many words, shows internal codes, or carries a second colour table. No model, data or score changes.
+
 ## 2026-12-31 site: cleanup step 4b, the Research pages (ADR-1014)
 - Research is one short page: how good the model is, this winter's blind test (drawn from the daily file), the newest updates and the newest model change. Every test, table and chart moves uncut to "Full test record" (`test-record.html`); old links forward there. "How it works" is one plain explanation, with the detail folded. A test keeps the headline scores the same on all three. Display only: no model, data or score changes.
 

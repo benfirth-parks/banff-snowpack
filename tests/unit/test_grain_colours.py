@@ -8,7 +8,7 @@ import pytest
 from snowagent.forecast.plots import GRAIN_COLOURS
 
 WEB = Path(__file__).parents[2] / "web"
-PAGES = {"common.js": "TABLE", "region.js": "GRAIN"}  # the other pages read common.js (ADR-1011)
+PAGES = {"common.js": "TABLE"}  # every page reads common.js (ADR-1011, ADR-1015)
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -31,3 +31,10 @@ def test_weak_layer_page_key_uses_the_shared_colours():
     html = (WEB / "weak-layers.html").read_text()
     used = set(re.findall(r'class="wl-sw" style="background:(#[0-9a-f]{6})', html))
     assert used == {GRAIN_COLOURS[k] for k in ("FC", "DH", "SH", "MFcr")}
+
+
+def test_common_js_is_the_only_colour_table():
+    """ADR-1015: the page guards. No other script lists the grain colours again."""
+    own = [p.name for p in sorted(WEB.glob("*.js")) if re.search(r'\bFC: \["#', p.read_text())]
+    assert own == ["common.js"]
+    assert '<script src="common.js"></script>' in (WEB / "region.html").read_text()
