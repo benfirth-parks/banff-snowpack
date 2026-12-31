@@ -55,7 +55,7 @@ const fcModel = (rec) => (rec && rec.weather && rec.weather.source === "HRDPS+GF
 
 const S = { sites: null, site: null, seasonMeta: null, data: null, fc: null, t: null, mode: "main",
   cache: new Map(), nowIndex: null, fcIndex: null, agentIndex: null, agentData: null, agentIdx: new Map(),
-  mainInfo: null, mainData: null, mainIdx: null, conf: null, wlIndex: null, hoar: null };
+  mainInfo: null, mainData: null, mainIdx: null, conf: null, wlIndex: null, hoar: null, tab: "layers", vs: "" };
 // the main model's run of the selected plot and season (ADR-137), or null: the page then shows standard SNOWPACK first
 const mainRun = () => (S.mainData && S.mainData.main && S.mainData.main.nowcast && S.mainData.main.nowcast.length ? S.mainData.main : null);
 const firstMode = () => (mainRun() ? "main" : "nowcast");
@@ -324,9 +324,8 @@ const FRESH_SAY = "new, less certain";
 // ------------------------------------------------------------------ profile chart
 function drawProfile(box, layers, opt) {
   box.replaceChildren();
-  // both profile charts use the narrower box's width, so side by side they render at exactly the same size
-  const widths = (opt.group || ["sim-profile", "obs-profile"]).map((id) => $(id) && $(id).clientWidth).filter((w) => w > 0);
-  const W = Math.max(opt.group ? 240 : 320, (widths.length ? Math.min(...widths) : box.clientWidth) || 560), H = opt.H || 430;
+  const widths = (opt.group || []).map((id) => $(id) && $(id).clientWidth).filter((w) => w > 0);
+  const W = Math.max(240, Math.min(720, widths.length ? Math.min(...widths) : box.clientWidth) || 560), H = opt.H || 430;
   const m = { l: 50, r: 10, t: 14, b: 36 };
   const tempW = Math.max(84, Math.round(W * 0.24)), gap = 18;
   const hw = W - m.l - m.r - tempW - gap;
@@ -637,10 +636,17 @@ function render() {
   }
   const layers = sim.p ? (sim.check ? markNewSnow(sim.p.L, sim.check.hs) : sim.p.L) : [];
   const near = nearestPit(S.t, 24);
-  const hsMax = Math.ceil((Math.max(sim.p ? sim.p.hs : 0, near && near.pit.hs ? near.pit.hs : 0,
+  const vs = versusModel(), vp = vs && vs.idx.get(keyOf(S.t));
+  $("vs-card").hidden = !vs;
+  $("trio").className = `trio${near ? "" : " no-pit"}${vs ? " three" : ""}`;
+  // the drawings shown share the narrowest box's width, so they come out at the same size
+  const group = ["sim-profile", ...(near ? ["obs-profile"] : []), ...(vs ? ["vs-profile"] : [])];
+  const hsMax = Math.ceil((Math.max(sim.p ? sim.p.hs : 0, vp ? vp.hs : 0, near && near.pit.hs ? near.pit.hs : 0,
     ...(near ? near.pit.L.map((l) => l[0] || 0) : [0])) + 10) / 10) * 10;
   // simulated
-  $("sim-when").textContent = fmtLocal(S.t);
+  const mr = mainRun(), ag = currentAgent(), isMain = S.mode === "main" || isMainFc(S.mode);
+  $("sim-title").textContent = isMain && mr ? `${mr.name} (main model)` : ag ? ag.name : "Standard SNOWPACK";
+  $("sim-when").textContent = `${fmtLocal(S.t)}${sim.kind === "forecast" ? ` · forecast, ${sim.lead} h ahead` : ""}`;
   if (sim.p) {
     const done = S.data.steer ? S.data.steer.updates.filter((u) => !u.note && new Date(u.time_utc) <= S.t) : [];
     const nUpd = done.length, lay = done.some((u) => u.method === "layers");
@@ -664,13 +670,14 @@ function render() {
     const nl = layers.length, nwl = layers.filter((l) => l[7] & 2).length, ncr = layers.filter((l) => l[7] & 1).length;
     const nun = unlikelyCount(layers);
     const unl = nun && sim.check ? ` (${nun} unlikely: in snow since the pit of ${fmtLocal(new Date(sim.check.pit.t + ":00Z"))})` : "";
-    $("sim-meta").textContent = `${what} · HS ${sim.p.hs} cm · SWE ${sim.p.swe} mm · ${nl} layers · ${ncr} crust, ${nwl} weak-layer-flag layers${unl}`;
+    $("sim-meta").textContent = `${Math.round(sim.p.hs)} cm deep · ${sim.p.swe} mm of water · ${nl} layers, ${ncr} of them crust and ${nwl} weak${unl}`;
+    $("sim-what").textContent = `Simulated: ${what}.`;
     const mainM = sim.kind === "main" ? sim.main : sim.main || null;
     const conf = mainM ? confFor(layers, sim.p.hs, S.t, mainFromPit(mainM, sim.kind === "forecast" ? sim.issue : S.t), sim.kind === "main" ? sim.p : null) : null;
     const hard = mainM ? hardFor(layers) : null;
     const fresh = freshFor(sim);
     $("sim-fresh").hidden = !(fresh && fresh.some(Boolean));
-    drawProfile($("sim-profile"), layers, { fresh, hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
+    drawProfile($("sim-profile"), layers, { group, fresh, hsMax, temps: layers.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model",
       conf, hard, hoar: hoarFor(sim), breaks: breaksFor(sim), aria: `Simulated profile, ${S.site}, ${fmtLocal(S.t)}` });
     layerTable($("sim-table"), layers, "model", null, conf, hard, fresh);
     confNote(conf);
@@ -681,8 +688,7 @@ function render() {
   } else {
     $("sim-exp").hidden = !isAgent(S.mode);
     $("sim-main").hidden = !(S.mode === "main" || isMainFc(S.mode));
-    $("sim-trace").textContent = "";
-    $("sim-meta").textContent = "";
+    $("sim-trace").textContent = $("sim-what").textContent = $("sim-meta").textContent = "";
     $("sim-profile").replaceChildren(el("p", { class: "empty" }, sim.err));
     $("sim-table").replaceChildren();
     $("sim-fresh").hidden = true;
@@ -694,10 +700,10 @@ function render() {
     const pit = near.pit, pt = new Date(pit.t + ":00Z");
     $("obs-when").textContent = fmtLocal(pt);
     const nt = pit.tests.length;
-    $("obs-meta").textContent = `${pit.source === "exact" ? "exact file" : "transcribed from the field record"} · HS ${pit.hs ?? "–"} cm · ${pit.L.length} layers · ${nt} test${nt === 1 ? "" : "s"}` +
+    $("obs-meta").textContent = `${pit.source === "exact" ? "exact file" : "transcribed from the field record"} · ${pit.hs ?? "–"} cm deep · ${pit.L.length} layers · ${nt} test${nt === 1 ? "" : "s"}` +
       (near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : "") +
       (keyOf(scoredTime(pit)) === keyOf(S.t) && S.t < pt ? " · the simulated profile is the last one before the pit (the one it is scored against)" : "");
-    drawProfile($("obs-profile"), MixedLayers.pitRows(pit), { hsMax, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
+    drawProfile($("obs-profile"), MixedLayers.pitRows(pit), { group, hsMax, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
     layerTable($("obs-table"), MixedLayers.pitRows(pit), "observed", pit.tests);
   } else {
     $("obs-when").textContent = ""; $("obs-meta").textContent = "";
@@ -711,24 +717,56 @@ function render() {
     }
     box.append(p); $("obs-table").replaceChildren();
   }
+  renderVersus(vs, vp, hsMax, group);
+  renderKey([...layers, ...(near ? near.pit.L : []), ...(vp ? vp.L : [])]);
   renderTrust(sim);
-  renderCheck(sim);
-  renderSince(sim);
-  renderBreaks(sim);
-  renderHoar(sim);
-  renderDates(sim);
-  renderWhatIf();
-  renderScores(sim, near);
-  renderPublic();
-  renderInputs(sim);
-  renderSeason();
-  renderTimeline();
-  renderCompare();
+  TABS[S.tab](sim, near);
   $("pit").value = near && (near.dt <= 3 || keyOf(scoredTime(near.pit)) === keyOf(S.t)) ? near.pit.id : "";
   writeURL();
   const lv = S.data.live;
   status(lv ? `${site.name} · live season ${S.data.season} · weather through ${fmtLocal(new Date(lv.weather_through))} · latest forecast run ${lv.latest_issue ? fmtLocal(fromKey(lv.latest_issue)) : "none yet"} · updated ${fmtLocal(new Date(lv.generated_utc))} · ${nPits(S.data.pits.length)}` :
     `${site.name} · ${S.data.season} · ${measured() ? "measured station weather" : "ERA5 reanalysis (no station record)"} · ${S.data.nowcast.length} simulated profiles · ${nPits(S.data.pits.length)}`);
+}
+// The cards under the comparison sit in four tabs (ADR-1012). Only the open one is drawn: a chart in a hidden tab has no
+// width to draw to. A link to a card (#since-card) opens its tab.
+const TABS = {
+  layers: (sim) => { renderCheck(sim); renderSince(sim); renderBreaks(sim); renderDates(sim); renderHoar(sim); },
+  season: () => { renderTimeline(); renderSeason(); },
+  weather: (sim) => { renderInputs(sim); renderWhatIf(); },
+  reports: (sim, near) => { renderScores(sim, near); renderPublic(); },
+};
+function showTab(name, focus = false) {
+  S.tab = Object.hasOwn(TABS, name) ? name : "layers";
+  for (const k of Object.keys(TABS)) {
+    const b = $(`tab-${k}`), on = k === S.tab;
+    b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+    $(`panel-${k}`).hidden = !on;
+    if (on && focus) b.focus();
+  }
+}
+function tabOfHash() {
+  const e = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1)), p = e && e.closest('[role="tabpanel"]');
+  return p ? p.id.slice(6) : null;
+}
+function initTabs() {
+  const names = Object.keys(TABS);
+  for (const k of names) {
+    $(`tab-${k}`).addEventListener("click", () => { showTab(k); render(); });
+    $(`tab-${k}`).addEventListener("keydown", (e) => {
+      const i = names.indexOf(k), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: names.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); showTab(names[(to + names.length) % names.length], true); render();
+    });
+  }
+}
+// the grain colours in the profiles shown now, each once
+function renderKey(rows) {
+  const kinds = new Set(rows.map((l) => grainKey(l[2]))), gl = $("grain-legend");
+  gl.replaceChildren(...Object.entries(GRAIN).filter(([k]) => kinds.has(k)).map(([k, [c, n]]) => {
+    const key = el("span", { class: "key" }), sw = el("span", { class: "swatch" });
+    sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`));
+    return key;
+  }));
 }
 function renderMainBrief() {
   // the brief and the banner name the main model from data/main_model.json, so swapping the model changes no page code
@@ -961,10 +999,11 @@ function renderHoar(sim) {
     list.append(li);
   }
   if (loose.length) {
-    other.append(el("p", { class: "note" }, "Also reported as buried, but not placed: no depth given, or a depth that fits no dated layer."));
+    const d = el("details");
+    d.append(el("summary", {}, `${loose.length} more buried but not placed: no depth given, or a depth that fits no dated layer`));
     const ul = el("ul", { class: "pub-list" });
     for (const x of loose) { const li = el("li"); li.append(hoarSeen(x)); ul.append(li); }
-    other.append(ul);
+    d.append(ul); other.append(d);
   }
 }
 // ------------------------------------------------------------------ when each layer was buried, and why (ADR-466)
@@ -1153,7 +1192,18 @@ function timelineSource() {
 function renderTimeline() {
   const src = timelineSource();
   $("timeline-what").textContent = src.what;
-  drawTimeline($("timeline-chart"), src, `${S.site}|${S.data.season}|${S.mode}`);
+  const others = compareModels().filter((m) => m.id !== familyOf(S.mode));
+  const topCm = Math.max(0, ...[src.profiles, ...others.map((m) => m.profiles)].flatMap((ps) => ps.map((q) => q.hs || 0)));  // one height scale
+  drawTimeline($("timeline-chart"), src, `${S.site}|${S.data.season}|${S.mode}`, 300, topCm);
+  $("timeline-others").hidden = !others.length;
+  const tl = $("compare-timelines");
+  tl.replaceChildren();
+  for (const md of others) {
+    const fig = el("figure", { class: "cmp-tl" }), box = el("div");
+    fig.append(el("figcaption", {}, `${md.title} · ${md.sub}`), box);
+    tl.append(fig);
+    drawTimeline(box, { profiles: md.profiles, check: md.check }, `${S.site}|${S.data.season}|cmp|${md.id}`, 200, topCm);
+  }
 }
 function drawTimeline(box, src, key, H = 300, topCm = 0) {
   // the season's simulated profiles of one run (src.profiles) as coloured columns, with the observed pits
@@ -1255,10 +1305,9 @@ function drawTimeline(box, src, key, H = 300, topCm = 0) {
   box.append(cv);
 }
 
-// ------------------------------------------------------------------ side by side (owner 2026-11-22, ADR-139)
-// The main model, the best evolved SNOWPACK agent and the observed pit at the selected time, then the season's
-// layers of each simulated model. The models' names come from the data (data/main_model.json, data/agents.json),
-// never from this code. Without an evolved SNOWPACK agent run for the season, standard SNOWPACK takes its place.
+// ------------------------------------------------------------------ a second model beside the pit (ADR-139, ADR-1012)
+// "Compare with" adds one more model at the same time and height scale. The names come from the data
+// (data/main_model.json, data/agents.json), never from this code.
 function compareModels() {
   const out = [];
   const m = mainRun();
@@ -1271,59 +1320,27 @@ function compareModels() {
     profiles: S.data.nowcast, idx: S.nowIndex, check: true });
   return out;
 }
-function renderCompare() {
-  const card = $("compare-card");
-  if (!card) return;
-  const models = compareModels();
-  // the profile row: the main model, then the evolved SNOWPACK agent (or standard SNOWPACK), then the pit
-  const shown = models.slice(0, 2);
-  const k = keyOf(S.t), near = nearestPit(S.t, 24);
-  const prof = shown.map((md) => md.idx && md.idx.get(k));
-  const hsMax = Math.ceil((Math.max(0, ...prof.map((p) => (p ? p.hs : 0)), near && near.pit.hs ? near.pit.hs : 0,
-    ...(near ? near.pit.L.map((l) => l[0] || 0) : [0])) + 10) / 10) * 10;
-  const ids = ["cmp-a", "cmp-b", "cmp-obs"];
-  $("compare-when").textContent = fmtLocal(S.t);
-  shown.forEach((md, i) => {
-    $(`${ids[i]}-title`).textContent = md.title;
-    $(`${ids[i]}-sub`).textContent = md.sub;
-  });
-  $("cmp-b-col").hidden = shown.length < 2;
-  const opt = { hsMax, H: 380, group: [...shown.map((_m, i) => `${ids[i]}-profile`), "cmp-obs-profile"] };
-  shown.forEach((md, i) => {
-    const box = $(`${ids[i]}-profile`), p = prof[i];
-    if (p) {
-      const L = md.check ? (() => { const ns = newSnowPit(S.data.pits, fromKey(p.t), false); return ns ? markNewSnow(p.L, ns.hs) : p.L; })() : p.L;
-      const cf = md.id === "main" ? confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t), p) : null;
-      drawProfile(box, L, { ...opt, fresh: md.id === "main" ? freshFor({ p, main: mainRun(), kind: "main" }) : null, conf: cf, hard: md.id === "main" ? hardFor(L) : null, hoar: md.id === "main" ? hoarFor({ p, main: mainRun(), kind: "main" }) : null,
-        breaks: md.id === "main" ? breaksFor({ p, main: mainRun(), kind: "main" }) : null, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}` });
-      $(`${ids[i]}-meta`).textContent = `HS ${p.hs} cm · ${L.length} layers · ${L.filter((l) => l[7] & 1).length} crust, ${L.filter((l) => l[7] & 2).length} weak-layer-flag layers`;
-    } else {
-      box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
-      $(`${ids[i]}-meta`).textContent = "";
-    }
-  });
-  if (near) {
-    const pit = near.pit;
-    $("cmp-obs-sub").textContent = `${fmtLocal(new Date(pit.t + ":00Z"))}${near.dt > 3 ? ` · ${Math.round(near.dt)} h from the selected time` : ""}`;
-    drawProfile($("cmp-obs-profile"), MixedLayers.pitRows(pit), { ...opt, temps: pit.temps, tests: pit.tests, kind: "observed", aria: `Observed profile ${pit.id}` });
-    $("cmp-obs-meta").textContent = `HS ${pit.hs ?? "–"} cm · ${pit.L.length} layers · ${pit.tests.length} test${pit.tests.length === 1 ? "" : "s"}`;
-  } else {
-    $("cmp-obs-sub").textContent = "";
-    $("cmp-obs-meta").textContent = "";
-    $("cmp-obs-profile").replaceChildren(el("p", { class: "empty" }, "No observed profile within 24 h of this time."));
+const versusModel = () => (S.vs ? compareModels().find((m) => m.id === S.vs && m.id !== familyOf(S.mode)) || null : null);
+function versusOptions() {
+  const sel = $("versus"), list = compareModels().filter((m) => m.id !== familyOf(S.mode));
+  sel.replaceChildren(el("option", { value: "" }, "Nothing else"), ...list.map((m) => el("option", { value: m.id }, m.title)));
+  sel.value = list.some((m) => m.id === S.vs) ? S.vs : "";
+}
+function renderVersus(md, p, hsMax, group) {
+  if (!md) return;
+  $("vs-title").textContent = md.id === "main" ? `${md.title} (main model)` : md.title;
+  $("vs-sub").textContent = md.sub;
+  const box = $("vs-profile"), isMain = md.id === "main";
+  if (!p) {
+    box.replaceChildren(el("p", { class: "empty" }, `No profile from ${md.title} at this time.`));
+    $("vs-meta").textContent = "";
+    return;
   }
-  // the season's layers of every simulated model, stacked on one time axis
-  const tl = $("compare-timelines");
-  tl.replaceChildren();
-  const topCm = Math.max(0, ...models.map((md) => Math.max(0, ...md.profiles.map((q) => q.hs || 0))));  // one height scale
-  for (const md of models) {
-    const fig = el("figure", { class: "cmp-tl" });
-    fig.append(el("figcaption", {}, `${md.title} · ${md.sub}`));
-    const box = el("div");
-    fig.append(box);
-    tl.append(fig);
-    drawTimeline(box, { profiles: md.profiles, check: md.check }, `${S.site}|${S.data.season}|cmp|${md.id}`, 200, topCm);
-  }
+  const ns = md.check ? newSnowPit(S.data.pits, fromKey(p.t), false) : null, L = ns ? markNewSnow(p.L, ns.hs) : p.L;
+  const run = { p, main: mainRun(), kind: "main" };
+  drawProfile(box, L, { group, hsMax, temps: L.map((l) => [(l[0] + l[1]) / 2, l[5]]), kind: "model", aria: `${md.title}, ${S.site}, ${fmtLocal(S.t)}`,
+    ...(isMain ? { fresh: freshFor(run), conf: confFor(L, p.hs, S.t, mainFromPit(mainRun(), S.t), p), hard: hardFor(L), hoar: hoarFor(run), breaks: breaksFor(run) } : {}) });
+  $("vs-meta").textContent = `${Math.round(p.hs)} cm deep · ${L.length} layers, ${L.filter((l) => l[7] & 1).length} of them crust and ${L.filter((l) => l[7] & 2).length} weak`;
 }
 
 // ------------------------------------------------------------------ what-if buttons (what-if.js, ADR-695)
@@ -1374,6 +1391,8 @@ function renderWhatIf() {
   }
   thead.append(head); tb.append(thead, body);
   $("whatif-trust").replaceChildren(tb);
+  const no = c.trust.filter((q) => q.for.includes(WHATIF.what) && /^no\b/i.test(q.verdict)).map((q) => q.part.toLowerCase());
+  $("whatif-no").textContent = no.length ? `Past winters say not to trust it for: ${no.join(", ")}.` : "";
   $("whatif-how").replaceChildren(...c.how.map((x) => el("p", {}, x)));
   $("whatif-trace").textContent = `main model genome ${f.model.genome_hash.slice(0, 8)} · code ${f.model.code_version.slice(0, 8)} · forecast ${f.issue}Z, forcing ${f.forecast.forcing_hash.slice(0, 8)} · what-if forcing ${p.run.forcing_hash.slice(0, 8)} · initial state from run ${f.initial_state_run_id}${f.restart_pit ? ` · restarted from pit ${f.restart_pit}` : ""}`;
 }
@@ -1488,14 +1507,15 @@ function renderWarnings(st) {
   box.append(el("p", { class: "dw-head" }, ws.some((w) => w.level !== "info")
     ? `Input data warnings at the last update (${fmtLocal(new Date(st.generated_utc))}): the simulations below may use filled or older data.`
     : `Input data notes at the last update (${fmtLocal(new Date(st.generated_utc))}):`));
-  const ul = el("ul");
+  const ul = el("ul"), notes = el("ul");
   const tag = { error: "Error", warning: "Warning", info: "Note" };
   for (const w of ws) {
     const li = el("li", { class: `dw-${w.level}` });
     li.append(el("strong", {}, `${tag[w.level] || "Warning"}: `), document.createTextNode(w.message));
-    ul.append(li);
+    (w.level === "info" && serious ? notes : ul).append(li);
   }
   box.append(ul);
+  if (notes.childElementCount) { const d = el("details"); d.append(el("summary", {}, `${notes.childElementCount} smaller note${notes.childElementCount === 1 ? "" : "s"}`), notes); box.append(d); }
 }
 
 // ------------------------------------------------------------------ controls
@@ -1545,6 +1565,7 @@ function syncSplit() {
   const fam4 = FC_FAMILY[fam] || [fam];
   fam4.forEach((m, i) => { if (have.has(m)) vs.append(el("option", { value: m }, VIEWS[i])); });
   vs.value = S.mode; vs.disabled = vs.options.length < 2;
+  versusOptions();
 }
 function pickSplit(mode) {
   if (!mode || mode === S.mode) return;
@@ -1664,6 +1685,8 @@ async function selectSite(site, season, target) {
 }
 function writeURL() {
   const q = new URLSearchParams({ site: S.site, season: S.data.season, t: keyOf(S.t), mode: S.mode });
+  if (S.vs) q.set("vs", S.vs);
+  if (S.tab !== "layers") q.set("tab", S.tab);
   history.replaceState(null, "", `?${q}`);
   $("sheet-link").href = `plot-sheet.html?site=${encodeURIComponent(S.site)}`;  // ADR-490
 }
@@ -1683,16 +1706,17 @@ async function init() {
   try { S.wlIndex = await getJSON("research-data/weak_layers/index.json"); } catch (e) { S.wlIndex = null; }  // ADR-437
   try { S.whatIfChecks = await getJSON("research-data/what_if.json"); } catch (e) { S.whatIfChecks = null; }  // ADR-695
   renderMainBrief();
-  const gl = $("grain-legend");
-  for (const [k, [c, n]] of Object.entries(GRAIN)) { const key = el("span", { class: "key" }); const sw = el("span", { class: "swatch" }); sw.style.background = c; key.append(sw, document.createTextNode(`${k} · ${n}`)); gl.append(key); }
   $("build-info").textContent = `Data generated ${S.sites.generated_utc}. ${S.sites.label}`;
   const q = new URLSearchParams(location.search);
   const site = S.sites.sites.some((s) => s.id === q.get("site")) ? q.get("site") : S.sites.sites[0].id;
   if (["main", "mfc1", "mfc2", "mfc3", "nowcast", "free", "precip", "fc1", "fc2", "fc3"].includes(q.get("mode")) || /^agent:[\w-]{1,80}$/.test(q.get("mode") || "")) S.mode = q.get("mode");
   const t = q.get("t") && /^\d{4}-\d\d-\d\dT\d\d$/.test(q.get("t")) ? fromKey(q.get("t")) : null;
-  const jump = location.hash === "#since-card";  // from the Today page (ADR-420): the card is empty until the plot has loaded
+  if (/^(main|nowcast|agent:[\w-]{1,80})$/.test(q.get("vs") || "")) S.vs = q.get("vs");
+  const jump = tabOfHash() && location.hash.slice(1);  // a link to a card, such as #since-card: it is empty until the plot has loaded
+  showTab(tabOfHash() || q.get("tab"));
+  initTabs();
   await selectSite(site, q.get("season"), t);
-  if (jump && !$("since-card").hidden) $("since-card").scrollIntoView();
+  if (jump && !$(jump).hidden) $(jump).scrollIntoView();
   $("site").addEventListener("change", () => selectSite($("site").value, null, S.t));
   $("season").addEventListener("change", () => loadSeason($("season").value, null));
   $("date").addEventListener("change", () => {
@@ -1710,6 +1734,7 @@ async function init() {
     const have = new Set([...$("mode").options].map((o) => o.value));
     pickSplit(fam && day > 0 && have.has(fam[day]) ? fam[day] : m);
   });
+  $("versus").addEventListener("change", () => { S.vs = $("versus").value; render(); });
   $("view").addEventListener("change", () => pickSplit($("view").value));
   $("now-btn").addEventListener("click", () => {
     if (!S.data) return;

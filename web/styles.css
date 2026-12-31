@@ -80,21 +80,19 @@ h1 { font-size: 26px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
 
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; min-width: 0; }
 .card h2 { font-size: 15px; margin: 0 0 6px; font-weight: 600; }
+.card > p { font-size: 14px; margin: 8px 0; }
+.card > p.meta { font-size: 13px; margin: 0 0 8px; }
+.card > p.note { font-size: 12px; }
 .h2-sub { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 6px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 0; }
-.pair .card { margin-bottom: 16px; }
-/* side by side, the two cards share row heights (title, meta, chart, table, trace), so the profile charts start at
-   the same height and their zero lines align */
-@media (min-width: 861px) {
-  .pair .card { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; }
-  .pair .card > * { min-width: 0; }
-}
-@media (max-width: 860px) { .pair { grid-template-columns: 1fr; gap: 0; } }
-/* side by side (ADR-139): three profiles in a row, one column on a phone */
+/* the comparison on Profiles (ADR-1012): model, pit and an optional second model; the what-if pair uses it too */
 .trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 12px; }
+#trio.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#trio.no-pit { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+#trio.no-pit.three { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 760px) { #trio, #trio.three, #trio.no-pit, #trio.no-pit.three { grid-template-columns: minmax(0, 1fr); } .no-pit #obs-profile { min-height: 0; } .no-pit #obs-profile .empty { padding: 4px 0; } }
 .trio .cmp-col { min-width: 0; }
 .trio .cmp-col[hidden] { display: none; }
-.trio h3, #compare-card h3 { margin: 8px 0 2px; font-size: 1rem; }
+.trio h3, .card h3 { margin: 12px 0 4px; font-size: 15px; }
 .cmp-tl { margin: 6px 0 10px; }
 .cmp-tl figcaption { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 2px; }
 .meta { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); min-height: 19px; }
@@ -208,8 +206,11 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 
 /* ADR-256: tabs between pages of one menu item; the "How it works" contents row; Today's plot cards; pinned controls */
 .tabs { display: flex; gap: 4px; margin: 14px 0 0; border-bottom: 1px solid var(--grid); }
-.tabs a { padding: 8px 12px 7px; font-size: 14px; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; }
-.tabs a[aria-current="page"] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+.tabs button { font: inherit; background: none; border: 0; cursor: pointer; }
+#tabs { margin: 4px 0 14px; }
+.tabs a, .tabs button { padding: 8px 12px 7px; font-size: 14px; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; }
+.tabs a[aria-current="page"], .tabs button[aria-selected="true"] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+.tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .page-toc { max-width: 1240px; margin: 0 auto 8px; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
 .page-toc a { color: var(--accent); }
 @media (min-width: 900px) {
@@ -365,3 +366,11 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .rs .muted { color: var(--text-secondary); }
 .rs .small { font-size: 12.5px; color: var(--text-secondary); }
 .rs .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+
+@media (max-width: 560px) {
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .controls label { min-width: 0; }
+  .controls select, .controls input { width: 100%; min-width: 0; }
+  .tabs .wide { display: none; }
+  #tabs { justify-content: space-between; }
+}

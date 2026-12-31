@@ -8366,3 +8366,11 @@ past winters. The plain sentences, sensor strip, models one by one, chance of a 
 less", and a chance of 30% or more of a big snow day. All profiles share one height scale, so depths compare by eye. Input errors and warnings from `status.json`, and a missed daily update, show at the top of the page; small notes stay on
 Profiles. The explanation of the page is kept, folded. `web/common.js` now holds the only grain table except the Map's, and the small profile drawing; the text pages share one copy of their styles.
 **Limits.** The Map page keeps its own table until its redesign (step 5). The large drawings on Profiles wait for step 3. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1012: site cleanup, step 3: one comparison and four tabs on Profiles (owner's ask, 2026-12-31)
+**Context.** Step 3 of the owner's cleanup plan. Profiles stacked 17 cards over about 17 phone screens, and drew the main model's profile, the pit and the season picture twice each.
+**Decision.** The side-by-side card and the old simulated and observed cards become one comparison: the model chosen in the menus, the pit within 24 hours, and one more model under "Compare with" (off at first; kept in the link as `vs`).
+Under it, four tabs hold every other card once: Layers (what to check, since the pit, test breaks, layer dates, reported surface hoar), Season (every model on one height scale, then snow depth), Weather (inputs, what-if, data status) and
+Reports and scores (scores, public reports, upload). Only the open tab is drawn. The notes on how to read the profile, the main model's label and its trace are folded under the comparison, uncut. The page label, input warnings, the "not
+validated" note of experimental agents and "trust this profile less today" stay in view above the tabs; small input notes fold. A link to a card (`#since-card`, `#upload-card`) opens its tab; `tab` in the link keeps the open one.
+**Limits.** Display only: no model, data or score changes. **Undo.** Revert the commit.
