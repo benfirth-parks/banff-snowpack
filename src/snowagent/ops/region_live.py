@@ -14,8 +14,8 @@ Research preview for the region page, not yet checked against pits. Each day:
 
 Output (``out_dir``): ``index.json`` (spots, settings, traceability) and ``spots.json.gz`` with, per spot, the daily
 snow depth, a profile every 7 days and at the last nowcast hour, the forecast profiles at +24/+48/+72 h, each layer
-``[thickness cm, grain, P(unstable)]`` bottom to top (null at the surface element), and the most unstable layer
-below the top 2 cm (``pmax``: [P, depth cm]).
+``[thickness cm, grain, SK38-CCL]`` bottom to top (ADR-1001; null for the top element and where the ski sinks in), and
+the weakest layer (``ccl``: [lowest SK38-CCL, depth cm of its top]; under 1 = a skier's crack could spread).
 """
 
 from __future__ import annotations
@@ -362,23 +362,19 @@ def _forecast_hourly(run: pd.Timestamp, point: str, gfs_dir: Path):
     return gfs_hourly(pd.read_csv(f), point)
 
 
-def _layers(col, g: dict) -> tuple[list, list | None]:
-    from snowagent.lab.services.instability import column_punstable
+def _layers(col) -> tuple[list, list | None]:
+    """The column's layers bottom first, [cm, grain, SK38-CCL or None] (ADR-1001), and the lowest value with the depth
+    (cm) of its layer's top."""
+    from snowagent.lab.services.sk38_ccl import column_sk38_ccl, weakest
 
-    lay = [[round(float(col.dz[k]) * 100, 1), col.cls[k]] for k in range(len(col))]
+    lay: list[list] = [[round(float(col.dz[k]) * 100, 1), col.cls[k]] for k in range(len(col))]
     if not lay:
         return lay, None
-    pv = column_punstable(col, g)[::-1]  # surface first -> bottom first
-    for k in range(len(lay)):
-        v = float(pv[k])
-        lay[k].append(None if k == len(lay) - 1 or not np.isfinite(v) else round(v, 2))
-    dz = np.asarray(col.dz, dtype=float)
-    top = np.cumsum(dz[::-1])[::-1] - dz  # depth below the surface to each element's top
-    ok = [k for k in range(len(lay)) if top[k] >= 0.02 and lay[k][2] is not None]
-    if not ok:
-        return lay, None
-    kk = max(ok, key=lambda k: lay[k][2])
-    return lay, [lay[kk][2], round(float(top[kk] + dz[kk] / 2) * 100, 1)]
+    v = column_sk38_ccl(col)  # surface first
+    for k, x in enumerate(v[::-1]):
+        lay[k].append(None if not np.isfinite(x) else round(float(x), 2))
+    low = weakest(v, np.asarray(col.dz, dtype=float)[::-1])
+    return lay, None if low is None else [round(low[0], 2), round(low[1] * 100, 1)]
 
 
 SURFACE_FROM = "10-01"  # ADR-341: day surfaces are tracked from 1 October of the season
@@ -519,7 +515,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                  dw=smet["DW"].to_numpy(dtype=float) if "DW" in smet else None)
     weekly = set(pd.date_range(pd.Timestamp(f"{y}-11-01 18:00", tz="UTC"), end, freq="7D"))
     want = weekly | {end, fc_end} | {end + pd.Timedelta(hours=h) for h in (24, 48, 72) if h <= fc_h}
-    profiles, pmax, forecast, surfaces = {}, {}, {}, {}
+    profiles, ccl, forecast, surfaces = {}, {}, {}, {}
     d0 = pd.Timestamp(f"{y}-{SURFACE_FROM}", tz="UTC")
     from snowagent.ops.main_model import site_rows
     from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
@@ -534,17 +530,17 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
             if v:
                 slab["days" if t <= end else "forecast"][t.strftime("%Y-%m-%d")] = v
         if t in want:
-            lay, pm = _layers(col, g)
+            lay, low = _layers(col)
             if t <= end:
                 key = t.strftime("%Y-%m-%d") if t != end else t.strftime("%Y-%m-%dT%H")
                 profiles[key] = lay
                 surfaces[key] = day_surfaces(col, t, d0)
-                if pm:
-                    pmax[key] = pm
+                if low:
+                    ccl[key] = low
             else:
                 forecast[f"+{int((t - end) / pd.Timedelta(hours=1))}h"] = {"t": t.strftime("%Y-%m-%dT%H"),
                                                                            "hs_cm": round(col.hs * 100, 1),
-                                                                           "layers": lay, "pmax": pm}
+                                                                           "layers": lay, "ccl": low}
     inst = None  # our own instability measure (ADR-883, experimental): once more with the past-winter check's settings
     if deep_slab.region_spot(spot):
         from snowagent.ops import instability
@@ -605,7 +601,7 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                   in spot_genes(spot, cfg), "nowcast_end": end.strftime("%Y-%m-%dT%H"),
                   "forecast_issue": issue.strftime("%Y-%m-%dT%H"), "forecast_end": fc_end.strftime("%Y-%m-%dT%H"),
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
-                  "profiles": profiles, "pmax": pmax, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
+                  "profiles": profiles, "ccl": ccl, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
                   "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
                   "deep_slab": slab, "instability": inst, "unsure": unsure}
 

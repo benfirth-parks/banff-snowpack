@@ -92,16 +92,16 @@ Variants in region_columns.py (open slopes only, on top of combined_v2): `v2_hea
 98% wind, 78% slow4; facet share pits 0.35, model 0.24 / heal 0.16 / slow4 0.05 (all fixes worse on amount).
 Heal on 171 open TL/alpine columns, 2014-15..2021-22 (1,368 runs, 23 min cloud), bulletin persistent-slab days:
 profiles with buried facets 99% -> 80%, facet thickness 16% -> 5% of the snow; AUC "any buried facets" alpine
-0.53 -> 0.58, treeline 0.57 -> 0.60; facets 20-120 cm 0.63 -> 0.61 / 0.64 same; P(unstable) unchanged (0.50/0.55).
+0.53 -> 0.58, treeline 0.57 -> 0.60; facets 20-120 cm 0.63 -> 0.61 / 0.64 same.
 Not adopted: presence closer to pits but amount further away and no real gain against bulletins.
 
-## Persistent-slab signal above treeline (2026-12-06): inst_features.py, inst_dryspell.py, inst_nested.py, inst_pits.py
+## Persistent-slab signal above treeline (2026-12-06): inst_dryspell.py, inst_pits.py
 combined_v2 runs (384 cols, Mac fc7c05d) vs bulletin persistent/deep-persistent slab by band x aspect, TL+alpine,
-2014-15..2021-22 (3,248 cases). punstable maximum AUC 0.52 (within winters 0.52). Candidate: buried weak-layer
+2014-15..2021-22 (3,248 cases). Candidate: buried weak-layer
 thickness 15-150 cm + slab above it + longest dry spell (>= 10 d) of the last 75 d buried by >= 40 cm, summed as
 z-scores. Nested leave-one-winter-out (features and dry-spell setting chosen without the test winter): 0.64
 (alpine 0.65, treeline 0.63; 7 of 8 winters > 0.5). Field pits >= 2200 m with stability tests (83, 2014-15..2022-23):
-easy result on facets/DH/SH vs model: punstable 0.41, index 0.52, weak-layer thickness 0.54 (away pits 0.63).
+easy result on facets/DH/SH vs model: index 0.52, weak-layer thickness 0.54 (away pits 0.63).
 Bulletin gain not confirmed by pits (small sample). Not adopted; no locked winter used.
 
 ## Locked-winter check, once (2026-12-07): locked_check.py
@@ -123,5 +123,5 @@ winters 2023-24..2025-26 are now spent for the regional work.
 Owner: the map goes north only as far as Parker Ridge. `build_region_terrain.py --north --step dem|cover|slope`
 (51.75-52.45 N, 30 m, `data/raw/region_terrain_north`, ~15 s) then `region_columns.py pick-north` (128 columns,
 51.95-52.24 N, zone `north`, `region_columns_north.json`) and `run --columns region_columns_north.json --variant
-combined_v4 --weekly --pu`. `north_end_test.py`: Parker Ridge plot pits 2019-23 with Bow Summit vs Big Bend
+combined_v4 --weekly --ccl`. `north_end_test.py`: Parker Ridge plot pits 2019-23 with Bow Summit vs Big Bend
 (sensor x1.3) snowfall; daily half-way re-match to Big Bend 9.7 cm vs Bow 11.0 cm typical depth miss.

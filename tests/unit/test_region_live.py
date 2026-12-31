@@ -127,7 +127,7 @@ def test_full_run_is_kept_as_issued_once(tmp_path, monkeypatch):
     assert rec["run"] == json.loads((tmp_path / "out" / "index.json").read_text()) and rec["kept"]["by"] == "daily build"
     for s in live:
         got, k = rec["spots"][s["id"]], s["nowcast_end"]
-        assert got["nowcast"]["layers"] == s["profiles"][k] and got["nowcast"]["pmax"] == s["pmax"].get(k)
+        assert got["nowcast"]["layers"] == s["profiles"][k] and got["nowcast"]["ccl"] == s["ccl"].get(k)
         assert got["nowcast"]["hs_cm_day"] == s["hs_cm_daily"][k[:10]] and got["nowcast"]["surfaces"] == s["surfaces"][k]
         assert got["forecast"] == s["forecast"] and got["forecast"] and got["forcing_hash"] == s["forcing_hash"]
     before = f.read_bytes()

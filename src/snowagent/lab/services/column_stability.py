@@ -178,9 +178,9 @@ def column_of(case, genome):
     raise ValueError(f"family {fam} has no column")
 
 
-def column_elements(col, genes: dict | None = None) -> list[dict]:
-    """The column's elements (surface first) as stability-profile layers with SK38 and the depth-alone baseline, and
-    with the agent's genes and a fitted grain table (ADR-192) the Swiss model's P(unstable) (``punstable``)."""
+def column_elements(col) -> list[dict]:
+    """The column's elements (surface first) as stability-profile layers with SK38, SK38-CCL
+    (``sk38_ccl``, ADR-1001; grain size from the fitted table) and the depth-alone baseline."""
     n = len(col)
     if n == 0:
         return []
@@ -190,18 +190,15 @@ def column_elements(col, genes: dict | None = None) -> list[dict]:
     cls_ = [col.cls[i] for i in idx]
     sk = sk38(dz, rho, cls_, age_h=np.array([col.age[i] for i in idx]), temp_c=np.array([col.T[i] for i in idx]))
     base = depth_only(dz, rho)
-    pu = [None] * n
-    if genes is not None:
-        from snowagent.lab.services import instability as ins
+    from snowagent.lab.services.sk38_ccl import column_sk38_ccl
 
-        if ins.GRAIN_TABLE_PATH.is_file():
-            pu = [None if not np.isfinite(v) else round(float(v), 4) for v in ins.column_punstable(col, genes)]
+    ccl = [None if not np.isfinite(v) else round(float(v), 3) for v in column_sk38_ccl(col)]
     out, z = [], 0.0
     for k in range(n):
         out.append({"top_m": round(z, 4), "bottom_m": round(z + dz[k], 4), "grain_size_mm": None,
                     "grain_class": IACS_CLASS.get(cls_[k]), "grain": cls_[k], "hardness": None,
                     "density": round(float(rho[k]), 1), "sk38": sk[k], "depth_only": base[k], "crack": None,
-                    "rta": None, "punstable": pu[k], "age_h": round(float(col.age[idx[k]]), 1)})
+                    "rta": None, "sk38_ccl": ccl[k], "age_h": round(float(col.age[idx[k]]), 1)})
         z += dz[k]
     return out
 
@@ -210,7 +207,7 @@ def column_profile(case_dir: Path, genome) -> list[dict]:
     """A column-family agent's elements for a case, with SK38 (ADR-147)."""
     from snowagent.lab.benchmark.loader import load_visible_case
 
-    return column_elements(column_of(load_visible_case(case_dir), genome), column_genes(genome))
+    return column_elements(column_of(load_visible_case(case_dir), genome))
 
 
 __all__ = ["COLUMN_FAMILIES", "add_sk38_baseline", "column_elements", "column_genes", "column_of", "column_profile", "depth_only",
