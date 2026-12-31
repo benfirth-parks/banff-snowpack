@@ -8,7 +8,15 @@ import csv
 import pytest
 
 from snowagent.obs.caaml import parse_caaml_v6, xml_kind
-from snowagent.obs.caaml_write import _precip_code, aspect, ct_score, ect_score, export, read_back_problems, to_caaml
+from snowagent.obs.caaml_write import (
+    _precip_code,
+    aspect,
+    ct_score,
+    ect_score,
+    export,
+    read_back_problems,
+    to_caaml,
+)
 
 TZ = "Etc/GMT+7"
 
