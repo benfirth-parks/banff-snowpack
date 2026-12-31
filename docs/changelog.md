@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 site and lab: SK38-CCL replaces the Swiss instability model (ADR-1001)
+- New `lab/services/sk38_ccl.py`, from the published equations, on our own models' layers. The regional map, the stability check and the issued region forecasts use it; the punstable forest, its files and its scripts are removed.
+- Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
+- Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
+
 ## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
 - Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
 

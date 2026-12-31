@@ -137,12 +137,12 @@
     return g;
   }, 0.34, 300);
 
-  // ---- instability graph vs skier index at pits (2026-12-06 check, 376 open-winter pits with a break) ----
-  const SKS = [["sk", "Skier index", "var(--series-1)"], ["gr", "Instability graph (Swiss number)", "var(--series-2)"],
+  // ---- SK38-CCL vs skier index at pits (2026-12-31 check, 698 open-winter pits with a break, both starts averaged) ----
+  const SKS = [["sk", "Skier index", "var(--series-1)"], ["cc", "SK38-CCL", "var(--series-2)"],
     ["dp", "Depth alone", "var(--text-muted)"], ["ch", "Random pick", null]];
-  const SK = [ // plot, pits, skier index, graph, depth alone, chance
-    ["Bow Summit", 144, 52.8, 27.2, 47.6, 34.9], ["Goat's Eye", 136, 62.7, 28.9, 60.8, 33.1],
-    ["Parker Ridge", 64, 56.2, 47.4, 55.5, 30.0], ["Simpson", 32, 62.5, 13.5, 50.0, 27.8], ["All plots", 376, 57.8, 30.1, 53.9, 32.8]];
+  const SK = [ // plot, pits, skier index, SK38-CCL, depth alone, chance
+    ["Bow Summit", 278, 52.8, 45.5, 49.4, 35.7], ["Goat's Eye", 257, 61.8, 44.7, 60.8, 33.6],
+    ["Parker Ridge", 108, 53.9, 37.5, 59.7, 30.8], ["Simpson", 55, 67.4, 53.3, 47.6, 29.5], ["All plots", 698, 57.4, 44.6, 55.1, 33.7]];
   document.querySelector("#tb-skier tbody").innerHTML = SK.map((r) => {
     const t = (v, b) => `<td class="n">${b ? "<b>" : ""}${Math.round(v)}%${b ? "</b>" : ""}</td>`;
     return `<tr><td class="l">${r[0]} (${r[1]})</td>${t(r[2], true)}${t(r[3])}${t(r[4])}${t(r[5])}</tr>`;
@@ -158,7 +158,7 @@
       g += `<text class="${all ? "lab" : "ink"}" x="${m.l - 10}" y="${cy + 4}" text-anchor="end">${esc(r[0])}</text>`;
       const vals = r.slice(2);
       g += `<line x1="${x(Math.min(...vals))}" x2="${x(Math.max(...vals))}" y1="${cy}" y2="${cy}" stroke="var(--grid)" stroke-width="2"/>`;
-      [3, 2, 0, 1].forEach((k) => { // draw order: chance, depth, skier, graph
+      [3, 2, 0, 1].forEach((k) => { // draw order: chance, depth, skier, crack
         const v = vals[k], s = SKS[k], cx = x(v);
         g += s[2] ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${s[2]}" stroke="var(--surface-1)" stroke-width="2"/>`
           : `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--surface-1)" stroke="var(--text-muted)" stroke-width="2"/>`;

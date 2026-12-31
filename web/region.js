@@ -19,8 +19,8 @@
     crusts: { name: "Crusts in the snowpack on 1 March", unit: "", fmt: (v) => `${v.toFixed(1).replace(/\.0$/, "")}` },
     facet: { name: "Share of facets and depth hoar on 1 March", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     melt: { name: "Melt-out date (2014-15 on)", unit: "", fmt: (v) => dayName(v) },
-    instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%`, weekly: true, src: "instability" },
-    // ADR-206: treeline and alpine only, experimental (follows bulletins better than instability, not checked against pits)
+    instab: { name: "SK38-CCL: weakest layer (under 1 = a skier's crack could spread)", unit: "", fmt: (v) => (v / 100).toFixed(2), weekly: true, src: "instability" },
+    // ADR-206: treeline and alpine only, experimental (follows bulletins, not checked against pits)
     pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}`, weekly: true, src: "ps_signal" },
     reliab: { name: "How sure the layers are on 1 March (past pits)", unit: "%", fmt: (v) => `${Math.round(v)}%`, rel: true },  // ADR-440
   };
@@ -28,7 +28,7 @@
   const LIVE_METRICS = {
     hs: { name: "Snow depth", unit: "cm", fmt: (v) => `${Math.round(v)} cm` },
     dhs: { name: "Change in snow depth from now", unit: "cm", fmt: (v) => `${v > 0 ? "+" : ""}${Math.round(v)} cm` },
-    instab: { name: "Instability: most unstable layer (not yet checked)", unit: "%", fmt: (v) => `${Math.round(v)}%` },
+    instab: { name: "SK38-CCL: weakest layer (under 1 = a skier's crack could spread)", unit: "", fmt: (v) => (v / 100).toFixed(2) },
     pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}` },
     facet: { name: "Share of facets and depth hoar", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     crusts: { name: "Crusts in the snowpack", unit: "", fmt: (v) => `${Math.round(v)}` },
@@ -45,17 +45,17 @@
   const REL = window.MapReliability;
   const isLive = () => S.winter === "live" && !!S.live;
   const curMetric = () => (isLive() ? LIVE_METRICS[S.lmetric] : METRICS[S.metric]);
-  const HOT = new Set(["instab", "pslab"]);
+  const HOT = new Set(["instab", "pslab"]);  // instab: SK38-CCL in hundredths, low = unstable
   const hotMetric = () => (isLive() ? HOT.has(S.lmetric) : HOT.has(S.metric));
   const weekly = (m = S.metric) => !!(METRICS[m] && METRICS[m].weekly);
   const wkData = (m = S.metric, v = S.variant) => (S.wk[m] || {})[v];
   function mergeLive(layers) {
-    // drop empty layers and draw touching layers of the same grain as one (thickest-first instability kept as the largest)
+    // drop empty layers and draw touching layers of the same grain as one (the lowest SK38-CCL kept)
     const out = [];
     for (const l of layers || []) {
-      const [th, g, pu] = l; if (!(th > 0)) continue;
+      const [th, g, ccl] = l; if (!(th > 0)) continue;
       const last = out[out.length - 1];
-      if (last && last[1] === g) { last[0] = +(last[0] + th).toFixed(2); if (pu != null) last[2] = last[2] == null ? pu : Math.max(last[2], pu); } else out.push([th, g, pu ?? null]);
+      if (last && last[1] === g) { last[0] = +(last[0] + th).toFixed(2); if (ccl != null) last[2] = last[2] == null ? ccl : Math.min(last[2], ccl); } else out.push([th, g, ccl ?? null]);
     }
     return out;
   }
@@ -63,10 +63,10 @@
   const liveRuns = (id, t) => (REL && S.unsure ? REL.runsAt(S.unsure, S.unsureFit, S.live.index.run_id, id, t) : null);
   const liveKeys = () => ["now", ...Object.keys((S.live && S.live.forecastKeys) || [])];
   function liveState(rec, k) {
-    // layers and most-unstable layer at the nowcast ("now") or a forecast step ("+24h" ...)
+    // layers and weakest layer at the nowcast ("now") or a forecast step ("+24h" ...)
     if (!rec) return null;
-    if (k === "now") { const key = rec.nowcast_end in rec.profiles ? rec.nowcast_end : Object.keys(rec.profiles).pop(); return { layers: rec.profiles[key] || [], pmax: (rec.pmax || {})[key], hs: rec.hs_cm_daily[Object.keys(rec.hs_cm_daily).pop()], t: key }; }
-    const f = (rec.forecast || {})[k]; return f ? { layers: f.layers || [], pmax: f.pmax, hs: f.hs_cm, t: f.t } : null;
+    if (k === "now") { const key = rec.nowcast_end in rec.profiles ? rec.nowcast_end : Object.keys(rec.profiles).pop(); return { layers: rec.profiles[key] || [], ccl: (rec.ccl || {})[key], hs: rec.hs_cm_daily[Object.keys(rec.hs_cm_daily).pop()], t: key }; }
+    const f = (rec.forecast || {})[k]; return f ? { layers: f.layers || [], ccl: f.ccl, hs: f.hs_cm, t: f.t } : null;
   }
   const fmtHour = (t) => { const d = new Date(`${t.slice(0, 10)}T${(t.slice(11, 13) || "12")}:00:00Z`); return d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", timeZone: "America/Edmonton" }); };
   function liveValue(rec, k = liveKeys()[S.lt] || "now", metric = S.lmetric) {
@@ -74,7 +74,7 @@
     if (metric === "group") { const g = curGroups(k); return g && g.spot[rec.id] ? g.spot[rec.id][0] : null; }
     if (metric === "hs") return st.hs ?? st.layers.reduce((a, l) => a + l[0], 0);
     if (metric === "dhs") { const n = liveState(rec, "now"); return st.hs != null && n && n.hs != null ? st.hs - n.hs : null; }
-    if (metric === "instab") return st.pmax && st.pmax[0] != null ? st.pmax[0] * 100 : null;
+    if (metric === "instab") return st.ccl && st.ccl[0] != null ? st.ccl[0] * 100 : null;
     if (metric === "pslab") return k === "now" ? (rec.ps_signal || {})[st.t] ?? null : ((rec.forecast || {})[k] || {}).ps ?? null;
     if (metric === "reliab") { const e = S.rel && REL.covers(S.rel, st.t) ? REL.expected(S.rel, st.layers, k === "now" ? liveRuns(rec.id, st.t) : null) : null; return e == null ? null : 100 * e; }
     const tot = st.layers.reduce((a, l) => a + (l[0] > 0 ? l[0] : 0), 0); if (!tot) return null;
@@ -94,6 +94,8 @@
     const a = rec.surfaces[key]; return i >= 0 && i < a.length ? a[i] : null;
   }
   const RAMP_HOT = ["#fff4d6", "#fdd49e", "#fc9d5a", "#ef6a32", "#c8371e", "#8a1c0e"];
+  const RAMP_CCL = [...RAMP_HOT].reverse();
+  const isCcl = () => (isLive() ? S.lmetric : S.metric) === "instab";
   const RAMP = ["#e6f0fb", "#bcd5f3", "#88b4e8", "#5690d6", "#2f6bba", "#1a4785"];
   const ASPECT_LONG = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
   const STEEP = { gentle: "Gentle (5-20°)", steep: "Steep (30-40°)" };
@@ -176,7 +178,7 @@
 
   let scale = { lo: 0, hi: 1 };
   function computeScale() {
-    if (hotMetric()) { scale = { lo: 0, hi: 100 }; return; }
+    if (hotMetric()) { scale = isCcl() ? { lo: 0, hi: 150 } : { lo: 0, hi: 100 }; return; }
     if (catMetric()) return;
     const vals = S.idx.spots.filter(isLive() ? (s) => !!S.liveById[s.id] : sample).map((s) => value(s)).filter((v) => v != null);
     scale = { lo: quant(vals, 0.05) ?? 0, hi: quant(vals, 0.95) ?? 1 };
@@ -185,7 +187,7 @@
   function colour(v) {
     if (v == null) return "#9a9a94";
     if (catMetric()) return GROUP_COL[(v - 1) % GROUP_COL.length];
-    const R = hotMetric() ? RAMP_HOT : RAMP;
+    const R = isCcl() ? RAMP_CCL : hotMetric() ? RAMP_HOT : RAMP;
     const t = Math.max(0, Math.min(1, (v - scale.lo) / (scale.hi - scale.lo))) * (R.length - 1);
     const i = Math.min(Math.floor(t), R.length - 2); const f = t - i;
     const a = R[i].match(/\w\w/g).map((h) => parseInt(h, 16)); const b = R[i + 1].match(/\w\w/g).map((h) => parseInt(h, 16));
@@ -407,14 +409,14 @@
       return;
     }
     const ramp = el("span", { class: "ramp" }); ramp.style.background = `linear-gradient(90deg, ${RAMP.join(",")})`;
-    ramp.style.background = `linear-gradient(90deg, ${(hotMetric() ? RAMP_HOT : RAMP).join(",")})`;
+    ramp.style.background = `linear-gradient(90deg, ${(isCcl() ? RAMP_CCL : hotMetric() ? RAMP_HOT : RAMP).join(",")})`;
     lg.append(el("span", { text: m.name + ":" }), el("span", { text: m.fmt(scale.lo) }), ramp, el("span", { text: m.fmt(scale.hi) }));
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
     if (isLive()) lg.append(el("span", { text: `· ${weekLabel()}; this winter's run at the named places and stations only, not yet checked` }));
     const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
-    if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days better than the instability number but not checked against field pits."}` }));
-    else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 77% and up = likely unstable in the Swiss study; not yet checked here` }));
+    if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days but not checked against field pits."}` }));
+    else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 0 to 1.5 and over. Under 1, the crack a skier can start on a 38° slope is long enough to spread; 0 would release on its own. Experimental` }));
     if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
     const runsNow = isLive() && S.unsure && liveKeys()[S.lt] === "now";  // ADR-743
     if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· low = less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
@@ -467,7 +469,7 @@
     });
     box.append(svg);
     if (catMetric()) { $("rose-sub").textContent = "(most common group, named places)"; return; }
-    $("rose-sub").textContent = `(${curMetric().name.toLowerCase()}${curMetric().unit === "cm" ? ", cm" : ""}${isLive() ? ", named places" : ""})`;
+    $("rose-sub").textContent = `(${curMetric().name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}${curMetric().unit === "cm" ? ", cm" : ""}${isLive() ? ", named places" : ""})`;
   }
   function lum(rgb) { const m = /^#/.test(rgb) ? rgb.slice(1).match(/\w\w/g).map((h) => parseInt(h, 16)) : rgb.match(/\d+/g); if (!m) return 1; const [r, g, b] = m.map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
   function drawZoneTable() {
@@ -610,8 +612,8 @@
       const want = weekly() && wkData() && S.week != null
         ? Date.parse(`${S.dwinter.slice(0, 4)}-11-01T00:00:00Z`) + wkData().weeks[S.week] * 864e5
         : Date.parse(`${+S.dwinter.slice(0, 4) + 1}-03-01T00:00:00Z`);
-      const withPu = snaps.filter((x) => W.pmax && W.pmax[x]);
-      const pool = withPu.length ? withPu : snaps;
+      const withCcl = snaps.filter((x) => W.ccl && W.ccl[x]);
+      const pool = withCcl.length ? withCcl : snaps;
       S.snap = pool.reduce((a, x) => (Math.abs(Date.parse(x + "T00:00:00Z") - want) < Math.abs(Date.parse(a + "T00:00:00Z") - want) ? x : a), pool[0]);
     }
     drawSeason(s, data, W, others);
@@ -736,8 +738,8 @@
     const when = (W.labels && W.longLabels[S.snap]) || fmtDateY(S.snap);
     $("profile-sum").innerHTML = total ? `<b>${when}</b>: ${Math.round(total)} cm of snow, ${crusts} crust${crusts === 1 ? "" : "s"}, ${Math.round(100 * fac / total)}% facets and depth hoar.`
       : `<b>${when}</b>: no snow on the ground.`;
-    const pm = W.pmax && W.pmax[S.snap];
-    if (pm && total) $("profile-sum").innerHTML += ` Most unstable layer: <b>${Math.round(pm[0] * 100)}%</b>${pm[1] != null ? ` at ${pm[1]} cm deep` : ""} (not yet checked).`;
+    const pm = W.ccl && W.ccl[S.snap];
+    if (pm && total) $("profile-sum").innerHTML += ` Weakest layer: SK38-CCL <b>${pm[0].toFixed(2)}</b>${pm[1] != null ? ` at ${pm[1]} cm deep` : ""} (not yet checked).`;
     const box = $("profile"); box.replaceChildren(); $("profile-rel").textContent = "";
     if (!total) return;
     const iso = (W.dates && W.dates[S.snap]) || S.snap;  // ADR-440: past-pit agreement, default setting, December to April
@@ -767,11 +769,11 @@
         rt.addEventListener("pointermove", (e) => showTip(e, `<b>${gname(g)}</b><br>${REL.words(ra)}`)); rt.addEventListener("pointerleave", hideTip);
         svg.append(rt);
       }
-      const pu = top[i][2];
-      if (pu != null && i > 0) {
-        const bw = 80 * Math.min(1, pu); const hot = pu >= (S.idx.likely_unstable || 0.77);
-        const bar = sv("rect", { x: 320, y: y1, width: Math.max(1, bw), height: h, fill: hot ? "#c8371e" : "#fc9d5a" });
-        bar.addEventListener("pointermove", (e) => showTip(e, `<b>Instability ${Math.round(pu * 100)}%</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">chance this is a weak layer a skier could release (Swiss model), not yet checked here</span>`));
+      const ccl = top[i][2];
+      if (ccl != null && i > 0) {
+        const bw = 80 * Math.min(1.5, ccl) / 1.5; const hot = ccl < (S.idx.unstable_below || 1);
+        const bar = sv("rect", { x: 320, y: y1, width: Math.max(1.5, bw), height: h, fill: hot ? "#c8371e" : "#9fbf8f" });
+        bar.addEventListener("pointermove", (e) => showTip(e, `<b>SK38-CCL ${ccl.toFixed(2)}</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">the crack this layer needs to spread, over the crack a skier can start. Under 1 = unstable. Experimental</span>`));
         bar.addEventListener("pointerleave", hideTip);
         svg.append(bar);
       }
@@ -779,10 +781,10 @@
     });
     if (relOn) { const h1 = sv("text", { x: 312, y: 8, "text-anchor": "end" }); h1.textContent = "pits agree"; svg.append(h1); }
     if (top.some((l) => l[2] != null)) {
-      const lu = S.idx.likely_unstable || 0.77;
+      const x1 = 320 + 80 * (S.idx.unstable_below || 1) / 1.5;
       svg.append(sv("line", { x1: 320, x2: 400, y1: ht - 6, y2: ht - 6, stroke: "var(--axis)" }));
-      svg.append(sv("line", { x1: 320 + 80 * lu, x2: 320 + 80 * lu, y1: 6, y2: ht - 6, stroke: "#c8371e", "stroke-dasharray": "3 3" }));
-      const th1 = sv("text", { x: 320, y: 8 }); th1.textContent = "instability"; svg.append(th1);
+      svg.append(sv("line", { x1, x2: x1, y1: 12, y2: ht - 6, stroke: "#c8371e", "stroke-dasharray": "3 3" }));
+      const th1 = sv("text", { x: 320, y: 8 }); th1.textContent = "SK38-CCL"; svg.append(th1);
     }
     for (let v = 0; v <= total; v += total > 150 ? 50 : total > 60 ? 20 : 10) {
       const t = sv("text", { x: 25, y: Y(v) + 3.5, "text-anchor": "end" }); t.textContent = v; svg.append(t);
@@ -816,16 +818,16 @@
     const past = s.stationSpot ? null : await spotData(s, S.variant);
     if (S.sel !== s) return;
     // profiles: weekly ones, now, then the forecast steps
-    const W = { profiles: {}, pmax: {}, labels: {}, longLabels: {}, dates: {} };
+    const W = { profiles: {}, ccl: {}, labels: {}, longLabels: {}, dates: {} };
     const now = liveState(rec, "now");
     for (const k of Object.keys(rec.profiles)) {
       if (k === now.t) continue;
-      W.profiles[k] = mergeLive(rec.profiles[k]); W.pmax[k] = (rec.pmax || {})[k]; W.dates[k] = k; W.labels[k] = fmtDate(k.slice(0, 10)); W.longLabels[k] = fmtDateY(k.slice(0, 10));
+      W.profiles[k] = mergeLive(rec.profiles[k]); W.ccl[k] = (rec.ccl || {})[k]; W.dates[k] = k; W.labels[k] = fmtDate(k.slice(0, 10)); W.longLabels[k] = fmtDateY(k.slice(0, 10));
     }
-    W.profiles.now = mergeLive(now.layers); W.pmax.now = now.pmax; W.dates.now = now.t; W.labels.now = "Now"; W.longLabels.now = `Now (${fmtHour(now.t)})`;
+    W.profiles.now = mergeLive(now.layers); W.ccl.now = now.ccl; W.dates.now = now.t; W.labels.now = "Now"; W.longLabels.now = `Now (${fmtHour(now.t)})`;
     W.runs = liveRuns(rec.id, now.t);
     for (const k of Object.keys(rec.forecast || {})) {
-      const f = liveState(rec, k); W.profiles[k] = mergeLive(f.layers); W.pmax[k] = f.pmax; W.dates[k] = f.t; W.labels[k] = `Forecast ${k}`; W.longLabels[k] = `Forecast ${k} (${fmtHour(f.t)})`;
+      const f = liveState(rec, k); W.profiles[k] = mergeLive(f.layers); W.ccl[k] = f.ccl; W.dates[k] = f.t; W.labels[k] = `Forecast ${k}`; W.longLabels[k] = `Forecast ${k} (${fmtHour(f.t)})`;
     }
     if (S.rsh) {  // reported surface hoar lines in the saved profiles (weekly and now); forecasts use now's depth
       W.rsh = {};
@@ -925,9 +927,9 @@
       const st = liveState(rec, k); if (!st) continue;
       const ch = k === "now" || st.hs == null || n.hs == null ? "" : `${st.hs - n.hs >= 0 ? "+" : ""}${Math.round(st.hs - n.hs)} cm`;
       t.append(el("tr", {}, el("td", { text: k === "now" ? `Now (${fmtHour(st.t)})` : `${k} (${fmtHour(st.t)})` }), el("td", { class: "n", text: st.hs != null ? `${Math.round(st.hs)} cm` : "–" }),
-        el("td", { class: "n", text: ch }), el("td", { class: "n", text: st.pmax ? `${Math.round(st.pmax[0] * 100)}% at ${st.pmax[1]} cm deep` : "–" })));
+        el("td", { class: "n", text: ch }), el("td", { class: "n", text: st.ccl ? `${st.ccl[0].toFixed(2)} at ${Math.round(st.ccl[1])} cm deep` : "–" })));
     }
-    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. Instability is the Swiss punstable model, not checked on these slopes. Decision support only, not an avalanche forecast." }));
+    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL: under 1, a skier's crack could spread; experimental, not checked on these slopes. Decision support only, not an avalanche forecast." }));
   }
   function drawGrains() {
     const g = $("grains"); g.replaceChildren(el("span", { text: "Layer colours (as on the AWSOME dashboards):" }));

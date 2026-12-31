@@ -36,7 +36,7 @@ LABEL = ("Checked once on three held-back winters (snow depth, facets, melt-out;
          "Decision support only, not an avalanche forecast.")
 FORMAT = "region-map-1"
 PS_LABEL = ("Persistent-slab signal, treeline and alpine only. EXPERIMENTAL: follows the archived bulletins' persistent-slab "
-            "days better than the instability number (0.64 vs 0.52 held out by winter) but not checked against field "
+            "days (0.64 held out by winter, 0.5 = coin toss) but not checked against field "
             "pits (0.52 on 83 high pits). 0-100 = rank among past winters' high-terrain profiles.")
 VARIANT_NAMES = {
     "combined_v5": ("Open slopes facet like forest spots (the slower faceting on open slopes is gone, ADR-402), "
@@ -82,23 +82,23 @@ def sha256(path: Path) -> str:
 
 def merge_layers(layers: list) -> list[list]:
     """Adjacent layers of the same grain as one, thickness summed (cm, 1 decimal), bottom to top. A layer may carry
-    a third value, its instability (punstable, 0-1, ADR-203): a merged layer keeps the largest."""
+    a third value, its SK38-CCL (ADR-1001; low = unstable): a merged layer keeps the lowest."""
     out: list[list] = []
     for layer in layers:
         thick, grain = layer[0], layer[1]
-        pu = _pu(layer[2]) if len(layer) > 2 else None
+        v = _num(layer[2]) if len(layer) > 2 else None
         if round(float(thick), 1) <= 0:
             continue
         if out and out[-1][1] == grain:
             out[-1][0] = round(out[-1][0] + float(thick), 1)
-            if len(out[-1]) > 2 and pu is not None:
-                out[-1][2] = pu if out[-1][2] is None else max(out[-1][2], pu)
+            if len(out[-1]) > 2 and v is not None:
+                out[-1][2] = v if out[-1][2] is None else min(out[-1][2], v)
         else:
-            out.append([round(float(thick), 1), grain] + ([pu] if len(layer) > 2 else []))
+            out.append([round(float(thick), 1), grain] + ([v] if len(layer) > 2 else []))
     return out
 
 
-def _pu(v: Any) -> float | None:
+def _num(v: Any) -> float | None:
     try:
         f = float(v)
     except (TypeError, ValueError):
@@ -106,20 +106,17 @@ def _pu(v: Any) -> float | None:
     return None if math.isnan(f) else round(f, 2)
 
 
-def profile_pmax(layers: list, skip_top_cm: float = 2.0) -> list | None:
-    """[largest instability below the top ``skip_top_cm``, depth cm of that layer's top] of a bottom-to-top
-    profile whose layers carry instability; None without instability values."""
+def profile_ccl(layers: list) -> list | None:
+    """[lowest SK38-CCL, depth cm of that layer's top] of a bottom-to-top profile whose layers carry it, else None."""
     if not layers or len(layers[0]) < 3:
         return None
     total = sum(float(x[0]) for x in layers)
     best, depth, top = None, None, total
-    for thick, _g, pu in reversed(layers):
+    for thick, _g, v in reversed(layers):
         d_top = total - top
         top -= float(thick)
-        if d_top < skip_top_cm or pu is None:
-            continue
-        if best is None or pu > best:
-            best, depth = pu, round(d_top)
+        if v is not None and (best is None or v < best):
+            best, depth = v, round(d_top)
     return None if best is None else [best, depth]
 
 
@@ -167,14 +164,14 @@ def spot_file(recs: list[dict]) -> dict[str, Any]:
         y1 = int(rec["winter"][:4]) + 1
         if rec.get("mar1_layers"):
             snaps.setdefault(f"{y1}-03-01", merge_layers(rec["mar1_layers"]))
-        pmax = {d: v for d, v in ((d, profile_pmax(v)) for d, v in sorted(snaps.items())) if v is not None}
-        for d, v in (rec.get("pmax") or {}).items():  # the run's own value, over the whole column
-            if isinstance(v, list | tuple) and v and _pu(v[0]) is not None:
-                pmax[d] = [_pu(v[0]), _r(v[1]) if len(v) > 1 else None]
+        ccl = {d: v for d, v in ((d, profile_ccl(v)) for d, v in sorted(snaps.items())) if v is not None}
+        for d, v in (rec.get("ccl") or {}).items():  # the run's own value, over the whole column
+            if isinstance(v, list | tuple) and v and _num(v[0]) is not None:
+                ccl[d] = [_num(v[0]), _r(v[1]) if len(v) > 1 else None]
         winters[rec["winter"]] = {"start": start, "hs": hs, "ends": rec.get("ends"),
                                   "profiles": dict(sorted(snaps.items())), **season_numbers(rec)}
-        if pmax:
-            winters[rec["winter"]]["pmax"] = dict(sorted(pmax.items()))
+        if ccl:
+            winters[rec["winter"]]["ccl"] = dict(sorted(ccl.items()))
     last = recs[-1]  # archives laid over each other: the last one given is the setting's newest run
     return {"format": FORMAT, "id": last["id"], "variant": last.get("variant", "base"),
             "boost": last.get("boost"), "winters": winters}
@@ -396,7 +393,7 @@ def build(columns: Path | list[Path], archives: dict[str, Path | list[Path]], ou
     pslab = {}
     for old in out.glob("ps_signal_*.json.gz"):
         old.unlink()
-    for variant in instab:  # the settings whose runs carry instability (the signal's constants are combined_v2's)
+    for variant in [v for v in variants if v.startswith("combined")]:  # the signal's constants are combined_v2's
         f = ps_signal_file(out, variant, by_id)
         if f:
             pslab[variant] = f
@@ -415,7 +412,7 @@ def build(columns: Path | list[Path], archives: dict[str, Path | list[Path]], ou
                      for v in variants},
         "named_sha256": sha256(named) if named_cols else None, "instability": instab, "ps_signal": pslab,
         "ps_signal_label": PS_LABEL,
-        "likely_unstable": 0.77, "roads": road_lines(roads, xy),
+        "unstable_below": 1.0, "roads": road_lines(roads, xy),
         "stations": [{"id": k, "name": n, "xy": xy(la, lo), "lat": la, "lon": lo} for k, (n, la, lo) in STATIONS.items()],
         "places": [{"name": n, "xy": xy(la, lo), "plot": False} for n, (la, lo) in PLACES.items()]
         + [{"name": n, "xy": xy(la, lo), "plot": True} for n, (la, lo) in PLOTS.items()],
@@ -438,16 +435,16 @@ def provenance(columns: Path | list[Path], model_config: Path | None, named: Pat
 
 
 def instability_file(out: Path, variant: str, by_id: dict) -> str | None:
-    """The heat map's data for one setting: each spot's largest layer instability per week from 1 November
-    (``instability_<variant>.json.gz``: weeks as day offsets, values in whole percent). None when no run carries
-    instability."""
+    """The heat map's data for one setting: each spot's lowest SK38-CCL per week from 1 November
+    (``instability_<variant>.json.gz``: weeks as day offsets, values in hundredths). None when no run
+    carries it."""
     vdir = out / "spots" / variant
     data: dict[str, dict[str, list]] = {}
     offsets: set[int] = set()
     for f in sorted(vdir.glob("*.json.gz")):
         for sid, sp in json.loads(gzip.decompress(f.read_bytes()))["spots"].items():
             for w, wv in sp["winters"].items():
-                pm = wv.get("pmax")
+                pm = wv.get("ccl")
                 if not pm:
                     continue
                 nov1 = date(int(w[:4]), 11, 1)

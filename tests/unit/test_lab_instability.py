@@ -1,56 +1,12 @@
-"""Layer instability (ADR-192): the stored forest and the feature code reproduce the authors' package."""
+"""SK38-CCL (ADR-1001) and the grain table (ADR-192)."""
 
-import json
-from pathlib import Path
+import math
 
 import numpy as np
 
 from snowagent.lab.services import instability as ins
-
-FIX = Path(__file__).parents[1] / "fixtures" / "instability"
-
-
-def test_forest_matches_scikit_learn():
-    ref = json.loads((FIX / "sklearn_reference.json").read_text())
-    p = ins.predict(np.array(ref["X"]))
-    assert np.allclose(p, ref["p"], atol=1e-12)
-
-
-def test_missing_input_gives_nan():
-    p = ins.predict(np.array([[np.nan, 0.5, 0.5, 1.0, 0.2, 300.0], [-0.1, 0.3, 0.1, 2.0, 0.2, 300.0]]))
-    assert np.isnan(p[0]) and 0.0 <= p[1] <= 1.0
-
-
-def test_example_profile_matches_package():
-    d = json.loads((FIX / "mayer_example_profile.json").read_text())
-    h = np.array(d["height_cm"]) / 100.0  # element tops, ground up
-    dz_up = np.diff(np.concatenate([[0.0], h]))
-    rev = slice(None, None, -1)  # surface first
-    args = [dz_up[rev]] + [np.array(d[k], dtype=float)[rev] for k in
-                           ("density", "grain_size_mm", "sphericity", "viscous_deformation_rate", "shear_strength_kpa")]
-    X = ins.features(*args)
-    exp = d["expected"]
-    for j, name in enumerate(ins.FEATURES):
-        want = np.array([np.nan if v is None else v for v in exp[name]], dtype=float)[rev]
-        assert np.allclose(X[:, j], want, rtol=1e-9, equal_nan=True), name
-    p = ins.punstable(*args)
-    want = np.array([np.nan if v is None else v for v in exp["p"]], dtype=float)[rev]
-    assert np.allclose(p, want, atol=1e-12, equal_nan=True)
-    assert np.isnan(p[0])  # the top element has no slab
-
-
-def test_snowpack_profile_gets_punstable():
-    import pandas as pd
-
-    from snowagent.lab.services.stability import read_stability
-
-    pro = Path(__file__).parents[1] / "fixtures" / "engine_sample_slope35.pro"
-    prof = read_stability(pro, pd.Timestamp("2026-03-01", tz="UTC"))
-    vals = [ly.get("punstable") for ly in prof["layers"]]
-    assert vals[0] is None  # the top element has no slab
-    got = [v for v in vals if v is not None]
-    assert len(got) > 0.9 * len(vals) and all(0.0 <= v <= 1.0 for v in got)
-    assert all(ly.get("age_h") is not None for ly in prof["layers"])
+from snowagent.lab.services import sk38_ccl as ccl
+from snowagent.lab.services.column_stability import column_elements
 
 
 def _toy_column():
@@ -63,31 +19,62 @@ def _toy_column():
     return col
 
 
-def _process_genes():
-    from snowagent.lab.agents.process import genes_of
-    from snowagent.lab.genome import default_genome
-
-    return genes_of(default_genome("process_settle"))
-
-
-def test_column_strain_rate_matches_settle():
-    import copy
-
-    from snowagent.lab.agents.column import DT, _settle
-
-    col, g = _toy_column(), _process_genes()
-    rate = ins.column_strain_rate(col, g)
-    after = copy.deepcopy(col)
-    _settle(g, after)
-    implied = -np.log(after.dz / col.dz) / DT
-    assert np.allclose(rate, implied, rtol=1e-9, atol=1e-15)
-    v = ins.column_viscdefrate(col, g)
-    assert (v <= 0).all() and v[-1] < v[0]  # new snow on top settles fastest
+def _slab(strength=1.0, rho_top=200.0, crust=False):
+    """20 cm of slab over a 2 cm facet layer over old snow, surface first."""
+    dz = np.array([0.10, 0.10, 0.02, 0.50])
+    rho = np.array([500.0 if crust else rho_top, 200.0, 180.0, 300.0])
+    return ccl.sk38_ccl(dz, rho, [2.0, 2.0, strength, 4.0], [0.5, 0.5, 1.5, 0.8], ["MFcr" if crust else "DF", "RG", "FC", "RG"])
 
 
-def test_column_punstable_runs_with_a_grain_table():
-    rows = [(k, a, gs, sph) for k, gs, sph in [("PP", 0.4, 0.5), ("DF", 0.5, 0.5), ("RG", 0.6, 0.9), ("FC", 1.5, 0.2)]
-            for a in np.linspace(1, 2000, 40)]
-    table = ins.fit_grain_table(rows, min_n=5)
-    p = ins.column_punstable(_toy_column(), _process_genes(), table)
-    assert np.isnan(p[0]) and np.isfinite(p[1:]).all() and ((0 <= p[1:]) & (p[1:] <= 1)).all()
+def test_skier_crack_matches_the_stress_it_is_defined_by():
+    """The tabulated crack is the stretch where the skier's shear stress exceeds the spare strength (integrated by hand)."""
+    top, u, c = ccl._crack_table()
+    h, spare = 0.25, 700.0
+    x = np.linspace(-6, 6, 1_200_001)  # along the slope from the point under the skier
+    a = np.arctan2(h, x)
+    tau = 2 * ccl.SKIER_LINE_N_M / (math.pi * h) * np.cos(a) * np.sin(a) ** 2 * np.sin(a + ccl.SLOPE)
+    by_hand = float((tau > spare).sum() * (x[1] - x[0]))
+    q = spare * math.pi * h / (2 * ccl.SKIER_LINE_N_M * top)
+    assert 0 < q < 1
+    assert abs(h * np.interp(math.sqrt(1 - q), u, c) / math.sqrt(q) - by_hand) < 1e-3
+
+
+def test_weaker_is_lower_and_the_ends_hold():
+    weak, strong = _slab(0.35)[2], _slab(1.2)[2]
+    assert 0 < weak < strong <= ccl.CAP
+    assert _slab(0.0)[2] == 0.0  # the slab's own weight is already too much
+    assert _slab(50.0)[2] == ccl.CAP  # no crack starts
+    assert np.isnan(_slab()[0])  # nothing above the top element
+
+
+def test_layers_the_ski_sinks_through_have_no_value_unless_a_crust_holds_it():
+    assert np.isnan(_slab(rho_top=60.0)[1]) and np.isfinite(_slab(rho_top=60.0)[2])
+    assert ccl.ski_sink(np.array([0.05, 0.05, 0.5]), np.array([60.0, 550.0, 100.0]), np.array([False, True, False])) == 0.05
+
+
+def test_missing_input_gives_nan_there_only():
+    v = ccl.sk38_ccl([0.1, 0.1, 0.1], [200.0, 200.0, 250.0], [1.0, math.nan, 1.0], [0.5, 0.5, 1.0], ["RG", "RG", "FC"])
+    assert np.isnan(v[1]) and np.isfinite(v[2])
+    assert np.isnan(ccl.sk38_ccl([0.1], [200.0], [1.0], [1.0], ["RG"])).all()
+
+
+def test_classes_and_the_weakest_layer():
+    assert [ccl.class_of(v) for v in (0.0, 0.3, 0.31, 1.0, 1.06, None, math.nan)] \
+        == ["very poor", "very poor", "poor", "fair", "rather stable", None, None]
+    v, depth = ccl.weakest(np.array([np.nan, 2.0, 0.4, 0.9]), np.array([0.1, 0.2, 0.3, 0.1]))
+    assert v == 0.4 and abs(depth - 0.3) < 1e-12
+    assert ccl.weakest(np.array([np.nan]), np.array([0.1])) is None
+
+
+def test_column_model_gets_a_value_per_layer():
+    col = _toy_column()
+    v = ccl.column_sk38_ccl(col)
+    assert len(v) == len(col) and np.isnan(v[0]) and np.isfinite(v[-1])
+    got = np.array([math.nan if e["sk38_ccl"] is None else e["sk38_ccl"] for e in column_elements(col)])
+    assert np.allclose(np.sort(got[np.isfinite(got)]), np.sort(v[np.isfinite(v)]), atol=5e-3)
+
+
+def test_grain_table_gives_the_class_median():
+    rows = [(k, a, gs, sph) for k, gs, sph in [("PP", 0.4, 0.5), ("RG", 0.6, 0.9), ("FC", 1.5, 0.2)] for a in np.linspace(1, 2000, 40)]
+    gs, sph = ins.estimate_grains(["FC", "RG"], np.array([100.0, 100.0]), ins.fit_grain_table(rows, min_n=5))
+    assert list(gs) == [1.5, 0.6] and list(sph) == [0.2, 0.9]

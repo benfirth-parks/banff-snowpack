@@ -69,7 +69,7 @@ def job(a):
             sk = np.array(sk38(dz, rho, cl, age_h=age, temp_c=T), float)
             gs, _ = ins.estimate_grains([ins.CARVER_KEY.get(k) for k in cl], age, None)
             crk = ins.rc_flat(dz, rho, np.asarray(gs, float), tau)
-            pu = np.array(ins.column_punstable(col, g), float)
+            pu = np.full(n, np.nan)  # the Swiss number, removed (ADR-1001); the July 2027 tests run from their own locked commit
             return np.column_stack([np.full(n, day), top, dz, rho, hard, load, age, T, col.gbar[i], [CLASSES.index(k) for k in cl],
                                     tau, sk, crk, pu, col.wet_h[i]]).astype("f4")
 

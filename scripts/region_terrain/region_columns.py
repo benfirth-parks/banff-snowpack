@@ -199,7 +199,7 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
 
     from snowagent.contracts import TerrainUnit
 
-    c, y, outdir, variant, weekly, pu = job
+    c, y, outdir, variant, weekly, ccl = job
     how, genes = VARIANTS[variant]
     if how == "nearest station":
         boost = c["boost"]
@@ -235,7 +235,7 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
     det: dict = {}
     hs = run_point(c["lat"], c["lon"], c["elev_m"], y, boost, genes=genes or None,
                    unit=TerrainUnit(**c["unit"]), detail=det,
-                   snaps=snaps, end_date=end, pu=pu)
+                   snaps=snaps, end_date=end, ccl=ccl)
     hs = hs[f"{y}-10-01":]
     rec = {k: c[k] for k in ("id", "band", "z_band", "steep", "aspect", "lat", "lon", "elev_m", "station")}
     rec |= {k: c[k] for k in ("name", "kind", "park", "role", "note") if k in c}
@@ -250,7 +250,7 @@ def one(job: tuple[dict, int, str, str, bool, bool]) -> str:
 
 
 def run(outdir: str, workers: int, limit: int | None, variant: str = "base", weekly: bool = False,
-        columns: Path = COLS, pu: bool = False, open_only: bool = False) -> None:
+        columns: Path = COLS, ccl: bool = False, open_only: bool = False) -> None:
     cols = json.loads(Path(columns).read_text())
     if open_only:  # the columns the open-slope settings touch (tree_share < 0.5)
         cols = [c for c in cols if c["tree_share"] < 0.5]
@@ -265,7 +265,7 @@ def run(outdir: str, workers: int, limit: int | None, variant: str = "base", wee
         a, b = map(int, os.environ["REGION_WINTERS"].split("-"))
         ok = [y for y in ok if a <= y <= b]
     print("winters:", ", ".join(f"{y}-{str(y + 1)[2:]} to {winter_end(y)[5:10]}" for y in ok), flush=True)
-    jobs = [(c, y, outdir, variant, weekly, pu) for y in ok for c in cols][:limit]
+    jobs = [(c, y, outdir, variant, weekly, ccl) for y in ok for c in cols][:limit]
     t0 = time.time()
     n = 0
     with ProcessPoolExecutor(workers) as ex:
@@ -300,7 +300,7 @@ def main() -> None:
                          "facet_open = slower faceting (open-slope setting x2.5); combined = preferred; use a separate --out for each")
     ap.add_argument("--columns", default=str(COLS), help="columns file (default region_columns.json); "
                     "region_named_columns.json = named highway start zones and touring spots")
-    ap.add_argument("--pu", action="store_true", help="add P(unstable) per layer and pmax at each profile")
+    ap.add_argument("--ccl", action="store_true", help="add SK38-CCL per layer and the lowest at each profile")
     ap.add_argument("--weekly", action="store_true", help="also store a profile every 7 days")
     ap.add_argument("--open-only", action="store_true", help="only columns under half forest (open slopes)")
     ap.add_argument("--limit", type=int, default=None, help="only the first N column-winters (timing check)")
@@ -310,7 +310,7 @@ def main() -> None:
     elif a.step == "pick-north":
         pick_north()
     elif a.step == "run":
-        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.pu, a.open_only)
+        run(a.out, a.workers, a.limit, a.variant, a.weekly, Path(a.columns), a.ccl, a.open_only)
     else:
         pack(a.out)
 
