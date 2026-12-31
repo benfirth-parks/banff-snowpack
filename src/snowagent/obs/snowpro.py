@@ -11,7 +11,9 @@ SnowPro 3.x stores the surface grains as entry 1 with height -1; SnowPro Plus as
 entry at HS. Those are surface observations, not layers.
 
 Exception, SnowPro 3.x with ``LayerDown=1`` in ``[Surface]`` (ADR-775): the observer entered depths from the surface.
-Layers are then listed top-down and each carries its BOTTOM depth; temperatures and tests are depths too.
+Layers are then listed top-down and each carries its BOTTOM depth; temperatures and tests are depths too. SnowPro 2.1
+marks the same with a last header value (``lvl_ind``) of 1: 7 of the archive's 138 files, one of which says "Profile done
+from top down" (ADR-1021).
 """
 
 from __future__ import annotations
@@ -33,10 +35,11 @@ from snowagent.obs.observed import hardness_index
 CLASS_1990 = {"1": "PP", "2": "DF", "3": "RG", "4": "FC", "5": "DH", "6": "MF", "7": "SH", "8": "IF"}
 SUB_1990 = {
     "1a": "PPco", "1b": "PPnd", "1c": "PPpl", "1d": "PPsd", "1e": "PPir", "1f": "PPgp", "1g": "PPhl", "1h": "PPip",
-    "2a": "DFdc", "2b": "DFbk", "3a": "RGsr", "3b": "RGlr", "3c": "RGxf", "4a": "FCso", "4b": "FC", "4c": "FCxr",
-    "5a": "DHcp", "5b": "DHpr", "5c": "DHch", "6a": "MFcl", "6b": "MFpc", "6c": "MFsl", "7a": "SHsu", "7b": "SHcv",
+    "2a": "DFdc", "2b": "DFbk", "3a": "RGsr", "3b": "RGlr", "3c": "RGxf", "4a": "FCso", "4b": "FCsf", "4c": "FCxr",
+    "5a": "DHcp", "5b": "DHch", "5c": "DHla", "6a": "MFcl", "6b": "MFpc", "6c": "MFsl", "7a": "SHsu", "7b": "SHcv",
     "8a": "IFil", "8b": "IFic", "8c": "IFbi", "9a": "PPrm", "9b": "IFrc", "9c": "IFsc", "9d": "RGwp", "9e": "MFcr",
 }
+SHEET = "sheet_details"
 HARDNESS_NUM = {1: "F", 2: "4F", 3: "1F", 4: "P", 5: "K", 6: "I"}
 # SnowPro 2.1 stores hand hardness as a 0-based index: 0 = F ... 5 = I. Evidence in the archive's 138 files: codes 0-5
 # occur and 6 never; median layer density rises 110, 200, 270, 320, 340 kg/m3 for codes 0..4 (F, 4F, 1F, P, K).
@@ -80,6 +83,31 @@ def _hardness(s: str | None, numeric: dict[int, str] = HARDNESS_NUM) -> str | No
         code = numeric.get(int(m.group(1)))
         return code + m.group(2) if code else None
     return s if re.fullmatch(r"(F|4F|1F|P|K|I)[+-]?", s) else None
+
+
+# SnowPro 2.1 menu codes. Water: layers coded 0 have a median snow temperature of -4 C, 1 and 2 lie at melting. The sky
+# and wind menus are not documented: the order is inferred from the archive (wind 1 never has a direction, sky 4 goes
+# with snowfall), so a reading is only ever given as "probably", next to the code.
+WATER_V21 = {"0": "D", "1": "M", "2": "W"}
+SKY_V21 = {"1": "clear", "2": "scattered", "3": "broken", "4": "overcast"}
+WIND_V21 = {"1": "calm", "2": "light", "3": "moderate"}
+POINTS_8 = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+
+
+def _said(s: str | None) -> str | None:
+    """A field's text; None for blank, "." and the programs' own words for nothing entered."""
+    s = (s or "").strip()
+    return None if s.lower() in {"", ".", "inapplicable", "unknown", "n/a"} else s
+
+
+def _surface_grains(r: dict) -> str | None:
+    """The grains on the snow surface (an entry of its own in all formats) in words."""
+    forms = [grain_1990(r.get(k))[0] for k in ("g1", "g2")]
+    text = " and ".join(f for f in forms if f)
+    size = _size(r.get("size"))
+    if text and size:
+        text += f" {'-'.join(f'{x:g}' for x in size)} mm"
+    return "; ".join(x for x in (text, _said(r.get("comment"))) if x) or None
 
 
 def _moist(s: str | None) -> str | None:
@@ -128,6 +156,12 @@ def _layers_top_down(rows: list[dict], hs: float) -> tuple[list[dict], list[str]
         out.append({**r, "top_cm": hs - prev, "bottom_cm": hs - depth})
         prev = depth
     return out, flags
+
+
+def _layer_sheet(r: dict) -> dict:
+    """What the file says about a layer and the observed record does not hold (see ``sheet_details``)."""
+    return {"top_cm": r["top_cm"], "rimed": bool(r.get("rimed")), "grain_size_2_mm": _size(r.get("size2")),
+            "moisture": r.get("wetness"), "bottom_cm": r.get("bottom_as_written")}
 
 
 def _layer_record(r: dict) -> dict:
@@ -206,12 +240,17 @@ def parse_v21(path: Path, text: str, tz: str) -> dict:
         elev *= 0.3048
         flags.append("elevation_converted_from_ft")
     site = head[0].strip().strip('"') if head else None
+    down = len(head) == 24 and head[23].strip() == "1" and hs is not None  # entered as depths from the surface
+
+    def height(v: float) -> float:
+        return hs - v if down else v
+
     temps = []
     tb = next((v for k, v in blocks if k.startswith("temp_hgt")), [])
     for row in tb:
         h, t = (row.split(",") + [None])[:2]
         if _num(h) is not None and _num(t) is not None:
-            temps.append({"height_cm": _num(h), "t_c": _num(t)})
+            temps.append({"height_cm": height(_num(h)), "t_c": _num(t)})
     surf = next((v for k, v in blocks if k.startswith("SURFACE")), [])
     pit_bottom = _num(surf[-1]) if surf and _num(surf[-1]) is not None else 0.0
     rows = []
@@ -220,20 +259,43 @@ def parse_v21(path: Path, text: str, tz: str) -> dict:
         if len(rec) < 9:
             continue
         rows.append({"top": _num(rec[0]), "water": rec[1], "g1": rec[2], "rimed": rec[3].strip() == "r",
-                     "g2": rec[4], "size": rec[6], "hard": rec[7], "hard_scale": HARDNESS_V21, "density": rec[8],
+                     "g2": rec[4], "size": rec[6], "wetness": WATER_V21.get(rec[1].strip()), "hard": rec[7], "hard_scale": HARDNESS_V21, "density": rec[8],
                      "comment": rec[10].strip().strip('"') if len(rec) > 10 else None})
-    layers, lflags = _layers_bottom_up(rows, pit_bottom, hs)
+    if down:
+        layers, lflags = _layers_top_down(rows, hs)
+        flags.append("snowpro_2_level_indicator_heights_from_depths")
+    else:
+        layers, lflags = _layers_bottom_up(rows, pit_bottom, hs)
     tests = []
     sb = next((v for k, v in blocks if k.startswith("shr_hgt")), [])
     for rec in csv.reader(io.StringIO("\n".join(sb))):
         if rec:
             tests.append({"raw": ",".join(rec), "type": None, "result": None, "score": None,
-                          "fracture_character": None, "shear_quality": None, "height_cm": _num(rec[0]),
+                          "fracture_character": None, "shear_quality": None,
+                          "height_cm": None if _num(rec[0]) is None else height(_num(rec[0])),
                           "layer_date_tag": None, "comment": rec[-1].strip().strip('"') if len(rec) > 3 else None})
     com = next((v for k, v in blocks if k == "COMMENTS"), [])
+    sheet = {"layers": [_layer_sheet(r) for r in layers]}
+    if len(head) == 24:  # one value a line in a fixed order; a file with another count is not read by position
+        h = [_said(x) for x in head]
+        sky, speed, way = h[17], h[15], h[16]
+        weather = []
+        if sky:
+            weather.append(f"sky code {sky}" + (f" (probably {SKY_V21[sky]})" if sky in SKY_V21 else ""))
+        if speed and speed != "0":
+            weather.append(f"wind speed code {speed}" + (f" (probably {WIND_V21[speed]})" if speed in WIND_V21 else ""))
+        if way and way in "12345678":
+            weather.append(f"wind direction code {way} (probably {POINTS_8[int(way) - 1]})")
+        sheet |= {"aspect": "n/a" if head[8].strip() == "NA" else h[8], "slope_deg": _num(h[9]),
+                  "foot_pen_cm": _num(h[13]), "ski_pen_cm": _num(h[14]), "air_temp_c": _num(h[21]),
+                  "precipitation": {"0": "Nil", "1": "Snow"}.get(h[19] or ""), "weather_notes": weather}
+    if len(surf) >= 4:
+        sheet["surface_grains"] = _surface_grains({
+            "g1": surf[0].split(" ")[0], "g2": surf[1].split(" ")[0], "size": surf[2],
+            "comment": surf[3].partition(",")[2].strip().strip('"')})
     meta = {"hs": hs, "elevation": elev, "site": site, "air": air, "comments": " ".join(com).strip('" ') or None}
     return _record(path, "snowpro_2.1", date, time, tz, meta, [_layer_record(r) for r in layers], temps, tests,
-                   flags + lflags)
+                   flags + lflags) | {SHEET: sheet}
 
 
 def _date_numeric(raw: str, hint: str | None) -> tuple[str | None, list[str]]:
@@ -303,10 +365,10 @@ def parse_v3(path: Path, text: str, tz: str, date_hint: str | None = None) -> di
     pit_bottom = _num(sec("CrystalLLayers").get("BottomOfPit")) or 0.0
     H, W = sec("CrystalLayerHeight"), sec("CrystalLayerWaterContent")
     G1, R1, D1 = sec("CrystalLayerGrainForm1"), sec("CrystalLayerGrainRimed1"), sec("CrystalLayerGrainDiameter1")
-    G2 = sec("CrystalLayerGrainForm2")
+    G2, D2 = sec("CrystalLayerGrainForm2"), sec("CrystalLayerGrainDiameter2")
     HH, DE, CO = sec("CrystalLayerHandHardness"), sec("CrystalLayerDensity"), sec("CrystalLayerComments")
     rows = [{"top": _num(H.get(str(i))), "water": W.get(str(i)), "g1": G1.get(str(i)),
-             "rimed": (R1.get(str(i)) or "").strip() == "r", "g2": G2.get(str(i)), "size": D1.get(str(i)),
+             "rimed": (R1.get(str(i)) or "").strip() == "r", "g2": G2.get(str(i)), "size": D1.get(str(i)), "size2": D2.get(str(i)),
              "hard": HH.get(str(i)), "density": DE.get(str(i)), "comment": CO.get(str(i))} for i in range(1, n + 1)]
     down = (surf.get("LayerDown") or "").strip() == "1"  # entered as depths from the surface
     if down and hs is not None:
@@ -337,10 +399,21 @@ def parse_v3(path: Path, text: str, tz: str, date_hint: str | None = None) -> di
                           "shear_quality": None, "height_cm": height(th[k]), "layer_date_tag": None,
                           "comment": tc.get(k)})
     comments = " ".join(v for k, v in sec("Comments").items() if k.isdigit())
+    asp = (idd.get("Aspect") or "").strip()  # a menu position: 8 prints as N/A; the others are not proven
+    precip = _said(sec("Precip").get("Type"))
+    sheet = {"layers": [_layer_sheet(r) for r in layers], "aspect": "n/a" if asp == "8" else None,
+             "notes": f"Aspect: menu entry {asp} in the file, probably {POINTS_8[int(asp)]}."
+             if re.fullmatch("[0-7]", asp) else None,
+             "air_temp_c": _num(surf.get("AirTemp")), "surface_roughness": _said(surf.get("Roughness")),
+             "foot_pen_cm": _num(sec("Penetration").get("Foot")), "ski_pen_cm": _num(sec("Penetration").get("Ski")),
+             "sky": _said(sec("Sky").get("Condition")),
+             "wind": " ".join(filter(None, (_said(sec("Wind").get("Direction")), _said(sec("Wind").get("Speed"))))),
+             "precipitation": " ".join(filter(None, (precip, _said(sec("Precip").get("Rate"))))) if precip else None,
+             "surface_grains": _surface_grains(rows[0]) if rows and (rows[0]["top"] or 0) <= 0 else None}
     meta = {"hs": hs, "elevation": elev, "site": idd.get("Location"), "slope": _num(idd.get("Slope")),
             "comments": comments or None}
     return _record(path, f"snowpro_{cp.get('File', 'Release', fallback='3')}", date, time, tz, meta,
-                   [_layer_record(r) for r in layers], temps, tests, flags + lflags)
+                   [_layer_record(r) for r in layers], temps, tests, flags + lflags) | {SHEET: sheet}
 
 
 def parse_plus_xml(path: Path, root: ET.Element, tz: str) -> dict:
@@ -374,13 +447,16 @@ def parse_plus_xml(path: Path, root: ET.Element, tz: str) -> dict:
             e = g.find(f"grainType{i}") if g is not None else None
             return (e.text.strip() if e is not None and e.text else None), (e is not None and e.get("rimed") == "true")
         (g1, r1), (g2, _r2) = gt(1), gt(2)
-        sz = g.find("grainSize1") if g is not None else None
-        size = None
-        if sz is not None:
+
+        def size_of(i, g=g):
+            sz = g.find(f"grainSize{i}") if g is not None else None
+            if sz is None:
+                return None
             mn, mx = sz.findtext("min"), sz.findtext("max")
-            size = f"{mn}-{mx}" if mn and mx and mn != mx else (mn or mx)
+            return f"{mn}-{mx}" if mn and mx and mn != mx else (mn or mx)
         rows.append({"top": _num(ly.get("depthTop")), "water": ly.findtext("lwc"), "g1": g1, "rimed": r1, "g2": g2,
-                     "size": size, "hard": ly.findtext("hardness"), "density": ly.findtext("density"),
+                     "size": size_of(1), "size2": size_of(2), "bottom_as_written": _num(ly.get("depthBottom")),
+                     "hard": ly.findtext("hardness"), "density": ly.findtext("density"),
                      "comment": ly.findtext("comment")})
     if top_down:
         if rows and len(rows) > 1 and hs is not None and rows[0]["top"] is not None and rows[0]["top"] >= hs:
@@ -412,14 +488,39 @@ def parse_plus_xml(path: Path, root: ET.Element, tz: str) -> dict:
                       "shear_quality": None,
                       "height_cm": from_depth(_num(fp.get("depth")), tsec) if fp is not None else None,
                       "layer_date_tag": None, "comment": fp.findtext("fracCharMajor") if fp is not None else None})
+    wind = [_said(o.findtext(f"wind/{k}")) for k in ("direction/cardinal", "speed/cat")]
+    kind, rate = _said(t("precipType")), _said(t("precipRate"))
+    sheet = {"layers": [_layer_sheet(r) for r in layers], "site": _said(o.get("location")), "aspect": t("aspect"),
+             "air_temp_c": _num(t("airTemp")), "foot_pen_cm": _num(t("penetrationFoot")),
+             "ski_pen_cm": _num(t("penetrationSki")), "surface_roughness": _said(t("surfaceRoughness")),
+             "sky": _said(o.findtext("skyCond/sky")),
+             "wind": " ".join(filter(None, (wind[0], {"C": "Calm", "L": "Light", "M": "Moderate", "S": "Strong"}.get(
+                 wind[1] or "", wind[1])))),
+             "precipitation": " ".join(filter(None, ({"S": "Snow", "NIL": "Nil"}.get(kind, kind), rate)))
+             if kind else None,
+             "surface_grains": _surface_grains(rows[0]) if rows and hs is not None and rows[0]["top"] is not None
+             and rows[0]["top"] >= hs and rows[0]["bottom_as_written"] == rows[0]["top"] else None}
     meta = {"hs": hs, "elevation": _num(t("elevation")), "site": t("site"), "slope": _num(t("incline")),
             "aspect": t("aspect"), "comments": t("comment")}
     return _record(path, "snowpro_plus_xml", date, time, tz, meta, [_layer_record(r) for r in layers], temps,
-                   tests, flags + lflags)
+                   tests, flags + lflags) | {SHEET: sheet}
 
 
 def parse_snowpro(path: Path, tz: str, date_hint: str | None = None) -> dict:
     """date_hint: an independent date (the file name's) used only to pick among equally valid date readings."""
+    rec = _parse(path, tz, date_hint)
+    rec.pop(SHEET)
+    return rec
+
+
+def sheet_details(path: Path) -> dict:
+    """What a SnowPro file says beyond the observed record: place, weather, penetration, aspect, slope, surface grains
+    and, a layer, second grain size, wetness, rime mark and written bottom. For the CAAML export (ADR-1021); the observed
+    records, which the scoring reads, stay as they are. ``layers`` is in the record's order."""
+    return _parse(path, "UTC", None)[SHEET]
+
+
+def _parse(path: Path, tz: str, date_hint: str | None) -> dict:
     raw = Path(path).read_bytes().decode("latin-1")
     head = raw.lstrip()[:200]
     if head.startswith("<?xml") or head.startswith("<caaml"):
