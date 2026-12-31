@@ -37,8 +37,10 @@ import pandas as pd
 from snowagent.ops import update
 
 STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", "app.js", "styles.css", "site.js",
+                "common.js",  # grain colours and dates shared by the pages (ADR-1010)
                 "netlify.toml",
-                "research.html", "research.js", "research-genome.js",  # the research notes page
+                "research.html", "research-short.js",  # the research summary (ADR-1014)
+                "test-record.html", "research.js", "research-genome.js",  # every test behind it, uncut
                 "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)
                 "research-data/model_changes.json",  # scores before and after each main model change (ADR-530)
                 "weak-layers.html", "weak-layers.js", "research-data/weak_layers/index.json",  # its tracker (ADR-194)

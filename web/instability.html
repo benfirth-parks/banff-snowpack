@@ -7,13 +7,6 @@
 <meta name="description" content="Unproven experiment: our own daily instability numbers for storm, persistent and deep slab problems, ranked against ten past winters. Decision support only.">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .rs { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; }
-  .rs h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.01em; }
-  .rs h2 { font-size: 17px; margin: 26px 0 6px; }
-  .rs p, .rs li { font-size: 14.5px; max-width: 78ch; }
-  .rs .muted { color: var(--text-secondary); }
-  .rs .small { font-size: 12.5px; color: var(--text-secondary); }
-  .warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: 6px; padding: 8px 12px; }
   .in-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; margin: 12px 0; }
   .in-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
   .in-card h3 { font-size: 15px; margin: 0; }
@@ -43,9 +36,10 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <div class="rs">
+  <nav class="tabs" aria-label="Instability pages"><a href="instability.html" aria-current="page">Overview</a><a href="weak-layers.html">Weak layers</a><a href="deep-slab.html">Deep slab</a></nav>
   <h1>Instability <span class="muted" style="font-weight:400">(unproven experiment)</span></h1>
   <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> These are our own numbers, still being tested. On
     later Banff winters they had never seen, the persistent slab number did a little better than weather alone, but it failed the same
@@ -63,15 +57,16 @@
   <p class="small">Height is the rank: 100 is higher than every day of the ten past winters. The dashed line marks the top
     quarter of days. Paler bars are days still on forecast weather. Gaps are days with too little snow at the spots.</p>
 
-  <h2>What past days with the same rank looked like</h2>
+  <details class="fold"><summary>What past days with the same rank looked like</summary>
   <div class="table-wrap"><table id="in-ladder">
     <thead><tr><th>Rank</th><th class="n">Bulletin said "possible to likely" or higher</th><th class="n">Such avalanches described</th><th class="n">Days</th></tr></thead>
     <tbody></tbody>
   </table></div>
   <p class="small">Bold rows are the latest reading. Counts from the Banff, Yoho and Kootenay public bulletin, 2012-13 to 2021-22. The range is the lower and higher of the
     first and second five winters. They are counts of past days, not a forecast for this one.</p>
+  </details>
 
-  <details><summary id="in-spots-sum">The spots</summary>
+  <details class="fold"><summary id="in-spots-sum">The spots</summary>
     <p class="small">Weakest buried layer the model draws at each spot. The score runs from 0 to 1 and was learned from Swiss
       snow pits. It was only checked as an average over many spots, so do not read single spots.</p>
     <div class="table-wrap"><table id="in-spots">
@@ -80,7 +75,7 @@
     </table></div>
   </details>
 
-  <h2>Tests on winters the numbers had never seen</h2>
+  <details class="fold"><summary>Tests on winters the numbers had never seen</summary>
   <div class="table-wrap"><table id="in-tests">
     <thead><tr><th>Winter</th><th class="n">Persistent slab: ours / weather alone</th><th class="n">Deep slab: ours / weather alone</th></tr></thead>
     <tbody>
@@ -102,8 +97,9 @@
     <li><b>Deep slab did not beat weather alone.</b> It was ahead in two winters and behind in two. Treat that part as no better than weather.</li>
     <li>Forecasters sometimes switch between the persistent and deep slab labels. With the two counted as one problem, the gain is smaller and less certain.</li>
   </ul>
+  </details>
 
-  <h2>How much to trust this</h2>
+  <details class="fold"><summary>How much to trust this</summary>
   <ul>
     <li><b>Storm is plain weather.</b> It uses snowfall, wind, temperature and snow depth only. We tried twice to do better by
       reading the storm snow itself, and could not. It covers storm slabs, wind slabs and dry loose avalanches together.</li>
@@ -118,12 +114,14 @@
       record of avalanches.</li>
     <li><b>Size is shown for deep slabs only.</b> For the other two, a guess was no better than the average size.</li>
   </ul>
+  </details>
   <p class="small">The Swiss pits are from the WSL Institute for Snow and Avalanche Research SLF, on
     <a href="https://doi.org/10.16904/envidat.351">EnviDat</a> (Open Database License).</p>
   <p class="small" id="in-meta" style="overflow-wrap:anywhere"></p>
   </section>
 </div>
 <div id="in-tip"></div>
+<script src="common.js"></script>
 <script src="instability.js"></script>
 <script src="site.js" defer></script>
 </body>

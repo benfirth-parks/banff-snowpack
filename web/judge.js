@@ -6,13 +6,7 @@
 (() => {
   const NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
-  const GRAIN = {
-    PP: ["#ffde00", "Precipitation particles"], PPgp: ["#ffde00", "Graupel"], MM: ["#999999", "Machine-made"],
-    DF: ["#f1f501", "Decomposing and fragmented"], RG: ["#ffccd9", "Rounded grains"],
-    FC: ["#b2edff", "Faceted crystals"], FCxr: ["#dacef4", "Rounding faceted"], DH: ["#4678e8", "Depth hoar"],
-    SH: ["#ee3a1d", "Surface hoar"], MF: ["#d5ebb5", "Melt forms"], MFcr: ["#addd8e", "Melt-freeze crust"],
-    IF: ["#a3ddbb", "Ice formation"],
-  };
+  const GRAIN = Snow.FORMAL;
   const HARD = ["", "F", "4F", "1F", "P", "K", "I"];
   const LETTERS = ["A", "B", "C"];
   const DONE = "blindJudgeDone", RATER = "blindJudgeRater", QUEUE = "blindJudgeQueue", SESSION = "blindJudgeSession";
@@ -84,8 +78,7 @@
       return;
     }
     $("jd-status").textContent = `${done.size} answered on this device, ${left} left.`;
-    $("jd-title").textContent = `${current.plot}, ${new Date(`${current.date}T12:00:00Z`).toLocaleDateString("en-CA",
-      { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}`;
+    $("jd-title").textContent = `${current.plot}, ${Snow.dayMonthYear(current.date)}`;
     order = shuffled(current.options);
     const maxCm = Math.ceil(Math.max(...[current.pit, ...order].flatMap((p) => [p.hs, ...p.layers.map((r) => r[1])])) / 25) * 25;
     $("jd-profiles").replaceChildren(column("Real pit", current.pit, maxCm, true),

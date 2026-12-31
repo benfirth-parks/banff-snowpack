@@ -11,7 +11,7 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <form class="controls" id="sheet-controls" onsubmit="return false">
   <label>Plot <select id="sheet-site"><option value="">All plots, one page each</option></select></label>
@@ -19,6 +19,7 @@
 </form>
 <p class="status" id="sheet-status" role="status">Loading…</p>
 <main id="sheets" aria-busy="true"></main>
+<script src="common.js"></script>
 <script src="since-pit.js"></script>
 <script src="reported-hoar.js"></script>
 <script src="pit-breaks.js"></script>

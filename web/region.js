@@ -5,12 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const BASE = "research-data/region/";
   const SVGNS = "http://www.w3.org/2000/svg";
-  const GRAIN = {
-    PP: ["#ffde00", "New snow"], PPgp: ["#ffde00", "Graupel"], DF: ["#f1f501", "Broken new snow"],
-    RG: ["#ffccd9", "Rounded grains"], FC: ["#b2edff", "Facets"], FCxr: ["#dacef4", "Rounding facets"],
-    DH: ["#4678e8", "Depth hoar"], SH: ["#ee3a1d", "Surface hoar"], MF: ["#d5ebb5", "Wet or melt grains"],
-    MFcr: ["#addd8e", "Melt-freeze crust"], IF: ["#a3ddbb", "Ice layer"],
-  };
+  const GRAIN = Object.fromEntries(Object.entries(Snow.GRAIN).map(([k, [c, n]]) => [k, [c, n[0].toUpperCase() + n.slice(1)]]));  // common.js
   const gcol = (g) => (GRAIN[g] || GRAIN[String(g).slice(0, 2)] || ["#c3c2b7"])[0];
   const gname = (g) => (GRAIN[g] || GRAIN[String(g).slice(0, 2)] || [null, g])[1];
   const METRICS = {
@@ -19,7 +14,7 @@
     crusts: { name: "Crusts in the snowpack on 1 March", unit: "", fmt: (v) => `${v.toFixed(1).replace(/\.0$/, "")}` },
     facet: { name: "Share of facets and depth hoar on 1 March", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     melt: { name: "Melt-out date (2014-15 on)", unit: "", fmt: (v) => dayName(v) },
-    instab: { name: "SK38-CCL: weakest layer (under 1 = a skier's crack could spread)", unit: "", fmt: (v) => (v / 100).toFixed(2), weekly: true, src: "instability" },
+    instab: { name: "Weakest layer (SK38-CCL, experimental)", unit: "", fmt: (v) => (v / 100).toFixed(2), weekly: true, src: "instability" },
     // ADR-206: treeline and alpine only, experimental (follows bulletins, not checked against pits)
     pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}`, weekly: true, src: "ps_signal" },
     reliab: { name: "How sure the layers are on 1 March (past pits)", unit: "%", fmt: (v) => `${Math.round(v)}%`, rel: true },  // ADR-440
@@ -28,7 +23,7 @@
   const LIVE_METRICS = {
     hs: { name: "Snow depth", unit: "cm", fmt: (v) => `${Math.round(v)} cm` },
     dhs: { name: "Change in snow depth from now", unit: "cm", fmt: (v) => `${v > 0 ? "+" : ""}${Math.round(v)} cm` },
-    instab: { name: "SK38-CCL: weakest layer (under 1 = a skier's crack could spread)", unit: "", fmt: (v) => (v / 100).toFixed(2) },
+    instab: { name: "Weakest layer (SK38-CCL, experimental)", unit: "", fmt: (v) => (v / 100).toFixed(2) },
     pslab: { name: "Persistent-slab signal, treeline and alpine (experimental)", unit: "", fmt: (v) => `${Math.round(v)}` },
     facet: { name: "Share of facets and depth hoar", unit: "%", fmt: (v) => `${Math.round(v)}%` },
     crusts: { name: "Crusts in the snowpack", unit: "", fmt: (v) => `${Math.round(v)}` },
@@ -102,7 +97,7 @@
   const tip = $("tooltip");
 
   const S = { idx: null, variant: null, winter: "avg", metric: "mar15", f: { zone: new Set(), z_band: new Set(), aspect: new Set(), steep: new Set() },
-    sel: null, dwinter: null, snap: null, chunks: {}, view: null, compare: false, layer: "both", week: null, wk: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs", rel: null, pits: false };
+    sel: null, dwinter: null, snap: null, chunks: {}, view: null, layer: "both", week: null, wk: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs", rel: null, pits: false };
 
   // ---------- data ----------
   async function getJSON(path) {
@@ -196,10 +191,7 @@
 
   // ---------- controls ----------
   function setupControls() {
-    const vs = $("variant");
-    for (const [k, v] of Object.entries(S.idx.variants)) vs.append(el("option", { value: k, text: v.name }));
-    S.variant = S.idx.default_variant || Object.keys(S.idx.variants)[0]; vs.value = S.variant;
-    vs.onchange = async () => { S.variant = vs.value; await ensureInstab(); refresh(); if (S.sel) showSpot(S.sel); };
+    S.variant = S.idx.default_variant || Object.keys(S.idx.variants)[0];
     const ws = $("winter");
     if (S.live) { ws.append(el("option", { value: "live", text: `This winter, ${S.live.index.season.replace(/^(\d{4})-\d\d(\d\d)$/, "$1-$2")}: now and the forecast` })); S.winter = "live"; }
     ws.append(el("option", { value: "avg", text: `Average of ${S.idx.winters.length} winters` }));
@@ -253,11 +245,22 @@
     const fit = () => { const W = box.clientWidth, H = box.clientHeight; M.s = Math.min(W / M.w, H / M.h); M.x = (W - M.w * M.s) / 2; M.y = (H - M.h * M.s) / 2; draw(); };
     const zoomAt = (f, cx, cy) => { const ns = Math.max(0.15, Math.min(6, M.s * f)); M.x = cx - (cx - M.x) * ns / M.s; M.y = cy - (cy - M.y) * ns / M.s; M.s = ns; draw(); };
     box.addEventListener("wheel", (e) => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-    let drag = null;
-    box.addEventListener("pointerdown", (e) => { if (e.target.closest("button") || e.target.classList.contains("spot")) return; drag = { x: e.clientX, y: e.clientY, mx: M.x, my: M.y }; box.classList.add("drag"); box.setPointerCapture(e.pointerId); });
-    box.addEventListener("pointermove", (e) => { if (!drag) return; M.x = drag.mx + e.clientX - drag.x; M.y = drag.my + e.clientY - drag.y; draw(); });
-    const end = () => { drag = null; box.classList.remove("drag"); };
+    let drag = null, pinch = null; const fingers = new Map();
+    const spread = () => { const [a, b] = [...fingers.values()], r = box.getBoundingClientRect(); return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2 - r.left, y: (a[1] + b[1]) / 2 - r.top }; };
+    box.addEventListener("pointerdown", (e) => { fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { drag = null; pinch = spread(); return; } if (e.target.closest("button") || e.target.classList.contains("spot")) return; drag = { x: e.clientX, y: e.clientY, mx: M.x, my: M.y }; box.classList.add("drag"); box.setPointerCapture(e.pointerId); });
+    box.addEventListener("pointermove", (e) => { if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]); if (pinch && fingers.size === 2) { const q = spread(); M.x += q.x - pinch.x; M.y += q.y - pinch.y; zoomAt(q.d / pinch.d, q.x, q.y); pinch = q; return; } if (!drag) return; M.x = drag.mx + e.clientX - drag.x; M.y = drag.my + e.clientY - drag.y; draw(); });
+    const end = (e) => { fingers.delete(e.pointerId); if (fingers.size < 2) pinch = null; drag = null; box.classList.remove("drag"); };
     box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+    // a tap beside a small dot picks the nearest one within a fingertip
+    let down = null;
+    box.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("button, .spot, .rshmark, .pitcheck") || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const far = (s) => Math.hypot(M.x + s.xy[0] * M.w * M.s - x, M.y + s.xy[1] * M.h * M.s - y);
+      const s = S.idx.spots.filter((q) => q.xy && passes(q)).reduce((a, q) => (a && far(a) <= far(q) ? a : q), null);
+      if (s && far(s) <= 20) { S.dwinter = S.winter === "avg" || isLive() ? null : S.winter; showSpot(s); }
+    });
     $("zin").onclick = () => zoomAt(1.4, box.clientWidth / 2, box.clientHeight / 2);
     $("zout").onclick = () => zoomAt(1 / 1.4, box.clientWidth / 2, box.clientHeight / 2);
     $("zfit").onclick = fit;
@@ -383,29 +386,36 @@
     // the reported layers at this spot: depth now, the model's grain there, the reports
     const box = $("rshbox"); if (!box) return;
     if (!S.rsh || !S.rsh.layers.length || s.stationSpot) { box.hidden = true; return; }
-    box.hidden = false; box.replaceChildren(el("h3", { style: "margin-top:0", text: "Surface hoar people reported this winter" }), el("p", { class: "small", text: S.rsh.note }));
-    const t = el("table"); t.append(el("tr", {}, el("th", { text: "Layer" }), el("th", { class: "n", text: "Depth here now" }), el("th", { text: "Model's snow just under it" }), el("th", { class: "n", text: "Nearest report" }), el("th", { text: "Reports" })));
+    const open = !!(box.firstChild && box.firstChild.open);  // stays open from one spot to the next
+    const fold = el("details", { class: "fold" }, el("summary", { text: "Surface hoar people reported this winter" }), el("p", { class: "small", text: S.rsh.note }));
+    fold.open = open; box.hidden = false; box.replaceChildren(fold);
     for (const L of S.rsh.layers) {
-      const v = L.spots[rec.id]; const td = el("td"); td.style.whiteSpace = "normal";
-      td.innerHTML = L.sightings.map((o) => `${rshUrl(o.url) ? `<a href="${rshUrl(o.url)}" target="_blank" rel="noopener">` : ""}${fmtDate(o.t.slice(0, 10))} ${RSH_SRC[o.src] || ""}${rshUrl(o.url) ? "</a>" : ""}`).join(", ");
-      t.append(el("tr", {}, el("td", { text: L.name }), el("td", { class: "n", text: v ? (L.date ? `${Math.round(v[0])} cm` : "on the surface") : "–" }),
-        el("td", { text: v && v[1] ? gname(v[1]) : "–" }), el("td", { class: "n", text: v ? `${Math.round(v[2])} km${v[2] > S.rsh.radius_km ? " (far)" : ""}` : "–" }), td));
+      const v = L.spots[rec.id], p = el("p", { class: "rsh" });
+      p.append(el("b", { text: L.name }), `: ${v ? (L.date ? `${Math.round(v[0])} cm down here now` : "on the surface") : "not placed here"}${v && v[1] ? `, under it the model has ${gname(v[1]).toLowerCase()}` : ""}${v ? `. Nearest report ${Math.round(v[2])} km${v[2] > S.rsh.radius_km ? " (far)" : ""}` : ""}.`);
+      const r = el("span", { class: "small" });
+      r.innerHTML = " " + L.sightings.map((o) => `${rshUrl(o.url) ? `<a href="${rshUrl(o.url)}" target="_blank" rel="noopener">` : ""}${fmtDate(o.t.slice(0, 10))} ${RSH_SRC[o.src] || ""}${rshUrl(o.url) ? "</a>" : ""}`).join(", ");
+      p.append(r); fold.append(p);
     }
-    box.append(t);
     if (S.rsh.mentions.length) {
       const p = el("p", { class: "small" });
       p.innerHTML = `Surface hoar reports the map could not place (no depth given, or no dated layer near that depth): ` + S.rsh.mentions.map((o) => `${rshUrl(o.url) ? `<a href="${rshUrl(o.url)}" target="_blank" rel="noopener">` : ""}${fmtDate(o.t.slice(0, 10))} ${rshEsc(o.title)}${rshUrl(o.url) ? "</a>" : ""}`).join("; ") + ".";
-      box.append(p);
+      fold.append(p);
     }
   }
   function drawLegend() {
+    legendKey();
+    const lg = $("legend"), box = $("legend-note"), rest = [...lg.children].filter((x) => /^·/.test(x.textContent.trim()));
+    rest.forEach((x) => { x.innerHTML = x.innerHTML.replace("· ", ""); x.append(". "); });
+    box.replaceChildren(...rest);
+  }
+  function legendKey() {
     const m = curMetric(); const lg = $("legend"); lg.replaceChildren();
     if (catMetric()) {
       const g = curGroups();
       lg.append(el("span", { text: `${m.name}, ${weekLabel()}:` }));
       for (const x of (g ? g.groups : [])) { const k = el("span"); k.innerHTML = `<span class="swatch" style="background:${GROUP_COL[(x.id - 1) % GROUP_COL.length]}"></span>`; k.append(`${x.id} ${x.name} (${x.n})`); lg.append(k); }
       const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>not grouped'; lg.append(na);
-      lg.append(el("span", { text: "· spots the model draws alike; not checked against field pits" }));
+      lg.append(el("span", { text: "· Spots the model draws alike; not checked against field pits" }));
       return;
     }
     const ramp = el("span", { class: "ramp" }); ramp.style.background = `linear-gradient(90deg, ${RAMP.join(",")})`;
@@ -413,17 +423,17 @@
     lg.append(el("span", { text: m.name + ":" }), el("span", { text: m.fmt(scale.lo) }), ramp, el("span", { text: m.fmt(scale.hi) }));
     const na = el("span"); na.innerHTML = '<span class="swatch" style="background:#9a9a94"></span>no value';
     lg.append(na);
-    if (isLive()) lg.append(el("span", { text: `· ${weekLabel()}; this winter's run at the named places and stations only, not yet checked` }));
+    if (isLive()) lg.append(el("span", { text: `· This winter's run, at the named places and stations only. Not yet checked` }));
     const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
-    if (pslabNow) lg.append(el("span", { text: `· ${weekLabel()}; EXPERIMENTAL. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days but not checked against field pits."}` }));
-    else if (hotMetric()) lg.append(el("span", { text: `· ${weekLabel()}; 0 to 1.5 and over. Under 1, the crack a skier can start on a 38° slope is long enough to spread; 0 would release on its own. Experimental` }));
+    if (pslabNow) lg.append(el("span", { text: `· Experimental. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days but not checked against field pits."}` }));
+    else if (hotMetric()) lg.append(el("span", { text: `· Under 1, the crack a skier can start on a 38° slope is long enough to spread; 0 would release on its own` }));
     if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
     const runsNow = isLive() && S.unsure && liveKeys()[S.lt] === "now";  // ADR-743
-    if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· low = less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
-    else if (curMetric().rel && isLive() && S.unsure) lg.append(el("span", { text: '· the ten weather runs cover the current snowpack only: forecast steps use past pits alone, so don\'t compare them with "now"' }));
-    if (curMetric().rel && !runsNow) lg.append(el("span", { text: `· about how much of the profile past pits would show as the same layer type, December to April. It follows which layers are drawn, not the terrain, and it read about 10 points too high at the ${S.rel.by_height[2].pits} high pits away from the plots` }));
-    if (S.rel && S.pits) lg.append(el("span", { text: "· white circles: past pits, with the percent of depth where the map had the right layer type" }));
-    if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
+    if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· Low means less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
+    else if (curMetric().rel && isLive() && S.unsure) lg.append(el("span", { text: '· The ten weather runs cover the current snowpack only: forecast steps use past pits alone, so don\'t compare them with "now"' }));
+    if (curMetric().rel && !runsNow) lg.append(el("span", { text: `· About how much of the profile past pits would show as the same layer type, December to April. It follows which layers are drawn, not the terrain, and it read about 10 points too high at the ${S.rel.by_height[2].pits} high pits away from the plots` }));
+    if (S.rel && S.pits) lg.append(el("span", { text: "· White circles: past pits, with the percent of depth where the map had the right layer type" }));
+    if (!isLive() && S.metric === "melt") lg.append(el("span", { text: "· Melt-out by aspect is not reliable yet: steep sunny and shady slopes come out only about two weeks apart in the model, even with the melt fix" }));
     if (S.idx.spots.some((s) => s.named)) {
       const k = el("span"); k.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,1L11,10L1,10Z" fill="#88b4e8" stroke="#333"/></svg> highway avalanche path <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6,0.5L11,6L6,11.5L1,6Z" fill="#88b4e8" stroke="#333"/></svg> touring area <span style="display:inline-block;width:14px;border-top:2px solid #b8452a;vertical-align:middle"></span> highway';
       lg.append(k);
@@ -494,8 +504,7 @@
     const sc = S.live.index.station_check || [];
     const t = el("table"); t.append(el("tr", {}, el("th", { text: "Station" }), el("th", { class: "n", text: "Model now" }), el("th", { class: "n", text: "Sensor now" }), el("th", { class: "n", text: "Average gap" }), el("th", { class: "n", text: "Days" })));
     for (const r of sc) {
-      const st = S.idx.stations.find((x) => x.id === r.station);
-      t.append(el("tr", {}, el("td", { text: st ? st.name : r.station }), el("td", { class: "n", text: `${Math.round(r.last_model_cm)} cm` }), el("td", { class: "n", text: `${Math.round(r.last_station_cm)} cm` }),
+      t.append(el("tr", {}, el("td", { text: stationName(r.station) }), el("td", { class: "n", text: `${Math.round(r.last_model_cm)} cm` }), el("td", { class: "n", text: `${Math.round(r.last_station_cm)} cm` }),
         el("td", { class: "n", text: r.mean_diff_cm == null ? "–" : `${r.mean_diff_cm > 0 ? "+" : ""}${r.mean_diff_cm.toFixed(0)} cm` }), el("td", { class: "n", text: r.days })));
     }
     $("zonetable").replaceChildren(t, el("p", { class: "small", text: `The model run at each snow station this winter, against the station's own snow depth sensor. "Average gap" is the model minus the sensor over the days with a reading (plus means the model is deeper). The station's snowfall boost is fitted on past winters only, so this is a fair check of the snowfall part, not of layers or instability. Last reading ${sc.length ? fmtDate(sc[0].last_day) : "–"}.` }));
@@ -511,7 +520,7 @@
       const sw = el("span", { class: "swatch" }); sw.style.background = GROUP_COL[(x.id - 1) % GROUP_COL.length];
       const name = el("td"); name.append(sw, `${x.id} ${x.name}`);
       const ts = byId[x.typical]; const cell = el("td");
-      if (ts) { const a = el("a", { href: "#detail", text: ts.named ? `${ts.named.name}, ${ts.elev.toLocaleString("en-CA")} m ${ts.aspect}` : ts.id }); a.onclick = (e) => { e.preventDefault(); focusOn(ts); S.dwinter = null; showSpot(ts); }; cell.append(a); }
+      if (ts) { const a = el("a", { href: "#detail", text: ts.named ? `${ts.named.name}, ${ts.elev.toLocaleString("en-CA")} m ${ts.aspect}` : ts.id }); a.onclick = (e) => { e.preventDefault(); focusOn(ts); if (window.innerWidth > 860) $("controls").scrollIntoView({ behavior: "smooth" }); S.dwinter = null; showSpot(ts); }; cell.append(a); }
       t.append(el("tr", {}, name, el("td", { class: "n", text: x.n }), el("td", { class: "n", text: `${x.hs_cm[0]}–${x.hs_cm[2]} cm` }), el("td", { class: "n", text: `${x.weak_share}%` }), cell));
     }
     $("groups").replaceChildren(t, el("p", { class: "small", text: `${weekLabel()}. ${S.live.groups.label} Spots are grouped by the model's layer types at matching heights (70%) and snow depth (30%); "typical" is the most central spot of its group. Snow depth is the range that holds 8 in 10 of the group's spots. A check on 193 past field pits (2014-15 to 2022-23) could not show that pits near same-group spots are more alike than others, so read the groups as a summary of the model, not of the field. Pick "${LIVE_METRICS.group.name}" under Colour by to see them on the map.` }));
@@ -528,7 +537,7 @@
     for (const g of rows) {
       const v = agg(g.map((s) => value(s)));
       const a = el("a", { href: "#detail", text: g[0].named.name });
-      a.onclick = (e) => { e.preventDefault(); focusOn(g[0]); S.dwinter = S.winter === "avg" || isLive() ? null : S.winter; showSpot(g[0]); };
+      a.onclick = (e) => { e.preventDefault(); focusOn(g[0]); if (window.innerWidth > 860) $("controls").scrollIntoView({ behavior: "smooth" }); S.dwinter = S.winter === "avg" || isLive() ? null : S.winter; showSpot(g[0]); };
       const tr = el("tr", {}, el("td"), el("td", { text: g[0].named.park }), el("td", { text: g[0].named.kind === "hwy" ? "highway path" : "touring" }),
         el("td", { class: "n", text: v == null ? (isLive() ? "–" : "run to come") : curMetric().fmt(v) }));
       tr.firstChild.append(a, el("span", { class: "small", text: ` · ${g.length} slopes` }));
@@ -574,16 +583,22 @@
     const r = S.liveById[`station-${st.id}`];
     return { id: `station-${st.id}`, stationSpot: true, xy: st.xy, lat: st.lat, lon: st.lon, elev: Math.round(r.elev_m), station: st.id, name: st.name };
   }
+  // on a phone the details sit under the map: go there for a newly picked spot, not when the time slider moves
+  function bringUp(d, s) {
+    if (d.dataset.spot === String(s.id)) return;
+    d.dataset.spot = s.id;
+    if (window.innerWidth <= 860) d.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   async function showSpot(s) {
     if (isLive() && S.liveById[s.id]) return showLiveSpot(s);
     $("rshbox").hidden = true;
-    if (s.stationSpot) { $("detail").hidden = true; S.sel = null; draw(); return; }
+    if (s.stationSpot) { $("detail").hidden = true; $("pick").hidden = false; S.sel = null; draw(); return; }
     S.sel = s; draw();
-    const d = $("detail"); d.hidden = false;
+    const d = $("detail"); d.hidden = false; $("pick").hidden = true;
     $("detail-h").textContent = "Spot details";
-    $("dwinter").closest("label").hidden = false; $("compare").closest("label").hidden = false; resetForecastBox();
+    $("dwinter").closest("label").hidden = false; resetForecastBox();
     $("spot-title").textContent = spotName(s);
-    $("spot-sub").textContent = `${s.lat.toFixed(4)}° N, ${Math.abs(s.lon).toFixed(4)}° W · snowfall scaled to ${stationName(s.station)} (${s.station_km} km away) · model setting: ${S.idx.variants[S.variant].name}`;
+    $("spot-sub").textContent = `${s.lat.toFixed(4)}° N, ${Math.abs(s.lon).toFixed(4)}° W · snowfall scaled to ${stationName(s.station)} (${s.station_km} km away)`;
     drawTerrain(s);
     const data = await spotData(s, S.variant);
     if (S.sel !== s) return;
@@ -598,13 +613,6 @@
     for (const w of [...ws].reverse()) sel.append(el("option", { value: w, text: w }));
     sel.value = S.dwinter;
     sel.onchange = () => { S.dwinter = sel.value; S.snap = null; showSpot(s); };
-    $("compare").checked = S.compare;
-    $("compare").onchange = () => { S.compare = $("compare").checked; showSpot(s); };
-    let others = [];
-    if (S.compare) {
-      others = await Promise.all(Object.keys(S.idx.variants).filter((v) => v !== S.variant).map(async (v) => [v, await spotData(s, v)])).then((r) => r.filter(([, d]) => d));
-      if (S.sel !== s) return;
-    }
     const W = data.winters[S.dwinter];
     const snaps = Object.keys(W.profiles);
     if (!S.snap || !W.profiles[S.snap]) {
@@ -616,15 +624,16 @@
       const pool = withCcl.length ? withCcl : snaps;
       S.snap = pool.reduce((a, x) => (Math.abs(Date.parse(x + "T00:00:00Z") - want) < Math.abs(Date.parse(a + "T00:00:00Z") - want) ? x : a), pool[0]);
     }
-    drawSeason(s, data, W, others);
+    drawSeason(s, data, W);
     drawSnaps(s, data, W);
-    if (!d.dataset.scrolled) { d.dataset.scrolled = "1"; d.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    bringUp(d, s);
   }
   function resetForecastBox() {
     $("forecastbox").innerHTML = S.live ? '<h3 style="margin-top:0">Forecast for this spot</h3><p class="small">Pick "This winter" under Winter above to see today\'s modelled snowpack and the forecast at the named places and snow stations.</p>'
       : '<h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3><p class="small">The goal is a profile for any spot from today\'s station readings plus the weather forecast, using the same model. This view is not switched on yet.</p>';
   }
-  const stationName = (id) => (S.idx.stations.find((x) => x.id === id) || { name: id }).name;
+  const STATION_NAME = { big_bend: "Big Bend" };  // used, but not drawn on the map
+  const stationName = (id) => (S.idx.stations.find((x) => x.id === id) || { name: STATION_NAME[id] || id }).name;
   function drawTerrain(s) {
     const box = $("terrain"); box.replaceChildren();
     const add = (k, v, d) => box.append(el("div", { class: "t" }, el("div", { class: "k", text: k }), el("div", { class: "v", text: v ?? "–" }), el("div", { class: "d", text: d || "" })));
@@ -640,7 +649,7 @@
     const b = s.boost && s.boost[S.variant]; add("Snowfall boost", b != null ? `× ${b}` : null, "reanalysis snowfall scaled up to match station snow depth");
   }
 
-  function drawSeason(s, data, W, others) {
+  function drawSeason(s, data, W) {
     const box = $("season"); box.replaceChildren();
     const wd = 640, ht = 300, L = 38, R = 10, T = 10, B = 26;
     const start = new Date(W.start + "T00:00:00Z");
@@ -654,7 +663,7 @@
       w.hs.forEach((v, i) => { const k = Math.round(o + i); if (v != null && k >= 0 && k < byDay.length) byDay[k].push(v); });
     }
     const lo = byDay.map((a) => (a.length >= 5 ? quant(a, 0.1) : null)), hi = byDay.map((a) => (a.length >= 5 ? quant(a, 0.9) : null));
-    const ymax = Math.max(50, ...W.hs.filter((v) => v != null), ...hi.filter((v) => v != null), ...others.flatMap(([, d]) => (d && d.winters[S.dwinter] ? d.winters[S.dwinter].hs : []).filter((v) => v != null))) * 1.08;
+    const ymax = Math.max(50, ...W.hs.filter((v) => v != null), ...hi.filter((v) => v != null)) * 1.08;
     const X = (d) => L + (d / span) * (wd - L - R), Y = (v) => T + (1 - v / ymax) * (ht - T - B);
     const svg = sv("svg", { viewBox: `0 0 ${wd} ${ht}`, role: "img", "aria-label": `Snow depth through winter ${S.dwinter}` });
     // grid + axes
@@ -688,10 +697,7 @@
       hit.addEventListener("click", () => { S.snap = day; drawSnaps(s, data, W); });
       svg.append(hit);
     }
-    // other model settings (dashed), then this one
     const line = (hs, startIso) => { let p = ""; const o = dayOf(startIso); hs.forEach((v, i) => { if (v == null) { p += " "; return; } p += `${p && !p.endsWith(" ") ? "L" : "M"}${X(o + i).toFixed(1)},${Y(v).toFixed(1)}`; }); return p.replace(/ +M?/g, "M").replace(/^M?/, "M"); };
-    const dash = ["5 3", "2 3", "8 3", "1 2"]; const oc = ["var(--series-2)", "var(--series-4)", "var(--series-3)", "var(--series-5)"];
-    others.forEach(([v, d], i) => { const w = d && d.winters[S.dwinter]; if (w) svg.append(sv("path", { d: line(w.hs, w.start), fill: "none", stroke: oc[i % 4], "stroke-width": 1.6, "stroke-dasharray": dash[i % 4] })); });
     svg.append(sv("path", { d: line(W.hs, W.start), fill: "none", stroke: "var(--text-primary)", "stroke-width": 2 }));
     // hover crosshair
     const cross = sv("line", { y1: T, y2: ht - B, stroke: "var(--text-muted)", "stroke-width": 1, visibility: "hidden" });
@@ -703,7 +709,6 @@
       cross.setAttribute("x1", X(d)); cross.setAttribute("x2", X(d)); cross.setAttribute("visibility", "visible");
       const iso = new Date(oct1 + d * 864e5).toISOString().slice(0, 10);
       let h = `<b>${fmtDateY(iso)}</b><br>Snow depth: <span class="tv">${v == null ? "–" : v + " cm"}</span>`;
-      for (const [vv, dd] of others) { const w = dd && dd.winters[S.dwinter]; if (w) { const x = w.hs[d - dayOf(w.start)]; h += `<br><span class="tk">${S.idx.variants[vv].name}:</span> ${x == null ? "–" : x + " cm"}`; } }
       if (lo[d] != null) h += `<br><span class="tk">usual range here (middle 80% of winters): ${Math.round(lo[d])}–${Math.round(hi[d])} cm</span>`;
       showTip(e, h);
     });
@@ -711,8 +716,7 @@
     svg.insertBefore(ov, svg.querySelector("rect"));
     box.append(svg);
     const leg = el("div", { class: "legend" });
-    leg.innerHTML = `<span><span class="line" style="display:inline-block;width:16px;height:2px;background:var(--text-primary);vertical-align:middle"></span> ${S.idx.variants[S.variant].name}, ${S.dwinter}</span>`
-      + others.map(([v], i) => `<span><span style="display:inline-block;width:16px;border-top:2px dashed ${oc[i % 4]};vertical-align:middle"></span> ${S.idx.variants[v].name}</span>`).join("")
+    leg.innerHTML = `<span><span class="line" style="display:inline-block;width:16px;height:2px;background:var(--text-primary);vertical-align:middle"></span> model, ${S.dwinter}</span>`
       + `<span><span class="swatch" style="background:var(--grid)"></span>usual range, middle 80% of ${Object.keys(data.winters).length} winters</span>`;
     box.append(leg);
     const parts = [];
@@ -726,6 +730,7 @@
 
   function drawSnaps(s, data, W) {
     const bar = $("snaps"); bar.replaceChildren();
+    requestAnimationFrame(() => { const on = bar.querySelector(".on"); if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - bar.clientWidth / 2; });  // one row on a phone
     for (const day of Object.keys(W.profiles)) {
       const b = el("button", { class: `fchip${day === S.snap ? " on" : ""}`, type: "button", text: (W.labels && W.labels[day]) || fmtDate(day) });
       b.onclick = () => { S.snap = day; drawSnaps(s, data, W); };
@@ -808,13 +813,13 @@
   // ---------- this winter at a spot ----------
   async function showLiveSpot(s) {
     S.sel = s; draw();
-    const rec = S.liveById[s.id]; const d = $("detail"); d.hidden = false;
+    const rec = S.liveById[s.id]; const d = $("detail"); d.hidden = false; $("pick").hidden = true;
     $("detail-h").textContent = "This winter at this spot";
     $("spot-title").textContent = s.stationSpot ? `${s.name} snow station · ${s.elev.toLocaleString("en-CA")} m` : spotName(s);
     $("spot-sub").textContent = `${s.lat.toFixed(4)}° N, ${Math.abs(s.lon).toFixed(4)}° W · snowfall from forecast weather scaled ×${rec.boost} (fitted on past winters at ${stationName(rec.station)}) · model run to ${fmtHour(rec.nowcast_end)}, forecast issued ${fmtHour(rec.forecast_issue)} to ${fmtHour(rec.forecast_end)} · not yet checked` + (() => { const g = curGroups(); const m = g && g.spot[rec.id]; const gi = m && groupInfo(m[0]); return gi ? ` · snowpack group ${gi.id} of ${g.groups.length} (${gi.name.toLowerCase()}; ${m[1]}% like the group's typical spot)` : ""; })();
     if (s.stationSpot) $("terrain").replaceChildren(el("p", { class: "small", style: "grid-column:1/-1", text: "A flat, open snow station. Its model run uses the same weather and the station's own snowfall boost; the chart compares it with the station's snow depth sensor." }));
     else drawTerrain(s);
-    $("dwinter").closest("label").hidden = true; $("compare").closest("label").hidden = true;
+    $("dwinter").closest("label").hidden = true;
     const past = s.stationSpot ? null : await spotData(s, S.variant);
     if (S.sel !== s) return;
     // profiles: weekly ones, now, then the forecast steps
@@ -841,7 +846,7 @@
     drawLiveSeason(s, rec, past);
     drawSnaps(s, null, W);
     drawLiveForecast(rec);
-    if (!d.dataset.scrolled) { d.dataset.scrolled = "1"; d.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    bringUp(d, s);
   }
   function drawLiveSeason(s, rec, past) {
     const box = $("season"); box.replaceChildren();
@@ -917,7 +922,7 @@
       + (ks.length ? `<span><span class="swatch" style="background:var(--grid)"></span>usual range, middle 80% of past winters at this spot</span>` : "");
     box.append(leg);
     const last = fc[fc.length - 1];
-    $("season-note").textContent = `Now ${nowS.hs != null ? Math.round(nowS.hs) + " cm" : "–"}${last ? `; forecast ${Math.round(last.hs_cm)} cm by ${fmtHour(last.t)}` : ""}. Weather: ${S.live.index.weather || "forecast model"}. Not yet checked.`.replace(/\.\. /g, ". ");
+    $("season-note").textContent = `Now ${nowS.hs != null ? Math.round(nowS.hs) + " cm" : "–"}${last ? `; forecast ${Math.round(last.hs_cm)} cm by ${fmtHour(last.t)}` : ""}. Weather: ${(S.live.index.weather || "forecast model").replace(/ \(ADR-\d+\)/g, "")}. Not yet checked.`.replace(/\.\. /g, ". ");
   }
   function drawLiveForecast(rec) {
     const box = $("forecastbox"); box.replaceChildren(el("h3", { style: "margin-top:0", text: "Forecast for this spot (not yet checked)" }));

@@ -34,7 +34,7 @@ def preview(out: Path, index: dict, dest: Path) -> None:
     html = html.replace('<script src="weak-beside.js"></script>', f"<script>{beside}</script>")
     html = html.replace('<script src="weak-layers.js"></script>',
                         f"<script>window.WEAK_LAYERS_DATA={blob};</script>\n<script>{js}</script>")
-    html = html.replace('<a href="research.html#instability">← Research notes</a>',
+    html = html.replace('<a href="test-record.html#instability">← Research notes</a>',
                         "Stand-alone preview of the research page's weak layer tracker")
     dest.write_text(html)
     print(f"preview {dest} ({dest.stat().st_size // 1024} KB)")

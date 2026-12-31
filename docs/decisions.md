@@ -8351,6 +8351,46 @@ them equal. The weather explorer and the morning meeting take the same colours i
 **Test (marks written before scoring, past winters only, used before).** 698 pits, two starts, 24 winters, hits within 10 cm of the broken layer: SK38-CCL 44.6%, punstable 33.5%, chance 33.7%, depth alone 55.1%, SK38 57.4%. Passes the mark to replace punstable (+11.1, 90% range +4.5 to +17.9); fails the marks to stand level with SK38 or above depth alone, so it may not be described as finding the weak layer. The average of eleven strong models does not beat the main model (-0.4), so the main model is used alone. Days (48 start-zone spots, 1,569 days, danger considerable or higher): lowest value 0.675 against 0.693 for 3-day snow, failing its mark (+0.02); SK38 typical spot 0.597.
 **Limits.** Not tuned here. The dashboards' cut-offs do not fit this model (97% of spot-days "rather stable"). Grain size comes from the grain table, not the model. Decision support only, not an avalanche forecast. **Undo.** Revert this commit.
 
+## ADR-1010: site cleanup, step 1: five menu items, one colour table, one date style (owner's ask, 2026-12-31)
+**Context.** The owner asked to modernize, organize and clean up the site, and chose to start the plan in its order. The six-item menu ran off the edge of a phone, the weak layer tracker drew facets and depth hoar in
+its own colours, dates were written two ways, and "How it works" gave another score than the research page.
+**Decision.** The menu has five items: Today, Profiles, Map, Instability, Research. Weak layers and Deep slab become tabs of Instability; their addresses do not change. `web/common.js` holds the grain colours
+(ADR-1000), their names and the date format; the weak layer, deep slab, instability and judging pages use it now, the others move to it as each is redone. "How it works" quotes the research page's scores (64.1
+for the 9 December version, 61.1 best SNOWPACK, 58.4 plain SNOWPACK) and says that the 29 December version has not been scored on those winters.
+**Limits.** The Map and Research pages only get the new menu here: other work is open on both. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1011: site cleanup, step 2: shared look and a shorter Today page (owner's ask, 2026-12-31)
+**Context.** Step 2 of the owner's cleanup plan. The Today page had grown to about 9 phone screens: every card added since ADR-256 was shown in full, and each page kept its own copy of the grain table and text styles.
+**Decision.** A Today card shows the depth and its 7-day change, the profile, the weak layer to watch first (marked on the profile), the depth in 3 days with the range of the weather models, and how the depth compares with
+past winters. The plain sentences, sensor strip, models one by one, chance of a big snow day, ten-day range, layers to check and print link move unchanged under "More detail". Two cautions are never folded: "trust this one
+less", and a chance of 30% or more of a big snow day. All profiles share one height scale, so depths compare by eye. Input errors and warnings from `status.json`, and a missed daily update, show at the top of the page; small notes stay on
+Profiles. The explanation of the page is kept, folded. `web/common.js` now holds the only grain table except the Map's, and the small profile drawing; the text pages share one copy of their styles.
+**Limits.** The Map page keeps its own table until its redesign (step 5). The large drawings on Profiles wait for step 3. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1012: site cleanup, step 3: one comparison and four tabs on Profiles (owner's ask, 2026-12-31)
+**Context.** Step 3 of the owner's cleanup plan. Profiles stacked 17 cards over about 17 phone screens, and drew the main model's profile, the pit and the season picture twice each.
+**Decision.** The side-by-side card and the old simulated and observed cards become one comparison: the model chosen in the menus, the pit within 24 hours, and one more model under "Compare with" (off at first; kept in the link as `vs`).
+Under it, four tabs hold every other card once: Layers (what to check, since the pit, test breaks, layer dates, reported surface hoar), Season (every model on one height scale, then snow depth), Weather (inputs, what-if, data status) and
+Reports and scores (scores, public reports, upload). Only the open tab is drawn. The notes on how to read the profile, the main model's label and its trace are folded under the comparison, uncut. The page label, input warnings, the "not
+validated" note of experimental agents and "trust this profile less today" stay in view above the tabs; small input notes fold. A link to a card (`#since-card`, `#upload-card`) opens its tab; `tab` in the link keeps the open one.
+**Limits.** Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1013: site cleanup, step 4a: folded tests on the Instability pages (owner's ask, 2026-12-31)
+**Context.** Step 4 of the owner's cleanup plan. The three Instability pages ran 6 to 7 phone screens, mostly tables of past tests and notes on method.
+**Decision.** The warning, today's readings and the winter charts stay in view. Tables of past days and tests, the eleven deep slab questions, the notes on how each number is made and "How much to trust this" become folded sections, with their text
+unchanged; one repeated plain sentence says what the deep slab checklist is. On the weak layer page the season chart moves above the reported surface hoar. The Map page writes "Big Bend" for that station and drops decision numbers from its menu.
+**Limits.** The Research page follows as its own step. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1014: site cleanup, step 4b: a short Research page and a full test record (owner's ask, 2026-12-31)
+**Context.** Step 4 of the owner's cleanup plan. The research page ran about 40 phone screens, so the answer to "how good is it?" and this winter's blind test were hard to find.
+**Decision.** `research.html` is a summary: scores on the three winters kept out of training beside SNOWPACK, copying the last pit and a second observer, with the limits next to them; the blind test, drawn from `data/blind_test.json` (our frozen main model entries only); the newest day of updates, first sentence shown; the newest model change. The old page moves to `test-record.html` with its text unchanged, and links to its sections forward there. "How it works" gets a short plain explanation; its details are folded, unchanged, and the older "In short" text, which repeated them, goes. `site.js` opens a folded section when a link points inside it. A test keeps the headline scores the same on the three pages.
+**Limits.** The 23 December wording inside the record is not updated. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1015: site cleanup, step 5: map first, one model setting, page guards (owner's ask, 2026-12-31)
+**Context.** Last step of the owner's cleanup plan. The map page ran 11.5 phone screens, with seven controls and a menu of six model settings, and its files were 77 MB.
+**Decision.** Winter, colour and time stay in view above the map; the other options, the overview tables, the checks and the caveats fold with their text unchanged. A picked spot opens in a side panel (under the map on a phone). Only the main setting stays on the site: `index.json` keeps that setting's numbers, unchanged, and the five older settings' files leave `web/`, with a copy in the project folder and in git history. `test_web_guards.py` limits the words in view on each page and refuses internal codes there; `test_grain_colours.py` allows one colour table. A page over its limit needs something folded or moved, not a higher limit.
+**Limits.** The 2.5 km hexagons are a later layer choice in the same panel; there is no hazard class on the map. No model, data or score changes. **Undo.** Revert the commit.
+
 ## ADR-1020: pit records written as CAAML v6 files (owner's card "Build it, all pits", 2026-12-31)
 **Context.** Pits come as PDFs, photos, SnowPro files and a few CAAML files. The code could read CAAML but not write it. The owner asked for standard files for every pit, kept private.
 **Decision.** `snowagent obs caaml` (`obs/caaml_write.py`) converts the observed records, so a PDF or photo is first read into a record as before. Namespace v6.0.3, which niViz reads and writes; the layout follows the published schema (its current file calls itself v6.0.4; only the version in the namespace differs in what we use). One file a pit: repeated exports of one pit give one file, a pit without a date or layers gives none and is listed. The files go to `data/` (git-ignored) or a private folder, never to git, because they hold the observers' own notes.
