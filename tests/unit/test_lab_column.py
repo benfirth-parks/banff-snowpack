@@ -223,3 +223,22 @@ def test_fixed_switch_is_never_mutated_crossed_screened_or_counted_as_drift():
     assert drift(on) == pytest.approx(0.0)
     _, probes = probe_genomes(AgentFamily.column, _spec(None))
     assert all(gene != "col_old_facets" for gene, _v, _g in probes)
+
+
+def test_grain_tally_grows_only_under_a_gradient_and_merges_by_mass():  # ADR-1022
+    col = colmod.Column.empty()
+    for T, gbar, dz in ((-8.0, 60.0, 0.10), (-8.0, 5.0, 0.10), (-45.0, 60.0, 0.10), (-8.0, 60.0, 0.02)):
+        col.append(dz, 20.0, T, "RG", "RG")
+        col.gbar[-1] = gbar
+    for _ in range(24):
+        colmod.grow_grains(col)
+    assert col.gsz[0] == pytest.approx((60 - 15) / 55 * (32 / 34) * 0.8)  # a day at 200 kg m-3
+    assert col.gsz[1] == 0.0  # no gradient
+    assert col.gsz[2] == 0.0  # too cold
+    assert col.gsz[3] == 0.0  # 1000 kg m-3: too dense
+    before = col.gsz[0]
+    col.merge(0)
+    assert col.gsz[0] == pytest.approx(before / 2)
+    col.append(0.1, 20.0, -5.0, "PP", "PP")
+    assert col.gsz[-1] == 0.0
+

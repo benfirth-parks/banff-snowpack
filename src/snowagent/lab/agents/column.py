@@ -91,6 +91,9 @@ WET_MF_H = 12.0  # hours wet that make a melt form
 TURB_Z_M = 2.0  # ADR-605: measurement height for the stable-layer Richardson number
 OLD_SNOW_F2 = 4.0  # Crocus (Vionnet et al. 2012) viscosity factor for coarse old grains
 GRAD_AVG_H = 24.0  # the gradient that drives metamorphism is averaged over about this many hours
+GS_GRAD_LO, GS_GRAD_HI = 15.0, 70.0  # K m-1: no grain growth below, the full rate from here (ADR-1022)
+GS_T_LO, GS_T_HI = -40.0, -6.0  # degC
+GS_RHO_LO, GS_RHO_HI = 150.0, 400.0  # kg m-3: the full rate up to here, none from here
 SH_MIN_BURIED_M = 0.002  # buried surface hoar thinner than this joins the snow below (SNOWPACK: 2 mm)
 CRUST_MIN_HARD = 4.0  # Pencil
 NEW_WEAK = (CriticalClass.facets, CriticalClass.depth_hoar, CriticalClass.surface_hoar)
@@ -161,6 +164,7 @@ class Column:
     frz: np.ndarray  # refrozen water since the element was last dry and cold, kg m-2
     new: np.ndarray  # fell during the run (after the start pit)
     gbar: np.ndarray  # temperature gradient (K m-1, positive = warmer below) averaged over about a day
+    gsz: np.ndarray  # grain growth under a temperature gradient, a tally in days at the full rate (ADR-1022)
     hist: np.ndarray | None = None  # per-element history features (n x k), for models that keep them (ADR-120)
     code2: list[str | None] = field(default_factory=list)  # the second grain type a start pit wrote (ADR-504)
 
@@ -168,7 +172,7 @@ class Column:
     def empty(cls, n_hist: int = 0) -> Column:
         z = np.zeros(0)
         return cls(z.copy(), z.copy(), z.copy(), z.copy(), [], [], z.copy(), z.copy(), z.copy(), z.copy(), z.copy(),
-                   z.copy(), z.copy(), z.copy(), np.zeros(0, dtype=bool), z.copy(),
+                   z.copy(), z.copy(), z.copy(), np.zeros(0, dtype=bool), z.copy(), z.copy(),
                    np.zeros((0, n_hist)) if n_hist else None)
 
     def __len__(self) -> int:
@@ -182,13 +186,14 @@ class Column:
     def rho(self) -> np.ndarray:
         return (self.ice + self.water) / np.maximum(self.dz, 1e-6)
 
-    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
+    _ARR = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
+            "gsz")
 
     def append(self, dz: float, ice: float, T: float, cls_: str, code: str, hard0: float = math.nan,
                rho0: float = math.nan, age: float = 0.0, fac: float = 0.0, dhp: float = 0.0, rnd: float = 0.0,
                new: bool = True, code2: str | None = None) -> None:
         vals = {"dz": dz, "ice": ice, "water": 0.0, "T": T, "hard0": hard0, "rho0": rho0, "age": age, "fac": fac,
-                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0}
+                "dhp": dhp, "rnd": rnd, "wet_h": 0.0, "frz": 0.0, "new": new, "gbar": 0.0, "gsz": 0.0}
         for k in self._ARR:
             setattr(self, k, np.append(getattr(self, k), vals[k]))
         if self.hist is not None:
@@ -211,7 +216,7 @@ class Column:
         j = i + 1
         wi, wj = self.ice[i] + 1e-9, self.ice[j] + 1e-9
         w = wi + wj
-        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar"):
+        for k in ("T", "age", "fac", "dhp", "rnd", "wet_h", "gbar", "gsz"):
             a = getattr(self, k)
             a[i] = (a[i] * wi + a[j] * wj) / w
         if self.hist is not None:
@@ -610,12 +615,23 @@ def _settle(g: dict, col: Column) -> None:
     col.dz = np.maximum(new_dz, np.minimum(col.dz, mass / g["col_max_density_kg_m3"]))
 
 
+def grow_grains(col: Column) -> None:
+    """One hour of grain growth under a temperature gradient (ADR-1022), after Marbouty (1980): the rate rises with
+    the day-averaged gradient from ``GS_GRAD_LO`` to ``GS_GRAD_HI``, with temperature from ``GS_T_LO`` to ``GS_T_HI``
+    and falls with density from ``GS_RHO_LO`` to ``GS_RHO_HI``. A tally only: no rule of the model reads it."""
+    fg = np.clip((np.abs(col.gbar) - GS_GRAD_LO) / (GS_GRAD_HI - GS_GRAD_LO), 0.0, 1.0)
+    ft = np.clip((col.T - GS_T_LO) / (GS_T_HI - GS_T_LO), 0.0, 1.0)
+    fr = np.clip((GS_RHO_HI - col.rho) / (GS_RHO_HI - GS_RHO_LO), 0.0, 1.0)
+    col.gsz = col.gsz + fg * ft * fr / 24.0
+
+
 def _metamorphism(g: dict, col: Column, ts: float, tg: float) -> None:
     z = np.cumsum(col.dz) - col.dz / 2  # mid heights above ground
     zz = np.concatenate([[0.0], z, [col.hs]])
     tt = np.concatenate([[tg], col.T, [ts]])
     g_now = (tt[:-2] - tt[2:]) / np.maximum(zz[2:] - zz[:-2], 1e-3)  # positive: warmer below
     col.gbar = col.gbar + (g_now - col.gbar) / GRAD_AVG_H  # the diurnal swing near the surface largely cancels
+    grow_grains(col)
     grad = np.abs(col.gbar)
     tf = np.exp(g["col_temp_coeff"] * np.minimum(col.T, 0.0))
     g0, gdh = g["col_facet_gradient_k_m"], g["col_dh_gradient_k_m"]

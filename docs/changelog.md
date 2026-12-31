@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 model: layers keep a grain-growth tally (ADR-1022)
+- The column model now tracks, for every layer, how much its grains have grown under a temperature gradient (a published growth rule, nothing fitted). Nothing reads it yet: profiles, scores, readings and the site are unchanged. On past pits it matches measured grain size better than the table estimate (0.42 against 0.27) and tells sudden test breaks from the rest far better than depth alone (0.77 against 0.60), though not yet by the pass mark as written. Research only, decision support, not an avalanche forecast.
+
 ## 2026-12-31 site: plainer words for SK38-CCL
 - Under 1 now reads "a skier could initiate an avalanche" on the map, the full test record, the stability check and the start-zone picture (owner's wording). Words only: no number, model or data change.
 

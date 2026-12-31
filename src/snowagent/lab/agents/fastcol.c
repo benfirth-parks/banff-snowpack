@@ -19,7 +19,7 @@ typedef void (*gtsv_t)(int *, int *, double *, double *, double *, double *, int
 typedef struct {
     int n;
     double dz[CAP], ice[CAP], water[CAP], T[CAP], hard0[CAP], rho0[CAP], age[CAP], fac[CAP], dhp[CAP], rnd[CAP],
-        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP];
+        wet_h[CAP], frz[CAP], nw[CAP], gbar[CAP], gsz[CAP];
     int cls[CAP], code[CAP], code2[CAP]; /* code2: the start pit's second grain type (ADR-504), -1 none */
 } Col;
 
@@ -79,7 +79,7 @@ static void set_cls(Col *c, int i, int k) {
 }
 
 #define EACH_ARR(X) X(dz) X(ice) X(water) X(T) X(hard0) X(rho0) X(age) X(fac) X(dhp) X(rnd) X(wet_h) X(frz) X(nw) \
-    X(gbar) X(cls) X(code) X(code2)
+    X(gbar) X(gsz) X(cls) X(code) X(code2)
 
 static void keep(Col *c, const char *mask) {
     int m = 0;
@@ -107,7 +107,7 @@ static void merge(Col *c, int i) { /* element i + 1 into i */
     int j = i + 1;
     double wi = c->ice[i] + 1e-9, wj = c->ice[j] + 1e-9, w = wi + wj;
 #define AV(f) c->f[i] = (c->f[i] * wi + c->f[j] * wj) / w;
-    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar)
+    AV(T) AV(age) AV(fac) AV(dhp) AV(rnd) AV(wet_h) AV(gbar) AV(gsz)
 #undef AV
     if (!(c->dz[i] >= c->dz[j])) {
         c->hard0[i] = c->hard0[j];
@@ -133,7 +133,7 @@ static int append(Col *c, double dz, double ice, double T, int k) {
     c->ice[i] = ice;
     c->T[i] = T;
     c->hard0[i] = c->rho0[i] = NAN;
-    c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = 0.0;
+    c->water[i] = c->age[i] = c->fac[i] = c->dhp[i] = c->rnd[i] = c->wet_h[i] = c->frz[i] = c->gbar[i] = c->gsz[i] = 0.0;
     c->nw[i] = 1.0;
     c->cls[i] = c->code[i] = k;
     c->code2[i] = -1;
@@ -490,6 +490,15 @@ static void gradients(const Env *e, Col *c, double ts, double tg, double *z, dou
         g_now[i] = (tb - tt) / MAX2(d, 1e-3);
         c->gbar[i] = c->gbar[i] + (g_now[i] - c->gbar[i]) / G(GRAD_AVG_H);
     }
+    for (int i = 0; i < n; i++) { /* grow_grains (ADR-1022): a tally only */
+        double rho = (c->ice[i] + c->water[i]) / MAX2(c->dz[i], 1e-6);
+        double fg = (fabs(c->gbar[i]) - 15.0) / (70.0 - 15.0), ft = (c->T[i] - -40.0) / (-6.0 - -40.0),
+               fr = (400.0 - rho) / (400.0 - 150.0);
+        fg = fg < 0.0 ? 0.0 : fg > 1.0 ? 1.0 : fg;
+        ft = ft < 0.0 ? 0.0 : ft > 1.0 ? 1.0 : ft;
+        fr = fr < 0.0 ? 0.0 : fr > 1.0 ? 1.0 : fr;
+        c->gsz[i] = c->gsz[i] + fg * ft * fr / 24.0;
+    }
 }
 
 static void metamorphism(const Env *e, Col *c, double ts, double tg) {
@@ -749,11 +758,11 @@ static double ground_temp(const Env *e, const Col *c, int process, double tg, do
 int fastcol_cap(void) { return CAP; }
 
 /* Steps the column over ``nh`` hours. wx: ta, vw, rh, sw, lw, p (after the plot factors and the catch), snow share,
- * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), ground temperature shift, nh values each. state: 14 rows of CAP doubles; cls, code,
+ * new-snow density, scaled sensor depth (NaN: none), station weather (1/0), ground temperature shift, nh values each. state: 15 rows of CAP doubles; cls, code,
  * code2 (-1: none): CAP ints. notes: sensor_snow, precip_snow, rain, melt, any melt hour. Returns the element count, or -1 when the case is
  * outside what this file handles (the caller then runs the Python version).
  * hs: NULL, or nh doubles for the snow depth after each hour. at: ``nat`` hours in increasing order at which a copy
- * of the column is wanted (the regional map); copy k goes to snap (14 x CAP doubles), snap_int (cls, code, code2:
+ * of the column is wanted (the regional map); copy k goes to snap (15 x CAP doubles), snap_int (cls, code, code2:
  * 3 x CAP ints) and snap_n (its element count). Neither changes the run. */
 int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int nh, const double *wx, double hs_off,
                 double *state, int *cls, int *code, int *code2, int n0, double *notes, double *hs, const int *at,
@@ -768,9 +777,9 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
                  *Sf = wx + 6 * nh, *Rn = wx + 7 * nh, *Hs = wx + 8 * nh, *St = wx + 9 * nh, *Gs = wx + 10 * nh;
     if (n0 > CAP) return -1;
     c->n = n0;
-    double *rows[14] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
-                        c->frz, c->nw, c->gbar};
-    for (int k = 0; k < 14; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
+    double *rows[15] = {c->dz, c->ice, c->water, c->T, c->hard0, c->rho0, c->age, c->fac, c->dhp, c->rnd, c->wet_h,
+                        c->frz, c->nw, c->gbar, c->gsz};
+    for (int k = 0; k < 15; k++) memcpy(rows[k], state + (size_t)k * CAP, (size_t)n0 * sizeof(double));
     memcpy(c->cls, cls, (size_t)n0 * sizeof(int));
     memcpy(c->code, code, (size_t)n0 * sizeof(int));
     memcpy(c->code2, code2, (size_t)n0 * sizeof(int));
@@ -882,16 +891,16 @@ int fastcol_run(const double *p, void *exp_loop, void *exp_data, void *gtsv, int
     hour_done:
         if (hs) hs[i] = depth_of(c);
         if (k_at < nat && at[k_at] == i) {
-            double *to = snap + (size_t)k_at * 14 * CAP;
+            double *to = snap + (size_t)k_at * 15 * CAP;
             int *ti = snap_int + (size_t)k_at * 3 * CAP;
-            for (int k = 0; k < 14; k++) memcpy(to + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+            for (int k = 0; k < 15; k++) memcpy(to + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
             memcpy(ti, c->cls, (size_t)c->n * sizeof(int));
             memcpy(ti + CAP, c->code, (size_t)c->n * sizeof(int));
             memcpy(ti + 2 * CAP, c->code2, (size_t)c->n * sizeof(int));
             snap_n[k_at++] = c->n;
         }
     }
-    for (int k = 0; k < 14; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
+    for (int k = 0; k < 15; k++) memcpy(state + (size_t)k * CAP, rows[k], (size_t)c->n * sizeof(double));
     memcpy(cls, c->cls, (size_t)c->n * sizeof(int));
     memcpy(code, c->code, (size_t)c->n * sizeof(int));
     memcpy(code2, c->code2, (size_t)c->n * sizeof(int));
