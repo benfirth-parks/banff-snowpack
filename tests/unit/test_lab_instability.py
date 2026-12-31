@@ -74,6 +74,19 @@ def test_column_model_gets_a_value_per_layer():
     assert np.allclose(np.sort(got[np.isfinite(got)]), np.sort(v[np.isfinite(v)]), atol=5e-3)
 
 
+def test_grown_grains_lower_the_value_and_a_column_without_a_tally_uses_the_table():  # ADR-1023
+    col = _toy_column()
+    base = ccl.column_sk38_ccl(col)
+    assert np.allclose(ccl.grown_grain_mm(col), ccl.GRAIN_BASE_MM)
+    col.gsz = col.gsz + 12.0  # twelve days at the full rate: about 3.5 mm
+    grown = ccl.column_sk38_ccl(col)
+    ok = np.isfinite(base) & np.isfinite(grown)
+    assert ok.any() and (grown[ok] <= base[ok] + 1e-12).all()
+    col.gsz = None
+    table = ccl.column_sk38_ccl(col)
+    assert ccl.grown_grain_mm(col) is None and np.array_equal(np.isfinite(table), np.isfinite(base))
+
+
 def test_grain_table_gives_the_class_median():
     rows = [(k, a, gs, sph) for k, gs, sph in [("PP", 0.4, 0.5), ("RG", 0.6, 0.9), ("FC", 1.5, 0.2)] for a in np.linspace(1, 2000, 40)]
     gs, sph = ins.estimate_grains(["FC", "RG"], np.array([100.0, 100.0]), ins.fit_grain_table(rows, min_n=5))

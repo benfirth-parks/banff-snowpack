@@ -39,6 +39,8 @@ CRUST_RHO = 500.0
 CRUST_M = 0.03
 CAP = 5.0  # as the AWSOME dashboards: no crack, or a very stable layer
 UNSTABLE = 1.0
+GRAIN_BASE_MM = 0.5  # grain size before any growth under a gradient (ADR-1023)
+GRAIN_MM_PER_DAY = 0.252  # set so the middle grown size at persistent-layer test breaks equals the pits' 2.0 mm
 # the AWSOME dashboards' classes: (label, highest value)
 CLASSES = (("very poor", 0.30), ("poor", 0.75), ("fair", 1.05), ("rather stable", math.inf))
 
@@ -138,7 +140,7 @@ def sk38_ccl(dz, rho, strength_kpa, grain_mm, cls_: list[str | None]) -> np.ndar
 
 def column_sk38_ccl(col, table: dict | None = None) -> np.ndarray:
     """SK38-CCL per element of a column model (surface first): shear strength by SNOWPACK's formula and the grain size
-    the grain table gives for the class and age (the column grows no grains)."""
+    the column grew (ADR-1023); the grain table's value by class and age for a column without a growth tally."""
     from snowagent.lab.services.column_stability import shear_strength
     from snowagent.lab.services.instability import CARVER_KEY, estimate_grains
 
@@ -153,7 +155,20 @@ def column_sk38_ccl(col, table: dict | None = None) -> np.ndarray:
                         temp_c=float(tc))[0]
          for c, r, p, a, d, t, tc in zip(cls_, rho, sig, age, depth, dz, temp, strict=True)]
     gs, _ = estimate_grains([CARVER_KEY.get(c) for c in cls_], age, table)
+    grown = grown_grain_mm(col)
+    if grown is not None:  # ADR-1023: the size the column grew; a start pit's layers keep the table's if larger
+        made = np.asarray(col.new, dtype=bool)[::-1]
+        gs = np.where(made | ~np.isfinite(gs), grown[::-1], np.maximum(gs, grown[::-1]))
     return sk38_ccl(dz, rho, s, gs, cls_)
+
+
+def grown_grain_mm(col) -> np.ndarray | None:
+    """Grain size (mm, ground up) from the column's grain-growth tally (ADR-1022): ``GRAIN_BASE_MM`` plus
+    ``GRAIN_MM_PER_DAY`` a day of growth at the full rate. None for a column that keeps no tally."""
+    tally = getattr(col, "gsz", None)
+    if tally is None or len(tally) != len(col):
+        return None
+    return GRAIN_BASE_MM + GRAIN_MM_PER_DAY * np.asarray(tally, dtype=float)
 
 
 def weakest(values: np.ndarray, dz: np.ndarray) -> tuple[float, float] | None:
@@ -165,4 +180,4 @@ def weakest(values: np.ndarray, dz: np.ndarray) -> tuple[float, float] | None:
     return float(v[i]), float(np.sum(np.asarray(dz, dtype=float)[:i]))
 
 
-__all__ = ["CAP", "CLASSES", "UNSTABLE", "class_of", "column_sk38_ccl", "ski_sink", "sk38_ccl", "weakest"]
+__all__ = ["CAP", "CLASSES", "UNSTABLE", "class_of", "column_sk38_ccl", "grown_grain_mm", "ski_sink", "sk38_ccl", "weakest"]
