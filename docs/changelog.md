@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
+- Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
+
 ## 2026-12-31 lab: independent audit of the main model dab696a510; two tests, neither adopted
 - The reported gain of the new drawing (ADR-960, with ADR-961) was recomputed from the raw files with separate scripts. With networks that never saw the winter: Banff +0.97 / +0.53 (weather only / from a pit), Parker Ridge +0.27 / +0.75. It holds at Banff; Parker is inside chance.
 - Third test, same day: networks trained on with missed facets weighted 1.5 to 3 times (fails: mostly adds false facet layers).

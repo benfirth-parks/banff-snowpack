@@ -6,10 +6,10 @@
   const BASE = "research-data/region/";
   const SVGNS = "http://www.w3.org/2000/svg";
   const GRAIN = {
-    PP: ["#00ff00", "New snow"], PPgp: ["#808080", "Graupel"], DF: ["#228b22", "Broken new snow"],
-    RG: ["#ffb6c1", "Rounded grains"], FC: ["#add8e6", "Facets"], FCxr: ["#6495ed", "Rounding facets"],
-    DH: ["#0000ff", "Depth hoar"], SH: ["#ff00ff", "Surface hoar"], MF: ["#ff0000", "Wet or melt grains"],
-    MFcr: ["#8b0000", "Melt-freeze crust"], IF: ["#00ffff", "Ice layer"],
+    PP: ["#ffde00", "New snow"], PPgp: ["#ffde00", "Graupel"], DF: ["#f1f501", "Broken new snow"],
+    RG: ["#ffccd9", "Rounded grains"], FC: ["#b2edff", "Facets"], FCxr: ["#dacef4", "Rounding facets"],
+    DH: ["#4678e8", "Depth hoar"], SH: ["#ee3a1d", "Surface hoar"], MF: ["#d5ebb5", "Wet or melt grains"],
+    MFcr: ["#addd8e", "Melt-freeze crust"], IF: ["#a3ddbb", "Ice layer"],
   };
   const gcol = (g) => (GRAIN[g] || GRAIN[String(g).slice(0, 2)] || ["#c3c2b7"])[0];
   const gname = (g) => (GRAIN[g] || GRAIN[String(g).slice(0, 2)] || [null, g])[1];
@@ -753,7 +753,7 @@
     let z = total;
     top.forEach(([th, g], i) => {
       const y1 = Y(z), y2 = Y(z - th); const h = Math.max(g === "MFcr" || g === "IF" ? 2 : 0.5, y2 - y1);
-      const r = sv("rect", { x: 30, y: y1, width: colW, height: h, fill: gcol(g) });
+      const r = sv("rect", { x: 30, y: y1, width: colW, height: h, fill: gcol(g), stroke: "rgba(60,60,60,.55)", "stroke-width": 0.5 });
       r.addEventListener("pointermove", (e) => showTip(e, `<b>${gname(g)}</b><br>${th.toFixed(1)} cm thick, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground`));
       r.addEventListener("pointerleave", hideTip);
       svg.append(r);
@@ -930,7 +930,7 @@
     box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. Instability is the Swiss punstable model, not checked on these slopes. Decision support only, not an avalanche forecast." }));
   }
   function drawGrains() {
-    const g = $("grains"); g.replaceChildren(el("span", { text: "Layer colours (international standard):" }));
+    const g = $("grains"); g.replaceChildren(el("span", { text: "Layer colours (as on the AWSOME dashboards):" }));
     for (const k of ["PP", "DF", "RG", "FC", "DH", "MF", "MFcr", "SH"]) {
       const s = el("span"); s.innerHTML = `<span class="swatch" style="background:${GRAIN[k][0]}"></span>${GRAIN[k][1]}`; g.append(s);
     }
