@@ -11,6 +11,7 @@ PAGES = {
     "profiles.html": "profiles.html",
     "research.html": "research.html",
     "how-it-works.html": "research.html",
+    "test-record.html": "research.html",
     "region.html": "region.html",
     "weak-layers.html": "instability.html",
     "deep-slab.html": "instability.html",
@@ -64,6 +65,15 @@ def test_old_front_page_links_still_land() -> None:
 def test_instability_pages_share_tabs() -> None:
     """ADR-1010: the three instability pages carry the same tabs, each marking itself."""
     pages = ("instability.html", "weak-layers.html", "deep-slab.html")
+    for name in pages:
+        tabs = re.search(r'<nav class="tabs".*?</nav>', (WEB / name).read_text(encoding="utf-8"), re.S).group(0)
+        assert re.findall(r'href="([^"]+)"', tabs) == list(pages)
+        assert re.findall(r'<a href="([^"]+)" aria-current="page"', tabs) == [name]
+
+
+def test_research_pages_share_tabs() -> None:
+    """ADR-1014: summary, how it works and the full record carry the same tabs, each marking itself."""
+    pages = ("research.html", "how-it-works.html", "test-record.html")
     for name in pages:
         tabs = re.search(r'<nav class="tabs".*?</nav>', (WEB / name).read_text(encoding="utf-8"), re.S).group(0)
         assert re.findall(r'href="([^"]+)"', tabs) == list(pages)

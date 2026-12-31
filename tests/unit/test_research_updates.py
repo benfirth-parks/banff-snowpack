@@ -25,7 +25,7 @@ def test_the_committed_file_is_valid_and_on_the_page():
     assert data.days, "the seed entry is missing"
     assert data.label.startswith("EXPERIMENTAL") and "not an avalanche forecast" in data.label
     assert "research-data/updates.json" in STATIC_FILES
-    html = (ROOT / "web" / "research.html").read_text()
+    html = (ROOT / "web" / "test-record.html").read_text()
     assert 'id="updates"' in html and 'id="up-list"' in html and 'href="#updates"' in html
     assert "research-data/updates.json" in (ROOT / "web" / "research.js").read_text()
 

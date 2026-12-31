@@ -7,7 +7,7 @@
 > Snowpack Agent Lab (`src/snowagent/lab`) evolves and tests challengers against past pits, and the 2026-27 pits are a
 > blind test nothing is trained on. Site pages: Today (`web/index.html`), profiles (`web/profiles.html`), how it
 > works, research notes, the weak layer tracker and deep slab flags, and a regional map (`web/how-it-works.html`,
-> `web/research.html`, `web/weak-layers.html`, `web/deep-slab.html`, `web/region.html`). The quickstart below
+> `web/research.html`, `web/test-record.html`, `web/weak-layers.html`, `web/deep-slab.html`, `web/region.html`). The quickstart below
 > is the original synthetic demo.
 
 ## Quickstart
