@@ -132,7 +132,7 @@
 </header>
 <nav class="rs-nav" aria-label="Sections">
   <a href="#summary">Where things stand</a><a href="#updates">Latest updates</a><a href="#week">Recent tests</a><a href="#method">How we test</a><a href="#progress">Progress</a><a href="#score">The score</a>
-  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a>
+  <a href="#genome">The model's settings</a><a href="#learned">What we learned</a><a href="#instability">Instability</a><a href="#region">Region map</a><a href="#start-zones">Start zones</a>
   <a href="#forecasts">3-day forecasts</a><a href="#blind">Blind test</a><a href="#limits">Limits and next steps</a>
 </nav>
 
@@ -687,6 +687,72 @@
     wetter than their snow station (up to 1.5x): on training winters held out one at a time, depth error at field pits
     away from the plots fell from 26 to 20 cm; not checked on the locked winters, which were already used.
     Research and decision support only.</p>
+</section>
+
+<section id="start-zones">
+  <h2>Instability and hazard by start zone <span class="small">(first test, 31 December)</span></h2>
+  <p class="lede">Can the modelled snow at each start zone say how dangerous a day is? A little better than the weather alone,
+    on past winters. It is not good enough for the regional map yet.</p>
+  <p><b>This is research, not a danger rating.</b> The classes below are our own numbers from 1 to 4.</p>
+  <h3>What changed on 31 December</h3>
+  <ul>
+    <li><b>Colours:</b> profiles on all our sites now use the grain colours of the AWSOME dashboards
+      (<a href="https://nhess.copernicus.org/articles/20/1557/2020/">Horton and others, 2020</a>).</li>
+    <li><b>Instability number:</b> SK38-CCL, worked out from our own model's layers, replaced the older
+      machine-learned one. Its tests at past pits and on past days are <a href="#instability">under Instability</a>.</li>
+    <li><b>Two numbers, two jobs:</b> the plain skier index (SK38) picks the layer. SK38-CCL, with new snow, says how
+      touchy it is.</li>
+  </ul>
+  <h3>Hexagons, regions and start zones</h3>
+  <p>The area is split into 683 hexagons, 2.5 km across like the squares of Canada's HRDPS weather model. Each belongs to one of ten
+    forecast regions, pieced together from the public outlines on avalanche.ca. The borders between Banff, LLSA and
+    East Side 93N are our best reading, and Icefields, Wilson and Cirrus are one region because the outlines never split
+    them.</p>
+  <p>A start zone here is open ground between 30 and 45 degrees, on 90 m terrain data. Each height band and direction
+    with 5 hectares or more inside a hexagon counts as one: 3,342 start zones in 532 hexagons.</p>
+  <figure class="chart"><img src="research-data/start-zones/hexagons.webp" width="1800" height="1272" loading="lazy" style="width:100%;height:auto"
+    alt="Two maps of the hexagons: coloured by forecast region, and by how much start zone each one holds"></figure>
+  <h3>How the hazard number was tested</h3>
+  <p>The main model ran at 669 of the start zones for ten winters, 2012-13 to 2021-22, on older weather data about 25 km
+    wide. Each day's number was compared with the danger level in the bulletin, for alpine and treeline. The number for a winter
+    always came from a fit on the other nine. The pass marks were written down before scoring. These winters were used in
+    earlier tests, so a pass here is a reason to go on, not proof.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Number</th><th>Considerable or higher days</th><th>Days the danger went up</th></tr>
+    <tr><td>New snow over 3 days</td><td>0.70</td><td>0.65</td></tr>
+    <tr><td>First try: simple weather only</td><td>0.69</td><td>0.67</td></tr>
+    <tr><td>First try: simple weather and our snowpack</td><td>0.77</td><td>0.61</td></tr>
+    <tr><td>Second try: fuller weather only</td><td>0.79</td><td>0.58</td></tr>
+    <tr><td>Second try: fuller weather and our snowpack</td><td>0.81</td><td>0.57</td></tr>
+  </table></div>
+  <p class="small">0.5 is a coin toss and 1 is perfect. Average of alpine and treeline. The fuller weather adds one to four weeks of
+    snowfall and the days since the last storm.</p>
+  <ul>
+    <li><b>What passed:</b> the snowpack adds a little to the weather. In the second try it was better in 8 of 10
+      winters, by 0.014 (90% range 0.005 to 0.023). Most of the first try's larger gain came from comparing it with too
+      simple a weather line.</li>
+    <li><b>What failed, rises:</b> it catches days when the danger goes up less well than three days of new snow does.</li>
+    <li><b>What failed, quiet days:</b> in the second try only 28% of the days rated Low in the alpine, and 44% at treeline, came
+      out in the lowest class.</li>
+    <li><b>Exact level:</b> right on 59% of alpine days and 55% of treeline days. Repeating yesterday's rating is
+      right on about 73%.</li>
+    <li><b>A simple rule</b>, likelihood times size with nothing fitted, scored 0.71, so it was not used.</li>
+  </ul>
+  <h3>Two past days</h3>
+  <p>Below are the first try's inputs with one to four weeks of snowfall added, a version picked after its scores were
+    seen. The winter shown was left out of the fit. On 5 January 2019, rated High, 76% of start zones came out in class 4. On 10 February 2019,
+    rated Low, most came out in class 2 or 3, which is too high. In the dot plots each dot is one start zone: higher means
+    easier to trigger, further right means a bigger avalanche, and the colour is the weak layer's grain type.</p>
+  <figure class="chart"><img src="research-data/start-zones/two-days.webp" width="1595" height="1672" loading="lazy" style="width:100%;height:auto"
+    alt="Maps of the research class on 5 January and 10 February 2019, with the instability and size of every start zone plotted below each"></figure>
+  <h3>Limits and what comes next</h3>
+  <ul>
+    <li>Those winters had one rating for all three parks, so differences between the ten regions cannot be checked.</li>
+    <li>Wind slab is not covered. Avalanche size is a rough guess from how deep the weak layer is.</li>
+    <li>Nothing more will be tuned on these ten winters. The next step is to run the hexagons on this winter's 2.5 km weather.</li>
+  </ul>
+  <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
+    forecasting or local observations.</p>
 </section>
 
 <section id="forecasts">
