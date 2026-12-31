@@ -8,7 +8,7 @@ import pytest
 from snowagent.forecast.plots import GRAIN_COLOURS
 
 WEB = Path(__file__).parents[2] / "web"
-PAGES = ("app.js", "region.js", "today.js", "judge.js", "plot-sheet.js")
+PAGES = ("common.js", "app.js", "region.js", "today.js", "judge.js", "plot-sheet.js")
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -24,3 +24,10 @@ def test_no_page_keeps_an_old_colour():
     old = re.compile(r"(?:#|%23)(?:00ff00|228b22|ffb6c1|add8e6|6495ed|0000ff|ff00ff|8b0000|00ffff)", re.I)
     hits = [p.name for p in sorted(WEB.glob("*.js")) + sorted(WEB.glob("*.html")) if old.search(p.read_text())]
     assert not hits
+
+
+def test_weak_layer_page_key_uses_the_shared_colours():
+    """ADR-1010: the tracker's colour key matches the profiles."""
+    html = (WEB / "weak-layers.html").read_text()
+    used = set(re.findall(r'class="wl-sw" style="background:(#[0-9a-f]{6})', html))
+    assert used == {GRAIN_COLOURS[k] for k in ("FC", "DH", "SH", "MFcr")}

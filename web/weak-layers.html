@@ -22,7 +22,7 @@
   #wl-hints { list-style: none; padding: 0; margin: 6px 0 0; }
   #wl-hints li { margin: 4px 0; max-width: none; }
   .wl-chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--text-secondary); margin-right: 4px; }
-  .wl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+  .wl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; box-shadow: inset 0 0 0 1px rgba(60,60,60,.55); }
   .rs table { font-size: 13px; border-collapse: collapse; width: 100%; }
   .rs td, .rs th { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
   .rs td.n, .rs th.n { text-align: right; white-space: nowrap; }
@@ -45,10 +45,10 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html" aria-current="page">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <div class="rs">
-  <nav class="tabs" aria-label="Weak layer tools"><a href="weak-layers.html" aria-current="page">Weak layer tracker</a><a href="deep-slab.html">Deep slab flags</a></nav>
+  <nav class="tabs" aria-label="Instability pages"><a href="instability.html">Overview</a><a href="weak-layers.html" aria-current="page">Weak layers</a><a href="deep-slab.html">Deep slab</a></nav>
   <h1>Weak layer tracker <span class="muted" style="font-weight:400">(research preview)</span></h1>
   <p class="warn">Research and decision support only. Not an avalanche forecast, danger rating or likelihood. These are
     the main model's layers at one flat study plot, with no slope, aspect or wind loading. Check them in the field.</p>
@@ -93,9 +93,9 @@
   <p id="wl-beside-note" style="max-width:none"></p>
   <div id="wl-beside"></div>
   <p class="small">Left: layers people reported (dashed when the date is only "about"). Right: the model's own facets
-    (<span class="wl-sw" style="background:var(--series-1);margin:0"></span>), depth hoar
-    (<span class="wl-sw" style="background:var(--series-2);margin:0"></span>) and surface hoar
-    (<span class="wl-sw" style="background:var(--series-4);margin:0"></span>) on the same day, with the reported depths dotted
+    (<span class="wl-sw" style="background:#b2edff;margin:0"></span>), depth hoar
+    (<span class="wl-sw" style="background:#4678e8;margin:0"></span>) and surface hoar
+    (<span class="wl-sw" style="background:#ee3a1d;margin:0"></span>) on the same day, with the reported depths dotted
     across. The model's dates are rough once it has restarted from a pit, so compare depths, not dates.
     From a restart on, the model also carries that pit's own layers, so it can match a layer reported in the same pit.</p>
   <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
@@ -110,13 +110,13 @@
     depth will be off by the same share. Check them in the field.</p>
 
   <h2>The season's weak layers</h2>
-  <div class="wl-legend"><span><span class="wl-sw" style="background:var(--series-1)"></span>facets</span>
-    <span><span class="wl-sw" style="background:var(--series-2)"></span>depth hoar</span>
-    <span><span class="wl-sw" style="background:var(--series-4)"></span>surface hoar</span>
-    <span><span class="wl-sw" style="background:var(--series-5)"></span>crust</span>
+  <div class="wl-legend"><span><span class="wl-sw" style="background:#b2edff"></span>facets</span>
+    <span><span class="wl-sw" style="background:#4678e8"></span>depth hoar</span>
+    <span><span class="wl-sw" style="background:#ee3a1d"></span>surface hoar</span>
+    <span><span class="wl-sw" style="background:#addd8e"></span>crust</span>
     <span><span class="wl-sw" style="background:var(--grid)"></span>snowpack (top = surface, bottom = ground)</span>
     <span>dashed line: model restarted from a pit</span>
-    <span><span class="wl-sw" style="background:var(--series-4);opacity:.6"></span>dotted line and dots: surface hoar people reported</span></div>
+    <span><span class="wl-sw" style="background:#ee3a1d;opacity:.6"></span>dotted line and dots: surface hoar people reported</span></div>
   <div id="wl-chart"></div>
   <p class="small">Depth below the surface. A line starts when the layer is buried and stops when the model no longer
     shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
@@ -142,6 +142,7 @@
   <p class="small" id="wl-meta"></p>
 </div>
 <script src="weak-beside.js"></script>
+<script src="common.js"></script>
 <script src="weak-layers.js"></script>
 <script src="site.js" defer></script>
 </body>

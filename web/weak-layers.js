@@ -3,7 +3,10 @@
 (function () {
   "use strict";
   const W = window.WEAK_LAYERS_DATA || null; // the stand-alone preview inlines its data here
-  const KIND = { FC: ["facets", "var(--series-1)"], DH: ["depth hoar", "var(--series-2)"], SH: ["surface hoar", "var(--series-4)"], CR: ["crust", "var(--series-5)"] };
+  const col = (k) => Snow.GRAIN[k][0], HOAR = col("SH");  // the profile colours (ADR-1000)
+  const KIND = { FC: ["facets", col("FC")], DH: ["depth hoar", col("DH")], SH: ["surface hoar", HOAR], CR: ["crust", col("MFcr")] };
+  // a pale line drawn over a slightly wider grey one, so it shows on the light background
+  const line = (path, colour, title) => `<g fill="none" stroke-linejoin="round"><title>${title}</title><path d="${path}" stroke="var(--text-muted)" stroke-width="4.5"/><path d="${path}" stroke="${colour}" stroke-width="3"/></g>`;
   const STATUS_NOTE = {
     "at surface": "on the surface now; a weak layer once snow buries it",
     "recently buried": "buried in the last 7 days",
@@ -21,7 +24,7 @@
   const S = { index: null, site: null, season: null, tr: null, day: 0 };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const fmtDate = (iso) => { const d = new Date(iso + "T12:00:00Z"); return d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }); };
+  const fmtDate = Snow.dayMonthYear;
   const HW = ["F", "F+", "4F-", "4F", "4F+", "1F-", "1F", "1F+", "P-", "P", "P+", "K-", "K", "K+", "I"];
   const hardWord = (h) => h == null ? "" : HW[Math.min(HW.length - 1, Math.round((Math.min(Math.max(h, 1), 5.66) - 1) * 3))];
 
@@ -79,7 +82,7 @@
 
   // ADR-276: surface hoar people reported, placed in the model's snowpack (research-data file key "reported")
   const GRAIN = { PP: "new snow", DF: "broken new snow", RG: "rounds", FC: "facets", DH: "depth hoar", SH: "surface hoar", MF: "melt forms", MFcr: "a crust", IF: "ice" };
-  const shortDate = (iso) => new Date(iso.slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+  const shortDate = Snow.dayMonth;
   function seenItem(x) {
     const src = x.src === "min" ? `MIN report${x.km != null ? `, ${x.km.toFixed(0)} km away` : ""}: ` : "the plot's pit";
     const what = x.where === "buried" ? `buried${x.depth != null ? ` ${Math.round(x.depth)} cm down` : ""}`
@@ -119,7 +122,7 @@
     s += `<text x="${x1}" y="14" class="lab">Reported</text><text x="${x2}" y="14" class="lab">Model</text>`;
     [x1, x2].forEach((x) => { s += `<rect x="${x}" y="${Y(0)}" width="${cw}" height="${Y(B.hs) - Y(0)}" fill="var(--grid)" opacity="0.55"/>`; });
     B.model.forEach((l) => {
-      s += `<rect x="${x2}" y="${Y(l.top).toFixed(1)}" width="${cw}" height="${Math.max(2, Y(l.bottom) - Y(l.top)).toFixed(1)}" fill="${KIND[l.grain][1]}"><title>${esc(l.name)}, ${range(l)}</title></rect>`;
+      s += `<rect x="${x2}" y="${Y(l.top).toFixed(1)}" width="${cw}" height="${Math.max(2, Y(l.bottom) - Y(l.top)).toFixed(1)}" fill="${KIND[l.grain][1]}" stroke="${Snow.EDGE}"><title>${esc(l.name)}, ${range(l)}</title></rect>`;
     });
     const lines = small ? 2 : 1, my = WeakBeside.spread(B.model.map((l) => (Y(l.top) + Y(l.bottom)) / 2), 14 * lines + 2, Y(0) + 6, H - 8 - 14 * (lines - 1));
     B.model.forEach((l, i) => {
@@ -131,9 +134,9 @@
     rep.forEach((x, i) => {
       const y = Y(x.depth).toFixed(1), dash = x.about ? ' stroke-dasharray="6 4"' : "";
       const label = `${x.name.replace(" surface hoar (reported)", "")}, ${Math.round(x.depth)} cm`;
-      s += `<line x1="${x1}" x2="${x1 + cw}" y1="${y}" y2="${y}" stroke="var(--series-4)" stroke-width="3"${dash}><title>${esc(x.name)}, ${Math.round(x.depth)} cm down</title></line>
+      s += `<line x1="${x1}" x2="${x1 + cw}" y1="${y}" y2="${y}" stroke="${HOAR}" stroke-width="3"${dash}><title>${esc(x.name)}, ${Math.round(x.depth)} cm down</title></line>
         <line x1="${x2}" x2="${x2 + cw}" y1="${y}" y2="${y}" stroke="var(--text-primary)" stroke-width="1" stroke-dasharray="2 3"/>
-        <line x1="${x1 + cw}" x2="${x1 + cw + 9}" y1="${y}" y2="${ry[i].toFixed(1)}" stroke="var(--series-4)"/>
+        <line x1="${x1 + cw}" x2="${x1 + cw + 9}" y1="${y}" y2="${ry[i].toFixed(1)}" stroke="${HOAR}"/>
         <text x="${x1 + cw + 12}" y="${(ry[i] + 4).toFixed(1)}" class="ink">${esc(small ? label.replace("about ", "~") : label)}</text>`;
     });
     box.innerHTML = s + "</svg>";
@@ -147,7 +150,7 @@
     const rows = B.reported.map((x) => {
       const seen = x.layer.sightings.filter((q) => q.t.slice(0, 10) <= today);
       const depth = x.state === "gone" ? "gone" : x.state === "surface" ? "at surface" : x.depth.toFixed(0);
-      return `<tr><td><span class="wl-sw" style="background:var(--series-4)"></span>${esc(x.name)}</td><td class="n">${depth}</td>
+      return `<tr><td><span class="wl-sw" style="background:${HOAR}"></span>${esc(x.name)}</td><td class="n">${depth}</td>
         <td>${esc(besideText(x))}</td><td><ul class="wl-seen">${seen.map(seenItem).join("")}</ul></td></tr>`;
     }).join("");
     tb.innerHTML = rows || `<tr><td colspan="4" class="muted">No surface hoar reported near this plot by this day.</td></tr>`;
@@ -171,7 +174,7 @@
     const step = Math.ceil(maxHs / 50) * 10 > 0 ? (maxHs > 150 ? 50 : 25) : 25;
     for (let c = 0; c <= maxHs; c += step) s += `<line x1="${m.l}" x2="${Wd - m.r}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${Y(c) + 4}" text-anchor="end">${c}</text>`;
     s += `<text x="4" y="${m.t + 8}" class="ink">cm</text>`;
-    tr.dates.forEach((dt, i) => { if (dt.endsWith("-01")) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/><text x="${X(i) + 3}" y="${H - 8}">${fmtDate(dt).split(" ")[0]}</text>`; });
+    tr.dates.forEach((dt, i) => { if (dt.endsWith("-01")) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/><text x="${X(i) + 3}" y="${H - 8}">${Snow.month(dt)}</text>`; });
     (tr.restarts || []).forEach((p) => { const i = tr.dates.indexOf(p.t.slice(0, 10)); if (i >= 0) s += `<line x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" stroke-dasharray="3 3"><title>Model restarted from a pit on ${p.t.slice(0, 10)}</title></line>`; });
     const labels = [];
     tr.tracks.forEach((t) => {
@@ -179,8 +182,7 @@
       if (!pts.length) return;
       let path = "", prev = -9;
       pts.forEach(([i, dep]) => { path += (i - prev > 1 ? "M" : "L") + X(i).toFixed(1) + "," + Y(dep).toFixed(1); prev = i; });
-      const col = KIND[t.kind][1];
-      s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"><title>${esc(t.name)}</title></path>`;
+      s += line(path, KIND[t.kind][1], esc(t.name));
       const [li, ld] = pts[pts.length - 1];
       if (pts.length > 8) labels.push({ x: X(li), y: Y(ld), n: pts.length, text: t.name.replace(" crust/facet complex", " complex") });
     });
@@ -189,11 +191,11 @@
       const pts = L.depth.filter((p) => p[1] >= 2);
       let path = "", prev = -9;
       pts.forEach(([i, dep]) => { path += (i - prev > 1 ? "M" : "L") + X(i).toFixed(1) + "," + Y(dep).toFixed(1); prev = i; });
-      if (path) s += `<path d="${path}" fill="none" stroke="var(--series-4)" stroke-width="2" stroke-dasharray="2 3" opacity="0.8"><title>${esc(L.name)}</title></path>`;
+      if (path) s += `<path d="${path}" fill="none" stroke="${HOAR}" stroke-width="2" stroke-dasharray="2 3" opacity="0.8"><title>${esc(L.name)}</title></path>`;
       L.sightings.forEach((x) => {
         const i = tr.dates.indexOf(x.t.slice(0, 10)), p = L.depth.find((q) => q[0] === i);
         if (i < 0 || !p) return;
-        s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(Math.max(0, p[1])).toFixed(1)}" r="3.5" fill="var(--series-4)" stroke="var(--surface-1)"><title>${esc(L.name)}: ${esc(x.title)} (${x.t.slice(0, 10)})</title></circle>`;
+        s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(Math.max(0, p[1])).toFixed(1)}" r="3.5" fill="${HOAR}" stroke="var(--surface-1)"><title>${esc(L.name)}: ${esc(x.title)} (${x.t.slice(0, 10)})</title></circle>`;
       });
     });
     // direct labels at each line's end, longest-lived first, skipping any that would overlap one already placed

@@ -8343,3 +8343,11 @@ winter's site profiles so far changes. **Undo.** Copy `site_main_model_previous.
 ee3a1d, MF d5ebb5, MFcr addd8e, IF a3ddbb, machine-made 999999. Layers get a thin grey outline because several colours are pale. The table lives in `forecast/plots.py` and in each page's `GRAIN`; a test keeps
 them equal. The weather explorer and the morning meeting take the same colours in their own repositories.
 **Limits.** New snow and graupel can only be told apart by the hover text. **Undo.** Revert this commit; no data changes.
+
+## ADR-1010: site cleanup, step 1: five menu items, one colour table, one date style (owner's ask, 2026-12-31)
+**Context.** The owner asked to modernize, organize and clean up the site, and chose to start the plan in its order. The six-item menu ran off the edge of a phone, the weak layer tracker drew facets and depth hoar in
+its own colours, dates were written two ways, and "How it works" gave another score than the research page.
+**Decision.** The menu has five items: Today, Profiles, Map, Instability, Research. Weak layers and Deep slab become tabs of Instability; their addresses do not change. `web/common.js` holds the grain colours
+(ADR-1000), their names and the date format; the weak layer, deep slab, instability and judging pages use it now, the others move to it as each is redone. "How it works" quotes the research page's scores (64.1
+for the 9 December version, 61.1 best SNOWPACK, 58.4 plain SNOWPACK) and says that the 29 December version has not been scored on those winters.
+**Limits.** The Map and Research pages only get the new menu here: other work is open on both. Display only: no model, data or score changes. **Undo.** Revert the commit.

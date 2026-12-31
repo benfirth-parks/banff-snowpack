@@ -4,7 +4,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const day = (iso, y) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", year: y ? "numeric" : undefined, timeZone: "UTC" });
+  const day = (iso, y) => (y ? Snow.dayMonthYear(iso) : Snow.dayMonth(iso));
   const PARTS = [["storm", "Storm", "Storm slab, wind slab, dry loose. Plain weather only"],
     ["persistent", "Persistent slab", "Weather plus the model's weak layers"],
     ["deep", "Deep slab", "Weather plus the model's deeper weak layers"]];
@@ -34,7 +34,7 @@
     days.forEach((d, i) => {
       const x = L + i * w, v = d.parts ? d.parts[key].rank : null;
       if (v != null) s += `<rect x="${x + 0.5}" y="${y(Math.max(v, 1))}" width="${Math.max(w - 2, 1)}" height="${y(0) - y(Math.max(v, 1))}" fill="var(--series-1)" opacity="${d.forecast ? 0.35 : 0.9}"/>`;
-      if (d.t.slice(8) === "01" || (i === 0 && +d.t.slice(8) < 22)) s += `<text x="${x}" y="${H - 4}">${new Date(d.t + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</text>`;
+      if (d.t.slice(8) === "01" || (i === 0 && +d.t.slice(8) < 22)) s += `<text x="${x}" y="${H - 4}">${Snow.month(d.t)}</text>`;
     });
     return s + `<line x1="${L}" x2="${W - r}" y1="${y(75)}" y2="${y(75)}" stroke="var(--text-secondary)" stroke-dasharray="4 3"/><rect class="hit" x="${L}" y="${T}" width="${W - L - r}" height="${H - T - B}" fill="transparent"/></svg>`;
   }

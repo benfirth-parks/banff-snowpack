@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "web"
-# page -> the menu item it marks as current (ADR-256, ADR-883: six items; deep slab sits under Weak layers and
+# page -> the menu item it marks as current (ADR-1010: five items; weak layers and deep slab sit under Instability,
 # "How it works" under Research)
 PAGES = {
     "index.html": "./",
@@ -12,8 +12,8 @@ PAGES = {
     "research.html": "research.html",
     "how-it-works.html": "research.html",
     "region.html": "region.html",
-    "weak-layers.html": "weak-layers.html",
-    "deep-slab.html": "weak-layers.html",
+    "weak-layers.html": "instability.html",
+    "deep-slab.html": "instability.html",
     "instability.html": "instability.html",
 }
 
@@ -61,7 +61,17 @@ def test_old_front_page_links_still_land() -> None:
         assert el in prof
 
 
-def test_weak_layer_pages_share_tabs() -> None:
-    for name in ("weak-layers.html", "deep-slab.html"):
-        html = (WEB / name).read_text(encoding="utf-8")
-        assert 'class="tabs"' in html and 'href="weak-layers.html"' in html and 'href="deep-slab.html"' in html
+def test_instability_pages_share_tabs() -> None:
+    """ADR-1010: the three instability pages carry the same tabs, each marking itself."""
+    pages = ("instability.html", "weak-layers.html", "deep-slab.html")
+    for name in pages:
+        tabs = re.search(r'<nav class="tabs".*?</nav>', (WEB / name).read_text(encoding="utf-8"), re.S).group(0)
+        assert re.findall(r'href="([^"]+)"', tabs) == list(pages)
+        assert re.findall(r'<a href="([^"]+)" aria-current="page"', tabs) == [name]
+
+
+def test_dates_are_written_one_way() -> None:
+    """ADR-1010: "30 Dec 2026" on every page that shares common.js, never the browser's own order."""
+    for name in ("weak-layers", "deep-slab", "instability", "judge"):
+        assert "toLocaleDateString" not in (WEB / f"{name}.js").read_text(encoding="utf-8")
+        assert '<script src="common.js"></script>' in (WEB / f"{name}.html").read_text(encoding="utf-8")

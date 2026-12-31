@@ -11,7 +11,7 @@
 </head>
 <body>
 <nav class="site-nav" aria-label="Site pages">
-  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="weak-layers.html">Weak layers</a><a href="region.html">Regional map</a><a href="instability.html">Instability</a><a href="research.html" aria-current="page">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html">Instability</a><a href="research.html" aria-current="page">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
 </nav>
 <header class="page-head">
   <div>
@@ -42,12 +42,11 @@
   <p><strong>Main model.</strong> The layers shown first on the profiles page come from
     Carver Daniels, a snowpack model the Snowpack Agent Lab evolved and tested
     against past pits (the lab's own column model, no SNOWPACK). Each run starts from the latest pit at the plot and
-    follows the weather since. On the three newest winters, held back from training, it scores about 8 points out
-    of 100 ahead of plain SNOWPACK in Banff (64.5 vs 56.1 a pit, measured 13 December 2026), mostly from better facets
-    and depth hoar and fewer false weak layers. On the similarity measure used in research papers the lead over the
-    best SNOWPACK set-up is smaller: about 1 point when both start from a pit, about 4 from weather alone. At Parker
-    Ridge SNOWPACK is ahead on those winters when a pit is used. They have
-    been looked at many times, so the clean test is this winter's pits, which nothing is trained on
+    follows the weather since. On the three newest winters, held back from training, and starting from a pit, it scored 64.1
+    out of 100 in Banff, against 61.1 for the best SNOWPACK set-up and 58.4 for plain SNOWPACK. On the similarity measure used
+    in research papers that lead is within chance. At Parker Ridge SNOWPACK is clearly ahead on those winters when a pit is
+    used. These scores are for the 9 December 2026 version; the version of 29 December has not been scored on those winters.
+    They have been looked at many times, so the clean test is this winter's pits, which nothing is trained on
     (<a href="research.html#progress">progress</a>). Standard SNOWPACK stays one choice away under Model. In the
     current season the main model also has its own 3-day forecasts (from 11 December 2026), shown under View on the profiles page.</p>
   <p><strong>Inputs and updates.</strong> Measured weather from the Parks Canada stations (at Parker Ridge, the Big
@@ -87,7 +86,7 @@
         <li><strong>The lab's own models, no SNOWPACK</strong>: a column model that grows facets, depth hoar, crusts and
           rounding from the weather and the last pit, and its variants (process switches, story, recipe and scorecard
           forms). The process-switches winner, Carver Daniels, is the site's main model: on the locked winters it scores
-          about 8 points ahead of plain SNOWPACK (<a href="research.html#learned">what we learned</a>).</li>
+          about 6 points ahead of plain SNOWPACK (<a href="research.html#learned">what we learned</a>).</li>
       </ul>
       <p>Every agent returns the same structured prediction: snow depth with a range, and for each layer its depth,
         grain form, hardness, wetness, the chance it is present and whether it is a weak layer. No written narrative
@@ -156,7 +155,7 @@
       from bare ground on 15 September; it is the reference every other model is measured against. The
       <strong>main model</strong> is the Snowpack Agent Lab's evolved column model (no SNOWPACK inside): it restarts
       from the latest pit at the plot and follows the weather from there, so it uses the pits; on the Banff winters held back from training
-      it scores about 8 points out of 100 ahead of plain SNOWPACK (<a href="research.html">research notes</a>). An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
+      it scores about 6 points out of 100 ahead of plain SNOWPACK (<a href="research.html">research notes</a>). An <strong>evolved SNOWPACK agent</strong> is SNOWPACK with
       settings the lab tuned against past pits; it runs only in the current season, from measured weather, and is
       marked experimental. Standard SNOWPACK uses no observed profile except through the pit updates described below.</p>
     <p><strong>The plots.</strong> Goat's Eye, Simpson and Bow Summit (Banff) have station weather from 2015-16

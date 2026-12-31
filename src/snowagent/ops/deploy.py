@@ -37,6 +37,7 @@ import pandas as pd
 from snowagent.ops import update
 
 STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", "app.js", "styles.css", "site.js",
+                "common.js",  # grain colours and dates shared by the pages (ADR-1010)
                 "netlify.toml",
                 "research.html", "research.js", "research-genome.js",  # the research notes page
                 "research-data/updates.json",  # its "Latest updates", written by the daily run (ADR-340)

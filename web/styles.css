@@ -194,12 +194,12 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
 .site-nav-links a[aria-current="page"] { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
 .site-nav-upd { margin-left: auto; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
 @media (max-width: 760px) {
-  /* phones: one row of links that scrolls sideways instead of wrapping onto a second line */
+  /* phones: the five links share one row (ADR-1010) */
   .site-nav-in { gap: 0; }
   .site-nav-home { padding: 8px 0 0; font-size: 15px; }
   .site-nav-upd { margin-left: 12px; padding-top: 8px; }
-  .site-nav-links { order: 3; width: 100%; margin: 0 -8px; flex-wrap: nowrap; overflow-x: auto; }
-  .site-nav-links a { padding: 8px 8px 6px; flex: none; }
+  .site-nav-links { order: 3; width: 100%; justify-content: space-between; gap: 0; }
+  .site-nav-links a { padding: 11px 4px 9px; }
 }
 
 /* ADR-256: tabs between pages of one menu item; the "How it works" contents row; Today's plot cards; pinned controls */

@@ -84,8 +84,7 @@
       return;
     }
     $("jd-status").textContent = `${done.size} answered on this device, ${left} left.`;
-    $("jd-title").textContent = `${current.plot}, ${new Date(`${current.date}T12:00:00Z`).toLocaleDateString("en-CA",
-      { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}`;
+    $("jd-title").textContent = `${current.plot}, ${Snow.dayMonthYear(current.date)}`;
     order = shuffled(current.options);
     const maxCm = Math.ceil(Math.max(...[current.pit, ...order].flatMap((p) => [p.hs, ...p.layers.map((r) => r[1])])) / 25) * 25;
     $("jd-profiles").replaceChildren(column("Real pit", current.pit, maxCm, true),

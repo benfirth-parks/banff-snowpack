@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 site: cleanup step 1 (ADR-1010)
+- Menu of five items that fits a phone; Weak layers and Deep slab are tabs of Instability. The weak layer tracker uses the profile colours. Dates read "30 Dec 2026". "How it works" gives the same scores as the research page. Display only: no model, data or score changes.
+
 ## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
 - Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
 
