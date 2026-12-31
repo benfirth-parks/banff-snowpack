@@ -296,19 +296,27 @@ def with_sheet_details(o: dict, source: Path | None = None) -> tuple[dict, dict]
 
 
 def corrected(o: dict, fix: dict | None) -> tuple[dict, str | None]:
-    """The record with misread hardness values put right, and a sentence for the file. A value that is no longer the
-    misread one is left alone. ValueError for a second copy of a pit under a wrong date."""
+    """The record with misread hardness values put right and tests the chart reading missed added, and a sentence for
+    the file. A value that is no longer the misread one is left alone, and so is a test the record now holds.
+    ValueError for a second copy of a pit under a wrong date."""
     if not fix:
         return o, None
     if fix.get("same_pit_as"):
         raise ValueError(f"same pit as {fix['same_pit_as']}, with a wrong printed date")
     layers, notes = [dict(ly) for ly in o["layers"]], []
-    for h in fix["hardness"]:
+    for h in fix.get("hardness", []):
         for ly in layers:
             if (ly["top_cm"], ly["bottom_cm"], ly.get("hardness")) == (h["top_cm"], h["bottom_cm"], h["was"]):
                 ly["hardness"] = h["is"]
                 notes.append(f"{_n(h['top_cm'])}-{_n(h['bottom_cm'])} cm is {h['is']}, first read as {h['was']}")
-    return {**o, "layers": layers}, f"Hardness corrected against the sheet: {'; '.join(notes)}." if notes else None
+    said = [f"Hardness corrected against the sheet: {'; '.join(notes)}."] if notes else []
+    tests = list(o.get("tests") or [])
+    for t in fix.get("tests_missed", []):
+        if not any((x.get("result"), x.get("height_cm")) == (t["result"], t["height_cm"]) for x in tests):
+            tests.append({"shear_quality": None, "layer_date_tag": None, "comment": None, **t})
+            said.append(f"Test added from the sheet, missed in the first reading: {t['raw']} at {_n(t['height_cm'])} cm "
+                        "above the ground.")
+    return {**o, "layers": layers, "tests": tests}, " ".join(said) or None
 
 
 def _date_notes(flags: list[str]) -> list[str]:
