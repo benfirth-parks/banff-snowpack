@@ -5,6 +5,9 @@
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
 - Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
 
+## 2026-12-31 site: cleanup step 2, shared look and a shorter Today page (ADR-1011)
+- Today: one card per plot with the depth, the profile on a height scale shared by all plots, the layer to watch first, the depth in 3 days, and thin or deep for the date. Everything else that was there is one tap away. Input problems show at the top.
+- One table of grain colours and names and one small profile drawing in `web/common.js`; lighter page colours; repeated page styles kept once. Display only: no model, data or score changes.
 ## 2026-12-31 site: cleanup step 1 (ADR-1010)
 - Menu of five items that fits a phone; Weak layers and Deep slab are tabs of Instability. The weak layer tracker uses the profile colours. Dates read "30 Dec 2026". "How it works" gives the same scores as the research page. Display only: no model, data or score changes.
 

@@ -3,9 +3,7 @@
    changed since the last pit, and where people reported surface hoar or the pit's tests broke. Read only, from the
    files and rules the Today, Profiles and Weak layers pages use; it adds no number of its own. */
 const PlotSheet = (() => {
-  const GRAIN = { PP: ["#ffde00", "new snow"], PPgp: ["#ffde00", "graupel"], DF: ["#f1f501", "decomposing"],
-    RG: ["#ffccd9", "rounds"], FC: ["#b2edff", "facets"], FCxr: ["#dacef4", "rounding facets"], DH: ["#4678e8", "depth hoar"],
-    SH: ["#ee3a1d", "surface hoar"], MF: ["#d5ebb5", "melt forms"], MFcr: ["#addd8e", "crust"], IF: ["#a3ddbb", "ice"] };
+  const GRAIN = Snow.GRAIN;
   const HARD = ["", "F", "4F", "1F", "P", "K", "I"];
   const TESTED = ["bow_summit", "goats_eye", "simpson", "parker_ridge"];  // plots the past-pit rates come from
   const STALE_H = 36;    // as status.json's stale_after_h.update

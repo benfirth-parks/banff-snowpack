@@ -8358,3 +8358,11 @@ its own colours, dates were written two ways, and "How it works" gave another sc
 (ADR-1000), their names and the date format; the weak layer, deep slab, instability and judging pages use it now, the others move to it as each is redone. "How it works" quotes the research page's scores (64.1
 for the 9 December version, 61.1 best SNOWPACK, 58.4 plain SNOWPACK) and says that the 29 December version has not been scored on those winters.
 **Limits.** The Map and Research pages only get the new menu here: other work is open on both. Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1011: site cleanup, step 2: shared look and a shorter Today page (owner's ask, 2026-12-31)
+**Context.** Step 2 of the owner's cleanup plan. The Today page had grown to about 9 phone screens: every card added since ADR-256 was shown in full, and each page kept its own copy of the grain table and text styles.
+**Decision.** A Today card shows the depth and its 7-day change, the profile, the weak layer to watch first (marked on the profile), the depth in 3 days with the range of the weather models, and how the depth compares with
+past winters. The plain sentences, sensor strip, models one by one, chance of a big snow day, ten-day range, layers to check and print link move unchanged under "More detail". Two cautions are never folded: "trust this one
+less", and a chance of 30% or more of a big snow day. All profiles share one height scale, so depths compare by eye. Input errors and warnings from `status.json`, and a missed daily update, show at the top of the page; small notes stay on
+Profiles. The explanation of the page is kept, folded. `web/common.js` now holds the only grain table except the Map's, and the small profile drawing; the text pages share one copy of their styles.
+**Limits.** The Map page keeps its own table until its redesign (step 5). The large drawings on Profiles wait for step 3. Display only: no model, data or score changes. **Undo.** Revert the commit.

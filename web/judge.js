@@ -6,13 +6,7 @@
 (() => {
   const NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
-  const GRAIN = {
-    PP: ["#ffde00", "Precipitation particles"], PPgp: ["#ffde00", "Graupel"], MM: ["#999999", "Machine-made"],
-    DF: ["#f1f501", "Decomposing and fragmented"], RG: ["#ffccd9", "Rounded grains"],
-    FC: ["#b2edff", "Faceted crystals"], FCxr: ["#dacef4", "Rounding faceted"], DH: ["#4678e8", "Depth hoar"],
-    SH: ["#ee3a1d", "Surface hoar"], MF: ["#d5ebb5", "Melt forms"], MFcr: ["#addd8e", "Melt-freeze crust"],
-    IF: ["#a3ddbb", "Ice formation"],
-  };
+  const GRAIN = Snow.FORMAL;
   const HARD = ["", "F", "4F", "1F", "P", "K", "I"];
   const LETTERS = ["A", "B", "C"];
   const DONE = "blindJudgeDone", RATER = "blindJudgeRater", QUEUE = "blindJudgeQueue", SESSION = "blindJudgeSession";

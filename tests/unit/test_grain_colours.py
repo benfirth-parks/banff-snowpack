@@ -8,13 +8,13 @@ import pytest
 from snowagent.forecast.plots import GRAIN_COLOURS
 
 WEB = Path(__file__).parents[2] / "web"
-PAGES = ("common.js", "app.js", "region.js", "today.js", "judge.js", "plot-sheet.js")
+PAGES = {"common.js": "TABLE", "region.js": "GRAIN"}  # the other pages read common.js (ADR-1011)
 
 
 @pytest.mark.parametrize("page", PAGES)
 def test_page_uses_the_shared_grain_colours(page):
     text = (WEB / page).read_text()
-    block = re.search(r"const GRAIN = \{(.*?)\};", text, re.S).group(1)
+    block = re.search(rf"const {PAGES[page]} = \{{(.*?)\}};", text, re.S).group(1)
     table = dict(re.findall(r'(\w+): \["(#[0-9a-f]{6})"', block))
     assert len(table) >= 11
     assert table == {k: GRAIN_COLOURS[k] for k in table}
