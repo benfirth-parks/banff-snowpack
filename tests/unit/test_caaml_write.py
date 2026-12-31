@@ -1,0 +1,135 @@
+"""CAAML v6 writer (ADR-1020): a record written and read back is the same pit; what CAAML cannot hold is a comment."""
+
+from __future__ import annotations
+
+import copy
+import csv
+
+import pytest
+
+from snowagent.obs.caaml import parse_caaml_v6, xml_kind
+from snowagent.obs.caaml_write import aspect, ct_score, ect_score, export, read_back_problems, to_caaml
+
+TZ = "Etc/GMT+7"
+
+
+def layer(top, bottom, grain, hard, **kw):
+    return {"top_cm": top, "bottom_cm": bottom, "grain_form": grain, "grain_form_2": None, "grain_size_mm": None,
+            "hardness": hard, "hardness_bottom": None, "moisture": None, "density_kg_m3": None, "date_tag": None,
+            "uncertain_fields": []} | kw
+
+
+def a_test(kind, raw, result=None, score=None, h=None, fc=None):
+    return {"type": kind, "raw": raw, "result": result, "score": score, "height_cm": h, "fracture_character": fc,
+            "shear_quality": None, "layer_date_tag": None, "comment": None}
+
+
+REC = {
+    "profile_id": "2026-01-09_simpson_abc123", "source_sha256": "abc123" + "0" * 58, "site_key": "simpson",
+    "category": "study_plot", "obs_time_utc": "2026-01-09T18:30:00+00:00", "hs_cm": 100.0, "profile_depth_cm": None,
+    "height_reference": "height_above_ground", "lat": 51.0, "lon": -115.9, "elevation_m": 2060.4, "aspect": "flat",
+    "slope_deg": 0, "site_name_as_written": "Simpson", "location_qc": [], "flags": [], "duplicate_of": None,
+    "provenance": {"confidence": "high"}, "comments": "Windy. Observer: Jane Doe. Good pit & <dry>",
+    "layers": [layer(100, 70.5, "PP", "F", grain_size_mm=[1, 2], moisture="D", density_kg_m3=90),
+               layer(70.5, 70, "SH", "F-", grain_size_mm=[5], date_tag="Jan 3"),
+               layer(70, 0, "FC", "4F+", grain_form_2="DH", hardness_bottom="1F")],
+    "temperatures": [{"height_cm": 100, "t_c": -12.5}, {"height_cm": 0, "t_c": 0.4}],
+    "tests": [a_test("CT", "CT12 SP", "CT12", 12, 70, "SP"), a_test("CT", "CTH 25", "CTH25", 25, 20),
+              a_test("CT", "CT13 SP", "CT13", 13, 70, "SP"), a_test("CT", "CTN", "CTN"),
+              a_test("ECT", "ECTP14", "ECTP14", 14, 70), a_test("PST", "PST 30/100 End", "PST30/100 (End)", 30, 70),
+              a_test("DT", "DT22 SC @20", "DT22", 22, 20, "SC"), a_test("CT", "CT9 no arrow", "CT9", 9)],
+}
+
+
+def written(tmp_path, rec, reading=None):
+    f = tmp_path / "x.caaml"
+    f.write_bytes(to_caaml(rec, TZ, reading))
+    return f, parse_caaml_v6(f, TZ)
+
+
+def test_written_and_read_back(tmp_path):
+    f, r = written(tmp_path, REC)
+    assert xml_kind(f.read_bytes()) == "caaml_v6" and read_back_problems(f, REC, TZ) == []
+    assert (r["lat"], r["lon"], r["elevation_m"], r["aspect"], r["slope_deg"]) == (51.0, -115.9, 2060, "n/a", 0)
+    pp, sh, fc = r["layers"]
+    assert (pp["top_cm"], pp["bottom_cm"], pp["density_kg_m3"], pp["moisture"]) == (100, 70.5, 90, "D")
+    assert (sh["date_tag"], sh["grain_size_mm"]) == ("Jan 3", [5])
+    assert fc["hardness"] == "4F+" and "1F at the bottom" in fc["comment"]
+    assert r["temperatures"] == [{"height_cm": 100, "t_c": -12.5}]
+    assert [(t["result"], t["height_cm"]) for t in r["tests"]] == [
+        ("CT12", 70), ("CT25", 20), ("CT13", 70), ("ECTP14", 70), ("PST30/100 End", 70), ("CTN", None)]
+    text = f.read_text()
+    assert "DT22 SC @20" in text and "CT9 no arrow" in text and "0.4 C at 100 cm below" in text  # kept as comments
+    assert "Jane" not in text and "Good pit" in text and REC["profile_id"] in r["comments"]
+
+
+def test_same_test_at_two_depths_shares_an_element(tmp_path):
+    """niViz draws only the first element of a kind."""
+    f, _ = written(tmp_path, REC)
+    text = f.read_text()
+    assert text.count("<caaml:ComprTest>") == 3  # 12 and 25 taps; 13 taps at the first depth again; no failure
+    assert text.index("noFailure") > text.rindex("testScore")
+
+
+def test_unknown_values_are_left_out_not_made_up(tmp_path):
+    rec = copy.deepcopy(REC) | {"hs_cm": None, "flags": ["time_unknown_date_only"], "aspect": None, "slope_deg": None,
+                                "obs_time_utc": "2026-01-09T07:00:00+00:00", "lat": None}
+    rec["layers"][1]["grain_form"] = None
+    f, r = written(tmp_path, rec)
+    text = f.read_text()
+    assert "<caaml:timePosition>2026-01-09</caaml:timePosition>" in text and "Time of day not recorded" in text
+    assert "caaml:hS" not in text and "Snow depth not recorded" in text and "validAspect" not in text
+    assert "gml:Point" not in text and r["layers"][1]["grain_form"] is None
+    assert "time_unknown_date_only" in r["flags"] and read_back_problems(f, rec, TZ) == []
+
+
+def test_depth_only_record(tmp_path):
+    rec = copy.deepcopy(REC) | {"hs_cm": None, "height_reference": "depth_from_surface", "temperatures": [],
+                                "layers": [layer(0, 30, "DF", "F"), layer(30, 80, "FC", "4F")],
+                                "tests": [a_test("CT", "CT5", "CT5", 5, 30)]}
+    f, r = written(tmp_path, rec)
+    assert read_back_problems(f, rec, TZ) == [] and "<caaml:depthTop uom=\"cm\">30</caaml:depthTop>" in f.read_text()
+    assert r["tests"][0]["height_cm"] == 50  # the reader counts heights from the pit bottom: 80 - 30
+
+
+def test_weather_and_comments_from_the_chart_reading(tmp_path):
+    reading = {"header": {"sky": "Broken Clouds", "precipitation": "NO", "wind": "SW Moderate", "air_temp_c": -7,
+                          "foot_pen_cm": 25, "notes": "Obs: Jane Doe"},
+               "layers": [{"comment": "stellars"}, {}, {}]}
+    text = written(tmp_path, REC, reading)[0].read_text()
+    for part in ("skyCond>BKN<", "precipTI>Nil<", 'airTempPres uom="degC">-7<', "position>SW<", "wind as written: SW",
+                 'penetrationFoot uom="cm">25<', "stellars"):
+        assert part in text
+    assert "Doe" not in text and "windSpd" not in text
+
+
+@pytest.mark.parametrize(("test", "want"), [
+    (a_test("CT", "", "CT7", 7), "7"), (a_test("CT", "", "CTM10", 10), "10"), (a_test("CT", "", "CTV"), "CTV"),
+    (a_test("CT", "Compression H  - Hard 6 DH"), "CTH"), (a_test("CT", "Compression H  - Hard 6 DH", None, 6), "CTH"),
+    (a_test("CT", "Compression E  - Easy 0", None, 0), "CTE"), (a_test("CT", "", "CTNF"), "none"),
+    (a_test("CT", "CT? blurred"), None)])
+def test_ct_score(test, want):
+    assert ct_score(test) == want
+
+
+def test_ect_score_and_aspect():
+    assert ect_score(a_test("ECT", "", "ECTN 21")) == "ECTN21" and ect_score(a_test("ECT", "", "ECTX")) == "none"
+    assert ect_score(a_test("ECT", "", "ECTP", 16)) == "ECTP16" and ect_score(a_test("ECT", "", "ECTP")) is None
+    assert [aspect(a) for a in ("South West", "135° SE", "SW (225°)", "ENE", "inapplicable", "??", None)] == [
+        "SW", "135", "225", "68", "n/a", None, None]
+
+
+def test_export_lists_what_it_cannot_convert_and_updates(tmp_path):
+    dup = copy.deepcopy(REC) | {"profile_id": "dup", "duplicate_of": REC["profile_id"]}
+    empty = copy.deepcopy(REC) | {"profile_id": "empty", "layers": []}
+    out = tmp_path / "caaml"
+    rep = export([REC, dup, empty], out, TZ, zip_path=tmp_path / "all.zip")
+    assert (rep["pits"], rep["files"], rep["new"], rep["read_back_problems"]) == (2, 1, 1, {})
+    assert rep["not_converted"] == {"empty": "no layers recorded"} and (tmp_path / "all.zip").is_file()
+    assert (out / "2025-2026" / f"{REC['profile_id']}.caaml").is_file()
+    (out / "mine.txt").write_text("kept")
+    renamed = copy.deepcopy(REC) | {"profile_id": "2026-01-09_other_abc123"}
+    rep = export([renamed], out, TZ)
+    assert (rep["new"], rep["removed"]) == (1, 1) and (out / "mine.txt").is_file()
+    assert export([renamed], out, TZ)["new"] == 0
+    assert len(list(csv.DictReader(open(out / "manifest.csv")))) == 1

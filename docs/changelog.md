@@ -26,6 +26,10 @@
 ## 2026-12-31 site: cleanup step 1 (ADR-1010)
 - Menu of five items that fits a phone; Weak layers and Deep slab are tabs of Instability. The weak layer tracker uses the profile colours. Dates read "30 Dec 2026". "How it works" gives the same scores as the research page. Display only: no model, data or score changes.
 
+## 2026-12-31 pits: every pit as a CAAML snow profile file (ADR-1020)
+- `snowagent obs caaml` writes the observed pit records as CAAML v6 files, one a pit, for niViz and other snow profile software. 1,233 pits: 1,224 files; 9 left out (no date or no layers recorded), listed in `manifest.csv`. All 1,224 are valid against the published v6 schema and read back as the same layers.
+- The CAAML v6 reader now also takes the snow depth, densities and layer hardness from the places the schema gives them, and a date without a time as a date. No v6 pit file is in the pit set, so no pit, score, model or site output changes.
+
 ## 2026-12-31 site: profile colours as on the AWSOME dashboards (ADR-1000)
 - Every profile (Today, Profiles, Regional map, one-page summary, blind judging, lab app, figures) uses the grain colours of Horton et al. (2020), with a thin outline so the pale ones show on white. New snow and graupel share a colour. Drawing only: no model, data or score changes.
 

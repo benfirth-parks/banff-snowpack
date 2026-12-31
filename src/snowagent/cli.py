@@ -400,6 +400,27 @@ def obs_profiles(
     typer.echo(json.dumps(stats | {"output": str(out), "usable_unique_by_site": by_site.to_dict("index")}, indent=1))
 
 
+@obs_app.command("caaml")
+def obs_caaml(
+    observed: Annotated[Path, typer.Option()] = Path("data/interim/obs/observed_profiles.jsonl"),
+    transcriptions: Annotated[Path, typer.Option()] = Path("observations/transcriptions"),
+    out: Annotated[Path, typer.Option(help="folder for the files; private, never in git")] = Path(
+        "data/interim/obs/caaml"),
+    zip_path: Annotated[Path | None, typer.Option("--zip", help="also pack them all in this zip")] = None,
+) -> None:
+    """Write every pit as a CAAML v6 snow profile file (ADR-1020). Run `snowagent obs profiles` first."""
+    import yaml
+
+    from snowagent.obs.caaml_write import export, load_observed
+    from snowagent.obs.inventory import DEFAULT_CONFIG
+
+    tz = yaml.safe_load(Path(DEFAULT_CONFIG).read_text())["time_zone"]
+    rep = export(load_observed(observed), out, tz, transcriptions, zip_path)
+    typer.echo(json.dumps(rep, indent=1))
+    if rep["read_back_problems"]:
+        raise typer.Exit(code=1)
+
+
 @obs_app.command("pits-restore")
 def obs_pits_restore(
     store: Annotated[Path | None, typer.Option(help="folder of pit archives (default $SNOWAGENT_PITS_STORE or the "
