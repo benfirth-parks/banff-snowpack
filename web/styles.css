@@ -374,3 +374,9 @@ td:first-child, th:first-child, td.l, th.l { text-align: left; }
   .tabs .wide { display: none; }
   #tabs { justify-content: space-between; }
 }
+
+/* a folded section (ADR-1013): the answer stays in view, the tests and the reading help are one tap away */
+.fold { margin: 0; border-top: 1px solid var(--grid); }
+.fold + :not(.fold) { border-top: 1px solid var(--grid); padding-top: 10px; }
+.fold > summary { font-size: 15px; font-weight: 600; color: var(--text-primary); padding: 11px 0; }
+.fold[open] { padding-bottom: 10px; }

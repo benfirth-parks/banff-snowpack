@@ -68,39 +68,13 @@
       <th class="n">Warning signs (of 4)</th><th class="n">Skier index</th></tr></thead>
     <tbody></tbody>
   </table></div>
-  <p class="small">Treat the layer names as the model's view only: see "How much to trust this" below.
+  <details class="fold"><summary>How to read the table</summary><p class="small">Treat the layer names as the model's view only: see "How much to trust this" below.
     Status: <i>loading</i> = 10 mm or more of water (about 10 cm of new snow) landed on it in 3 days;
     <i>recently buried</i> = in the last 7 days; <i>deep</i> = 100 cm or more down; <i>dormant</i> = none of these.
     Warning signs: how many of four classic signs the layer shows (weak grains, soft (F+ or softer), a
     big hardness change against its neighbour, 18 to 94 cm down). Skier index (SK38): lower is weaker, under 1 is
     weak. In past winters these numbers picked the layer that broke in a pit test about half the time (55%), against
-    33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p>
-
-  <h2>Surface hoar people reported, beside the model's facets</h2>
-  <p>The model does not keep thin buried surface hoar, so these layers come from people instead: surface hoar seen in
-    Mountain Information Network reports within 15 km of the plot, and in the plot's own pits. Each one is placed in the
-    model's snowpack: hoar seen on the surface sits at the model's surface that day, and the snow the model adds on
-    top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. A pit
-    layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that
-    gives a depth but no snow depth is matched to a layer that already has a date, or listed below the table.</p>
-  <p id="wl-beside-note" style="max-width:none"></p>
-  <div id="wl-beside"></div>
-  <p class="small">Left: layers people reported (dashed when the date is only "about"). Right: the model's own facets
-    (<span class="wl-sw" style="background:#b2edff;margin:0"></span>), depth hoar
-    (<span class="wl-sw" style="background:#4678e8;margin:0"></span>) and surface hoar
-    (<span class="wl-sw" style="background:#ee3a1d;margin:0"></span>) on the same day, with the reported depths dotted
-    across. The model's dates are rough once it has restarted from a pit, so compare depths, not dates.
-    From a restart on, the model also carries that pit's own layers, so it can match a layer reported in the same pit.</p>
-  <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
-    <colgroup><col style="width:20%"><col style="width:15%"><col style="width:25%"><col></colgroup>
-    <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>What the model has there</th>
-      <th>What people saw</th></tr></thead>
-    <tbody></tbody>
-  </table></div>
-  <div id="wl-rep-other"></div>
-  <p class="small">Reports can come from other slopes, aspects and elevations up to 15 km away, so a layer reported
-    there may not be at the plot. Depths are the model's: when the model has more or less snow than the slope, the
-    depth will be off by the same share. Check them in the field.</p>
+    33% by chance and 54% for "the deepest weak layer". Treat them as a hint, not a measure.</p></details>
 
   <h2>The season's weak layers</h2>
   <div class="wl-legend"><span><span class="wl-sw" style="background:#b2edff"></span>facets</span>
@@ -115,7 +89,38 @@
     shows it (it rounded, melted or merged). Where the model restarted from a pit (dashed lines), depths can jump and a
     layer can get a new name. Click the chart to pick a day.</p>
 
-  <h2>How much to trust this</h2>
+  <h2>Surface hoar people reported, beside the model's facets</h2>
+  <p>The model does not keep thin buried surface hoar, so these layers come from people instead. Check them in the field.</p>
+  <details class="fold"><summary>Where the reports come from, and how they are placed</summary>
+  <p>These are surface hoar seen in
+    Mountain Information Network reports within 15 km of the plot, and in the plot's own pits. Each one is placed in the
+    model's snowpack: hoar seen on the surface sits at the model's surface that day, and the snow the model adds on
+    top shows how deep it is on the day you pick. It is named by the day snow buried it, the way bulletins name layers. A pit
+    layer keeps the date its observer wrote; without one, it is dated by its depth and marked "about". A public report that
+    gives a depth but no snow depth is matched to a layer that already has a date, or listed below the table.</p>
+  <p class="small">Reports can come from other slopes, aspects and elevations up to 15 km away, so a layer reported
+    there may not be at the plot. Depths are the model's: when the model has more or less snow than the slope, the
+    depth will be off by the same share. Check them in the field.</p>
+  </details>
+  <p id="wl-beside-note" style="max-width:none"></p>
+  <div id="wl-beside"></div>
+  <p class="small">Left: layers people reported (dashed when the date is only "about"). Right: the model's own facets
+    (<span class="wl-sw" style="background:#b2edff;margin:0"></span>), depth hoar
+    (<span class="wl-sw" style="background:#4678e8;margin:0"></span>) and surface hoar
+    (<span class="wl-sw" style="background:#ee3a1d;margin:0"></span>) on the same day, with the reported depths dotted
+    across. The model's dates are rough once it has restarted from a pit, so compare depths, not dates.
+    From a restart on, the model also carries that pit's own layers, so it can match a layer reported in the same pit.</p>
+  <details class="fold"><summary>What people saw, layer by layer</summary>
+  <div class="table-wrap"><table id="wl-rep" style="table-layout:fixed">
+    <colgroup><col style="width:20%"><col style="width:15%"><col style="width:25%"><col></colgroup>
+    <thead><tr><th>Reported layer</th><th class="n">Depth on this day (cm)</th><th>What the model has there</th>
+      <th>What people saw</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <div id="wl-rep-other"></div>
+  </details>
+
+  <details class="fold"><summary>How much to trust this</summary>
   <p>Checked on ten open winters (2012-13 to 2021-22) against Avalanche Canada's daily bulletins and our pit tests.
     No locked winter and nothing from this winter was used.</p>
   <ul>
@@ -132,6 +137,7 @@
       falls inside one no more often than a random depth would (64% against 71%).</li>
     <li>One plot is one spot. A bulletin covers a whole region.</li>
   </ul>
+  </details>
   <p class="small" id="wl-meta"></p>
 </div>
 <script src="weak-beside.js"></script>

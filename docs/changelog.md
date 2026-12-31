@@ -5,6 +5,9 @@
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
 - Region files: `pmax` becomes `ccl`, and low now means unstable. Snowpack predictions and scores do not change.
 
+## 2026-12-31 site: cleanup step 4a, the Instability pages (ADR-1013)
+- Instability, Weak layers and Deep slab show the readings and charts first; test tables, reading help and "How much to trust this" fold, uncut. The map shows "Big Bend" and no internal numbers in its menus. Display only: no model, data or score changes.
+
 ## 2026-12-31 site: cleanup step 3, the Profiles page (ADR-1012)
 - One comparison at the top: the chosen model, the pit, and a second model if you pick one under "Compare with". The rest is in four tabs: Layers, Season, Weather, Reports and scores. The profile, pit and season drawings that appeared twice appear once. Old links still open the right place. Display only: no model, data or score changes.
 

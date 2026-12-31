@@ -197,7 +197,7 @@
   // ---------- controls ----------
   function setupControls() {
     const vs = $("variant");
-    for (const [k, v] of Object.entries(S.idx.variants)) vs.append(el("option", { value: k, text: v.name }));
+    for (const [k, v] of Object.entries(S.idx.variants)) vs.append(el("option", { value: k, text: v.name.replace(/,? \(?ADR-\d+\)?/g, (m) => (m.includes("(") || !m.includes(")") ? "" : ")")) }));
     S.variant = S.idx.default_variant || Object.keys(S.idx.variants)[0]; vs.value = S.variant;
     vs.onchange = async () => { S.variant = vs.value; await ensureInstab(); refresh(); if (S.sel) showSpot(S.sel); };
     const ws = $("winter");
@@ -494,8 +494,7 @@
     const sc = S.live.index.station_check || [];
     const t = el("table"); t.append(el("tr", {}, el("th", { text: "Station" }), el("th", { class: "n", text: "Model now" }), el("th", { class: "n", text: "Sensor now" }), el("th", { class: "n", text: "Average gap" }), el("th", { class: "n", text: "Days" })));
     for (const r of sc) {
-      const st = S.idx.stations.find((x) => x.id === r.station);
-      t.append(el("tr", {}, el("td", { text: st ? st.name : r.station }), el("td", { class: "n", text: `${Math.round(r.last_model_cm)} cm` }), el("td", { class: "n", text: `${Math.round(r.last_station_cm)} cm` }),
+      t.append(el("tr", {}, el("td", { text: stationName(r.station) }), el("td", { class: "n", text: `${Math.round(r.last_model_cm)} cm` }), el("td", { class: "n", text: `${Math.round(r.last_station_cm)} cm` }),
         el("td", { class: "n", text: r.mean_diff_cm == null ? "–" : `${r.mean_diff_cm > 0 ? "+" : ""}${r.mean_diff_cm.toFixed(0)} cm` }), el("td", { class: "n", text: r.days })));
     }
     $("zonetable").replaceChildren(t, el("p", { class: "small", text: `The model run at each snow station this winter, against the station's own snow depth sensor. "Average gap" is the model minus the sensor over the days with a reading (plus means the model is deeper). The station's snowfall boost is fitted on past winters only, so this is a fair check of the snowfall part, not of layers or instability. Last reading ${sc.length ? fmtDate(sc[0].last_day) : "–"}.` }));
@@ -624,7 +623,8 @@
     $("forecastbox").innerHTML = S.live ? '<h3 style="margin-top:0">Forecast for this spot</h3><p class="small">Pick "This winter" under Winter above to see today\'s modelled snowpack and the forecast at the named places and snow stations.</p>'
       : '<h3 style="margin-top:0">Forecast for this spot <span class="small">(coming)</span></h3><p class="small">The goal is a profile for any spot from today\'s station readings plus the weather forecast, using the same model. This view is not switched on yet.</p>';
   }
-  const stationName = (id) => (S.idx.stations.find((x) => x.id === id) || { name: id }).name;
+  const STATION_NAME = { big_bend: "Big Bend" };  // used, but not drawn on the map
+  const stationName = (id) => (S.idx.stations.find((x) => x.id === id) || { name: STATION_NAME[id] || id }).name;
   function drawTerrain(s) {
     const box = $("terrain"); box.replaceChildren();
     const add = (k, v, d) => box.append(el("div", { class: "t" }, el("div", { class: "k", text: k }), el("div", { class: "v", text: v ?? "–" }), el("div", { class: "d", text: d || "" })));

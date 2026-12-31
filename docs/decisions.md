@@ -8374,3 +8374,9 @@ Under it, four tabs hold every other card once: Layers (what to check, since the
 Reports and scores (scores, public reports, upload). Only the open tab is drawn. The notes on how to read the profile, the main model's label and its trace are folded under the comparison, uncut. The page label, input warnings, the "not
 validated" note of experimental agents and "trust this profile less today" stay in view above the tabs; small input notes fold. A link to a card (`#since-card`, `#upload-card`) opens its tab; `tab` in the link keeps the open one.
 **Limits.** Display only: no model, data or score changes. **Undo.** Revert the commit.
+
+## ADR-1013: site cleanup, step 4a: folded tests on the Instability pages (owner's ask, 2026-12-31)
+**Context.** Step 4 of the owner's cleanup plan. The three Instability pages ran 6 to 7 phone screens, mostly tables of past tests and notes on method.
+**Decision.** The warning, today's readings and the winter charts stay in view. Tables of past days and tests, the eleven deep slab questions, the notes on how each number is made and "How much to trust this" become folded sections, with their text
+unchanged; one repeated plain sentence says what the deep slab checklist is. On the weak layer page the season chart moves above the reported surface hoar. The Map page writes "Big Bend" for that station and drops decision numbers from its menu.
+**Limits.** The Research page follows as its own step. Display only: no model, data or score changes. **Undo.** Revert the commit.
