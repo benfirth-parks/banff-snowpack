@@ -123,6 +123,11 @@ def build(out: Path, workers: int, era5_from_mirror: bool, say=print) -> dict[st
     took: dict[str, float] = {}
     t0 = time.time()
     say("1/4 raw files: pits, stations, weather")
+    if not era5_from_mirror:  # first: `lab prepare` asks the mirror for the grid heights unless the copy is here
+        from snowagent.lab.services import prepare as P
+        from snowagent.lab.settings import load_lab_config
+
+        P.restore_era5_bundle(Path(load_lab_config(AREAS["banff"][2]).weather.era5_dir), log=say)
     _run(["obs", "pits-restore"], out / "inputs.log")
     _run(["lab", "prepare", "--no-era5"], out / "inputs.log")
     era5(workers, era5_from_mirror, say)
