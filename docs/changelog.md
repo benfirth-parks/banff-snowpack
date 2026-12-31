@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 lab and site: hazard by start zone, first test, on the research page
+- The area is split into 683 hexagons (2.5 km), ten forecast regions and 3,342 start zones. The main model ran at 669 start zones for ten past winters.
+- Snowpack added to a full weather line sorts considerable-or-higher days at 0.808 against 0.794 (+0.014, 90% range +0.005 to +0.023, 8 of 10 winters). It fails on rises in danger (0.569 against 0.646 for 3-day snow) and reads too high on quiet days. Not on the regional map.
+- New section "Instability and hazard by start zone" on the research page. Page only; no model, score or config change.
+
 ## 2026-12-31 site and lab: SK38-CCL replaces the Swiss instability model (ADR-1001)
 - New `lab/services/sk38_ccl.py`, from the published equations, on our own models' layers. The regional map, the stability check and the issued region forecasts use it; the punstable forest, its files and its scripts are removed.
 - Tested on past winters: finds the broken layer at 44.6% of 698 pits against 33.5% for punstable, but 57.4% for SK38 and 55.1% for depth alone. Sorts touchy days about as well as 3-day snow (0.675 against 0.693). The research page says so.
