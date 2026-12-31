@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 site: plainer words for SK38-CCL
+- Under 1 now reads "a skier could initiate an avalanche" on the map, the full test record, the stability check and the start-zone picture (owner's wording). Words only: no number, model or data change.
+
 ## 2026-12-31 pits: audit fixes to the CAAML files (ADR-1021)
 - CAAML files from SnowPro originals now carry the real place name (194 pits had the program's title), air temperature, foot and ski penetration, sky, precipitation, wind, aspect, slope, surface grains, second grain size and wetness, and 33 old rutschblock results in their own element. Dates taken from or settled by a file name say so.
 - Old grain codes 5b, 5c and 4b get the right subtype in the pit records (46 entries, 33 pits). The main grain type, scores, models and training do not change.

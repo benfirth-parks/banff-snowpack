@@ -426,7 +426,7 @@
     if (isLive()) lg.append(el("span", { text: `· This winter's run, at the named places and stations only. Not yet checked` }));
     const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
     if (pslabNow) lg.append(el("span", { text: `· Experimental. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days but not checked against field pits."}` }));
-    else if (hotMetric()) lg.append(el("span", { text: `· Under 1, the crack a skier can start on a 38° slope is long enough to spread; 0 would release on its own` }));
+    else if (hotMetric()) lg.append(el("span", { text: `· Under 1, a skier could initiate an avalanche on a 38° slope; 0 would release on its own` }));
     if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
     const runsNow = isLive() && S.unsure && liveKeys()[S.lt] === "now";  // ADR-743
     if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· Low means less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
@@ -778,7 +778,7 @@
       if (ccl != null && i > 0) {
         const bw = 80 * Math.min(1.5, ccl) / 1.5; const hot = ccl < (S.idx.unstable_below || 1);
         const bar = sv("rect", { x: 320, y: y1, width: Math.max(1.5, bw), height: h, fill: hot ? "#c8371e" : "#9fbf8f" });
-        bar.addEventListener("pointermove", (e) => showTip(e, `<b>SK38-CCL ${ccl.toFixed(2)}</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">the crack this layer needs to spread, over the crack a skier can start. Under 1 = unstable. Experimental</span>`));
+        bar.addEventListener("pointermove", (e) => showTip(e, `<b>SK38-CCL ${ccl.toFixed(2)}</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">Under 1, a skier could initiate an avalanche on this layer. Experimental</span>`));
         bar.addEventListener("pointerleave", hideTip);
         svg.append(bar);
       }
@@ -934,7 +934,7 @@
       t.append(el("tr", {}, el("td", { text: k === "now" ? `Now (${fmtHour(st.t)})` : `${k} (${fmtHour(st.t)})` }), el("td", { class: "n", text: st.hs != null ? `${Math.round(st.hs)} cm` : "–" }),
         el("td", { class: "n", text: ch }), el("td", { class: "n", text: st.ccl ? `${st.ccl[0].toFixed(2)} at ${Math.round(st.ccl[1])} cm deep` : "–" })));
     }
-    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL: under 1, a skier's crack could spread; experimental, not checked on these slopes. Decision support only, not an avalanche forecast." }));
+    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL: under 1, a skier could initiate an avalanche; experimental, not checked on these slopes. Decision support only, not an avalanche forecast." }));
   }
   function drawGrains() {
     const g = $("grains"); g.replaceChildren(el("span", { text: "Layer colours (as on the AWSOME dashboards):" }));
