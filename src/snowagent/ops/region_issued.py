@@ -25,7 +25,7 @@ import pandas as pd
 
 FORMAT = "region-issued-1"
 FOLDER = "issued"
-_DROP = ("profiles", "forecast", "hs_cm_daily", "hs_obs_cm_daily", "surfaces", "pmax", "ps_signal", "deep_slab", "instability")
+_DROP = ("profiles", "forecast", "hs_cm_daily", "hs_obs_cm_daily", "surfaces", "ccl", "ps_signal", "deep_slab", "instability")
 
 
 def pack_layers(layers: list) -> dict:
@@ -48,7 +48,7 @@ def record(index: dict, spots: list[dict], kept: dict) -> dict:
         day = k[:10]
         now = {"t": k, "hs_cm_day": (s.get("hs_cm_daily") or {}).get(day),
                "layers": pack_layers((s.get("profiles") or {}).get(k) or []),
-               "pmax": (s.get("pmax") or {}).get(k), "ps": (s.get("ps_signal") or {}).get(k)}
+               "ccl": (s.get("ccl") or {}).get(k), "ps": (s.get("ps_signal") or {}).get(k)}
         if (s.get("surfaces") or {}).get(k) is not None:
             now["surfaces"] = s["surfaces"][k]
         rec = {a: v for a, v in s.items() if a not in _DROP and a != "id"} | {

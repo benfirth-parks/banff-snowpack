@@ -1,6 +1,6 @@
 """Persistent-slab signal for the regional map, treeline and alpine only: EXPERIMENTAL (ADR-206).
 
-The model's profile instability (punstable, ADR-192/203) did not follow Avalanche Canada's persistent / deep
+The model's first profile instability number (ADR-192/203, since taken out) did not follow Avalanche Canada's persistent / deep
 persistent slab days above treeline (2014-15..2021-22 bulletins, band x aspect: AUC 0.52). This signal adds three
 things from a spot's modelled season, each as a z-score against the training-winter region runs, and reports the sum
 as a percentile (0-100) of those runs:

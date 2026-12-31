@@ -2,7 +2,7 @@
 
 Target per pit: a test (CT, ECT, PST, DT) that failed at 20 taps or fewer (ECT: propagated; PST: End) on a layer the
 observer called facets, depth hoar or surface hoar. Model (combined_v2 open/forest settings, station + height
-snowfall) at the pit's spot on the pit day: punstable maximum, thickness of buried weak layers 15-150 cm down,
+snowfall) at the pit's spot on the pit day: thickness of buried weak layers 15-150 cm down,
 slab above the shallowest, and the longest dry spell (>= 10 days) of the last 75 days buried by >= 40 cm since.
 Training winters only (2014-15..2022-23). Writes data/raw/region_terrain/inst_pits.csv.
 """
@@ -68,7 +68,6 @@ def features(lay, hs: pd.Series, t: pd.Timestamp) -> dict:
     th = np.array([x[0] for x in lay], float)
     above = th[::-1].cumsum()[::-1] - th
     pw = [k for k, x in enumerate(lay) if x[1] in PWL and x[0] >= 1 and 15 <= above[k] <= 150]
-    pu = [x[2] for k, x in enumerate(lay) if len(x) > 2 and x[2] is not None and above[k] >= 15]
     top = min(pw, key=lambda k: above[k]) if pw else None
     hs = hs.asfreq("D").interpolate()
     inc = hs.diff().clip(lower=0).fillna(0)
@@ -85,7 +84,7 @@ def features(lay, hs: pd.Series, t: pd.Timestamp) -> dict:
             i = j
         else:
             i += 1
-    return {"pu_max": max(pu) if pu else 0.0, "pwl_cm": float(sum(th[k] for k in pw)),
+    return {"pwl_cm": float(sum(th[k] for k in pw)),
             "slab_cm": float(above[top]) if top is not None else 0.0, "dry_spell_d": best}
 
 
@@ -105,7 +104,7 @@ def one(p):
     try:
         from region_columns import winter_end
         hs = run_point(p["lat"], p["lon"], z, p["season0"], boost, unit=unit, detail=det, snaps=[snap], genes=genes,
-                       pu=True, end_date=winter_end(p["season0"]))
+                       end_date=winter_end(p["season0"]))
     except Exception as exc:  # noqa: BLE001
         return p | {"error": str(exc)[:80]}
     prof = det.get("profiles", {})
@@ -122,13 +121,13 @@ def main():
         d = pd.DataFrame(list(ex.map(one, ps)))
     d.to_csv("data/raw/region_terrain/inst_pits.csv", index=False)
     from sklearn.metrics import roc_auc_score
-    d = d.dropna(subset=["pu_max"])
+    d = d.dropna(subset=["pwl_cm"])
     d["index_z"] = sum((d[c] - d[c].mean()) / (d[c].std() + 1e-9) for c in ("pwl_cm", "slab_cm", "dry_spell_d"))
     for grp, x in [("all", d), ("away", d[d["plot"] == 0]), ("plot", d[d["plot"] == 1])]:
         if x.unstable_pwl.nunique() < 2:
             continue
         print(grp, len(x), "share unstable", round(x.unstable_pwl.mean(), 2),
-              {c: round(roc_auc_score(x.unstable_pwl, x[c]), 2) for c in ("pu_max", "pwl_cm", "slab_cm", "dry_spell_d", "index_z")})
+              {c: round(roc_auc_score(x.unstable_pwl, x[c]), 2) for c in ("pwl_cm", "slab_cm", "dry_spell_d", "index_z")})
 
 
 if __name__ == "__main__":
