@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 lab: independent audit of the main model dab696a510; two tests, neither adopted
+- The reported gain of the new drawing (ADR-960, with ADR-961) was recomputed from the raw files with separate scripts. With networks that never saw the winter: Banff +0.97 / +0.53 (weather only / from a pit), Parker Ridge +0.27 / +0.75. It holds at Banff; Parker is inside chance.
+- Third test, same day: networks trained on with missed facets weighted 1.5 to 3 times (fails: mostly adds false facet layers).
+- Tests: facets kept from the column (fails), wider depth ranges (fails its card, but shows the ranges are too narrow). See `docs/lab/audit_2026-12-31.md`.
+- `lab rebuild-scores` takes the stored ERA5 copy before `lab prepare`, so it works where the public mirror is blocked. No model, score, site or config change.
+
 ## 2026-12-29 site: fewer false crusts in spring (ADR-961)
 - From a pit at the Banff plots, a thin crust is drawn only where the simulated snow holds enough of one (`col_crust_price_m` 0.005). False April crusts 1.63 to 0.61 a profile, real ones found 1.20 to 1.11 of 1.81.
 - Banff from a pit: ours +0.08, published +0.02. Weather-only runs, Parker Ridge, the regional map and the frozen blind-test entries do not change. New main model id dab696a510.
