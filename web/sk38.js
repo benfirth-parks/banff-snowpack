@@ -254,7 +254,8 @@
   function render() {
     const d = S.data, plot = S.key.startsWith("plot:");
     if (!d || !S.days.length) { $("sk-sub").textContent = "No readings for this place yet. They arrive with the next morning update."; S.days = []; drawSeason(); drawLine(); drawProfile(); legend(); return; }
-    $("sk-sub").textContent = (plot ? "Study plot, flat and sheltered. The model starts from each snow pit dug here, then follows the weather."
+    const wx = d.mode === "era5" ? " Weather for this winter: reanalysis, as there was no station record, so single storms are less exact." : "";
+    $("sk-sub").textContent = (plot ? "Study plot, flat and sheltered. The model starts from each snow pit dug here, then follows the weather." + wx
       : "A named place on the regional map, run on forecast weather and never checked against pits there.")
       + " Each column is one day; the bottom is the ground. Pick a day to see it layer by layer below.";
     $("sk-note").textContent = `Readings of ${LINE_TOP} or more sit on the top line.` + (S.days.some((x) => x[3]) ? " Dotted: days still on forecast weather." : "")
