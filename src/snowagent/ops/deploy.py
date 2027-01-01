@@ -47,6 +47,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "weak-beside.js",  # reported surface hoar beside the model's facets on that page (ADR-482)
                 "deep-slab.html", "deep-slab.js", "research-data/deep_slab/index.json",  # deep slab flags (ADR-251)
                 "instability.html", "instability.js",  # our own instability measure, unproven (ADR-883)
+                "sk38.html", "sk38.js",  # SK38-CCL through the season and by layer, research (ADR-1025)
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
                 "region-alpine-chart.js", "research-data/start-zones/alpine_chart.json",  # alpine chart (ADR-1024)

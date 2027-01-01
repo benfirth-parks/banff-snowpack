@@ -77,6 +77,19 @@ def test_fetch_then_run_one_spot(tmp_path):
     assert "+24h" in rec["forecast"] and rec["forecast"]["+24h"]["hs_cm"] > 0
     # ADR-341: day surfaces are saved with every nowcast profile (none yet: tracking starts 1 October)
     assert rec["surfaces_from"] == "2026-10-01" and rec["surfaces"] == {k: [] for k in rec["profiles"]}
+    assert rec["sk38_days"] == []  # ADR-1025: SK38-CCL by day is kept from 1 November
+
+
+def test_sk38_days_from_november_with_forecast_days_marked(tmp_path):
+    cfg = _cfg(tmp_path)
+    spot = rl.spots()[0]
+    now = pd.Timestamp("2026-11-03 12:00", tz="UTC")
+    rl.fetch_region_gfs(pd.Timestamp("2026-09-15", tz="UTC"), now, cfg, workers=2, extract=_fake_extract)
+    rec = rl.run_spot(spot, 2026, now, cfg)
+    days = rec["sk38_days"]
+    assert [d[0] for d in days][:3] == ["2026-11-01", "2026-11-02", "2026-11-03"]
+    assert [d[3] for d in days][:3] == [0, 0, 1] and days[-1][3] == 1  # 18 UTC on 3 Nov is after the last measured hour
+    assert all(len(x) == 3 for d in days for x in d[2]) and all(d[2][-1][2] is None for d in days)
 
 
 def test_build_writes_index_and_spots(tmp_path, monkeypatch):
@@ -96,7 +109,9 @@ def test_build_writes_index_and_spots(tmp_path, monkeypatch):
     assert slab["run"]["run_id"] == idx["run_id"] and "not an avalanche forecast" in slab["label"]
     ours = json.loads((tmp_path / "out" / "instability.json").read_text())  # ADR-883: too few spots, and September
     assert ours["run"]["run_id"] == idx["run_id"] and ours["latest"] is None and "error" not in res["instability"]
-    assert all("deep_slab" not in r and "unsure" not in r and "instability" not in r for r in recs)  # the map's spot file is unchanged
+    assert all("deep_slab" not in r and "unsure" not in r and "instability" not in r and "sk38_days" not in r for r in recs)  # the map's spot file is unchanged
+    sk = json.loads((tmp_path / "out" / "sk38" / "index.json").read_text())  # ADR-1025: none in September
+    assert sk["run_id"] == idx["run_id"] and sk["spots"] == []
     un = json.loads((tmp_path / "out" / "unsure.json").read_text())  # ADR-743: ten weather runs, "now" only
     assert un["run_id"] == idx["run_id"] and un["copies"] == 10 and res["unsure_spots"] == len(un["spots"])
     if fastcol.library() is not None:  # needs a C compiler

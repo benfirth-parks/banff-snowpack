@@ -521,7 +521,10 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
     from snowagent.web import deep_slab  # deep slab flags at the steep high spots (ADR-255, experimental)
 
     slab = {"days": {}, "forecast": {}} if deep_slab.region_spot(spot) else None
-    read = [i for i, t in enumerate(idx) if t in want or (slab is not None and t.hour == 18)]
+    from snowagent.web import sk38_series  # SK38-CCL by day and layer for its research page (ADR-1025)
+
+    sk_from, sk_days = pd.Timestamp(f"{y}-11-01", tz="UTC"), {}
+    read = [i for i, t in enumerate(idx) if t in want or (t.hour == sk38_series.DAY_HOUR and (slab is not None or t >= sk_from))]
     hs, cols = fastcol.run_at(wx, None, g, new_ext, "VIRT", float(wx.t[-1]), read)  # ADR-750: compiled, same numbers
     for col, i in cols:
         t = idx[i]
@@ -529,6 +532,9 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
             v = deep_slab.region_day(site_rows(col, g, None), col.hs * 100.0, wx, i, g) if len(col) else None
             if v:
                 slab["days" if t <= end else "forecast"][t.strftime("%Y-%m-%d")] = v
+        if t.hour == sk38_series.DAY_HOUR and t >= sk_from and len(col):
+            dk = t.strftime("%Y-%m-%d")
+            sk_days[dk] = sk38_series.day(dk, col.hs * 100, sk38_series.column_layers(col), t > end)
         if t in want:
             lay, low = _layers(col)
             if t <= end:
@@ -603,7 +609,8 @@ def run_spot(spot: dict, y: int, now: pd.Timestamp, cfg: dict, weather: SpotWeat
                   "hs_cm_daily": {str(k.date()): round(float(v) * 100, 1) for k, v in daily.dropna().items()},
                   "profiles": profiles, "ccl": ccl, "surfaces_from": d0.strftime("%Y-%m-%d"), "surfaces": surfaces,
                   "ps_signal": ps, "forecast": forecast, "forcing_hash": fh.hexdigest()[:16],
-                  "deep_slab": slab, "instability": inst, "unsure": unsure}
+                  "deep_slab": slab, "instability": inst, "unsure": unsure,
+                  "sk38_days": [sk_days[k] for k in sorted(sk_days)]}
 
 
 def _hs_at(args) -> list[tuple[str, float, dict]]:
@@ -736,6 +743,7 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
     for r in ok:  # the day-by-day flags go in their own small file, not in the map's spot file
         r.pop("deep_slab", None)
     unsure = {r["id"]: r.pop("unsure", None) for r in ok}  # ADR-743: also its own small file
+    sk38_days = {r["id"]: r.pop("sk38_days", None) for r in ok}  # ADR-1025: one small file per spot, read on demand
     (out / "spots.json.gz").write_bytes(gzip.compress(json.dumps(ok, separators=(",", ":")).encode(), mtime=0))
     model = load_main()
     genome = model.checked_genome().genome_hash
@@ -773,6 +781,12 @@ def build_region_live(y: int, now: pd.Timestamp | None = None, cfg: dict | None 
 
     run = {k: index[k] for k in ("run_id", "built_utc", "config_sha256", "forcing_hash", "engine", "model", "season",
                                  "nowcast_end", "forecast_issue")}
+    try:  # a display extra: the map still publishes without it
+        from snowagent.web import sk38_series
+
+        sk38_series.write_map(out / "sk38", ok, sk38_days, run)
+    except Exception as e:  # noqa: BLE001
+        log.warning("no SK38-CCL season files (%s: %s)", type(e).__name__, e)
     slab = deep_slab.region_summary(slabs, run)
     (out / DEEP_SLAB_FILE).write_text(json.dumps(slab, separators=(",", ":")))
     from snowagent.ops import instability

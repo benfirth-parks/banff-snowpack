@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banff Snowpack · Skier reading through the season (research)</title>
+<meta name="description" content="Research: the SK38-CCL skier reading of the modelled snowpack, day by day through the season and layer by layer, at the study plots and the regional map's named places. Decision support only.">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .sk-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0 10px; font-size: 14px; }
+  .sk-bar select, .sk-bar button { font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; min-height: 34px; }
+  .sk-bar button { cursor: pointer; min-width: 34px; }
+  .sk-bar select { max-width: 100%; }
+  .sk-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .sk-seg button { border: 0; border-radius: 0; }
+  .sk-seg button[aria-pressed="true"] { background: var(--series-1); color: #fff; }
+  .sk-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .sk-card h2 { font-size: 16px; margin: 0 0 2px; }
+  .sk-card h3 { font-size: 13.5px; margin: 14px 0 0; }
+  .sk-wrap { position: relative; }
+  .sk-wrap canvas, .sk-wrap svg { display: block; width: 100%; }
+  .sk-wrap svg { overflow: visible; }
+  .sk-wrap text { font-size: 11.5px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .sk-wrap text.v { fill: var(--text-primary); font-weight: 600; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+  .sk-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--text-secondary); margin: 8px 0 0; }
+  .sk-legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid rgba(60,60,60,.55); vertical-align: -2px; margin-right: 4px; }
+  .sk-legend .ramp { display: inline-block; width: 140px; height: 12px; border: 1px solid rgba(60,60,60,.55); vertical-align: -2px; margin: 0 6px; }
+  #sk-tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; font-size: 12.5px; display: none; z-index: 5; max-width: 260px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .sk-prof { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rs table { font-size: 13.5px; border-collapse: collapse; width: 100%; }
+  .rs td, .rs th { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: left; }
+  .rs td.n, .rs th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .rs th { font-weight: 600; color: var(--text-secondary); font-size: 12px; }
+  .rs tr.low td { font-weight: 650; }
+  .table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site pages">
+  <div class="site-nav-in"><a class="site-nav-home" href="./">Banff snowpack</a><span class="site-nav-links"><a href="./">Today</a><a href="profiles.html">Profiles</a><a href="region.html">Map</a><a href="instability.html" aria-current="page">Instability</a><a href="research.html">Research</a></span><span class="site-nav-upd" id="site-upd"></span></div>
+</nav>
+<div class="rs">
+  <nav class="tabs" aria-label="Instability pages"><a href="instability.html">Overview</a><a href="weak-layers.html">Weak layers</a><a href="deep-slab.html">Deep slab</a><a href="sk38.html" aria-current="page">Skier reading</a></nav>
+  <h1>Skier reading through the season <span class="muted" style="font-weight:400">(research)</span></h1>
+  <p class="warn"><b>Not an avalanche forecast or a danger rating.</b> This number is not yet shown to work here. On past
+    winters it sorted the days no better than the weather record alone. Do not use it to decide where to go.</p>
+  <p>SK38-CCL is a published number for how easily a skier could start a crack that spreads in a buried layer, on a
+    38° slope. Lower means easier. Here it is worked out on every layer the model draws, every day, at the study
+    plots and at the named places of the <a href="region.html">regional map</a>.</p>
+
+  <div class="sk-bar">
+    <label>Place <select id="sk-site"></select></label>
+    <label id="sk-season-lab">Season <select id="sk-season"></select></label>
+    <span class="sk-seg" role="group" aria-label="Colour the season picture by"><button id="sk-by-v" aria-pressed="true">Skier reading</button><button id="sk-by-g" aria-pressed="false">Snow type</button></span>
+  </div>
+
+  <div class="sk-card">
+    <h2>The season</h2>
+    <p class="small" id="sk-sub">Loading</p>
+    <div class="sk-wrap" id="sk-season-wrap"><canvas id="sk-canvas" height="280" role="img" aria-label="The snowpack through the season, each layer coloured by its skier reading"></canvas></div>
+    <div class="sk-legend" id="sk-legend"></div>
+    <h3>Lowest reading in the snowpack each day</h3>
+    <div class="sk-wrap"><svg id="sk-line" role="img" aria-label="Lowest skier reading each day"></svg></div>
+    <p class="small" id="sk-note"></p>
+  </div>
+
+  <div class="sk-card">
+    <h2 id="sk-day-h">One day, layer by layer</h2>
+    <div class="sk-bar" style="margin:6px 0">
+      <button id="sk-prev" aria-label="Previous day">◀</button><span id="sk-date"></span><button id="sk-next" aria-label="Next day">▶</button>
+      <input id="sk-slider" type="range" min="0" max="0" value="0" aria-label="Day" style="flex:1;min-width:160px">
+    </div>
+    <p id="sk-sum"></p>
+    <div class="sk-wrap"><svg id="sk-prof" role="img" aria-label="Snow profile with the skier reading of each layer"></svg></div>
+    <details class="fold"><summary>The layers on this day as a table</summary>
+      <div class="table-wrap"><table id="sk-table">
+        <thead><tr><th class="n">Height above ground (cm)</th><th class="n">Thickness (cm)</th><th>Snow type</th><th class="n">Skier reading</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
+  </div>
+
+  <details class="fold"><summary>How to read this, and how far to trust it</summary>
+    <p class="small"><b>What the number is.</b> The length of crack a layer needs before it spreads by itself, divided by
+      the length of crack a skier's weight starts in it. The papers it comes from read values under 1 as a layer a
+      skier could trigger, and 0 as a layer that cannot hold its own slab. The same number is shown on the Swiss and
+      Canadian AWSOME dashboards. The highest value written is 5: the skier starts no crack at all.</p>
+    <p class="small"><b>Why no line is drawn at 1.</b> Those cut-offs were set on another snow model. On ours they do
+      not fit, so this page shows the number and a colour and makes no call. Compare days and layers with each other
+      instead.</p>
+    <p class="small"><b>What we tested.</b> At 698 past pits, the layer with the lowest reading was within 10 cm of a layer
+      that broke in a stability test less often than simply guessing by depth. Across ten past winters the reading
+      sorted the forecasters' "likely" persistent slab days about as well as the weather record alone, not better.
+      It is scored once more on this winter in July 2027. The full record is on the
+      <a href="test-record.html">test record</a>.</p>
+    <p class="small"><b>What it leaves out.</b> Every place is treated as a 38° slope whatever its real angle. The
+      study plots are flat, sheltered sites. The map's places run on forecast weather and were never checked against
+      pits there. Wind slabs are not modelled. Grey layers have no reading: the top layer, and the soft surface snow
+      the ski sinks through.</p>
+    <p class="small"><b>Where the layers come from.</b> These are the model's own working layers, so they can be cut a
+      little differently from the drawn profiles on the <a href="profiles.html">Profiles</a> page. At the study
+      plots the model starts again from each new snow pit, which can change the picture from one day to the next;
+      small marks under the season picture show those days.</p>
+  </details>
+  <p class="small" id="sk-trace"></p>
+</div>
+<div id="sk-tip"></div>
+<script src="common.js"></script>
+<script src="sk38.js"></script>
+<script src="site.js" defer></script>
+</body>
+</html>

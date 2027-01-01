@@ -935,6 +935,8 @@
         el("td", { class: "n", text: ch }), el("td", { class: "n", text: st.ccl ? `${st.ccl[0].toFixed(2)} at ${Math.round(st.ccl[1])} cm deep` : "–" })));
     }
     box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL: under 1, a skier could initiate an avalanche; experimental, not checked on these slopes. Decision support only, not an avalanche forecast." }));
+    const more = document.createElement("a"); more.href = "sk38.html?spot=" + encodeURIComponent(rec.id); more.textContent = "See this reading day by day through the season, layer by layer";  // ADR-1025
+    const mp = el("p", { class: "small" }); mp.append(more); box.append(mp);
   }
   function drawGrains() {
     const g = $("grains"); g.replaceChildren(el("span", { text: "Layer colours (as on the AWSOME dashboards):" }));
