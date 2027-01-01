@@ -202,12 +202,15 @@ def test_the_daily_build_writes_the_files_and_keeps_a_plots_last_run_on_failure(
         calls["n"] += 1
         if plot == "simpson" and calls["n"] > 3:
             raise RuntimeError("no forcing")
-        return {"id": model.checked_genome().agent_id, "name": model.name, "nowcast": [{"t": "2026-11-21T12"}]}
+        return {"id": model.checked_genome().agent_id, "name": model.name, "nowcast": [{"t": "2026-11-21T12"}],
+                "_sk38": [["2026-11-21", 50.0, [[50.0, "RG", None]], 0]]}
 
     monkeypatch.setattr(mm, "run_main_season", fake)
     out = tmp_path / "data"
     res = mm.build_main(2026, out, pd.Timestamp("2026-11-22T13:00Z"), config=cfg)
     assert set(res["plots"]) == {"bow_summit", "goats_eye", "simpson", "parker_ridge", "tak_falls"} and not res["warnings"]
+    sk = json.loads((tmp_path / "research-data" / "sk38" / "index.json").read_text())  # ADR-1025: beside the site data
+    assert set(sk["files"]) == set(res["plots"]) and "_sk38" not in json.loads((out / "simpson" / "2026-2027_main.json").read_text())["main"]
     index = json.loads((out / "main_model.json").read_text())
     assert index["model"]["name"] == "Carver Daniels" and "not an avalanche forecast" in index["label"]
     f = out / "simpson" / "2026-2027_main.json"
