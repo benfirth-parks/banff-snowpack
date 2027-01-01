@@ -285,7 +285,7 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
     else:
         done = [_job(j) for j in jobs]
     n = len(y)
-    evolved, chance, wx, wx_ev, wx_td = (np.full(n, np.nan) for _ in range(5))
+    evolved, chance, wx, wx_ev, wx_td, wx_ch = (np.full(n, np.nan) for _ in range(6))
     settings = []
     for hidden, ev, ch, x in done:
         m = np.isin(c.season_of_day, hidden)
@@ -293,8 +293,10 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
         wx[m] = weather_line(c, y, hidden)[m]
         wx_ev[m] = weather_line(c, y, hidden, _rank_in_winter(-ev, c.season_of_day))[m]
         wx_td[m] = weather_line(c, y, hidden, _rank_in_winter(-c.today, c.season_of_day))[m]
+        wx_ch[m] = weather_line(c, y, hidden, _rank_in_winter(-ch, c.season_of_day))[m]
         settings.append(x)
-    lines = {"today": -c.today, "evolved": evolved, "chance": chance, "weather": wx, "weather + evolved": wx_ev, "weather + today": wx_td}
+    lines = {"today": -c.today, "evolved": evolved, "chance": chance, "weather": wx, "weather + evolved": wx_ev, "weather + today": wx_td,
+             "weather + chance": wx_ch}
     per = {k: {c.seasons[w]: _auc(v[c.season_of_day == w], y[c.season_of_day == w]) for w in winters} for k, v in lines.items()}
     mean = {k: float(np.mean(list(v.values()))) for k, v in per.items()}
 
@@ -306,11 +308,11 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
         low, high = np.nanpercentile(np.nanmean(draws, 0), [5, 95])
         return {"gain": mean[a] - mean[b], "range": [float(low), float(high)], "winters_ahead": int(sum(per[a][s] > per[b][s] for s in per[a]))}
 
-    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather"), gain("chance", "today")
-    passed = own["gain"] >= MARK_OWN and own["range"][0] > 0 and adds["gain"] >= MARK_WEATHER and adds["range"][0] > 0 and luck["gain"] < own["gain"] / 2
+    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather"), gain("weather + chance", "weather")
+    passed = own["gain"] >= MARK_OWN and own["range"][0] > 0 and adds["gain"] >= MARK_WEATHER and adds["range"][0] > 0 and luck["gain"] < adds["gain"] / 2
     failed = own["range"][1] < MARK_OWN or adds["range"][1] < MARK_WEATHER
     return res | {"answer": "yes" if passed else "no" if failed else "can't tell", "scores": mean, "by_winter": per, "over_today": own,
-                  "adds_to_weather": adds, "chance_over_today": luck, "today_adds_to_weather": gain("weather + today", "weather"),
+                  "adds_to_weather": adds, "chance_adds_to_weather": luck, "chance_over_today": gain("chance", "today"), "today_adds_to_weather": gain("weather + today", "weather"),
                   "spread": [float(v) for v in (np.std(settings, 0) / STEP)]}
 
 
@@ -340,11 +342,13 @@ def words(res: dict[str, dict], lead: str, name: str, today: dt.date) -> str:
                 "the evolution did not see.", "", "| Reading | Score |", "|---|---|",
                 f"| Today's SK38-CCL | {s['today']:.3f} |", f"| Evolved SK38-CCL | {s['evolved']:.3f} |", f"| Weather alone | {s['weather']:.3f} |",
                 f"| Weather + today's SK38-CCL | {s['weather + today']:.3f} |", f"| Weather + evolved SK38-CCL | {s['weather + evolved']:.3f} |",
-                f"| Chance check (evolved on another winter's avalanche days) | {s['chance']:.3f} |", "",
+                f"| Chance check (evolved on another winter's avalanche days) | {s['chance']:.3f} |",
+                f"| Weather + the chance check | {s['weather + chance']:.3f} |", "",
                 f"- Evolved over today's: {_pm(r['over_today'])}, ahead in {r['over_today']['winters_ahead']} of {len(r['winters'])} winters. "
                 f"Needed: {MARK_OWN:+.2f} with the range above zero.",
                 f"- Weather + evolved over weather: {_pm(r['adds_to_weather'])}. Needed: {MARK_WEATHER:+.2f} with the range above zero.",
-                f"- Chance check over today's: {_pm(r['chance_over_today'])}. Needed: less than half the evolved gain.",
+                f"- Chance check: weather + the chance version over weather: {_pm(r['chance_adds_to_weather'])}. Needed: less than half of the line above. "
+                f"(The chance version over today's reading, for information: {_pm(r['chance_over_today'])}.)",
                 f"- For information, weather + today's reading over weather: {_pm(r['today_adds_to_weather'])}.",
                 f"- How far the groups' evolved settings disagree, in search steps (under 1 is steady): {' '.join(f'{v:.1f}' for v in r['spread'])}."]
     other = next(k for k in LINES if k != lead)

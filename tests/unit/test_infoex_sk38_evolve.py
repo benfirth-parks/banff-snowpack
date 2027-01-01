@@ -138,7 +138,8 @@ def test_judge_scores_hidden_winters_only_and_says_when_records_are_few(tmp_path
     planted[1], planted[0] = -1.2, 1.0
     y = _labels(c, planted, np.random.default_rng(1))
     r = E.judge(c, y, seed=4, gens=6)
-    assert r["answer"] in ("yes", "no", "can't tell") and set(r["scores"]) == {"today", "evolved", "chance", "weather", "weather + evolved", "weather + today"}
+    assert r["answer"] in ("yes", "no", "can't tell") and set(r["scores"]) == {"today", "evolved", "chance", "weather", "weather + evolved", "weather + today",
+                                                                           "weather + chance"}
     assert r["scores"]["evolved"] > r["scores"]["today"] and r["scores"]["evolved"] > r["scores"]["chance"]
     assert len(r["by_winter"]["evolved"]) == len(SEASONS) and len(r["spread"]) == 12
     few = y.copy()
