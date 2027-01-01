@@ -79,7 +79,7 @@ INDICATORS: dict[str, tuple[str, str, float]] = {
     "lemons": ("lemons count (six weak-layer signs)", "high", 5.0),
     "lemons4": ("four-sign count (lemons without grain size)", "high", 3.0),
     "depth_only": ("SK38 of a column without layers (depth alone)", "low", 1.0),
-    "sk38_ccl": ("SK38-CCL (can a skier's crack spread?)", "low", 1.0),  # ADR-1001
+    "sk38_ccl": ("SK38-CCL (could a skier initiate an avalanche?)", "low", 1.0),  # ADR-1001
 }
 ELEMENT_INDICATORS = ("sk38", "depth_only", "sk38_ccl")  # scored on a column model's elements (ADR-147), not its site layers
 COMMON_INDICATOR = "lemons4"  # the number every model has (ADR-144): the like-for-like comparison

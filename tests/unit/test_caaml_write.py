@@ -4,11 +4,20 @@ from __future__ import annotations
 
 import copy
 import csv
+import json
 
 import pytest
 
 from snowagent.obs.caaml import parse_caaml_v6, xml_kind
-from snowagent.obs.caaml_write import aspect, ct_score, ect_score, export, read_back_problems, to_caaml
+from snowagent.obs.caaml_write import (
+    _precip_code,
+    aspect,
+    ct_score,
+    ect_score,
+    export,
+    read_back_problems,
+    to_caaml,
+)
 
 TZ = "Etc/GMT+7"
 
@@ -133,3 +142,37 @@ def test_export_lists_what_it_cannot_convert_and_updates(tmp_path):
     assert (rep["new"], rep["removed"]) == (1, 1) and (out / "mine.txt").is_file()
     assert export([renamed], out, TZ)["new"] == 0
     assert len(list(csv.DictReader(open(out / "manifest.csv")))) == 1
+
+
+def test_the_file_says_how_a_date_was_settled(tmp_path):
+    for flags, want in ((["date_order_resolved_by_filename:3/2/2001"], "writes the date as 3/2/2001"),
+                        (["date_ambiguous:11/1/2001:a|b", "date_from_filename"], "Date doubtful: the file says 11/1/2001"),
+                        (["time_from_file_date_from_filename"], "The date is from the file's name"),
+                        (["file_date_2005-01-03_differs_from_filename_2005-01-04"], "To check: file date 2005-01-03")):
+        assert want in written(tmp_path, REC | {"flags": flags})[0].read_text()
+
+
+def test_precipitation_codes():
+    light = ("Snow - 1 cm/hr", "Snow, Light 1 cm/hr", "S1", "S-1", "Snow <0.5cm/hr", "Snow Very Light")
+    assert {_precip_code(x) for x in light} == {"-SN"}
+    assert [_precip_code(x) for x in ("Snow 2cm/hr", "S2", "NO", "Nil Light", "Rain", "Mixed Rain and Snow", None)] == [
+        "SN", "SN", "Nil", "Nil", "RA", "RASN", None]
+
+
+def test_corrections_reach_the_file_and_not_the_record(tmp_path):
+    fixes = tmp_path / "fixes.json"
+    fix = {"hardness": [{"top_cm": 100, "bottom_cm": 70.5, "was": "F", "is": "4F"},
+                        {"top_cm": 70, "bottom_cm": 0, "was": "K", "is": "P"}],  # no longer the misread value: left alone
+           "tests_missed": [a_test("CT", "CT23 SP", "CT23", 23, 40, "SP"),
+                            a_test("ECT", "ECTP14", "ECTP14", 14, 70)]}  # already in the record: not added twice
+    copy_of = copy.deepcopy(REC) | {"profile_id": "copy", "source_sha256": "f" * 64}
+    fixes.write_text(json.dumps({"pits": {REC["source_sha256"]: fix, "f" * 64: {"same_pit_as": REC["profile_id"]}}}))
+    before = copy.deepcopy(REC)
+    rep = export([REC, copy_of], tmp_path / "out", TZ, corrections=fixes)
+    f = tmp_path / "out" / "2025-2026" / f"{REC['profile_id']}.caaml"
+    assert REC == before and rep["read_back_problems"] == {} and "same pit as" in rep["not_converted"]["copy"]
+    assert [ly["hardness"] for ly in parse_caaml_v6(f, TZ)["layers"]] == ["4F", "F-", "4F+"]
+    text = f.read_text()
+    assert "100-70.5 cm is 4F, first read as F" in text and "Test added from the sheet" in text
+    got = [(t["result"], t["height_cm"]) for t in parse_caaml_v6(f, TZ)["tests"]]
+    assert ("CT23", 40) in got and got.count(("ECTP14", 70)) == 1
