@@ -399,6 +399,8 @@ def words(res: dict[str, dict], lead: str, name: str, today: dt.date) -> str:
         out += ["", f"Beside it, for information, with an avalanche day meaning {LINES[other]}: evolved over today's {_pm(o['over_today'])}, "
                 f"weather + evolved over weather + today's {_pm(o['adds_beside_weather'])}, answer: {o['answer']}."]
     out += ["", "- The marks were set on 1 January 2027, before any real record was read.",
+            "- On invented records this tool never said yes where nothing was planted, and it confirmed gains of about 0.07 and more. "
+            "A no or a can't tell does not rule out a smaller gain.",
             "- The evolved settings are in settings.json in this folder. They stay in the vault unless you decide to export them; that is a separate step.",
             "- Records also show where people looked and did control work, so a quiet day is only as quiet as the looking was.",
             "- Fatality-related records were left out, and the days on your list were not counted either way.",
