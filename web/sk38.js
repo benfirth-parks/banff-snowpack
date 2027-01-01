@@ -87,6 +87,10 @@
     S.lows = S.days.map((d) => lowest(d[2]));
     let last = S.days.length - 1; while (last > 0 && S.days[last][3]) last--;  // the newest day that is not forecast
     S.day = Math.max(0, last);
+    if (S.days.length && Date.now() - Date.parse(S.days[last][0]) > 10 * 864e5) {  // a finished season opens on its lowest reading
+      let best = null; S.lows.forEach((lo, i) => { if (lo && (best == null || lo[0] < S.lows[best][0])) best = i; });
+      if (best != null) S.day = best;
+    }
     const sl = $("sk-slider"); sl.max = Math.max(0, S.days.length - 1);
     const q = new URLSearchParams(); q.set(plot ? "site" : "spot", S.key.slice(S.key.indexOf(":") + 1)); if (plot) q.set("season", S.season);
     history.replaceState(null, "", "?" + q);
@@ -123,7 +127,7 @@
       for (const [cm, g, v] of d[2]) {
         const y1 = G.y(z + cm), y0 = G.y(z); z += cm;
         c.fillStyle = S.by === "v" ? colour(v) : gcol(g);
-        c.fillRect(x0, y1, bw, Math.max(0.6, y0 - y1));
+        c.fillRect(x0, y1, bw, Math.max(0.6, y0 - y1) + 0.5);  // a little overlap: no hairlines between layers
       }
     });
     c.globalAlpha = 1;
@@ -213,7 +217,7 @@
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px"; svg.style.maxWidth = w + "px";
     const t = 22, b = 12, Y = (z) => t + (h - t - b) * (1 - z / total), x0 = 44, cw = Math.min(90, w * 0.18), bx = x0 + cw + 18, bw = w - bx - 56;
     const X = (v) => bx + bw * Math.min(LINE_TOP, v) / LINE_TOP;
-    let s = `<text x="${x0}" y="12">Snow type</text><text x="${bx}" y="12">Skier reading of each layer (longer bar = higher)</text>`;
+    let s = `<text x="${x0}" y="12">Snow type</text><text x="${bx}" y="12">Skier reading by layer</text>`;
     const step = total > 250 ? 50 : total > 100 ? 25 : total > 40 ? 10 : 5;
     for (let v = 0; v <= total; v += step) s += `<text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
     for (let v = 0; v <= LINE_TOP; v++) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${h - b}" stroke="var(--grid)"/><text x="${X(v)}" y="${h - 1}" text-anchor="middle">${v === LINE_TOP ? v + "+" : v}</text>`;
@@ -221,8 +225,8 @@
     L.forEach(([cm, g, v], k) => {
       const y1 = Y(z + cm), y0 = Y(z), hh = Math.max(0.8, y0 - y1);
       const same = k > 0 && gkey(L[k - 1][1]) === gkey(g);
-      s += `<rect x="${x0}" y="${y1}" width="${cw}" height="${hh}" fill="${gcol(g)}"/>` + (same ? "" : `<line x1="${x0}" x2="${x0 + cw}" y1="${y0}" y2="${y0}" stroke="${Snow.EDGE}" stroke-width="0.7"/>`);
-      if (v != null) { s += `<rect x="${bx}" y="${y1}" width="${Math.max(2, X(v) - bx)}" height="${hh + 0.3}" fill="${colour(v)}"/>`; edge.push([Math.max(bx + 2, X(v)), y0, y1]); }
+      s += `<rect x="${x0}" y="${y1}" width="${cw}" height="${hh + 0.5}" fill="${gcol(g)}"/>` + (same ? "" : `<line x1="${x0}" x2="${x0 + cw}" y1="${y0}" y2="${y0}" stroke="${Snow.EDGE}" stroke-width="0.7"/>`);
+      if (v != null) { s += `<rect x="${bx}" y="${y1}" width="${Math.max(2, X(v) - bx)}" height="${hh + 0.5}" fill="${colour(v)}"/>`; edge.push([Math.max(bx + 2, X(v)), y0, y1]); }
       else { s += `<rect x="${bx}" y="${y1}" width="${bw}" height="${hh + 0.3}" fill="${NONE}" opacity="0.6"/>`; edge.push([bx, y0, y1]); }
       hits.push([y1, y0, cm, g, v, z]);
       const tr = document.createElement("tr");
