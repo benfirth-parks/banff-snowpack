@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 InfoEx local tools: our readings against the operation's own hazard ratings (ADR-1026)
+- New command `snowagent-infoex ratings`: once, asks whether SK38-CCL across start zones, the slab measure and a size reading each help a fuller weather
+  line put a winter's days in the order the operation's own alpine hazard ratings do. `--columns` first says which rating columns were found. The answer
+  stays in the vault; 2026-27 is not read.
+- The download reader now finds the hazard rating and expected size columns by their names. Built and tested on invented ratings only; not run on real
+  records. Tools version `infoex-local-13`. No model, score, site or forecast change.
+
 ## 2027-01-01 InfoEx local tools: evolve the SK38-CCL settings against recorded avalanche days (ADR-1025)
 - New command `snowagent-infoex sk38-evolve`: once, evolves twelve settings of the SK38-CCL calculation so that the reading picks out the days a person
   triggered a persistent slab, judged on hidden winters beside today's reading, plain weather and a chance check. Answer and settings stay in the vault.

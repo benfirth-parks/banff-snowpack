@@ -8199,6 +8199,32 @@ did not help. The records may still be useful in another role than that of a sec
 a gain: extra pits in place of the records gave +0.13. Flawless records still gave -0.15. The sides are offered for the vault run because the owner
 chose to try the training ideas on real records; hidden pits decide. No model, site or forecast change.
 
+## ADR-1026: our instability readings against the operation's own hazard ratings, in the vault (2027-01-01)
+**Context.** Every free ruler for the instability readings has been used, and the public bulletin is blunt. The operation's own assessments are finer: a
+danger rating per elevation band, twice a day, and for each avalanche problem its sensitivity, distribution and expected size. The owner asked for a tool
+(1 January 2027); whether it runs on real records is his separate decision. No AI sees a record or a result.
+**Decision.** `snowagent-infoex ratings` (`infoex/ratings.py`), once. A public file built in the cloud from public weather holds, for every second day of the
+winters 2012-13 to 2025-26, three readings (the share of alpine start zones with SK38-CCL under 1.0, ties broken by the middle value; the locked persistent
+and deep slab ranks of ADR-882 averaged, own winter hidden; the middle depth of the snow above the weakest layer) and 23 weather inputs (snow over 1, 3, 7,
+14 and 30 days, days since snow, depth, a season curve, and the slab measure's own weather columns: wind, drift, temperature, sun). No model runs in the
+vault. A file that goes past 2025-26 is refused, so 2026-27 ratings are not read. The vault side is the day's alpine danger ratings averaged; the
+persistent problem's likelihood rank and expected size are scored the same way for information. The download's rating and size columns are found by their
+names (their headings were never seen); `--columns` says which were found and how many days have a value without scoring, and the owner can name them in
+`settings.yaml` (`columns: hazard: rating_alp`).
+**Score.** Inside one winter, over every pair of days rated differently, how often the higher-rated day has the higher value. The weather line is a ridge
+fit on the other winters; the question is whether adding the reading's rank helps. The chance version uses the next winter's reading on the same day of winter.
+**Answer, one per reading.** "Yes" needs a gain of 0.02, a 90% range above zero (28-day blocks redrawn), a chance version gaining less than half, a gain
+above zero in 2022-23 to 2025-26 alone (the readings' designs saw the public bulletins of 2012-22), and, added in the one allowed revision, weather +
+reading ahead in two thirds of the winters and a weather line that itself scores 0.60. "No" needs the range to stay under 0.02.
+**Test.** Invented ratings on the real readings file, marks written first (`lab/analysis/vault-hazard-ratings-2027-01-01/test-card.md`). First run: planted
+gains of 0.04 were found 98 to 100 times in 100, but pure-chance ratings got "yes" 7, 2 and 7 times in 100 (allowed 5). After the revision, on the same
+seeds: no "yes" in 400 sets with nothing of ours in them (chance, calendar, weather with thresholds and memory, the slab measure's weather part), 1 in 100
+on a fifth kind with a weak weather link; planted 0.04 found 99, 100 and 98 times in 100 with no wrong "no"; planted 0.02 found 31 to 45 times with a wrong
+"no" 10 to 21 times; with ratings in only four winters 81 to 97. Both file styles give the direct calculation's answers end to end.
+**Limits.** A rating is the forecasters' judgement, not a count of avalanches, and the same forecasters wrote the public bulletins the readings were
+designed against. The invented ratings are drawn by our own recipe, which is kinder than reality. "Adds to weather" means to this weather line. Research
+and decision support only; nothing here changes the site, the model or any locked entry. Tools version `infoex-local-13`.
+
 ## ADR-1025: evolve the SK38-CCL settings against the recorded avalanches, in the vault (2027-01-01)
 **Context.** The owner's priority is an accurate SK38-CCL reading. Pit tests (an evolution on 695 pits learned only the usual break depth) and public
 bulletins (a fuller weather line matches the reading) are too blunt to hone it against. The records say on which days a person triggered a persistent

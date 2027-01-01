@@ -208,3 +208,26 @@ has no weather for them). Copy that folder to your Mac (outside the vault is fin
 `model_dir:` in `settings.yaml` to it, or pass `--model-dir`.
 
 Research and decision support only. Not an avalanche forecast.
+
+## Our readings against your own hazard ratings (`ratings`, ADR-1026)
+
+Once, for the winters 2012-13 to 2025-26 (2026-27 is not read): does each of three readings (SK38-CCL across the alpine start zones, the persistent and
+deep slab measure, a size reading) help a fuller weather line put a winter's days in the order your own alpine hazard ratings do? The readings come from
+a public file made in the cloud from public weather (`infoex-hazard-readings.npz`, saved to Downloads). No model runs in the vault.
+
+```
+snowagent-infoex ratings /Volumes/InfoEx --columns   # which rating columns were found and how many days have a value; nothing is scored
+snowagent-infoex ratings /Volumes/InfoEx --show      # the single look: the answer is written in the vault's hazard-ratings folder
+```
+
+The rating columns of InfoEx's download are found by their names. If `--columns` names the wrong ones, or none, list the right headings in
+`settings.yaml` and run `--columns` again:
+
+```
+columns:
+  hazard:
+    rating_alp: ["the alpine rating heading"]
+```
+
+The answer is yes, no or can't tell for each reading. It stays in the vault and is for you alone. Research and decision support only, not an avalanche
+forecast.

@@ -42,6 +42,8 @@ LATER = ("2022-2023", "2023-2024", "2024-2025", "2025-2026")   # winters whose p
 LATER_NEED = 2
 MIN_DAYS, MIN_WINTERS = 20, 4
 MARK = 0.02
+MIN_WEATHER = 0.60             # ratings that weather cannot order at all were probably not read properly
+AHEAD = 2 / 3                  # share of the winters in which weather + reading must beat weather
 DRAWS, SEED, BLOCK = 2000, 1026, 28
 RIDGE = 1.0
 
@@ -178,8 +180,8 @@ class Ordered:
         t = np.zeros((draws, len(self.doy)))
         t[:, self.known] = times[:, at]
         diff = self.pairs * (self._wins(ours) - self._wins(base))
-        total = np.einsum("di,ij,dj->d", t, self.pairs, t)
-        return np.where(total > 0, np.einsum("di,ij,dj->d", t, diff, t) / np.maximum(total, 1), np.nan)
+        total = ((t @ self.pairs) * t).sum(1)
+        return np.where(total > 0, ((t @ diff) * t).sum(1) / np.maximum(total, 1), np.nan)
 
 
 def rank_in_winter(v: np.ndarray, season: np.ndarray) -> np.ndarray:
@@ -210,13 +212,14 @@ def other_winter(v: np.ndarray, season: np.ndarray, doy: np.ndarray, winters: li
     return out
 
 
-def verdict(gain: float, low: float, high: float, chance: float, later: float | None) -> str:
-    if gain >= MARK and low > 0 and chance < gain / 2 and later is not None and later > 0:
+def verdict(gain: float, low: float, high: float, chance: float, later: float | None, weather: float = 1.0, ahead: float = 1.0) -> str:
+    """The rule of the test card of 1 January 2027 with its one revision (note 2): the last two conditions."""
+    if gain >= MARK and low > 0 and chance < gain / 2 and later is not None and later > 0 and weather >= MIN_WEATHER and ahead >= AHEAD - 1e-9:
         return "yes"
     return "no" if high < MARK else "can't tell"
 
 
-def judge(r: Readings, x: np.ndarray, y: np.ndarray) -> dict:
+def judge(r: Readings, x: np.ndarray, y: np.ndarray, draws: int = DRAWS) -> dict:
     """One reading on one ruler: does weather + reading order the days of hidden winters better than weather alone?"""
     season = r.season_of_day
     ord_ = {int(w): Ordered(y[season == w], r.doy[season == w]) for w in np.unique(season)}
@@ -227,7 +230,7 @@ def judge(r: Readings, x: np.ndarray, y: np.ndarray) -> dict:
     use = np.isin(season, winters)
     y = np.where(use, y, np.nan)
     rank, chance = rank_in_winter(x, season), rank_in_winter(other_winter(x, season, r.doy, winters), season)
-    per, draws = [], {"adds": [], "chance": []}
+    per, redrawn = [], []
     for k, w in enumerate(winters):
         m, o = season == w, ord_[w]
         base = weather_line(r.weather, y, season, w)[m]
@@ -235,16 +238,17 @@ def judge(r: Readings, x: np.ndarray, y: np.ndarray) -> dict:
         luck = weather_line(r.weather, y, season, w, chance)[m]
         row = {"season": r.seasons[w], "alone": o.score(x[m]), "weather": o.score(base), "with": o.score(with_), "chance": o.score(luck)}
         per.append(row)
-        draws["adds"].append(o.redrawn(with_, base, seed=SEED + k))
+        redrawn.append(o.redrawn(with_, base, draws, seed=SEED + k))
     mean = {k: float(np.mean([p[k] for p in per])) for k in ("alone", "weather", "with", "chance")}
     gain = mean["with"] - mean["weather"]
-    low, high = np.nanpercentile(np.nanmean(draws["adds"], 0), [5, 95])
+    low, high = np.nanpercentile(np.nanmean(redrawn, 0), [5, 95])
     late = [p["with"] - p["weather"] for p in per if p["season"] in LATER]
     later = float(np.mean(late)) if len(late) >= LATER_NEED else None
     luck = mean["chance"] - mean["weather"]
-    return res | {"answer": verdict(gain, float(low), float(high), luck, later), "scores": mean, "gain": gain, "range": [float(low), float(high)],
+    ahead = int(sum(p["with"] > p["weather"] for p in per))
+    return res | {"answer": verdict(gain, float(low), float(high), luck, later, mean["weather"], ahead / len(per)), "scores": mean, "gain": gain, "range": [float(low), float(high)],
                   "chance_gain": luck, "later_gain": later, "later_winters": len(late),
-                  "winters_ahead": int(sum(p["with"] > p["weather"] for p in per)), "by_winter": per}
+                  "winters_ahead": ahead, "by_winter": per}
 
 
 # ------------------------------------------------------------------------------------------------------------- the answer
@@ -265,7 +269,7 @@ def words(res: dict[str, dict[str, dict]], name: str, today: dt.date) -> str:
     out += ["", "Score: inside one winter, over every pair of days you rated differently, how often the day rated higher also had the higher reading "
             "(0.50 = coin toss, 1.00 = always). The weather line is fitted on the other winters only.", ""]
     for ruler, title in RULERS.items():
-        rows = res[ruler]
+        rows, weak = res[ruler], False
         first = next(iter(rows.values()))
         out += [f"## Ruler: {title}" + (" (this one carries the answers)" if ruler == LEAD else " (for information)"), "",
                 f"{first['rated_days']} days with a value, {len(first['winters'])} winters counted.", ""]
@@ -277,11 +281,15 @@ def words(res: dict[str, dict[str, dict]], name: str, today: dt.date) -> str:
         for k, r in rows.items():
             s = r["scores"]
             later = "too few" if r["later_gain"] is None else f"{r['later_gain']:+.3f}"
+            weak = weak or s["weather"] < MIN_WEATHER
             out.append(f"| {READINGS[k]} | {s['alone']:.3f} | {s['weather']:.3f} | {s['with']:.3f} | {r['gain']:+.3f} | {r['range'][0]:+.3f} to {r['range'][1]:+.3f} "
-                       f"| {r['chance_gain']:+.3f} | {later} | {r['winters_ahead']} of {len(r['winters'])} | {r['answer']} |")
+                       f"| {r['chance_gain']:+.3f} | {later} | {r['winters_ahead']} of {len(r['winters'])} | {r['answer'] if ruler == LEAD else 'not judged'} |")
         out.append("")
-    out += [f"- Yes needs a gain of {MARK:+.2f} or more, a range above zero, a chance version that gains less than half as much, and a gain above zero in the "
-            f"winters 2022-23 to 2025-26 by themselves. No needs a range that stays under {MARK:+.2f}. These marks were set on 1 January 2027, before any real record was read.",
+        if weak and ruler == LEAD:
+            out += [f"**Weather alone scored under {MIN_WEATHER:.2f} on this ruler. Ratings normally follow weather, so the rating columns may not have been read properly: "
+                    "check them with `--columns` before trusting anything on this page.**", ""]
+    out += [f"- Yes needs a gain of {MARK:+.2f} or more, a range above zero, a chance version that gains less than half as much, a gain above zero in the "
+            f"winters 2022-23 to 2025-26 by themselves, weather + reading ahead in at least two thirds of the winters, and a weather line that itself scores {MIN_WEATHER:.2f} or more. No needs a range that stays under {MARK:+.2f}. These marks were set on 1 January 2027, before any real record was read.",
             "- The chance version is the same reading taken from the next winter on the same day of winter.",
             "- \"Alone\" is the reading by itself. A reading can score well alone and still add nothing, because weather already says the same.",
             "- The winter 2026-27 was not read. The July 2027 tests do not change because of this answer.",

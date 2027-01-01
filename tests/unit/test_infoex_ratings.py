@@ -88,6 +88,8 @@ def test_the_marks():
     assert R.verdict(0.03, 0.01, 0.05, 0.0, None) == "can't tell"
     assert R.verdict(0.03, -0.01, 0.05, 0.0, 0.01) == "can't tell" and R.verdict(0.019, 0.01, 0.03, 0.0, 0.01) == "can't tell"
     assert R.verdict(0.0, -0.01, 0.019, 0.0, 0.0) == "no"
+    assert R.verdict(0.03, 0.01, 0.05, 0.0, 0.01, weather=0.59) == "can't tell"   # ratings that weather cannot order were probably misread
+    assert R.verdict(0.03, 0.01, 0.05, 0.0, 0.01, ahead=0.6) == "can't tell" and R.verdict(0.03, 0.01, 0.05, 0.0, 0.01, 0.6, 2 / 3) == "yes"
 
 
 def _rate(r, weights, seed=0, noise=0.5):
