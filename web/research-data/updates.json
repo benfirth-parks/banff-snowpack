@@ -4,6 +4,101 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2027-01-01",
+   "written_utc": "2027-01-01T13:38:04Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "dab696a510",
+    "settings_fingerprint": "a061ede237",
+    "chosen_utc": "2026-12-29T23:53:11+00:00",
+    "changed": false,
+    "previous_id": null,
+    "settings_changed": []
+   },
+   "items": [
+    {
+     "kind": "site",
+     "text": "The site was reorganised: a five-item menu; a Today page with one card per plot (snow depth, the profile on a height scale shared by all plots, the layer to watch first, the depth in three days, and whether the pack is thin or deep for the date); a Profiles page with one comparison at the top and four tabs; a Map page led by the map with three controls; Instability, Weak layers and Deep slab showing readings first; and a short Research page, with every test, table and chart kept uncut on a separate full test record. Display only; no model, data or score changed.",
+     "verdict": "kept",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "Every profile on the site now uses the grain colours of the AWSOME forecasting dashboards, with a thin outline so pale colours show on white; new snow and graupel share a colour. The five older regional map settings were retired from the site, reducing the map files from 77 to 15 MB. Drawing and display only.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "model",
+     "text": "The regional map, the stability check and the issued regional forecasts now use SK38-CCL, computed on the evolved model's layers, in place of the random-forest instability model (Mayer et al., 2022). On 698 past pits the layer it selects lies within 10 cm of a test failure in 44.6% of cases, against 33.5% for the replaced model and 33.7% for a random depth, but 57.4% for the plain skier stability index and 55.1% for depth alone, so it is not described as finding the weak layer. It ranks considerable-or-higher days about as well as three-day snowfall (0.675 against 0.693).",
+     "verdict": "kept",
+     "important": true,
+     "source": "sk38-ccl-2026-12-31"
+    },
+    {
+     "kind": "test",
+     "text": "Across 669 start zones over ten past winters, SK38-CCL ranks the days public bulletins rated persistent slabs likely at 0.82 (0.5 is chance, 1 perfect), against 0.70 for snowfall and 0.67 for the time of winter, although at a single pit it cannot tell a touchy layer from a stubborn one. First cut-offs: in the alpine, values under 1.0 in at least 7% of start zones. A grain size grown in the model was tried as an input and beside it, and not kept.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "Published ways of choosing the critical layer with the skier stability index were tested on 698 past pits over 24 winters. None beat depth alone, even on the observers' own layers: a layer within 10 cm of a test failure was chosen in 58.6% of pits by depth alone, 54.8% by the lowest index and 57.9% by the published candidate recipe, which fell to 48.2% on the evolved model's layers. The lowest index picks a layer just below ski penetration in 70% of pits, so it acts mainly as a depth pick.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "sk38-accuracy-2026-12-31"
+    },
+    {
+     "kind": "test",
+     "text": "A research hazard number was built for 3,342 start zones in 683 hexagons of 2.5 km, with the evolved model run at 669 start zones over ten past winters (2012-13 to 2021-22) and each winter withheld from the fit in turn. Adding the modelled snowpack to a fuller weather description raised the ranking of considerable-or-higher days from 0.794 to 0.808 (+0.014, 90% range +0.005 to +0.023; 8 of 10 winters). It detects rises in danger less well than three-day snowfall (0.569 against 0.646) and reads too high on quiet days, so it is not shown on the regional map.",
+     "verdict": "info",
+     "important": false,
+     "source": "start-zone-hazard-2026-12-31"
+    },
+    {
+     "kind": "data",
+     "text": "Each observed pit record can now be written as a CAAML v6 snow profile file for standard snow profile software (1,224 of 1,233 pits; nine lack a date or layers), all valid against the published schema. An audit corrected the grain subtype of 46 layers in 33 pits, without changing any main grain type or score, and turned seven 1998-99 pits that had been stored upside down; none is at a study plot or among the lab cases.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "test",
+     "text": "Two further retrainings from a wide start passed a reduced check against standard SNOWPACK on three winters withheld from training (pooled project composite 0.667 and 0.661 against 0.525, three wins each) but lost to the current evolved model in all three winters (-0.9 and -1.5 points). The hardness correction in use had been fitted on those winters, so a cleaner recheck is queued; not adopted.",
+     "verdict": "no gain",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Three-day forecasts of the evolved model against the plot sensors (80 day-1 checks, kept as issued): the day-1 change in snow depth missed by 1.8 cm on average against 3.6 cm for assuming no change, and day 3 by 3.6 against 5.8 cm; day-1 air temperature missed by 2.9 °C. On snow days the day-1 forecasts gave 61 of the 118 cm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Snow load against the Goat's Eye snow pillow: the evolved model holds 199 mm of water against 187 mm measured (6% heavier), above the usual gap for the month, with mean density 214 against 212 kg/m³. Over the last seven days the model added 21 mm and the pillow 18 mm, and on six loading days the day-1 forecasts gave 40 of the 50 mm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Regional map against this winter's field profiles (13 pits, scored on the map as issued on each pit's day): unchanged from 31 December, with the modelled layer type matching 77.6% of pit depth against 80.3% for the fixed reference picture, mean depth 16.0 cm short, and 15 of 16 pit weak layers present, none extra; none of 7 buried surface hoar layers resolved. Against 56 public backcountry reports: facets agree 32 of 33, snow depth 13 of 22, crusts 7 of 15, depth hoar 8 of 11, surface hoar 0 of 21.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    }
+   ],
+   "references": [
+    "Mayer, S., van Herwijnen, A., Techel, F., and Schweizer, J. (2022). A random forest model to assess snow instability from simulated snow stratigraphy. The Cryosphere, 16, 4593-4615. doi:10.5194/tc-16-4593-2022"
+   ]
+  },
+  {
    "date": "2026-12-31",
    "written_utc": "2026-12-31T13:38:12Z",
    "main_model": {
