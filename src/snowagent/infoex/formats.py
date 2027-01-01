@@ -78,6 +78,7 @@ ALIASES: dict[str, dict[str, list[str]]] = {
         "likelihood": ["Likelihood", "Likelihood of Avalanches"],
         "size_min": ["Size Min", "Min Size", "Expected Size Min", "Size (min)"],
         "size_max": ["Size Max", "Max Size", "Expected Size Max", "Size (max)"],
+        "rating": ["Hazard Rating", "Danger Rating", "Rating", "Hazard", "Danger"],
     },
     "weather": {
         "hs_cm": ["HS", "HS (cm)", "Height of Snow", "Snow Depth"],
@@ -111,6 +112,7 @@ class Table:
     unknown_headings: list[str]
     bad_cells: dict[str, int]  # field -> count of cells that would not parse (values never kept)
     shapes: dict[str, dict[str, int]] = field(default_factory=dict)  # column -> how its cells are written, as counts
+    used: list[str] = field(default_factory=list)  # headings found by their name rather than from a fixed list (names only)
 
 
 def _field_map(kind: str, extra: dict[str, dict[str, list[str]]] | None) -> dict[str, list[str]]:
@@ -217,7 +219,7 @@ def read_folder(folder: Path, fake: bool, extra=None) -> list[Table]:
         if fake:
             check_fake_file(p)
         try:
-            out += read_download(p) if is_download(p) else [read_table(p, extra)]
+            out += read_download(p, extra) if is_download(p) else [read_table(p, extra)]
         except VaultError as e:  # one message for all files, not only the first
             unread.append(str(e))
     if unread:

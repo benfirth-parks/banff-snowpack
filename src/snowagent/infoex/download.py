@@ -20,7 +20,15 @@ from pathlib import Path
 import pandas as pd
 
 from snowagent.infoex.guard import VaultError
-from snowagent.infoex.terms import MONTHS, date_in_name, grain_family, problem_rank, season_of, split_tests
+from snowagent.infoex.terms import (
+    MONTHS,
+    date_in_name,
+    grain_family,
+    hazard_rating,
+    problem_rank,
+    season_of,
+    split_tests,
+)
 
 MARK = re.compile(r"^\*{4}\s*(\w+)\s*\*{4}$")
 SKIPPED = {"fieldSummary", "avalancheSummary", "locationStatus"}  # nothing the checks use
@@ -59,6 +67,48 @@ KIND = {"snowpackDescription": "pwl", "avalanche": "avalanche", "snowpack": "tes
         "avProblems": "hazard", "hazardRating": "hazard"}
 
 
+BAND_WORDS = {"Alp": {"alp", "alpine"}, "TL": {"tl", "tln", "treeline"}, "BTL": {"btl", "below"}}
+RATING_WORDS = {"rating", "hazard", "danger"}
+NOT_A_RATING = {"aspect", "elevation", "comment", "comments", "confidence", "trend", "tomorrow", "outlook", "forecast", "next", "uuid", "id"}
+
+
+def _words(heading: str) -> list[str]:
+    """``hazardRatingAlpine`` and ``Hazard rating (alpine)`` -> hazard, rating, alpine."""
+    return [w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", heading)]
+
+
+def rating_columns(heads: list[str], extra=None) -> dict[str, list[str]]:
+    """Band -> the hazardRating table's columns that hold that band's danger rating, found by their names (ADR-1026). The owner's own
+    list under ``columns: hazard: rating_alp`` (``rating_tl``, ``rating_btl``) in settings.yaml comes first when given."""
+    out: dict[str, list[str]] = {}
+    for band, words in BAND_WORDS.items():
+        own = [h for h in ((extra or {}).get("hazard") or {}).get(f"rating_{band.lower()}", []) if h in heads]
+        if own:
+            out[band] = own
+            continue
+        fit = []
+        for h in heads:
+            w = set(_words(h))
+            if h.lower().startswith("avproblem") or w & NOT_A_RATING or not w & words:
+                continue
+            if band == "TL" and w & BAND_WORDS["BTL"]:
+                continue
+            fit.append((bool(w & RATING_WORDS), h))
+        named = [h for r, h in fit if r]
+        out[band] = named or [h for _, h in fit]
+    return out
+
+
+def size_columns(heads: list[str]) -> dict[int, list[str]]:
+    """Problem number -> its columns that hold an expected size."""
+    out: dict[int, list[str]] = {}
+    for h in heads:
+        m = re.match(r"avProblem(\d+)_(.+)$", h)
+        if m and "size" in _words(m.group(2)) and 1 <= int(m.group(1)) <= MAX_PROBLEMS:
+            out.setdefault(int(m.group(1)), []).append(h)
+    return out
+
+
 def is_download(path: Path) -> bool:
     """Whether the first line with anything on it (after a ``#`` line) opens a stacked table."""
     with open(path, encoding="utf-8-sig", errors="replace") as fh:
@@ -67,6 +117,12 @@ def is_download(path: Path) -> bool:
             if s and not s.startswith("#"):
                 return bool(MARK.match(s))
     return False
+
+
+def parse_size(v) -> float | None:
+    from snowagent.infoex.formats import parse_size as read
+
+    return read(v)
 
 
 def filled(v) -> bool:
@@ -105,8 +161,9 @@ def temperature(text) -> float | None:
     return float(m.group(0)) if m else None
 
 
-def _read(path: Path) -> tuple[dict[str, list[dict]], dict[str, int]]:
-    """(table -> records holding only the listed fields as text, table -> records whose cells do not line up)."""
+def _read(path: Path, extra=None, found: dict | None = None) -> tuple[dict[str, list[dict]], dict[str, int]]:
+    """(table -> records holding only the listed fields as text, table -> records whose cells do not line up). ``found`` takes the names
+    of the rating and size columns of the hazardRating table, and of its other columns that were not read."""
     tables: dict[str, list[dict]] = {}
     odd: dict[str, int] = {}
     name = None
@@ -134,6 +191,17 @@ def _read(path: Path) -> tuple[dict[str, list[dict]], dict[str, int]]:
                     raise VaultError(f"{path.name}: the {name} table does not start with its column names.")
                 width = len(heads)
                 want = {f: [heads.index(c) for c in cols if c in heads] for f, cols in COLUMNS[name].items()}
+                if name == "hazardRating":
+                    rated, sized = rating_columns(heads, extra), size_columns(heads)
+                    for band, cols in rated.items():
+                        want.update({f"rating{j}|{band}": [heads.index(c)] for j, c in enumerate(cols)})
+                    for i, cols in sized.items():
+                        want.update({f"size{j}|{i}": [heads.index(c)] for j, c in enumerate(cols)})
+                    if found is not None:
+                        used = {c for cols in (*rated.values(), *sized.values()) for c in cols}
+                        found.setdefault("rating", []).extend(c for cols in rated.values() for c in cols)
+                        found.setdefault("size", []).extend(c for cols in sized.values() for c in cols)
+                        found.setdefault("other", []).extend(h for h in heads if h and h not in used and not h.lower().startswith("avproblem"))
                 tables.setdefault(name, [])
                 continue
             if len(row) > width and any(c.strip() for c in row[width:]):
@@ -166,14 +234,32 @@ def _hazard(name: str, recs: list[dict]) -> list[dict]:
             if not r.get("problem" + s):
                 continue
             pid = r.get("rec" + s) or f"{r['rec']}{s}"
+            sizes = [v for v in (parse_size(x) for k, x in r.items() if k.startswith("size") and k.endswith("|" + s[1:]) and s) if v is not None]
             for band in _bands(r, s) or [None]:
                 used.add(band)
                 out.append({**base, "rec": f"{pid}|{band}", "problem": r["problem" + s], "elev_band": band,
-                            "likelihood_rank": problem_rank(r.get("sensitivity" + s), r.get("distribution" + s))})
+                            "likelihood_rank": problem_rank(r.get("sensitivity" + s), r.get("distribution" + s)),
+                            "size": sum(sizes) / len(sizes) if sizes else None})
         if name == "hazardRating":
             out += [{**base, "rec": f"{r['rec']}|none|{b}", "problem": None, "elev_band": b, "likelihood_rank": None}
                     for b in BANDS.values() if b not in used]
     return out
+
+
+def _ratings(recs: list[dict]) -> tuple[list[dict], int]:
+    """One row per assessment and elevation band with a danger rating; also how many filled-in rating cells could not be read."""
+    out, unread = [], 0
+    for r in recs:
+        if r.get("date_local") is None:
+            continue
+        for band in BANDS.values():
+            cells = [v for k, v in r.items() if k.startswith("rating") and k.endswith("|" + band) and v is not None]
+            got = [x for x in map(hazard_rating, cells) if x is not None]
+            unread += len(cells) - len(got)
+            if got:
+                out.append({"rec": f"{r['rec']}|rating|{band}", "date_local": r["date_local"], "location": r["location"], "elev_band": band,
+                            "rating": sum(got) / len(got)})
+    return out, unread
 
 
 def _tests(recs: list[dict]) -> tuple[list[dict], int]:
@@ -261,11 +347,12 @@ def _shapes(name: str, recs: list[dict]) -> dict[str, dict[str, int]]:
     return out
 
 
-def read_download(path: Path) -> list:
+def read_download(path: Path, extra=None) -> list:
     from snowagent.infoex import plotlike
-    from snowagent.infoex.formats import Table, parse_size
+    from snowagent.infoex.formats import Table
 
-    tables, odd = _read(path)
+    found: dict[str, list[str]] = {}
+    tables, odd = _read(path, extra, found)
     out = []
     for name, recs in tables.items():
         bad: dict[str, int] = {}
@@ -284,6 +371,10 @@ def read_download(path: Path) -> list:
         named = _mentions(name, recs)
         if named and name != "snowpackDescription":
             out.append(Table("pwl", path.name, pd.DataFrame(named), [], {}))
+        if name == "hazardRating":
+            rated, unread = _ratings(recs)
+            out.append(Table("rating", path.name, pd.DataFrame(rated), list(dict.fromkeys(found.get("other", []))), {"rating": unread} if unread else {},
+                             used=list(dict.fromkeys(found.get("rating", []) + found.get("size", [])))))
         if name in ("hazardRating", "avProblems") and (graded := plotlike.assessments(name, recs)):
             out.append(Table(plotlike.KIND, path.name, pd.DataFrame(graded), [], {}))
         if name == "snowpackDescription":

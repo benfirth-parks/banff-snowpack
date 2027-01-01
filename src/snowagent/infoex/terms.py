@@ -76,6 +76,22 @@ def likelihood(text) -> int | None:
     return int(m.group(1)) if m else None
 
 
+RATING = {"low": 1, "moderate": 2, "considerable": 3, "high": 4, "extreme": 5}
+
+
+def hazard_rating(text) -> float | None:
+    """A danger rating as 1 to 5 from a word (``Considerable``), a number (``3``) or both (``3 - Considerable``). A cell naming two
+    levels takes their middle. ``No rating``, ``N/A`` and anything else give None."""
+    if text is None:
+        return None
+    s = str(text).strip().lower()
+    hit = [RATING[w] for w in re.findall("|".join(RATING), s)]
+    if hit:
+        return sum(hit) / len(hit)
+    m = re.fullmatch(r"([1-5])(?:\.0)?", s)
+    return float(m.group(1)) if m else None
+
+
 SENSITIVITY = {"unreactive": 1, "stubborn": 2, "touchy": 4, "reactive": 3}
 DISTRIBUTION = {"isolated": 1, "specific": 2, "widespread": 3}
 

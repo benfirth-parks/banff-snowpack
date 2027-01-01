@@ -18,6 +18,8 @@
     snowagent-infoex second-judge /Volumes/InfoEx --show  # from 1 July 2027: did the measure pick out the winter's avalanche days?
     snowagent-infoex second-judge /Volumes/InfoEx --earlier --show   # the same for 2022-23 to 2025-26, open now
     snowagent-infoex sk38-evolve /Volumes/InfoEx --show   # once: can SK38-CCL be evolved to pick out the recorded avalanche days?
+    snowagent-infoex ratings /Volumes/InfoEx --columns    # which hazard rating columns would be read (names and counts only)
+    snowagent-infoex ratings /Volumes/InfoEx --show       # once: do our readings follow your own hazard ratings, beside weather?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -35,6 +37,7 @@ import sys
 from pathlib import Path
 from typing import Annotated
 
+import numpy as np
 import typer
 
 from snowagent.infoex import (
@@ -538,6 +541,48 @@ def sk38_evolve(path: Path,
             out = E.answer(v.root, data, st, file.expanduser(), workers=max(1, workers))
         else:
             typer.echo("This is run once, and it has been. This is the same answer.")
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
+@app.command("ratings")
+def ratings(path: Path,
+            file: Annotated[Path | None, typer.Option("--file", help="the public readings file (default: in Downloads)")] = None,
+            columns: Annotated[bool, typer.Option("--columns", help="Only say which rating columns would be read. No score is made.")] = False,
+            show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """Once: do our instability readings follow your own hazard ratings, beside plain weather? The answer stays in the vault."""
+    from snowagent.infoex import ratings as R
+
+    v = _open(path)
+    st = _settings(v)
+    file = file or Path("~/Downloads/infoex-hazard-readings.npz")
+    try:
+        exclude.require_list(st)
+        out = None if columns else R.existing(v.root, st)
+        if out is None:
+            tables = formats.read_folder(v.incoming, v.fake, st.columns)
+            data, counts, undated = exclude.apply(formats.combine(tables), st)
+            _say_exclusions(counts, undated)
+            used = list(dict.fromkeys(h for t in tables for h in t.used))
+            typer.echo("Rating and size columns read from InfoEx's download, by name: " + (", ".join(used) if used else "none found by name"))
+            readings, _ = R.load(file.expanduser())
+            ys = R.rated_days(data, readings.dates, st)
+            for k, title in R.RULERS.items():
+                typer.echo(f"  Days in the readings file with a value for the {title}: {int(np.isfinite(ys[k]).sum())}")
+            if not np.isfinite(ys[R.LEAD]).any():
+                other = sorted({h for t in tables if t.kind == "rating" for h in t.unknown_headings})
+                _fail("No hazard rating was found, so nothing was scored and the single look is not used up. "
+                      + ("The hazard table's other column names are: " + ", ".join(other) + ". Put the right ones under `columns: hazard: rating_alp:` "
+                         "in settings.yaml." if other else "Is the hazard assessment table in the vault's incoming folder?"))
+            if columns:
+                typer.echo("Nothing was scored. If the columns and counts look right, run it again with --show instead of --columns.")
+                return
+            out = R.answer(v.root, data, st, file.expanduser())
+        else:
+            typer.echo("This check is read once, and it has been. This is the same answer.")
     except guard.VaultError as e:
         _fail(str(e))
     typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))

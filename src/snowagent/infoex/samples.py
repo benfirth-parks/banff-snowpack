@@ -99,6 +99,7 @@ def make(root: Path, seasons: tuple[str, ...] = ("2024-2025", "2025-2026"), seed
                         hz.append({"Date": d.isoformat(), "Elevation Band": band, "Problem": str(prob),
                                    "Likelihood": str(rng.choice(["Unlikely", "Possible", "Likely", "Very likely"])),
                                    "Size Min": "1", "Size Max": str(rng.choice(["2", "2.5", "3"])),
+                                   "Hazard Rating": ["Low", "Moderate", "Considerable", "High"][(d.toordinal() // 7 + len(band)) % 4],
                                    "Comments": "placeholder"})
     write_fake_csv(inc / "avalanche_observations.csv", av, list(av[0]))
     write_fake_csv(inc / "stability_tests.csv", tests, list(tests[0]))
