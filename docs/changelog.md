@@ -5,6 +5,9 @@
 - The reduced clean check of the same winner (0.662 vs 0.525) gave the same picture, so the full run confirms it.
 - Caveat: the starting genomes' training history is not recorded, so the folds may start from agents that saw these winters. Not a promotion. Docs only; no model, score, site or config change.
 
+## 2027-01-01 map page: alpine persistent slab chart, research (ADR-1024)
+- A new folded section on the regional map page: likelihood against size for the alpine, one dot a day since mid November, from the share of alpine start zones where SK38-CCL is under 1.0. Coloured by likelihood step in the danger scale's colours. The daily update adds a day each morning. Research and decision support, not an avalanche forecast or danger rating.
+
 ## 2027-01-01 research: how accurate SK38-CCL is, and first cut-offs of our own (ADR-1022)
 - Test record page: a new part under "Start zones". SK38-CCL cannot tell a touchy layer from a stubborn one at a single pit, but across 669 start zones over ten winters it sorts the forecasters' "likely" persistent-slab days at 0.82 (snowfall 0.70, time of winter 0.67). First cut-offs of our own: alpine, under 1.0 in at least 7% of start zones.
 - Tried and not kept: a grain size grown in the model, fed into SK38-CCL or used beside it. No model, score or reading changed. Research only, decision support, not an avalanche forecast.
