@@ -42,6 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from snowagent.lab.agents import grain_blend, hardness_fix, layer_cuts
 from snowagent.ops.site_agents import NAME, PLOT_CODES
+from snowagent.web import sk38_series
 
 CONFIG = Path("config/site_main_model.json")
 FAMILIES = ("process", "process_melt", "process_settle", "column")  # the lab column model's families (ADR-118/120/136)
@@ -262,10 +263,11 @@ def site_rows(col, g: dict, pit, fix: tuple | None = None, weather_only: tuple |
 
 
 def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], g: dict, new_ext, site_code: str,
-                want) -> tuple[list[dict], pd.Series, list[dict]]:
+                want, sk38_days: dict | None = None) -> tuple[list[dict], pd.Series, list[dict]]:
     """The season as consecutive column runs: from snow-free to the first start pit, then from each pit to the next
     (``starts``: ``start_pits``). Returns the profiles at the hours ``want(time)`` selects (time order), the hourly
-    modelled depth (m) and the pits the runs started from."""
+    modelled depth (m) and the pits the runs started from. ``sk38_days``: filled with each day's 18 UTC column as
+    SK38-CCL layers (``web.sk38_series``, ADR-1025; a display extra that never stops the run)."""
     from snowagent.lab.agents import process as pr
     from snowagent.lab.agents.column import run_hours
 
@@ -301,6 +303,11 @@ def step_season(wx, times: pd.DatetimeIndex, starts: list[tuple[dict, object]], 
                 profiles[key] = {"t": key, "hs": round(col.hs * 100, 1), "swe": round(swe),
                                  "L": site_rows(col, g, pit, (wx, float(wx.t[i]), site_code,
                                                               ts.dayofyear + ts.hour / 24.0), weather_only.get(key))}
+                if sk38_days is not None and ts.hour == sk38_series.DAY_HOUR:
+                    try:
+                        sk38_days[key[:10]] = sk38_series.day(key[:10], col.hs * 100, sk38_series.column_layers(col))
+                    except Exception:  # noqa: BLE001
+                        pass
     return [profiles[k] for k in sorted(profiles)], hs_hourly, used
 
 
@@ -360,7 +367,8 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
     starts = start_pits(pits, site_code, ref)
     every_h = OUTPUT_EVERY_H if measured else 24
     want = (lambda ts: ts.hour % OUTPUT_EVERY_H == 0) if measured else (lambda ts: ts.hour == 18)
-    nowcast, hs_hourly, used = step_season(wx, smet.index, starts, g, new_ext, site_code, want)
+    sk38_days: dict[str, list] = {}  # SK38-CCL by day and layer for its research page (ADR-1025)
+    nowcast, hs_hourly, used = step_season(wx, smet.index, starts, g, new_ext, site_code, want, sk38_days)
     days = pd.date_range(start.floor("D"), end.floor("D"), freq="D")
     hs_daily = hs_hourly.resample("D").mean()
     pit_scores = []
@@ -417,6 +425,7 @@ def run_main_season(plot: str, y: int, model: MainModel, now: pd.Timestamp | Non
             "daily": {"d0": days[0].strftime("%Y-%m-%d"),
                       "hs_model": [None if pd.isna(v) else round(v * 100, 1) for v in hs_daily.reindex(days)]},
             "pits": pit_scores} | ({"_deep_slab": deep_slab} if deep_slab is not None else {}) | (
+        {"_sk38": [sk38_days[k] for k in sorted(sk38_days)]} if sk38_days else {}) | (
         {"_spread": spread_out} if spread_out is not None else {}) | (
         {"_ten_day": ten_day_out} if ten_day_out is not None else {}) | (
         {"_forecasts": main_forecasts(plot, cfg, unit, smet, wx, ref, starts, g, new_ext, site_code,
@@ -550,7 +559,7 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
         return {"model": None, "plots": {}, "warnings": warnings}
     built: dict[str, list[str]] = {}
     fc_built: list[str] = []
-    deep_built = False
+    deep_built = sk38_built = False
     ranges: dict[str, dict] = {}  # ADR-690: each plot's ten-day range
     for yy in seasons or [y]:
         season = f"{yy}-{yy + 1}"
@@ -581,6 +590,13 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
 
                     ds.write_season(out_dir.parent / "research-data" / "deep_slab", plot, season, run, deep)
                     deep_built = True
+                except OSError:
+                    pass
+            sk = run.pop("_sk38", None)  # SK38-CCL by day and layer (ADR-1025)
+            if sk:
+                try:
+                    sk38_series.write_plot(out_dir.parent / "research-data" / "sk38", plot, season, run, sk)
+                    sk38_built = True
                 except OSError:
                     pass
             td = run.pop("_ten_day", None)
@@ -617,6 +633,8 @@ def build_main(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: P
         from snowagent.web import deep_slab as ds
 
         ds.write_index(out_dir.parent / "research-data" / "deep_slab", dict(SITES))
+    if sk38_built:
+        sk38_series.write_index(out_dir.parent / "research-data" / "sk38", dict(SITES))
     index = {"label": LABEL, "generated_utc": now.isoformat(timespec="seconds"),
              "model": {"id": genome.agent_id, "name": model.name, "family": genome.family.value,
                        "genome_hash": genome.genome_hash, "source": model.source.model_dump(),

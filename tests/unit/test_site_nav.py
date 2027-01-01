@@ -63,8 +63,8 @@ def test_old_front_page_links_still_land() -> None:
 
 
 def test_instability_pages_share_tabs() -> None:
-    """ADR-1010: the three instability pages carry the same tabs, each marking itself."""
-    pages = ("instability.html", "weak-layers.html", "deep-slab.html")
+    """ADR-1010, ADR-1025: the four instability pages carry the same tabs, each marking itself."""
+    pages = ("instability.html", "weak-layers.html", "deep-slab.html", "sk38.html")
     for name in pages:
         tabs = re.search(r'<nav class="tabs".*?</nav>', (WEB / name).read_text(encoding="utf-8"), re.S).group(0)
         assert re.findall(r'href="([^"]+)"', tabs) == list(pages)
