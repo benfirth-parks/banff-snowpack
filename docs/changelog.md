@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01 pit files: grain types left blank by the chart reading, filled in the CAAML files only (ADR-1026)
+- An outside check of 50 chart pits found no wrong value. It did find grain symbols the first reading had left blank. Those, and the same two symbols on 11 other pits, are now filled in the CAAML files (16 layers), with three second grain sizes added to layer notes. Listed in `observations/caaml_corrections.json`.
+- The pit records behind training and scoring are unchanged, so no score or model output changes.
+
 ## 2027-01-01 instability pages: the skier reading (SK38-CCL) through the season and by layer (ADR-1025)
 - A new "Skier reading" tab under Instability. Pick a study plot or a named place from the regional map and see the whole season as a picture, one column a day, each layer coloured by its SK38-CCL reading (or by snow type); the lowest reading each day as a line; and any one day as a profile with a bar per layer. The map's place panel links to it.
 - The number itself is unchanged and is still research: the page draws no cut-off and says the reading is not yet shown to beat the weather record. No model, score or site data file changed. Decision support only, not an avalanche forecast.

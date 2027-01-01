@@ -296,8 +296,8 @@ def with_sheet_details(o: dict, source: Path | None = None) -> tuple[dict, dict]
 
 
 def corrected(o: dict, fix: dict | None) -> tuple[dict, str | None]:
-    """The record with misread hardness values put right and tests the chart reading missed added, and a sentence for
-    the file. A value that is no longer the misread one is left alone, and so is a test the record now holds.
+    """The record with misread hardness values put right, grain types and second grain sizes the chart reading left
+    blank filled, and tests it missed added, and a sentence for the file. A value that is no longer the misread one is left alone, and so is a test the record now holds.
     ValueError for a second copy of a pit under a wrong date."""
     if not fix:
         return o, None
@@ -310,6 +310,20 @@ def corrected(o: dict, fix: dict | None) -> tuple[dict, str | None]:
                 ly["hardness"] = h["is"]
                 notes.append(f"{_n(h['top_cm'])}-{_n(h['bottom_cm'])} cm is {h['is']}, first read as {h['was']}")
     said = [f"Hardness corrected against the sheet: {'; '.join(notes)}."] if notes else []
+    forms = []
+    for g in fix.get("grain_form", []):  # a symbol the first reading left blank; only a blank is filled
+        key = "grain_form_2" if g.get("secondary") else "grain_form"
+        for ly in layers:
+            if (ly["top_cm"], ly["bottom_cm"]) == (g["top_cm"], g["bottom_cm"]) and not ly.get(key):
+                ly[key] = g["is"]
+                forms.append(f"{_n(g['top_cm'])}-{_n(g['bottom_cm'])} cm {'second type ' if g.get('secondary') else ''}"
+                             f"is {g['is']}")
+    if forms:
+        said.append(f"Grain type filled from the sheet's symbol, left blank in the first reading: {'; '.join(forms)}.")
+    for g in fix.get("grain_size_2", []):  # the size in brackets on the sheet, for the layer's note
+        for ly in layers:
+            if (ly["top_cm"], ly["bottom_cm"]) == (g["top_cm"], g["bottom_cm"]) and not ly.get("grain_size_2_mm"):
+                ly["grain_size_2_mm"] = g["mm"]
     tests = list(o.get("tests") or [])
     for t in fix.get("tests_missed", []):
         if not any((x.get("result"), x.get("height_cm")) == (t["result"], t["height_cm"]) for x in tests):
