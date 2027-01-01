@@ -124,12 +124,18 @@ def test_evolution_moves_toward_a_planted_setting_and_never_ends_below_today(tmp
     winters = E.usable(y, c.season_of_day)
     assert len(winters) == len(SEASONS)
     start = E.score(-c.today, y, c.season_of_day, winters)
-    x, fit = E.evolve(c, y, winters, seed=5, gens=8)
-    assert fit >= start + 0.03
-    assert (x >= E.LOW).all() and (x <= E.HIGH).all()
+    best, fit = E.evolve(c, y, winters, seed=5, gens=8)
+    assert fit >= start + 0.03 and len(best) == E.KEEP
+    assert all((x >= E.LOW).all() and (x <= E.HIGH).all() for x in best)
+    days = E.together(c, best, [0])
+    assert np.isfinite(days[c.season_of_day == 0]).all() and np.isnan(days[c.season_of_day == 1]).all()
+    assert E.score(days, y, c.season_of_day, [0]) > E.score(-c.today, y, c.season_of_day, [0])
     nothing = (np.random.default_rng(2).random(len(y)) < 0.2).astype(int)
     _, fit0 = E.evolve(c, nothing, winters, seed=5, gens=2)
     assert fit0 >= E.score(-c.today, nothing, c.season_of_day, winters)      # today's settings are always in the running
+    only = E.only(c, [2, 3])
+    m = np.isin(c.season_of_day, [2, 3])
+    assert np.allclose(E.readings(only, planted)[m], E.readings(c, planted)[m]) and np.isnan(E.readings(only, planted)[~m]).all()
 
 
 def test_judge_scores_hidden_winters_only_and_says_when_records_are_few(tmp_path):

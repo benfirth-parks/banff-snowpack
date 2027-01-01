@@ -21,8 +21,9 @@ import hashlib
 import json
 import math
 import secrets
+import warnings
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +45,8 @@ STEP = np.array([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.3, 0.5, 0.5, 0.4, 0.5, 0.3])
 LOW, HIGH = X0 - 3 * STEP, X0 + 3 * STEP
 COS, SIN = math.cos(math.radians(38.0)), math.sin(math.radians(38.0))
 SKIER_LINE_N_M, CAP, STABLE = 1226.0, 5.0, 9.0
-POP, KEEP, GENS = 16, 4, 15
+POP, KEEP, GENS = 24, 6, 30
+HOLD = 0.03                     # what a move away from today's settings costs the search, per search step squared, averaged over the settings
 MIN_WINTERS, MIN_YES, MIN_QUIET = 4, 5, 20
 GROUPS = 5
 HUMAN_SIZE, ANY_SIZE = 1.5, 2.0
@@ -73,10 +75,22 @@ class Columns:
     weather: np.ndarray
     table: tuple[float, np.ndarray, np.ndarray]
     today: np.ndarray
+    pick: dict = field(default_factory=dict)
 
     @property
     def dates(self) -> list[dt.date]:
         return [dt.date(int(self.seasons[s][:4]), 9, 15) + dt.timedelta(days=int(d)) for s, d in zip(self.season_of_day, self.doy, strict=True)]
+
+
+def only(c: Columns, winters: list[int]) -> Columns:
+    """The same file with the columns of these winters alone, so that a search reads no more than it is scored on. Other days read as unknown."""
+    keep = np.isin(c.season_of_day[c.day], winters)
+    size = np.diff(np.append(c.start, len(c.a["dz"])))
+    layers = np.repeat(keep, size)
+    start = np.concatenate([[0], np.cumsum(size[keep])[:-1]]).astype(np.int64) if keep.any() else np.zeros(0, np.int64)
+    empty = np.isin(c.season_of_day[c.empty_day], winters)
+    return Columns({k: v[layers] for k, v in c.a.items()}, start, start + (c.kabs - c.start)[keep], c.day[keep], c.zone[keep], c.n_zones,
+                   c.empty_day[empty], c.empty_zone[empty], c.seasons, c.season_of_day, c.doy, c.weather, c.table, c.today)
 
 
 LAYER = ("dz", "lage", "tn", "s0", "g", "tau", "sig", "lrho", "rr", "ci", "pp", "sh", "none", "sunk", "cand")
@@ -104,41 +118,58 @@ def load(f: Path) -> tuple[Columns, str]:
     return c, hashlib.sha256(f.read_bytes()).hexdigest()[:12]
 
 
+def _index(c: Columns) -> dict:
+    """Where the candidate layers are. Only they are read; the layers above them matter through the slab's stiffness alone."""
+    if not c.pick:
+        at = np.flatnonzero(c.a["cand"])
+        size = np.diff(np.append(c.start, len(c.a["dz"])))
+        col = np.repeat(np.arange(len(c.start)), size)[at]
+        first = np.searchsorted(at, c.start)
+        count = np.diff(np.append(first, len(at)))
+        c.pick.update(at=at, col=col, first=np.minimum(first, max(len(at) - 1, 0)), none=count == 0, top=at == c.start[col],
+                      a={k: v[at] for k, v in c.a.items()}, rr3=c.a["rr"].astype(float), dzc=c.a["dz"].astype(float) * COS)
+    return c.pick
+
+
 def readings(c: Columns, x: np.ndarray) -> np.ndarray:
     """The region's reading on each day: each zone's lowest value among its buried persistent layers, then the middle zone. No cut-off."""
-    a = c.a
-    ci = a["ci"].astype(np.int64)
-    strength0 = a["s0"] * np.exp(np.asarray(x[:3])[ci] + x[3] * a["lrho"] + x[11] * a["tn"])
-    sig, tau, dz, rr = a["sig"].astype(float), a["tau"].astype(float), a["dz"].astype(float), a["rr"].astype(float)
-    help_ = math.exp(x[10]) * (8.0e-5 * strength0 + np.where(a["pp"], 0.056 + 2.2e-5 * sig, 0.224))
-    strength = strength0 + sig * np.where(a["sh"], 0.0, help_)
-    strength[a["none"]] = np.nan
-    spare = strength - tau
-    e = 5.07e9 * rr ** x[8]
-    e3 = np.cbrt(e)
-    part = e3 * dz * COS
-    run = np.cumsum(part)
-    before = np.concatenate([[0.0], run])[c.start]          # the sum before each column begins
-    size = np.diff(np.append(c.start, len(dz)))
-    above = run - np.repeat(before, size) - part
-    grain = a["g"] * np.exp(np.array([x[4], x[5], 0.0])[ci] + x[6] * a["lage"])
-    peak, tu, tc = c.table
-    with np.errstate(all="ignore"):
-        h_all = above / e3
-        h_ski = (above - np.repeat(above[c.kabs], size)) / e3
-        wf = 4.6e-9 * (rr * grain * 1e-3 / 0.00125) ** x[7]
-        rc = np.sqrt(wf * h_all * e / (1 - 0.2 ** 2)) * (np.sqrt(tau ** 2 + 2 * sig * spare) - tau) / sig
-        q = spare * math.pi * h_ski / (2.0 * SKIER_LINE_N_M * math.exp(x[9]) * peak)
-        lsk = h_ski * np.interp(np.sqrt(np.clip(1.0 - q, 0.0, 1.0)), tu, tc) / np.sqrt(np.clip(q, 1e-12, None))
-        val = np.where(q < 1.0, np.minimum(rc / lsk, CAP), CAP)
-    val = np.where(a["sunk"] | ~np.isfinite(spare), np.nan, val)
-    val = np.where(spare < 0, 0.0, val)
-    val[c.start] = np.nan
-    low = np.minimum.reduceat(np.where(a["cand"] & np.isfinite(val), val, STABLE), c.start)
+    ix = _index(c)
+    a, at, col = ix["a"], ix["at"], ix["col"]
     table = np.full((len(c.doy), c.n_zones), np.nan)
     table[c.empty_day, c.empty_zone] = STABLE
-    table[c.day, c.zone] = low
-    return np.nanmedian(table, axis=1)
+    if len(at):
+        part = np.cbrt(5.07e9) * ix["rr3"] ** (x[8] / 3.0) * ix["dzc"]         # cube root of stiffness x thickness, every layer
+        run = np.cumsum(part)
+        before = np.concatenate([[0.0], run])[c.start]                           # the sum before each column begins
+        above = run[at] - before[col] - part[at]
+        above_k = (run[c.kabs] - before - part[c.kabs])[col]
+        ci = a["ci"].astype(np.int64)
+        sig, tau, rr = a["sig"].astype(float), a["tau"].astype(float), a["rr"].astype(float)
+        strength0 = a["s0"] * np.exp(np.asarray(x[:3])[ci] + x[3] * a["lrho"] + x[11] * a["tn"])
+        help_ = math.exp(x[10]) * (8.0e-5 * strength0 + np.where(a["pp"], 0.056 + 2.2e-5 * sig, 0.224))
+        spare = strength0 + sig * np.where(a["sh"], 0.0, help_) - tau
+        spare[a["none"]] = np.nan
+        e = 5.07e9 * rr ** x[8]
+        e3 = np.cbrt(e)
+        grain = a["g"] * np.exp(np.array([x[4], x[5], 0.0])[ci] + x[6] * a["lage"])
+        peak, tu, tc = c.table
+        with np.errstate(all="ignore"):
+            h_all, h_ski = above / e3, (above - above_k) / e3
+            wf = 4.6e-9 * (rr * grain * 1e-3 / 0.00125) ** x[7]
+            rc = np.sqrt(wf * h_all * e / (1 - 0.2 ** 2)) * (np.sqrt(tau ** 2 + 2 * sig * spare) - tau) / sig
+            q = spare * math.pi * h_ski / (2.0 * SKIER_LINE_N_M * math.exp(x[9]) * peak)
+            lsk = h_ski * np.interp(np.sqrt(np.clip(1.0 - q, 0.0, 1.0)), tu, tc) / np.sqrt(np.clip(q, 1e-12, None))
+            val = np.where(q < 1.0, np.minimum(rc / lsk, CAP), CAP)
+        val = np.where(a["sunk"] | ~np.isfinite(spare), np.nan, val)
+        val = np.where(spare < 0, 0.0, val)
+        val = np.where(ix["top"] | ~np.isfinite(val), STABLE, val)
+        low = np.minimum.reduceat(val, ix["first"])
+        table[c.day, c.zone] = np.where(ix["none"], STABLE, low)
+    else:
+        table[c.day, c.zone] = STABLE
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)          # a day with no column at all reads as unknown
+        return np.nanmedian(table, axis=1)
 
 
 # ------------------------------------------------------------------------------------------------------------- the records
@@ -210,11 +241,15 @@ def usable(y: np.ndarray, season: np.ndarray) -> list[int]:
     return [int(w) for w in np.unique(season) if (y[season == w] == 1).sum() >= MIN_YES and (y[season == w] == 0).sum() >= MIN_QUIET]
 
 
-def evolve(c: Columns, y: np.ndarray, winters: list[int], seed: int, gens: int = GENS) -> tuple[np.ndarray, float]:
+def evolve(c: Columns, y: np.ndarray, winters: list[int], seed: int, gens: int | None = None) -> tuple[list[np.ndarray], float]:
+    """The best few settings found, best first, and the best one's score. The search is held close to today's settings (``HOLD``): on invented
+    records a free search often ended below today's reading on winters it had not seen."""
+    gens = GENS if gens is None else gens
     rng = np.random.default_rng(seed)
+    c = only(c, winters)
 
     def fit(x):
-        return score(-readings(c, x), y, c.season_of_day, winters)
+        return score(-readings(c, x), y, c.season_of_day, winters) - HOLD * float(np.mean(((x - X0) / STEP) ** 2))
 
     pop = [X0.copy()] + [np.clip(X0 + rng.normal(0, 1, 12) * STEP, LOW, HIGH) for _ in range(POP - 1)]
     f = [fit(x) for x in pop]
@@ -228,8 +263,14 @@ def evolve(c: Columns, y: np.ndarray, winters: list[int], seed: int, gens: int =
             kid = np.where(rng.random(12) < 0.5, best[i], best[j]) + rng.normal(0, 1, 12) * STEP * 0.35 * width * (rng.random(12) < 0.5)
             kids.append(np.clip(kid, LOW, HIGH))
         pop, f = best + kids, bf + [fit(x) for x in kids]
-    k = int(np.argmax(f))
-    return pop[k], float(f[k])
+    order = np.argsort(f)[::-1][:KEEP]
+    return [pop[i] for i in order], float(f[order[0]])
+
+
+def together(c: Columns, best: list[np.ndarray], winters: list[int]) -> np.ndarray:
+    """One number per day from the best few settings: each one's reading ranked inside its winter (1 = least stable), then averaged."""
+    c = only(c, winters)
+    return np.mean([_rank_in_winter(-readings(c, x), c.season_of_day) for x in best], axis=0)
 
 
 def weather_line(c: Columns, y: np.ndarray, hidden: list[int], extra: np.ndarray | None = None) -> np.ndarray:
@@ -244,9 +285,9 @@ def weather_line(c: Columns, y: np.ndarray, hidden: list[int], extra: np.ndarray
 
 
 def _rank_in_winter(v: np.ndarray, season: np.ndarray) -> np.ndarray:
-    out = np.zeros(len(v))
+    out = np.full(len(v), np.nan)
     for w in np.unique(season):
-        m = season == w
+        m = (season == w) & np.isfinite(v)
         out[m] = np.argsort(np.argsort(v[m])) / max(m.sum() - 1, 1)
     return out
 
@@ -254,9 +295,9 @@ def _rank_in_winter(v: np.ndarray, season: np.ndarray) -> np.ndarray:
 def _job(args) -> tuple[list[int], np.ndarray, np.ndarray, list[float]]:
     c, y, y_chance, hidden, winters, seed, gens = args
     train = [w for w in winters if w not in hidden]
-    x, _ = evolve(c, y, train, seed, gens)
-    xc, _ = evolve(c, y_chance, train, seed + 1, gens)
-    return hidden, readings(c, x), readings(c, xc), [float(v) for v in x]
+    best, _ = evolve(c, y, train, seed, gens)
+    luck, _ = evolve(c, y_chance, train, seed + 1, gens)
+    return hidden, together(c, best, hidden), together(c, luck, hidden), [float(v) for v in best[0]]
 
 
 def chance_labels(c: Columns, y: np.ndarray, winters: list[int]) -> np.ndarray:
@@ -270,7 +311,7 @@ def chance_labels(c: Columns, y: np.ndarray, winters: list[int]) -> np.ndarray:
     return out
 
 
-def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int = 1) -> dict:
+def judge(c: Columns, y: np.ndarray, seed: int, gens: int | None = None, workers: int = 1) -> dict:
     """Evolve with groups of winters hidden in turn and score the hidden winters only."""
     winters = usable(y, c.season_of_day)
     res = {"avalanche_days": int((y == 1).sum()), "quiet_days": int((y == 0).sum()), "winters": [c.seasons[w] for w in winters]}
@@ -285,15 +326,16 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
     else:
         done = [_job(j) for j in jobs]
     n = len(y)
+    today_rank = _rank_in_winter(-c.today, c.season_of_day)
     evolved, chance, wx, wx_ev, wx_td, wx_ch = (np.full(n, np.nan) for _ in range(6))
     settings = []
     for hidden, ev, ch, x in done:
         m = np.isin(c.season_of_day, hidden)
-        evolved[m], chance[m] = -ev[m], -ch[m]
+        evolved[m], chance[m] = ev[m], ch[m]
         wx[m] = weather_line(c, y, hidden)[m]
-        wx_ev[m] = weather_line(c, y, hidden, _rank_in_winter(-ev, c.season_of_day))[m]
-        wx_td[m] = weather_line(c, y, hidden, _rank_in_winter(-c.today, c.season_of_day))[m]
-        wx_ch[m] = weather_line(c, y, hidden, _rank_in_winter(-ch, c.season_of_day))[m]
+        wx_ev[m] = weather_line(c, y, hidden, np.where(m, ev, today_rank))[m]   # fitted with today's reading beside weather, read with the evolved one
+        wx_td[m] = weather_line(c, y, hidden, today_rank)[m]
+        wx_ch[m] = weather_line(c, y, hidden, np.where(m, ch, today_rank))[m]
         settings.append(x)
     lines = {"today": -c.today, "evolved": evolved, "chance": chance, "weather": wx, "weather + evolved": wx_ev, "weather + today": wx_td,
              "weather + chance": wx_ch}
@@ -308,11 +350,11 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
         low, high = np.nanpercentile(np.nanmean(draws, 0), [5, 95])
         return {"gain": mean[a] - mean[b], "range": [float(low), float(high)], "winters_ahead": int(sum(per[a][s] > per[b][s] for s in per[a]))}
 
-    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather + today"), gain("weather + chance", "weather + today")
-    passed = own["gain"] >= MARK_OWN and own["range"][0] > 0 and adds["gain"] >= MARK_WEATHER and adds["range"][0] > 0 and luck["gain"] < adds["gain"] / 2
+    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather + today"), gain("weather + evolved", "weather + chance")
+    passed = own["gain"] >= MARK_OWN and own["range"][0] > 0 and adds["gain"] >= MARK_WEATHER and adds["range"][0] > 0 and luck["range"][0] > 0
     failed = own["range"][1] < MARK_OWN or adds["range"][1] < MARK_WEATHER
     return res | {"answer": "yes" if passed else "no" if failed else "can't tell", "scores": mean, "by_winter": per, "over_today": own,
-                  "adds_beside_weather": adds, "chance_adds_beside_weather": luck, "chance_over_today": gain("chance", "today"), "today_adds_to_weather": gain("weather + today", "weather"),
+                  "adds_beside_weather": adds, "over_chance_beside_weather": luck, "chance_adds_beside_weather": gain("weather + chance", "weather + today"), "chance_over_today": gain("chance", "today"), "today_adds_to_weather": gain("weather + today", "weather"),
                   "spread": [float(v) for v in (np.std(settings, 0) / STEP)]}
 
 
@@ -347,7 +389,7 @@ def words(res: dict[str, dict], lead: str, name: str, today: dt.date) -> str:
                 f"- Evolved over today's: {_pm(r['over_today'])}, ahead in {r['over_today']['winters_ahead']} of {len(r['winters'])} winters. "
                 f"Needed: {MARK_OWN:+.2f} with the range above zero.",
                 f"- Weather + evolved over weather + today's: {_pm(r['adds_beside_weather'])}. Needed: {MARK_WEATHER:+.2f} with the range above zero.",
-                f"- Chance check: weather + the chance version over weather + today's: {_pm(r['chance_adds_beside_weather'])}. Needed: less than half of the line above. "
+                f"- Chance check: weather + evolved over weather + the chance version: {_pm(r['over_chance_beside_weather'])}. Needed: the range above zero. "
                 f"(The chance version over today's reading, for information: {_pm(r['chance_over_today'])}.)",
                 f"- For information, weather + today's reading over weather: {_pm(r['today_adds_to_weather'])}.",
                 f"- How far the groups' evolved settings disagree, in search steps (under 1 is steady): {' '.join(f'{v:.1f}' for v in r['spread'])}."]
@@ -374,7 +416,8 @@ def existing(root: Path, st: Settings) -> Path | None:
         return None
 
 
-def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path, workers: int = 1, gens: int = GENS, seed: int | None = None) -> Path:
+def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path, workers: int = 1, gens: int | None = None,
+           seed: int | None = None) -> Path:
     c, name = load(file)
     ys = avalanche_days(data, c.dates, st)
     seed = secrets.randbits(32) if seed is None else seed   # drawn here, never written
@@ -384,7 +427,7 @@ def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path, 
     out.mkdir(parents=True, exist_ok=True)
     today = dt.date.today()
     if "scores" in res[lead]:
-        x, _ = evolve(c, ys[lead], usable(ys[lead], c.season_of_day), seed + 99, gens)
+        x = evolve(c, ys[lead], usable(ys[lead], c.season_of_day), seed + 99, gens)[0][0]
         (out / "settings.json").write_text(json.dumps({"line": lead, "names": NAMES, "start": X0.tolist(),
                                                        "evolved": [float(f"{v:.3g}") for v in x], "columns": name}, indent=1))
     (out / "answer.md").write_text(words(res, lead, name, today))
