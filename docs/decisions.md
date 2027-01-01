@@ -8199,6 +8199,24 @@ did not help. The records may still be useful in another role than that of a sec
 a gain: extra pits in place of the records gave +0.13. Flawless records still gave -0.15. The sides are offered for the vault run because the owner
 chose to try the training ideas on real records; hidden pits decide. No model, site or forecast change.
 
+## ADR-1025: evolve the SK38-CCL settings against the recorded avalanches, in the vault (2027-01-01)
+**Context.** The owner's priority is an accurate SK38-CCL reading. Pit tests (an evolution on 695 pits learned only the usual break depth) and public
+bulletins (a fuller weather line matches the reading) are too blunt to hone it against. The records say on which days a person triggered a persistent
+slab, which is what the reading claims to measure. The owner chose on a card to have a tool built for it, on invented records, and to decide separately
+whether it runs on real ones.
+**Decision.** `snowagent-infoex sk38-evolve` (`infoex/sk38_evolve.py`), once. A public file built in the cloud from public weather holds the main model's
+columns at 48 start zones on every second day of the winters 2012-13 to 2025-26, the inputs of a plain weather line and the crack table; no model runs in
+the vault and the 2026-27 records are not read. Twelve settings of the calculation (strength by grain type, density and temperature, grain size, the
+crack term, stiffness, skier load, the help of slab weight) are evolved so that the region's reading ranks a winter's avalanche days above its quiet days.
+An avalanche day has a persistent slab of size 1.5 or larger set off by a person, that day or the next; any persistent slab of size 2 or larger is shown
+beside it and leads when the first has too few winters. Unknown days as in ADR-960. Winters are hidden in five groups and every score is from hidden winters.
+**Answer.** "Yes" only if the evolved reading beats today's by 0.03, weather + evolved beats weather by 0.02, both with the range above zero, and
+weather + a chance version (evolved on another winter's avalanche days) gains less than half as much. The answer and the evolved settings stay in the
+vault. Exporting the settings is a separate step on the owner's own yes, under the export rules of ADR-835, and would be tested on the public record before any use.
+**Test.** Invented avalanche days on the real columns file, marks written first (test cards 23 and 23b of the SK38-CCL accuracy study). PROOF_TEXT
+**Limits.** A quiet day is only as quiet as the looking was, and control work follows its own plan. The four latest winters' records were already used once
+(ADR-961). Research and decision support only; nothing here changes the site, the model or any locked entry.
+
 ## ADR-961: the second judge on the four earlier winters, 2022-23 to 2025-26 (2026-12-28)
 **Context.** One winter mostly cannot answer (ADR-960). The owner chose to use his kept-aside avalanche records of these winters, once, in a separate run.
 **Decision.** `second-judge --earlier`, open now, with its own readings file, folder and single look. Same days, score and rule as ADR-960; each winter is

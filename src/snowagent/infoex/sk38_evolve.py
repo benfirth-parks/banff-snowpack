@@ -8,7 +8,7 @@ a winter above its quiet days, with winters hidden in groups, and the result is 
 today's reading, the weather line, and a chance check trained on another winter's avalanche days.
 
 The answer and the evolved settings are written in the vault. Nothing leaves it: exporting the settings is a separate step that needs the
-owner's own yes, under the export rules of ADR-884 (random start drawn here and never written, three significant figures, one export).
+owner's own yes, under the export rules of ADR-835 (random start drawn here and never written, three significant figures, one export).
 The run is made once; a second call shows the same answer.
 
 Research and decision support only. Not an avalanche forecast.
@@ -48,7 +48,7 @@ POP, KEEP, GENS = 16, 4, 15
 MIN_WINTERS, MIN_YES, MIN_QUIET = 4, 5, 20
 GROUPS = 5
 HUMAN_SIZE, ANY_SIZE = 1.5, 2.0
-MARK_OWN, MARK_WEATHER = 0.03, 0.02   # gain over today's reading; gain of weather + evolved over weather
+MARK_OWN, MARK_WEATHER = 0.03, 0.02   # gain over today's reading; gain of weather + evolved over weather + today's reading
 DRAWS = 2000
 LINES = {"human": "a person triggered a persistent slab, size 1.5 or larger", "any": "any persistent slab of size 2 or larger ran"}
 
@@ -308,11 +308,11 @@ def judge(c: Columns, y: np.ndarray, seed: int, gens: int = GENS, workers: int =
         low, high = np.nanpercentile(np.nanmean(draws, 0), [5, 95])
         return {"gain": mean[a] - mean[b], "range": [float(low), float(high)], "winters_ahead": int(sum(per[a][s] > per[b][s] for s in per[a]))}
 
-    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather"), gain("weather + chance", "weather")
+    own, adds, luck = gain("evolved", "today"), gain("weather + evolved", "weather + today"), gain("weather + chance", "weather + today")
     passed = own["gain"] >= MARK_OWN and own["range"][0] > 0 and adds["gain"] >= MARK_WEATHER and adds["range"][0] > 0 and luck["gain"] < adds["gain"] / 2
     failed = own["range"][1] < MARK_OWN or adds["range"][1] < MARK_WEATHER
     return res | {"answer": "yes" if passed else "no" if failed else "can't tell", "scores": mean, "by_winter": per, "over_today": own,
-                  "adds_to_weather": adds, "chance_adds_to_weather": luck, "chance_over_today": gain("chance", "today"), "today_adds_to_weather": gain("weather + today", "weather"),
+                  "adds_beside_weather": adds, "chance_adds_beside_weather": luck, "chance_over_today": gain("chance", "today"), "today_adds_to_weather": gain("weather + today", "weather"),
                   "spread": [float(v) for v in (np.std(settings, 0) / STEP)]}
 
 
@@ -346,8 +346,8 @@ def words(res: dict[str, dict], lead: str, name: str, today: dt.date) -> str:
                 f"| Weather + the chance check | {s['weather + chance']:.3f} |", "",
                 f"- Evolved over today's: {_pm(r['over_today'])}, ahead in {r['over_today']['winters_ahead']} of {len(r['winters'])} winters. "
                 f"Needed: {MARK_OWN:+.2f} with the range above zero.",
-                f"- Weather + evolved over weather: {_pm(r['adds_to_weather'])}. Needed: {MARK_WEATHER:+.2f} with the range above zero.",
-                f"- Chance check: weather + the chance version over weather: {_pm(r['chance_adds_to_weather'])}. Needed: less than half of the line above. "
+                f"- Weather + evolved over weather + today's: {_pm(r['adds_beside_weather'])}. Needed: {MARK_WEATHER:+.2f} with the range above zero.",
+                f"- Chance check: weather + the chance version over weather + today's: {_pm(r['chance_adds_beside_weather'])}. Needed: less than half of the line above. "
                 f"(The chance version over today's reading, for information: {_pm(r['chance_over_today'])}.)",
                 f"- For information, weather + today's reading over weather: {_pm(r['today_adds_to_weather'])}.",
                 f"- How far the groups' evolved settings disagree, in search steps (under 1 is steady): {' '.join(f'{v:.1f}' for v in r['spread'])}."]
@@ -355,7 +355,7 @@ def words(res: dict[str, dict], lead: str, name: str, today: dt.date) -> str:
     if "scores" in res.get(other, {}):
         o = res[other]
         out += ["", f"Beside it, for information, with an avalanche day meaning {LINES[other]}: evolved over today's {_pm(o['over_today'])}, "
-                f"weather + evolved over weather {_pm(o['adds_to_weather'])}, answer: {o['answer']}."]
+                f"weather + evolved over weather + today's {_pm(o['adds_beside_weather'])}, answer: {o['answer']}."]
     out += ["", "- The marks were set on 1 January 2027, before any real record was read.",
             "- The evolved settings are in settings.json in this folder. They stay in the vault unless you decide to export them; that is a separate step.",
             "- Records also show where people looked and did control work, so a quiet day is only as quiet as the looking was.",
