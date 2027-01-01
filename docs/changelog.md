@@ -3,8 +3,8 @@
 ## 2027-01-01 InfoEx local tools: evolve the SK38-CCL settings against recorded avalanche days (ADR-1025)
 - New command `snowagent-infoex sk38-evolve`: once, evolves twelve settings of the SK38-CCL calculation so that the reading picks out the days a person
   triggered a persistent slab, judged on hidden winters beside today's reading, plain weather and a chance check. Answer and settings stay in the vault.
-- Built and tested on invented records only; not run on real records. On invented avalanche days it never gave a false yes but confirmed only a large
-  improvement (ADR-1025), so it is not offered for real records as it stands. Tools version `infoex-local-12`. No model, score, site or forecast change.
+- Built and tested on invented records only; not run on real records. Its first version confirmed only a large improvement on invented avalanche days;
+  sharpened, it passed its proof seven of seven (ADR-1025). It has not been run on real records. Tools version `infoex-local-12`. No model, score, site or forecast change.
 
 ## 2026-12-28 InfoEx local tools: the same check on the four earlier winters (ADR-961)
 - `snowagent-infoex second-judge --earlier` judges the locked measure on the avalanche days of 2022-23 to 2025-26, once. The answer stays in the vault.

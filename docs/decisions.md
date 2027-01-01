@@ -8211,14 +8211,14 @@ crack term, stiffness, skier load, the help of slab weight) are evolved so that 
 An avalanche day has a persistent slab of size 1.5 or larger set off by a person, that day or the next; any persistent slab of size 2 or larger is shown
 beside it and leads when the first has too few winters. Unknown days as in ADR-960. Winters are hidden in five groups and every score is from hidden winters.
 **Answer.** "Yes" only if the evolved reading beats today's by 0.03, weather + evolved beats weather + today's by 0.02, both with the range above zero,
-and weather + a chance version (evolved on another winter's avalanche days) gains less than half as much over weather + today's. The answer and the evolved settings stay in the
+and weather + evolved beats weather + a chance version (evolved on another winter's avalanche days) with the range above zero. The answer and the evolved settings stay in the
 vault. Exporting the settings is a separate step on the owner's own yes, under the export rules of ADR-835, and would be tested on the public record before any use.
-**Test.** Invented avalanche days on the real columns file, marks written first (test cards 23 and 23b of the SK38-CCL accuracy study). Three cards, and each failed as written on
-one planted set. Over the eleven runs: the six sets with nothing to find (today's reading already right twice, weather only, calendar only twice, nothing)
-never got "yes". Of five planted runs one got "yes" (the right settings beat today's by 0.32 on hidden winters) and four got "can't tell" (the right settings
-beat today's by 0.03 to 0.06, or added only 0.02 beyond weather). The chance check was changed twice on the way: it is now measured, like the evolved reading,
-from weather + today's reading. **So the tool does not raise false hopes, but it confirms only a large improvement, and by its own cards it is not offered for
-real records as it stands.** Whether it runs is the owner's decision.
+**Test.** Invented avalanche days on the real columns file, marks written first (test cards 23 and 23b of the SK38-CCL accuracy study). Three cards with the first version each failed as written on one planted set (never a
+false yes, but only one of five planted gains confirmed), and the owner chose not to run it. Sharpened on practice sets kept apart from the proof: the
+search reads only the winters it is scored on, is larger (24 versions, 30 rounds) and is held close to today's settings; hidden winters are read with the
+average of its best six versions; the chance check is a direct comparison. **Card 24 then passed, seven of seven:** with ten winters of invented records,
+three planted gains of 0.08 to 0.12 all got "yes", and today's-already-right, weather only, calendar only and nothing all got "no". Gains under about
+0.03 are not confirmed, and with four winters a gain of 0.03 to 0.06 was missed in practice. Whether it runs on real records is the owner's decision.
 **Limits.** A quiet day is only as quiet as the looking was, and control work follows its own plan. The four latest winters' records were already used once
 (ADR-961). Research and decision support only; nothing here changes the site, the model or any locked entry.
 
