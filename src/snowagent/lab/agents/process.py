@@ -265,7 +265,6 @@ class ProcessExt(ColumnExt):
         tt = np.concatenate([[tg], col.T, [ts]])
         g_now = (tt[:-2] - tt[2:]) / np.maximum(zz[2:] - zz[:-2], 1e-3)
         col.gbar = col.gbar + (g_now - col.gbar) / cm.GRAD_AVG_H
-        cm.grow_grains(col)
         grad = np.abs(col.gbar)
         dry = col.water <= 1e-6
         rho = col.rho

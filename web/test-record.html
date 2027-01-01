@@ -752,6 +752,37 @@
     <li>Wind slab is not covered. Avalanche size is a rough guess from how deep the weak layer is.</li>
     <li>Nothing more will be tuned on these ten winters. The next step is to run the hexagons on this winter's 2.5 km weather.</li>
   </ul>
+  <h3>How accurate is SK38-CCL? (31 December and 1 January)</h3>
+  <p>We tested SK38-CCL two ways on past winters, with every pass mark written down before the score was seen.</p>
+  <p><b>One layer in one pit: not accurate.</b> On 698 past pits with a stability test, no version of SK38 or SK38-CCL
+    told a touchy persistent layer from a stubborn one better than the layer's depth alone. That held for our model's
+    layers and for the observers' own layers, and for the published ways of picking the layer. A yardstick shows why:
+    a pit dug at the same plot two to three weeks earlier gives the hardness of today's weak layer no better than the
+    weather-only model does (within half a hardness step 43% of the time for the pit, 40% for the model).</p>
+  <p><b>Many start zones together: it works.</b> We ran 669 start zones through ten winters (2012 to 2022) and
+    compared each day with the likelihood the forecasters gave persistent slabs in the archived bulletins. Scores are
+    for winters the rule was not fitted on; 0.5 is a coin toss.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="l">Sorting the days forecasters called "likely" or higher</th><th class="n">Score</th></tr></thead>
+    <tbody>
+      <tr><td class="l">SK38-CCL: share of start zones under a cut-off</td><td class="n">0.82</td></tr>
+      <tr><td class="l">Snowfall in the last three days</td><td class="n">0.70</td></tr>
+      <tr><td class="l">Time of winter and snow depth</td><td class="n">0.67</td></tr>
+    </tbody></table></div>
+  <ul>
+    <li><b>Our own first cut-offs:</b> in the alpine, "persistent slab likely" when SK38-CCL is under 1.0 in at least 7%
+      of start zones; at treeline, under 1.3 in at least 27%. On hidden winters the rule caught about two thirds of the
+      forecasters' likely days (89 and 94 of 134) and beat snowfall in 7 of 9 winters.</li>
+    <li><b>It over-calls:</b> about one call in five fell on a day the forecasters rated likely. In the top fifth of
+      readings the forecasters said likely or higher on about a quarter of days, against 1% in the bottom fifth.</li>
+    <li><b>It cannot say whether a persistent problem is listed at all.</b> That follows the time of winter.</li>
+    <li><b>Tried and not kept:</b> published layer-picking and slab-stiffness methods, the model's hardness correction
+      switched off, a hardness fit aimed at weak layers, and a grain size grown from each layer's temperature gradient.
+      The grown grain size matched measured grain size better than our table (0.42 against 0.27) and helped a little at
+      single pits, but made the start-zone reading worse (0.75 against 0.82), so SK38-CCL is unchanged.</li>
+    <li>These winters' bulletins had been used before, so this is fitting ground. The clean test is this winter, scored
+      in July 2027.</li>
+  </ul>
   <p class="small">Research and decision support only: never a substitute for field assessment, professional avalanche
     forecasting or local observations.</p>
 </section>

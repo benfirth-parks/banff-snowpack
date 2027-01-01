@@ -47,11 +47,10 @@ import numpy as np
 log = logging.getLogger(__name__)
 
 SOURCE = Path(__file__).with_name("fastcol.c")
-REFERENCE_SHA = "d771da044dd71a02"
+REFERENCE_SHA = "e5319820ae7687c9"
 CFLAGS = ("-O3", "-std=c11", "-fPIC", "-shared", "-ffp-contract=off", "-fno-builtin")
 CLASSES = ("PP", "DF", "RG", "FC", "DH", "SH", "MF", "MFcr", "IF")  # the C file's enum
-ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar",
-        "gsz")
+ROWS = ("dz", "ice", "water", "T", "hard0", "rho0", "age", "fac", "dhp", "rnd", "wet_h", "frz", "new", "gbar")
 
 # Genes read as they are (a missing one is an error, as in Python), and those with the reference's own default.
 GENES = ("col_ground_temp_c", "col_sensor_add_m", "storm_gap_h", "col_albedo_old", "col_albedo_fresh",
@@ -99,7 +98,7 @@ def reference_functions() -> tuple:
     return (cm.run_hours, cm.begin_run, cm.conductivity, cm.element_conductivity, cm.sat_vapour_hpa,
             cm.dew_point_ice_c, cm.stable_factor, cm._surface_temperature, cm._surface_joint,
             cm._heat_system, cm._conduct, cm._phase, cm._percolate, cm._melt_top,
-            cm._settle, cm.grow_grains, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
+            cm._settle, cm._metamorphism, cm.grain_changes, cm.dh_allowed, cm._set, cm._tidy, cm.new_snow_density,
             cm.snow_fraction, c.append, c.keep, c.merge, c.hs.fget, c.rho.fget,
             e.precip, e.snow_share, e.weather, e.ground_temp, e.before_snowfall, e.metamorphism, e.after_step,
             e.hoar_growth, p.__init__, p.precip, p.snow_share, p.weather, p.ground_temp, p.ground_shift, p.slow_dh, p.start, p.before_snowfall,
