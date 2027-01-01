@@ -59,6 +59,7 @@ def test_plot_files_and_index(tmp_path):
     name = sk.write_plot(tmp_path, "bow_summit", "2026-2027", run, days)
     f = json.loads((tmp_path / name).read_text())
     assert f["run_id"] == "main-x" and f["profile_ids"] == ["P1"] and f["restarts"] == ["2026-12-09"]
+    assert f["mode"] is None
     assert f["days"] == [["2026-12-09", 61.0, [[40.0, "FC", 1.2], [21.0, "RG", None]], 0]]
     idx = sk.write_index(tmp_path, {"bow_summit": "Bow Summit"})
     assert idx["files"] == {"bow_summit": {"2026-2027": name}} and idx["sites"] == {"bow_summit": "Bow Summit"}
@@ -76,3 +77,22 @@ def test_map_files_one_per_spot_and_old_ones_go(tmp_path):
     assert sorted(p.name for p in tmp_path.glob("*.json")) == ["index.json", "named-a-0.json"]
     f = json.loads((tmp_path / "named-a-0.json").read_text())
     assert f["run_id"] == "region-live-x" and [x[3] for x in f["days"]] == [0, 1] and f["profile_ids"] == []
+
+
+def test_the_past_winters_kept_in_git_are_whole():
+    """ADR-1025 addendum: one file per plot and finished winter, each a run of the named model with its days in order."""
+    from pathlib import Path
+
+    from snowagent.web.build import SITES
+
+    files = sorted((Path(__file__).parents[2] / "web" / "research-data" / "sk38").glob("*_*-*.json"))
+    past = [f for f in files if f.stem.rsplit("_", 1)[1] <= "2025-2026"]
+    assert len(past) >= 118
+    for f in past:
+        plot, season = f.stem.rsplit("_", 1)
+        d = json.loads(f.read_text())
+        assert plot in SITES and d["site"] == plot and d["season"] == season and d["version"] == sk.VERSION
+        assert d["run_id"] and d["genome_hash"] and d["forcing_hash"] and d["mode"] in ("era5", "station")
+        dates = [x[0] for x in d["days"]]
+        assert len(dates) > 120 and dates == sorted(set(dates)) and not any(x[3] for x in d["days"])
+        assert all(len(layer) == 3 for x in d["days"] for layer in x[2])

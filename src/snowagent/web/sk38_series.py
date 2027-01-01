@@ -5,7 +5,9 @@ Nothing is calculated here that the map does not already show: ``lab.services.sk
 model's own column, unchanged. This module only keeps it day by day and writes the page's files:
 
 - ``research-data/sk38/<plot>_<season>.json`` from the main model's run of a study plot (``ops.main_model``), and
-  ``research-data/sk38/index.json``;
+  ``research-data/sk38/index.json``. The live season's file and the index are written by the daily update and are
+  not in git; past winters are a snapshot kept in git (ADR-1025 addendum: ``git add -f`` after
+  ``snowagent update main-model --season <year>``), so a fresh container still has them;
 - ``research-data/region/live/sk38/<spot id>.json`` and its ``index.json`` from the daily run of the map's named
   spots (``ops.region_live``).
 
@@ -85,7 +87,7 @@ def write_plot(out: Path, plot: str, season: str, run: dict, days: list[list]) -
         {"version": VERSION, "kind": "plot", "site": plot, "season": season, **_trace(run),
          "model": run.get("name"), "profile_ids": (run.get("restarts") or {}).get("profile_ids", []),
          "restarts": [p["t"][:10] for p in (run.get("restarts") or {}).get("pits", [])],
-         "days": days}, separators=(",", ":")))
+         "mode": run.get("mode"), "days": days}, separators=(",", ":")))
     return name
 
 

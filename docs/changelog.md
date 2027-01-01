@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-01 Skier reading tab: past winters at the study plots (ADR-1025 addendum)
+- The Season menu on the Skier reading tab now goes back to 1996-97 at the Banff plots (Parker Ridge from 2001-02, Takakkaw Falls from 2000-01): the SK38-CCL reading for every day and layer of each finished winter, replayed once with today's main model. Station weather where there was a station, reanalysis before. A replay to look at, not a forecast made at the time; nothing was scored. Research and decision support only, not an avalanche forecast.
+
 ## 2027-01-01 instability pages: the skier reading (SK38-CCL) through the season and by layer (ADR-1025)
 - A new "Skier reading" tab under Instability. Pick a study plot or a named place from the regional map and see the whole season as a picture, one column a day, each layer coloured by its SK38-CCL reading (or by snow type); the lowest reading each day as a line; and any one day as a profile with a bar per layer. The map's place panel links to it.
 - The number itself is unchanged and is still research: the page draws no cut-off and says the reading is not yet shown to beat the weather record. No model, score or site data file changed. Decision support only, not an avalanche forecast.
