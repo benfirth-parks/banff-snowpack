@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-01 research: audit of the SK38-CCL accuracy work; weather comparison added (ADR-1022 addendum)
+- An independent re-run from the raw files gave the same numbers. The test record now also shows what the tests left out: snowfall history and the date alone sort the forecasters' "likely" persistent-slab days at 0.82, the same as SK38-CCL across start zones, and do better as a yes-or-no rule (0.57 against 0.44). The heading no longer says "it works". Words only: no model, score or reading changed. Research and decision support, not an avalanche forecast.
+
 ## 2027-01-01 map page: alpine persistent slab chart, research (ADR-1024)
 - A new folded section on the regional map page: likelihood against size for the alpine, one dot a day since mid November, from the share of alpine start zones where SK38-CCL is under 1.0. Coloured by likelihood step in the danger scale's colours. The daily update adds a day each morning. Research and decision support, not an avalanche forecast or danger rating.
 
