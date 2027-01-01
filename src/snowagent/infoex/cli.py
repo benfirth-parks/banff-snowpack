@@ -534,7 +534,7 @@ def sk38_evolve(path: Path,
         if out is None:
             data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
             _say_exclusions(counts, undated)
-            typer.echo("Evolving. This takes about half an hour; leave the window open.")
+            typer.echo("Evolving. This takes half an hour to an hour; leave the window open.")
             out = E.answer(v.root, data, st, file.expanduser(), workers=max(1, workers))
         else:
             typer.echo("This is run once, and it has been. This is the same answer.")
