@@ -404,3 +404,15 @@ def test_publish_cli_exits_2_and_lists_the_problems(tmp_path, monkeypatch):
     r = CliRunner().invoke(app, ["update", "publish", "--web", str(web)])
     assert r.exit_code == 2 and json.loads(r.stdout)["pushed"] is False
     assert "publish: the deployed data/sites.json could not be downloaded" in r.stderr
+
+
+def test_alpine_chart_data_is_well_formed():  # ADR-1024
+    import json
+    from pathlib import Path
+
+    d = json.loads((Path(__file__).resolve().parents[2] / "web/research-data/start-zones/alpine_chart.json").read_text())
+    assert [s["name"] for s in d["steps"]] == ["Unlikely", "Possible", "Likely", "Very likely"]
+    assert [s["from"] for s in d["steps"]] == sorted(s["from"] for s in d["steps"]) and d["cutoff"] == 1.0
+    assert "not an avalanche forecast" in d["label"] and d["days"][-1]["date"] == d["as_of"]
+    assert all(0.0 <= v["share"] <= 1.0 and 1.0 <= v["size"] <= 5.0 for v in d["days"])
+
