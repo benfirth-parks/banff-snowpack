@@ -9,7 +9,7 @@ import pytest
 WEB = Path(__file__).parents[2] / "web"
 # words in view when the page opens (folded sections, tab panels that start hidden and scripts are not counted)
 LIMITS = {"index.html": 80, "profiles.html": 500, "region.html": 150, "instability.html": 250, "weak-layers.html": 400,
-          "deep-slab.html": 280, "research.html": 400, "how-it-works.html": 330}
+          "deep-slab.html": 280, "sk38.html": 200, "research.html": 400, "how-it-works.html": 330}
 
 
 def in_view(html: str) -> str:

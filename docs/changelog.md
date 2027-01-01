@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-01 instability pages: the skier reading (SK38-CCL) through the season and by layer (ADR-1025)
+- A new "Skier reading" tab under Instability. Pick a study plot or a named place from the regional map and see the whole season as a picture, one column a day, each layer coloured by its SK38-CCL reading (or by snow type); the lowest reading each day as a line; and any one day as a profile with a bar per layer. The map's place panel links to it.
+- The number itself is unchanged and is still research: the page draws no cut-off and says the reading is not yet shown to beat the weather record. No model, score or site data file changed. Decision support only, not an avalanche forecast.
+
+## 2027-01-01 research: audit of the SK38-CCL accuracy work; weather comparison added (ADR-1022 addendum)
+- An independent re-run from the raw files gave the same numbers. The test record now also shows what the tests left out: snowfall history and the date alone sort the forecasters' "likely" persistent-slab days at 0.82, the same as SK38-CCL across start zones, and do better as a yes-or-no rule (0.57 against 0.44). The heading no longer says "it works". Words only: no model, score or reading changed. Research and decision support, not an avalanche forecast.
+
+## 2027-01-01 map page: alpine persistent slab chart, research (ADR-1024)
+- A new folded section on the regional map page: likelihood against size for the alpine, one dot a day since mid November, from the share of alpine start zones where SK38-CCL is under 1.0. Coloured by likelihood step in the danger scale's colours. The daily update adds a day each morning. Research and decision support, not an avalanche forecast or danger rating.
+
 ## 2027-01-01 research: how accurate SK38-CCL is, and first cut-offs of our own (ADR-1022)
 - Test record page: a new part under "Start zones". SK38-CCL cannot tell a touchy layer from a stubborn one at a single pit, but across 669 start zones over ten winters it sorts the forecasters' "likely" persistent-slab days at 0.82 (snowfall 0.70, time of winter 0.67). First cut-offs of our own: alpine, under 1.0 in at least 7% of start zones.
 - Tried and not kept: a grain size grown in the model, fed into SK38-CCL or used beside it. No model, score or reading changed. Research only, decision support, not an avalanche forecast.
