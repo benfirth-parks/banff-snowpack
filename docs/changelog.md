@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01 research: how accurate SK38-CCL is, and first cut-offs of our own (ADR-1022)
+- Test record page: a new part under "Start zones". SK38-CCL cannot tell a touchy layer from a stubborn one at a single pit, but across 669 start zones over ten winters it sorts the forecasters' "likely" persistent-slab days at 0.82 (snowfall 0.70, time of winter 0.67). First cut-offs of our own: alpine, under 1.0 in at least 7% of start zones.
+- Tried and not kept: a grain size grown in the model, fed into SK38-CCL or used beside it. No model, score or reading changed. Research only, decision support, not an avalanche forecast.
+
 ## 2026-12-31 site: plainer words for SK38-CCL
 - Under 1 now reads "a skier could initiate an avalanche" on the map, the full test record, the stability check and the start-zone picture (owner's wording). Words only: no number, model or data change.
 
