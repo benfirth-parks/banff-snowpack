@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01 research: SK38-CCL keeps its grain table; first cut-offs of our own (ADR-1023)
+- Feeding the grown grain size into SK38-CCL helped a little at single pits but made the reading worse across start zones (0.75 against 0.82 at sorting the forecasters' "likely" persistent-slab days over ten winters), so it is withdrawn. SK38-CCL is unchanged.
+- With SK38-CCL as it is, "under 1.0 in at least 7% of alpine start zones" calls those days clearly better than snowfall or the calendar on winters it was not fitted on. Research only, decision support, not an avalanche forecast.
+
 ## 2026-12-31 research: SK38-CCL reads the grown grain size (ADR-1023, draft, not on the site)
 - SK38-CCL now takes each layer's grain size from the model's growth tally instead of a table. On past pits it picks a layer that broke a little more often (44% against 41%) and reads lower where the break was sudden. Readings come out lower overall (under 1 in 40% of past runs against 6%), so the cut-offs need fitting to our own snow before this goes anywhere near the site. Research only, decision support, not an avalanche forecast.
 
