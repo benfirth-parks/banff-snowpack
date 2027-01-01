@@ -87,7 +87,7 @@ def test_the_past_winters_kept_in_git_are_whole():
 
     files = sorted((Path(__file__).parents[2] / "web" / "research-data" / "sk38").glob("*_*-*.json"))
     past = [f for f in files if f.stem.rsplit("_", 1)[1] <= "2025-2026"]
-    assert len(past) >= 118
+    assert len(past) >= 129
     for f in past:
         plot, season = f.stem.rsplit("_", 1)
         d = json.loads(f.read_text())
