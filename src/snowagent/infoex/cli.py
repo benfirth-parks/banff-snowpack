@@ -17,6 +17,7 @@
     snowagent-infoex patterns /Volumes/InfoEx             # which mistakes from a fixed list does the model keep repeating?
     snowagent-infoex second-judge /Volumes/InfoEx --show  # from 1 July 2027: did the measure pick out the winter's avalanche days?
     snowagent-infoex second-judge /Volumes/InfoEx --earlier --show   # the same for 2022-23 to 2025-26, open now
+    snowagent-infoex sk38-evolve /Volumes/InfoEx --show   # once: can SK38-CCL be evolved to pick out the recorded avalanche days?
     snowagent-infoex vault close /Volumes/InfoEx          # unmount when done
 
 ``make-samples`` writes an invented sample vault to try every step without real data.
@@ -509,6 +510,34 @@ def second_judge(path: Path,
             out = J.answer(v.root, data, st, file.expanduser(), check)
         else:
             typer.echo("This check is read once, and it has been. This is the same answer.")
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
+    if show:
+        typer.echo(out.read_text())
+
+
+@app.command("sk38-evolve")
+def sk38_evolve(path: Path,
+                file: Annotated[Path | None, typer.Option("--file", help="the public snow columns file (default: in Downloads)")] = None,
+                workers: Annotated[int, typer.Option("--workers", help="processor cores to use")] = 4,
+                show: Annotated[bool, typer.Option("--show", help="Also print the answer on this screen")] = False) -> None:
+    """Once: can the SK38-CCL settings be evolved to pick out your recorded avalanche days? Answer and settings stay in the vault."""
+    from snowagent.infoex import sk38_evolve as E
+
+    v = _open(path)
+    st = _settings(v)
+    file = file or Path("~/Downloads/infoex-sk38-columns.npz")
+    try:
+        exclude.require_list(st)
+        out = E.existing(v.root, st)
+        if out is None:
+            data, counts, undated = exclude.apply(formats.combine(formats.read_folder(v.incoming, v.fake, st.columns)), st)
+            _say_exclusions(counts, undated)
+            typer.echo("Evolving. This takes about half an hour; leave the window open.")
+            out = E.answer(v.root, data, st, file.expanduser(), workers=max(1, workers))
+        else:
+            typer.echo("This is run once, and it has been. This is the same answer.")
     except guard.VaultError as e:
         _fail(str(e))
     typer.echo(f"Done. The answer is in {out}." + ("" if show else " Add --show to print it on this screen."))
