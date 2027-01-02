@@ -1,0 +1,114 @@
+{
+ "round": 11,
+ "run_id": "bank-trial-b1-s101-f",
+ "agents": [
+  "process_settle-1d336f3420",
+  "process_settle-bc7df69b22",
+  "process_settle-94234f3fec",
+  "process_settle-9efc9ad6fa",
+  "process_settle-3954fd1583",
+  "process_settle-3cc0cae68b",
+  "process_settle-bf4b1983a2",
+  "process_settle-5685fff1c5",
+  "process_settle-7372c33dee",
+  "process_settle-fd55d3cd87",
+  "process_settle-9170e2ac6e",
+  "process_settle-79544f8816"
+ ],
+ "roles": [
+  "survivor",
+  "survivor",
+  "survivor",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child",
+  "child"
+ ],
+ "best": {
+  "agent_id": "process_settle-9170e2ac6e",
+  "label": "r11-x01-process_settle",
+  "family": "process_settle",
+  "genome_hash": "9170e2ac6ed29f83f293021f064be2140601337d1f1b5a5287004a4ef9e93307",
+  "composite": 0.6125,
+  "composite_exact": 0.6124821676811886,
+  "case_composite": 0.6123,
+  "robustness": 0.6139
+ },
+ "survivors_next": [
+  "process_settle-9170e2ac6e",
+  "process_settle-1d336f3420",
+  "process_settle-5685fff1c5"
+ ],
+ "eval": {
+  "pairs": 2976,
+  "cache_hits": 744,
+  "cache_misses": 2232,
+  "cache_hit_rate": 0.25,
+  "rescored": 0,
+  "cases_run": 248,
+  "engine_runs": 0,
+  "engine_cache_hits": 0,
+  "engine_s": 0.0,
+  "segments_run": 0,
+  "segments_reused": 0,
+  "segment_reuse_rate": null,
+  "wall_s": 35.9
+ },
+ "estimate_s": 14.0,
+ "wall_s": 49.0,
+ "gap": {
+  "monitor_season": "2020-2021",
+  "agents": {
+   "process_settle-9170e2ac6e": {
+    "label": "r11-x01-process_settle",
+    "train_composite": 0.6068,
+    "heldout_composite": 0.6771,
+    "gap": -0.0703,
+    "train_cases": 319,
+    "heldout_cases": 31
+   },
+   "process_settle-1d336f3420": {
+    "label": "r10-x01-process_settle",
+    "train_composite": 0.6037,
+    "heldout_composite": 0.6676,
+    "gap": -0.0639,
+    "train_cases": 319,
+    "heldout_cases": 31
+   }
+  },
+  "gap": -0.0671,
+  "widening": true,
+  "streak": 1,
+  "flag": false,
+  "note": "warning signal only: the monitor season is also training data (split mode all; in a check-loso fold, one of the training seasons); the evidence that an evolved agent generalises is `snowagent lab check-loso`"
+ },
+ "committed_at": "2027-01-02T00:15:14.797693+00:00",
+ "label": "Research and decision-support product only. Outputs are never a substitute for field assessment, professional avalanche forecasting or local observations, and are not an avalanche forecast or danger rating.",
+ "train_area": {
+  "lab": "jasper",
+  "name": "Parker Ridge (Jasper)",
+  "cases": 102,
+  "missing_cases": 0,
+  "eval": {
+   "pairs": 1224,
+   "cache_hits": 306,
+   "cache_misses": 918,
+   "cache_hit_rate": 0.25,
+   "rescored": 0,
+   "cases_run": 102,
+   "engine_runs": 0,
+   "engine_cache_hits": 0,
+   "engine_s": 0.0,
+   "segments_run": 0,
+   "segments_reused": 0,
+   "segment_reuse_rate": null,
+   "wall_s": 12.6
+  }
+ },
+ "new_physics_scored": 0
+}
