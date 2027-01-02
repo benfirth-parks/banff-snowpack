@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02 map page: treeline persistent slab chart, research (ADR-1028)
+- A second folded section on the regional map page: the alpine chart's twin for the treeline band. Likelihood against size, one dot a day since mid November, from the share of treeline start zones where SK38-CCL is under 1.3 (under 5% unlikely, 5 to 27% possible, 27 to 60% likely, 60% and over very likely). On ten past winters the forecasters rated persistent slabs likely or higher on 2%, 3%, 14% and 30% of days in those steps.
+- Both charts now say that snowfall history and the date sort those days about as well, so the reading is not shown to add to the weather record; the treeline chart says its size is a weak guide. No model or score changed. Research and decision support, not an avalanche forecast or danger rating.
+
 ## 2027-01-02 map page: 2.5 km hexagon layer, research preview (ADR-1027)
 - Under "This winter" the regional map has a new tick under "More map options", "2.5 km hexagons (research)", off until ticked. Each hexagon is coloured by the skier reading (SK38-CCL) of the weakest layer at its typical avalanche start zone, for alpine, treeline, below-treeline or all start zones; hover or tap for the range across its start zones, the layer's depth and the snow depth. First file: 1 January 2027, all 3,342 start zones run on 2.5 km forecast weather, none failed.
 - It shows no hazard class and draws no cut-off. The note under the map says the reading sorted past days no better than the weather record alone and has not been compared with any pit or bulletin this winter. No model, score or other site data changed. Decision support only, not an avalanche forecast.
