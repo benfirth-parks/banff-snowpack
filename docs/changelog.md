@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 what-if card: a rebuild that cannot reproduce the forecast keeps the what-if already made from it (ADR-1030)
+- On 1 January the evening build could not rebuild the Goat's Eye what-if, deleted its file, and the publish then refused to go out (the deployed site had the file, the build did not). Cause: Goat's Eye has six filled temperature hours on 1 October, filled with a constant offset that is a mean over every station hour so far, so each new station hour changes the weather record of an already-issued forecast in the last digits.
+- Now, when the newest forecast's weather cannot be reproduced but the what-if file on hand was made from that same stored forecast (same issue, forcing hash, model and what-if version), the file is kept untouched and listed as before. Anything else still loses its file, as before. The fill offset itself is unchanged.
+- No model behaviour, score or site content changed, so verification numbers are unchanged. Test in `tests/unit/test_what_if.py`.
+
 ## 2027-01-02 map page: wording of the alpine note
 - The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
 
