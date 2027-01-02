@@ -5,6 +5,7 @@
   triggered a persistent slab, judged on hidden winters beside today's reading, plain weather and a chance check. Answer and settings stay in the vault.
 - Built and tested on invented records only; not run on real records. Its first version confirmed only a large improvement on invented avalanche days;
   sharpened, it passed its proof seven of seven (ADR-1025).
+- `vault open` no longer shows macOS's harmless notice that `hdiutil attach` is deprecated; everything else it says is shown as before.
 - `snowagent-infoex sk38-export` copies the twelve evolved settings out of the vault, rounded to three figures, once, and only after a yes. Tools version `infoex-local-12`. No model, score, site or forecast change.
 
 ## 2026-12-28 InfoEx local tools: the same check on the four earlier winters (ADR-961)

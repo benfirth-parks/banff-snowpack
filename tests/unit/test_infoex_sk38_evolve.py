@@ -194,3 +194,17 @@ def test_settings_leave_once_and_only_after_a_yes(tmp_path):
     assert "41" not in out.read_text() and "human" not in out.read_text()
     again = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(tmp_path / "b.json")])
     assert again.exit_code == 2 and "once" in again.output and not (tmp_path / "b.json").exists()
+
+
+def test_opening_the_vault_hides_only_the_harmless_notice(tmp_path, capfdbinary):
+    import subprocess
+    import sys
+
+    script = tmp_path / "fake.py"
+    script.write_text("import sys\nsys.stderr.write(\"hdiutil: WARNING: 'hdiutil attach ...' is deprecated. Please use 'diskutil image attach ...' instead.\\n\")\n"
+                      "sys.stderr.write('a real problem\\n'); sys.stderr.write('Password: '); sys.stderr.flush(); print('mounted'); sys.exit(int(sys.argv[1]))\n")
+    cli._run_quietly([sys.executable, str(script), "0"])
+    out, err = capfdbinary.readouterr()
+    assert b"deprecated" not in err and b"a real problem" in err and b"Password: " in err and b"mounted" in out
+    with pytest.raises(subprocess.CalledProcessError):
+        cli._run_quietly([sys.executable, str(script), "3"])

@@ -99,11 +99,31 @@ def vault_create(image: Annotated[Path, typer.Argument(help="Disk image to creat
     typer.echo(f"Created {image}. Next: snowagent-infoex vault open {image}")
 
 
+def _run_quietly(cmd: list[str]) -> None:
+    """Run a command and pass on what it says, except macOS's notice that ``hdiutil attach`` is deprecated: it is harmless and reads
+    like an error. Everything else, a password prompt included, is shown as it comes."""
+    proc = subprocess.Popen(cmd, stderr=subprocess.PIPE)
+    held = b""
+    while chunk := os.read(proc.stderr.fileno(), 4096):
+        held += chunk
+        *lines, held = held.split(b"\n")
+        for line in lines:
+            if not (b"WARNING" in line and b"deprecated" in line):
+                os.write(2, line + b"\n")
+        if held and not b"hdiutil: WARNING".startswith(held[:16]) and not held.startswith(b"hdiutil: WARNING"):
+            os.write(2, held)       # an unfinished line that is not the notice, such as a prompt: show it now
+            held = b""
+    if held and not (b"WARNING" in held and b"deprecated" in held):
+        os.write(2, held)
+    if proc.wait() != 0:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
+
+
 @vault_app.command("open")
 def vault_open(image: Path) -> None:
     """Mount the encrypted image (macOS asks for its password). It appears at /Volumes/InfoEx."""
     _mac()
-    subprocess.run(["hdiutil", "attach", str(image.expanduser())], check=True)
+    _run_quietly(["hdiutil", "attach", str(image.expanduser())])
 
 
 @vault_app.command("close")
