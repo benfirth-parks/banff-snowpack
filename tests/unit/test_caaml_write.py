@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import csv
 import json
+from pathlib import Path
 
 import pytest
 
@@ -196,3 +197,22 @@ def test_blank_grain_types_are_filled_in_the_file_only(tmp_path):
     assert got[0]["grain_form"] == "DHla" and got[1]["grain_form"] == second["grain_form"] != "PPrm"
     text = f.read_text()
     assert "Grain type filled from the sheet's symbol" in text and "second grain size 2 mm" in text
+
+
+def test_listed_grain_fills_point_at_a_blank_slot_in_the_record():
+    """Every grain type in the corrections list names a layer of its record whose slot is still blank."""
+    root = Path(__file__).resolve().parents[2] / "observations"
+    pits = json.loads((root / "caaml_corrections.json").read_text())["pits"]
+    seen = 0
+    for sha, fix in pits.items():
+        files = list((root / "transcriptions").glob(f"*/{fix.get('profile_id')}.json"))
+        if not files or not fix.get("grain_form"):
+            continue  # this winter's records are not on every branch
+        rec = json.loads(files[0].read_text())
+        assert rec["source_sha256"] == sha
+        for g in fix["grain_form"]:
+            key = "grain_form_2" if g.get("secondary") else "grain_form"
+            hit = [ly for ly in rec["layers"] if (ly["top_cm"], ly["bottom_cm"]) == (g["top_cm"], g["bottom_cm"])]
+            assert len(hit) == 1 and not hit[0].get(key), (fix["profile_id"], g)
+            seen += 1
+    assert seen >= 4
