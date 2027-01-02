@@ -5,6 +5,10 @@
 - Now, when the newest forecast's weather cannot be reproduced but the what-if file on hand was made from that same stored forecast (same issue, forcing hash, model and what-if version), the file is kept untouched and listed as before. Anything else still loses its file, as before. The fill offset itself is unchanged.
 - No model behaviour, score or site content changed, so verification numbers are unchanged. Test in `tests/unit/test_what_if.py`.
 
+## 2027-01-02 map page: the skier reading is worded as research, with no cut-off (ADR-1027 addendum)
+- The regional map no longer says "under 1, a skier could initiate an avalanche" for SK38-CCL. The dot legend, the layer bars beside a spot's profile, the spot forecast table and the "weak guide" note now say it is a research reading: lower means it would be easier for a skier to initiate an avalanche on that layer in the model, and on past winters it sorted the days no better than the weather record alone.
+- The red dashed line at 1 beside the profile is gone, and the layer bars take the map's colour scale instead of red below 1 and green above. The forecast table's column is now "Weakest layer (SK38-CCL)". The alpine and treeline charts keep their own stated steps. No number, model or data file changed. Decision support only, not an avalanche forecast.
+
 ## 2027-01-02 map page: wording of the alpine note
 - The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
 
