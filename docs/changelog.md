@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-02 map page: wording of the alpine note
+- The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
+
 ## 2027-01-02 pit files: last 108 chart pits read by eye, four blank grain types filled in the CAAML files only (ADR-1029)
 - The 108 chart pits nobody had read by eye were read against their sheets, 896 layers and 132 test results: no wrong value. Every chart pit has now been read by eye.
 - Four layers on three pits whose symbol had been left blank get their grain type in the CAAML files (depth hoar twice as a second type and once at a base, one sun crust), listed in `observations/caaml_corrections.json`.
