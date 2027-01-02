@@ -1,5 +1,8 @@
 # Changelog
 
+## 2027-01-02 map page: wording of the alpine note
+- The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
+
 ## 2027-01-02 map page: treeline persistent slab chart, research (ADR-1028)
 - A second folded section on the regional map page: the alpine chart's twin for the treeline band. Likelihood against size, one dot a day since mid November, from the share of treeline start zones where SK38-CCL is under 1.3 (under 5% unlikely, 5 to 27% possible, 27 to 60% likely, 60% and over very likely). On ten past winters the forecasters rated persistent slabs likely or higher on 2%, 3%, 14% and 30% of days in those steps.
 - Both charts now say that snowfall history and the date sort those days about as well, so the reading is not shown to add to the weather record; the treeline chart says its size is a weak guide. No model or score changed. Research and decision support, not an avalanche forecast or danger rating.
