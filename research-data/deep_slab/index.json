@@ -1,0 +1,210 @@
+{
+ "label": "Research and decision support only. Not an avalanche forecast or danger rating. Flags of Conlan and Jamieson (2017) read from model layers at one flat study plot and its weather; check them in the field.",
+ "version": "deep-slab-1",
+ "reference": "Conlan, M. and Jamieson, B. (2017). A decision support tool for dry persistent deep slab avalanches for the transitional snow climate of western Canada. Cold Regions Science and Technology 144, 16-27.",
+ "sites": {
+  "bow_summit": "Bow Summit",
+  "goats_eye": "Sunshine Village - Goat's Eye",
+  "parker_ridge": "Parker Ridge (Jasper)",
+  "simpson": "Simpson",
+  "tak_falls": "Tak Falls (Yoho)"
+ },
+ "files": {
+  "bow_summit": {
+   "2025-2026": "bow_summit_2025-2026.json",
+   "2026-2027": "bow_summit_2026-2027.json"
+  },
+  "goats_eye": {
+   "2025-2026": "goats_eye_2025-2026.json",
+   "2026-2027": "goats_eye_2026-2027.json"
+  },
+  "parker_ridge": {
+   "2025-2026": "parker_ridge_2025-2026.json",
+   "2026-2027": "parker_ridge_2026-2027.json"
+  },
+  "simpson": {
+   "2025-2026": "simpson_2025-2026.json",
+   "2026-2027": "simpson_2026-2027.json"
+  },
+  "tak_falls": {
+   "2025-2026": "tak_falls_2025-2026.json",
+   "2026-2027": "tak_falls_2026-2027.json"
+  }
+ },
+ "questions": [
+  {
+   "key": "weak_layer",
+   "group": "snowpack",
+   "points": 2,
+   "text": "Persistent weak layer (facets, depth hoar or surface hoar) buried 80 cm or more",
+   "open": false
+  },
+  {
+   "key": "softer",
+   "group": "snowpack",
+   "points": 2,
+   "text": "That layer is at least one hardness step softer than the layer under it",
+   "open": false
+  },
+  {
+   "key": "sudden",
+   "group": "snowpack",
+   "points": 3,
+   "text": "Field test: sudden fracture or high propagation on that layer",
+   "open": true
+  },
+  {
+   "key": "crust_bed",
+   "group": "snowpack",
+   "points": 2,
+   "text": "Melt-freeze crust, pencil-hard or harder, directly under that layer",
+   "open": false
+  },
+  {
+   "key": "loading",
+   "group": "weather",
+   "points": 2,
+   "text": "Snowfall of 15 cm in 24 h, 38 cm in 3 days or 68 cm in 7 days",
+   "open": false
+  },
+  {
+   "key": "rain",
+   "group": "weather",
+   "points": 3,
+   "text": "Rain of 13 mm or more in 24 h",
+   "open": false
+  },
+  {
+   "key": "warming",
+   "group": "weather",
+   "points": 2,
+   "text": "Daily high up 8 C in 24 h or 13 C in 3 days, reaching -2 C or warmer",
+   "open": false
+  },
+  {
+   "key": "cooling",
+   "group": "weather",
+   "points": 1,
+   "text": "Air temperature down 14 C or more within 12 h",
+   "open": false
+  },
+  {
+   "key": "no_freeze",
+   "group": "weather",
+   "points": 1,
+   "text": "First night without a freeze",
+   "open": false
+  },
+  {
+   "key": "sun",
+   "group": "weather",
+   "points": 2,
+   "text": "First sunny day after a storm",
+   "open": false
+  },
+  {
+   "key": "avalanches",
+   "group": "observations",
+   "points": 3,
+   "text": "Deep slab avalanches seen in the region in the last 4 days",
+   "open": true
+  }
+ ],
+ "bands": {
+  "possible": 6,
+  "likely": 8,
+  "trigger_note": 3
+ },
+ "chance": {
+  "fitted_on": "Avalanche Canada public bulletins, Banff-Yoho-Kootenay, winters 2012-13 to 2021-22 (open winters; no pits, no locked or 2026-27 data)",
+  "basis": "highest sum of the three Banff plots each day, forecaster questions left unanswered",
+  "days": 1737,
+  "likely": {
+   "sums": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "share": [
+    0.019,
+    0.043,
+    0.103,
+    0.103,
+    0.207,
+    0.207,
+    0.25,
+    0.25
+   ],
+   "days": [
+    370,
+    47,
+    1046,
+    64,
+    187,
+    11,
+    11,
+    1
+   ],
+   "raw_share": [
+    0.019,
+    0.043,
+    0.106,
+    0.062,
+    0.219,
+    0.0,
+    0.273,
+    0.0
+   ],
+   "base_rate": 0.097
+  },
+  "listed": {
+   "sums": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "share": [
+    0.266,
+    0.266,
+    0.402,
+    0.402,
+    0.402,
+    0.402,
+    0.5,
+    0.5
+   ],
+   "days": [
+    370,
+    47,
+    1046,
+    64,
+    187,
+    11,
+    11,
+    1
+   ],
+   "raw_share": [
+    0.292,
+    0.064,
+    0.413,
+    0.266,
+    0.406,
+    0.091,
+    0.455,
+    1.0
+   ],
+   "base_rate": 0.37
+  },
+  "note": "Shares pooled so they never fall as the sum rises; sums 6 and 7 pooled (12 days)."
+ }
+}

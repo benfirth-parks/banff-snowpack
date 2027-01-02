@@ -1,0 +1,181 @@
+{
+ "format": "region-live-1",
+ "label": "This winter's forecast run, not checked (the set-up was checked once on three held-back winters). Research preview of the main snowpack model at named spots in Banff, Yoho and Kootenay from HRDPS and RDPS forecast weather. Each day the forecast snowfall is re-matched half-way to the six station sensors so far this winter (Big Bend's scaled 1.3x to the Parker Ridge plot's depth); spots can still run short or deep for a day or two after a storm, most of all near Bosworth. Decision support only, not an avalanche forecast.",
+ "season": "2026-2027",
+ "built_utc": "2027-01-02T13:34:13+00:00",
+ "run_id": "region-live-2026-dab696a510-b69683d1-20270102T1334",
+ "config_sha256": "b69683d118b616e9611cf7d1796baa2ebed884d7dd1607bf69850b336738a7cd",
+ "forcing_hash": "0e12d02f715c70f1",
+ "engine": "lab column model (no SNOWPACK)",
+ "model": {
+  "name": "Carver Daniels",
+  "genome_hash": "dab696a51026be3bc0c8550e8df97b88362e168b9f3494650297ff6aa82e2aef",
+  "code_version": "f401d6b1f3bca057"
+ },
+ "settings": {
+  "station_boost": {
+   "bow_summit": 1.09,
+   "stanley_lower": 1.15,
+   "bosworth_lower": 1.54,
+   "sunshine_village_ab_env": 1.51,
+   "simpson_lower": 1.89,
+   "big_bend": 1.1
+  },
+  "gfs_ratio": {
+   "bow_summit": 0.96,
+   "simpson_lower": 0.77,
+   "sunshine_village_ab_env": 0.86
+  },
+  "rdps_ratio": {
+   "bow_summit": 0.65,
+   "simpson_lower": 0.75,
+   "sunshine_village_ab_env": 0.65
+  },
+  "hrdps_ratio": {
+   "bow_summit": 1.05,
+   "stanley_lower": 1.0,
+   "bosworth_lower": 0.9,
+   "sunshine_village_ab_env": 0.9,
+   "simpson_lower": 1.0,
+   "big_bend": 1.35
+  },
+  "boost_per_100m_above_station": 0.14,
+  "station_depth_scale": {
+   "big_bend": 1.3
+  },
+  "open_slope_tree_share": 0.5,
+  "open_slope_genes": {},
+  "genes": {
+   "col_albedo_refresh_mm": 5.0,
+   "proc_sw_newsnow": "hedstrom",
+   "col_dh_size_fac": 0.0,
+   "col_dh_base_m": 0.5,
+   "col_slow_dh_frac": 1.0,
+   "col_slow_dh_mult": 3.0,
+   "col_slow_dh_hours": 0.0,
+   "col_slow_dh_scope": "all",
+   "col_late_merge_doy": 0.0,
+   "col_late_merge_hs_m": 0.0,
+   "col_late_merge_cap": 0.0,
+   "col_late_merge_scope": "nopit",
+   "col_late_merge_where": "all",
+   "col_mf_facet_mult": 1.0,
+   "col_mf_resist_tmin_c": -99.0,
+   "col_deep_visc_mult": 1.0,
+   "col_deep_visc_scope": "all",
+   "col_weak_conf_below": "off",
+   "col_weak_conf_p": 0.45,
+   "proc_crust_base_mult": 0.0,
+   "proc_ground_late_k": 0.0,
+   "col_layer_cuts": "off",
+   "proc_grain_blend": "off",
+   "col_crust_price_m": 0.0
+  },
+  "forecast_hours": 72,
+  "hrdps_anchor": {
+   "bow_summit": {
+    "fit": 1.1,
+    "used": 1.05,
+    "days": 62,
+    "configured": 1.04
+   },
+   "stanley_lower": {
+    "fit": 1.0,
+    "used": 1.0,
+    "days": 62,
+    "configured": 0.825
+   },
+   "bosworth_lower": {
+    "fit": 0.8,
+    "used": 0.9,
+    "days": 62,
+    "configured": 0.55
+   },
+   "sunshine_village_ab_env": {
+    "fit": 0.8,
+    "used": 0.9,
+    "days": 62,
+    "configured": 0.81
+   },
+   "simpson_lower": {
+    "fit": 1.0,
+    "used": 1.0,
+    "days": 62,
+    "configured": 0.86
+   },
+   "big_bend": {
+    "fit": 1.7,
+    "used": 1.35,
+    "days": 62,
+    "configured": 1.0
+   }
+  }
+ },
+ "weather": "ECCC HRDPS 2.5 km (MSC Datamart): day-1 composite for the season so far (ADR-221); RDPS 10 km where HRDPS is missing and for the newest run ahead; GFS 0.25 deg (AWS open data) before the oldest run kept and as the fallback",
+ "station_check": [
+  {
+   "station": "bow_summit",
+   "days": 76,
+   "sensor_scale": 1.0,
+   "mean_diff_cm": -0.3,
+   "mean_abs_diff_cm": 2.6,
+   "last_day": "2027-01-02",
+   "last_model_cm": 61.3,
+   "last_station_cm": 67.6
+  },
+  {
+   "station": "stanley_lower",
+   "days": 109,
+   "sensor_scale": 1.0,
+   "mean_diff_cm": 1.0,
+   "mean_abs_diff_cm": 2.6,
+   "last_day": "2027-01-02",
+   "last_model_cm": 52.6,
+   "last_station_cm": 58.4
+  },
+  {
+   "station": "bosworth_lower",
+   "days": 110,
+   "sensor_scale": 1.0,
+   "mean_diff_cm": 7.0,
+   "mean_abs_diff_cm": 7.7,
+   "last_day": "2027-01-02",
+   "last_model_cm": 90.6,
+   "last_station_cm": 83.5
+  },
+  {
+   "station": "sunshine_village_ab_env",
+   "days": 110,
+   "sensor_scale": 1.0,
+   "mean_diff_cm": 0.3,
+   "mean_abs_diff_cm": 3.9,
+   "last_day": "2027-01-02",
+   "last_model_cm": 86.5,
+   "last_station_cm": 86.4
+  },
+  {
+   "station": "simpson_lower",
+   "days": 110,
+   "sensor_scale": 1.0,
+   "mean_diff_cm": 0.9,
+   "mean_abs_diff_cm": 3.8,
+   "last_day": "2027-01-02",
+   "last_model_cm": 81.8,
+   "last_station_cm": 89.7
+  },
+  {
+   "station": "big_bend",
+   "days": 110,
+   "sensor_scale": 1.3,
+   "mean_diff_cm": -1.9,
+   "mean_abs_diff_cm": 7.1,
+   "last_day": "2027-01-02",
+   "last_model_cm": 71.5,
+   "last_station_cm": 91.4
+  }
+ ],
+ "spots": 156,
+ "failed": [],
+ "nowcast_end": "2027-01-02T13",
+ "forecast_issue": "2027-01-02T00"
+}
