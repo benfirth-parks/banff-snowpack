@@ -51,6 +51,7 @@ STATIC_FILES = ("index.html", "today.js", "profiles.html", "how-it-works.html", 
                 "region.html", "region.js", "research-data/region/index.json",  # regional map (ADR-197)
                 "region-reliability.js", "research-data/region/reliability.json",  # its past pit checks (ADR-440)
                 "region-alpine-chart.js", "research-data/start-zones/alpine_chart.json",  # alpine chart (ADR-1024)
+                "region-hex.js", "research-data/start-zones/hexagons.json",  # 2.5 km hexagon layer, research (ADR-1027)
                 "research-data/region/weather_copies.json",  # ten weather runs per spot (ADR-743)
                 "research-data/layer_confidence.json",  # profiles page layer confidence (ADR-288)
                 "since-pit.js", "research-data/since_pit.json",  # what changed since the last pit (ADR-420)
