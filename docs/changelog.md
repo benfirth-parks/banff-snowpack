@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 lab: wide-start seed 94 full-strength clean check passes against SNOWPACK, fails against the main model
+- Seed 94 (`check-loso-train-allrules-main-wide-s94-2026-12-09-full-3s-clean`): full-strength check on the clean hardness refit (`hardfix-refit-clean-s118-s119-2026-12-24`, which leaves out the three held-out winters), 10 rounds, population 12, three held-out winters. Pooled 0.657 vs SNOWPACK 0.525, wins 3, losses 0. PASS against SNOWPACK. Against today's main model: pooled -1.7, wins 0, losses 3. FAIL. About 40 min on the Mac.
+- The reduced clean check of the same winner (0.662 vs 0.525) gave the same picture, so the full run confirms it.
+- Caveat: the starting genomes' training history is not recorded, so the folds may start from agents that saw these winters. Not a promotion. Docs only; no model, score, site or config change.
+
 ## 2027-01-02 what-if card: a rebuild that cannot reproduce the forecast keeps the what-if already made from it (ADR-1030)
 - On 1 January the evening build could not rebuild the Goat's Eye what-if, deleted its file, and the publish then refused to go out (the deployed site had the file, the build did not). Cause: Goat's Eye has six filled temperature hours on 1 October, filled with a constant offset that is a mean over every station hour so far, so each new station hour changes the weather record of an already-issued forecast in the last digits.
 - Now, when the newest forecast's weather cannot be reproduced but the what-if file on hand was made from that same stored forecast (same issue, forcing hash, model and what-if version), the file is kept untouched and listed as before. Anything else still loses its file, as before. The fill offset itself is unchanged.
