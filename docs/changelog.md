@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02 map page: treeline persistent slab chart, research (ADR-1027)
+- A second folded section on the regional map page: the alpine chart's twin for the treeline band. Likelihood against size, one dot a day since mid November, from the share of treeline start zones where SK38-CCL is under 1.3 (under 5% unlikely, 5 to 27% possible, 27 to 60% likely, 60% and over very likely). On ten past winters the forecasters rated persistent slabs likely or higher on 2%, 3%, 14% and 30% of days in those steps.
+- Both charts now say that snowfall history and the date sort those days about as well, so the reading is not shown to add to the weather record; the treeline chart says its size is a weak guide. No model or score changed. Research and decision support, not an avalanche forecast or danger rating.
+
 ## 2027-01-01 pit files: grain types left blank by the chart reading, filled in the CAAML files only (ADR-1026)
 - An outside check of 50 chart pits found no wrong value. It did find grain symbols the first reading had left blank. Those, and the same two symbols on 11 other pits, are now filled in the CAAML files (16 layers), with three second grain sizes added to layer notes. Listed in `observations/caaml_corrections.json`.
 - The pit records behind training and scoring are unchanged, so no score or model output changes.

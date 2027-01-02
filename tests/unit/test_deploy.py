@@ -416,3 +416,20 @@ def test_alpine_chart_data_is_well_formed():  # ADR-1024
     assert "not an avalanche forecast" in d["label"] and d["days"][-1]["date"] == d["as_of"]
     assert all(0.0 <= v["share"] <= 1.0 and 1.0 <= v["size"] <= 5.0 for v in d["days"])
 
+
+
+def test_treeline_chart_data_is_well_formed():  # ADR-1027
+    from snowagent.ops import deploy
+
+    web = Path(__file__).resolve().parents[2] / "web"
+    d = json.loads((web / "research-data/start-zones/treeline_chart.json").read_text())
+    assert d["band"] == "treeline" and d["cutoff"] == 1.3
+    assert [s["name"] for s in d["steps"]] == ["Unlikely", "Possible", "Likely", "Very likely"]
+    assert [s["from"] for s in d["steps"]] == [0, 0.05, 0.27, 0.6]
+    assert "not an avalanche forecast" in d["label"] and d["days"][-1]["date"] == d["as_of"]
+    assert all(0.0 <= v["share"] <= 1.0 and 1.0 <= v["size"] <= 5.0 for v in d["days"])
+    assert "research-data/start-zones/treeline_chart.json" in deploy.STATIC_FILES
+    page = (web / "region.html").read_text()
+    fold = page[page.index('id="treeline-card"') : page.index('id="named-card"')]
+    for words in ("not a danger rating", "not shown to add to the weather record", "weak guide", "not an avalanche"):
+        assert words in " ".join(fold.split())
