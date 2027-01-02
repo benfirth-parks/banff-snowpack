@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-02 map page: 2.5 km hexagon layer, research preview (ADR-1027)
+- Under "This winter" the regional map has a new tick, "2.5 km hexagons (research)", off until ticked. Each hexagon is coloured by the skier reading (SK38-CCL) of the weakest layer at its typical avalanche start zone, for alpine, treeline, below-treeline or all start zones; hover or tap for the range across its start zones, the layer's depth and the snow depth. First file: 1 January 2027, all 3,342 start zones run on 2.5 km forecast weather, none failed.
+- It shows no hazard class and draws no cut-off. The note under the map says the reading sorted past days no better than the weather record alone and has not been compared with any pit or bulletin this winter. No model, score or other site data changed. Decision support only, not an avalanche forecast.
+
 ## 2027-01-01 Skier reading tab: past winters at the study plots (ADR-1025 addendum)
 - The Season menu on the Skier reading tab now goes back to 1996-97 at the Banff plots (Parker Ridge from 2001-02, Takakkaw Falls from 2000-01): the SK38-CCL reading for every day and layer of each finished winter (129 plot-winters, to 2025-26), replayed once with today's main model. Station weather where there was a station, reanalysis before. A replay to look at, not a forecast made at the time; nothing was scored. Research and decision support only, not an avalanche forecast.
 - Checked: the five 2025-26 replays match the site's own published run of that winter (same weather record, snow depth equal every day). Winters on reanalysis stop where the stored reanalysis stops (end of March or April in some years, as on the Profiles page).

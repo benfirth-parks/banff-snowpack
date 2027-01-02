@@ -35,6 +35,9 @@
   #map .spot.dim { opacity: 0.18; }
   #map .spot.far { opacity: 0.4; }
   #map .rshmark { cursor: pointer; }
+  #map .hex { cursor: pointer; }
+  #hex-pick { border-left: 3px solid var(--muted, #888); padding-left: 8px; }
+  #hex-note .legend { display: inline-flex; margin-right: 6px; }
   #map .spot.sel { stroke: #000; stroke-width: 2.5; }
   #map .spot.named { stroke: #222; stroke-width: 1.4; }
   #map text { font-size: 11.5px; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; fill: #222; pointer-events: none; }
@@ -89,6 +92,8 @@
   <div class="bar" id="controls">
     <label>Winter <select id="winter"></select></label>
     <label>Colour by <select id="metric"></select></label>
+    <label class="tick" id="hexwrap" hidden><input type="checkbox" id="hex"> 2.5 km hexagons (research)</label>
+    <label id="hexbandwrap" hidden>Hexagon start zones <select id="hexband"></select></label>
     <label id="weekwrap" hidden><span><span id="weekname">Week</span> <span id="weeklab" class="muted"></span></span> <input type="range" id="week" min="0" max="0" value="0"></label>
   </div>
 
@@ -101,6 +106,8 @@
         <svg id="mapsvg"></svg>
       </div>
       <div class="legend" id="legend"></div>
+      <p class="small" id="hex-pick" hidden></p>
+      <p class="small" id="hex-note" hidden></p>
       <p class="small" id="legend-note"></p>
       <details class="fold"><summary>More map options</summary>
         <div class="bar">
@@ -293,6 +300,7 @@
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script src="common.js"></script>
 <script src="region-reliability.js"></script>
+<script src="region-hex.js"></script>
 <script src="region.js"></script>
 <script src="region-alpine-chart.js" defer></script>
 <script src="site.js" defer></script>
