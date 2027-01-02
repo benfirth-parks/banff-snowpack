@@ -4,6 +4,10 @@
 - Under "This winter" the regional map has a new tick under "More map options", "2.5 km hexagons (research)", off until ticked. Each hexagon is coloured by the skier reading (SK38-CCL) of the weakest layer at its typical avalanche start zone, for alpine, treeline, below-treeline or all start zones; hover or tap for the range across its start zones, the layer's depth and the snow depth. First file: 1 January 2027, all 3,342 start zones run on 2.5 km forecast weather, none failed.
 - It shows no hazard class and draws no cut-off. The note under the map says the reading sorted past days no better than the weather record alone and has not been compared with any pit or bulletin this winter. No model, score or other site data changed. Decision support only, not an avalanche forecast.
 
+## 2027-01-01 pit files: grain types left blank by the chart reading, filled in the CAAML files only (ADR-1026)
+- An outside check of 50 chart pits found no wrong value. It did find grain symbols the first reading had left blank. Those, and the same two symbols on 11 other pits, are now filled in the CAAML files (16 layers), with three second grain sizes added to layer notes. Listed in `observations/caaml_corrections.json`.
+- The pit records behind training and scoring are unchanged, so no score or model output changes.
+
 ## 2027-01-01 Skier reading tab: past winters at the study plots (ADR-1025 addendum)
 - The Season menu on the Skier reading tab now goes back to 1996-97 at the Banff plots (Parker Ridge from 2001-02, Takakkaw Falls from 2000-01): the SK38-CCL reading for every day and layer of each finished winter (129 plot-winters, to 2025-26), replayed once with today's main model. Station weather where there was a station, reanalysis before. A replay to look at, not a forecast made at the time; nothing was scored. Research and decision support only, not an avalanche forecast.
 - Checked: the five 2025-26 replays match the site's own published run of that winter (same weather record, snow depth equal every day). Winters on reanalysis stop where the stored reanalysis stops (end of March or April in some years, as on the Profiles page).
