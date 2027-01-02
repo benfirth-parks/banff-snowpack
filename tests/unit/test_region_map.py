@@ -156,3 +156,14 @@ def test_the_map_comes_first_with_three_controls():
     open_part = re.sub(r"<details.*?</details>", "", html, flags=re.S)
     for i in ("layer", "filters", "rose", "named", "zonetable", "caveats", "trace", "terrain"):
         assert f'id="{i}"' in html and f'id="{i}"' not in open_part, i
+
+
+def test_skier_reading_words_draw_no_cut_off():
+    """Audit of 2027-01-01: SK38-CCL on the map is a research reading; no line at 1, no stable/unstable claim."""
+    js = re.sub(r"//.*", "", (ROOT / "web" / "region.js").read_text())
+    html = (ROOT / "web" / "region.html").read_text()
+    caveat = html.split("The instability number is a weak guide", 1)[1].split("</li>", 1)[0]
+    for text in (js, caveat):
+        assert not re.search(r"under 1\b(?![.,]?\d)|\bunstable\b|release on its own", text, re.I)
+    assert "no better than the weather record alone" in js and "no better than the weather record alone" in caveat
+    assert "unstable_below" not in js
