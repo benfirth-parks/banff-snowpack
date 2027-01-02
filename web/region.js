@@ -42,7 +42,7 @@
   const curMetric = () => (isLive() ? LIVE_METRICS[S.lmetric] : METRICS[S.metric]);
   const HEX = window.MapHex;  // ADR-1027: 2.5 km hexagon layer, this winter only, research preview
   const hexOn = () => !!(HEX && HEX.data && S.hex && isLive());
-  const HOT = new Set(["instab", "pslab"]);  // instab: SK38-CCL in hundredths, low = unstable
+  const HOT = new Set(["instab", "pslab"]);  // instab: SK38-CCL in hundredths; lower = easier for a skier to initiate (research reading, no cut-off)
   const hotMetric = () => (isLive() ? HOT.has(S.lmetric) : HOT.has(S.metric));
   const weekly = (m = S.metric) => !!(METRICS[m] && METRICS[m].weekly);
   const wkData = (m = S.metric, v = S.variant) => (S.wk[m] || {})[v];
@@ -92,6 +92,7 @@
   }
   const RAMP_HOT = ["#fff4d6", "#fdd49e", "#fc9d5a", "#ef6a32", "#c8371e", "#8a1c0e"];
   const RAMP_CCL = [...RAMP_HOT].reverse();
+  const cclColour = (v) => { const R = RAMP_CCL, t = Math.max(0, Math.min(1, v / 1.5)) * (R.length - 1), i = Math.min(Math.floor(t), R.length - 2), f = t - i, h = (c) => c.match(/\w\w/g).map((x) => parseInt(x, 16)), a = h(R[i]), b = h(R[i + 1]); return `rgb(${a.map((x, j) => Math.round(x + (b[j] - x) * f)).join(",")})`; };
   const isCcl = () => (isLive() ? S.lmetric : S.metric) === "instab";
   const RAMP = ["#e6f0fb", "#bcd5f3", "#88b4e8", "#5690d6", "#2f6bba", "#1a4785"];
   const ASPECT_LONG = { N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" };
@@ -451,7 +452,7 @@
     if (isLive()) lg.append(el("span", { text: `· This winter's run, at the named places and stations only. Not yet checked` }));
     const pslabNow = isLive() ? S.lmetric === "pslab" : S.metric === "pslab";
     if (pslabNow) lg.append(el("span", { text: `· Experimental. ${S.idx.ps_signal_label || "Treeline and alpine only; follows past bulletins' persistent-slab days but not checked against field pits."}` }));
-    else if (hotMetric()) lg.append(el("span", { text: `· Under 1, a skier could initiate an avalanche on a 38° slope; 0 would release on its own` }));
+    else if (hotMetric()) lg.append(el("span", { text: `· Research reading with no cut-off: lower means it would be easier for a skier to initiate an avalanche on that layer in the model. On past winters it sorted the days no better than the weather record alone` }));
     if (isLive() && rshLayer()) { const k = el("span"); k.innerHTML = `· <svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M2,2L10,10M2,10L10,2" stroke="#6a1b9a" stroke-width="2.5"/></svg> where it was reported; faded spots have no report within ${S.rsh.radius_km} km. The model doesn't keep thin buried surface hoar: this is where that day's snow surface lies, not proof the hoar is there`; lg.append(k); }
     const runsNow = isLive() && S.unsure && liveKeys()[S.lt] === "now";  // ADR-743
     if (curMetric().rel && runsNow) { const F = S.unsureFit, H = F.held_out.spots; lg.append(el("span", { text: `· Low means less sure: ten more runs on slightly different weather disagree there. Where they disagreed most, past pits matched ${REL.pct(H.most)} of the map's layers; where they disagreed least, ${REL.pct(H.least)}. Compare spots at similar heights: at the ${F.high.pits} pits above ${F.high.from_m.toLocaleString("en-CA")} m away from the plots it said ${REL.pct(F.high.said)} and pits showed ${REL.pct(F.high.seen)}` })); }
@@ -801,9 +802,9 @@
       }
       const ccl = top[i][2];
       if (ccl != null && i > 0) {
-        const bw = 80 * Math.min(1.5, ccl) / 1.5; const hot = ccl < (S.idx.unstable_below || 1);
-        const bar = sv("rect", { x: 320, y: y1, width: Math.max(1.5, bw), height: h, fill: hot ? "#c8371e" : "#9fbf8f" });
-        bar.addEventListener("pointermove", (e) => showTip(e, `<b>SK38-CCL ${ccl.toFixed(2)}</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">Under 1, a skier could initiate an avalanche on this layer. Experimental</span>`));
+        const bw = 80 * Math.min(1.5, ccl) / 1.5;
+        const bar = sv("rect", { x: 320, y: y1, width: Math.max(1.5, bw), height: h, fill: cclColour(ccl), stroke: "#8f8c80", "stroke-width": 0.5 });  // the map's own scale, 0 to 1.5; no cut-off is drawn
+        bar.addEventListener("pointermove", (e) => showTip(e, `<b>SK38-CCL ${ccl.toFixed(2)}</b><br>${gname(g)}, ${(z - th).toFixed(0)}–${z.toFixed(0)} cm above the ground<br><span class="tk">Lower means easier for a skier to initiate an avalanche on this layer in the model. Research, not checked</span>`));
         bar.addEventListener("pointerleave", hideTip);
         svg.append(bar);
       }
@@ -811,9 +812,7 @@
     });
     if (relOn) { const h1 = sv("text", { x: 312, y: 8, "text-anchor": "end" }); h1.textContent = "pits agree"; svg.append(h1); }
     if (top.some((l) => l[2] != null)) {
-      const x1 = 320 + 80 * (S.idx.unstable_below || 1) / 1.5;
       svg.append(sv("line", { x1: 320, x2: 400, y1: ht - 6, y2: ht - 6, stroke: "var(--axis)" }));
-      svg.append(sv("line", { x1, x2: x1, y1: 12, y2: ht - 6, stroke: "#c8371e", "stroke-dasharray": "3 3" }));
       const th1 = sv("text", { x: 320, y: 8 }); th1.textContent = "SK38-CCL"; svg.append(th1);
     }
     for (let v = 0; v <= total; v += total > 150 ? 50 : total > 60 ? 20 : 10) {
@@ -951,7 +950,7 @@
   }
   function drawLiveForecast(rec) {
     const box = $("forecastbox"); box.replaceChildren(el("h3", { style: "margin-top:0", text: "Forecast for this spot (not yet checked)" }));
-    const t = el("table"); t.append(el("tr", {}, el("th", { text: "When" }), el("th", { class: "n", text: "Snow depth" }), el("th", { class: "n", text: "Change" }), el("th", { class: "n", text: "Most unstable layer" })));
+    const t = el("table"); t.append(el("tr", {}, el("th", { text: "When" }), el("th", { class: "n", text: "Snow depth" }), el("th", { class: "n", text: "Change" }), el("th", { class: "n", text: "Weakest layer (SK38-CCL)" })));
     const n = liveState(rec, "now");
     for (const k of liveKeys()) {
       const st = liveState(rec, k); if (!st) continue;
@@ -959,7 +958,7 @@
       t.append(el("tr", {}, el("td", { text: k === "now" ? `Now (${fmtHour(st.t)})` : `${k} (${fmtHour(st.t)})` }), el("td", { class: "n", text: st.hs != null ? `${Math.round(st.hs)} cm` : "–" }),
         el("td", { class: "n", text: ch }), el("td", { class: "n", text: st.ccl ? `${st.ccl[0].toFixed(2)} at ${Math.round(st.ccl[1])} cm deep` : "–" })));
     }
-    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL: under 1, a skier could initiate an avalanche; experimental, not checked on these slopes. Decision support only, not an avalanche forecast." }));
+    box.append(t, el("p", { class: "small", text: "From the forecast weather run through the same model. SK38-CCL is a research reading with no cut-off: lower means it would be easier for a skier to initiate an avalanche on that layer in the model. It is not checked on these slopes. Decision support only, not an avalanche forecast." }));
     const more = document.createElement("a"); more.href = "sk38.html?spot=" + encodeURIComponent(rec.id); more.textContent = "See this reading day by day through the season, layer by layer";  // ADR-1025
     const mp = el("p", { class: "small" }); mp.append(more); box.append(mp);
   }
