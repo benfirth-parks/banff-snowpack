@@ -5,6 +5,23 @@
 - The reduced clean check of the same winner (0.662 vs 0.525) gave the same picture, so the full run confirms it.
 - Caveat: the starting genomes' training history is not recorded, so the folds may start from agents that saw these winters. Not a promotion. Docs only; no model, score, site or config change.
 
+## 2027-01-02 what-if card: a rebuild that cannot reproduce the forecast keeps the what-if already made from it (ADR-1030)
+- On 1 January the evening build could not rebuild the Goat's Eye what-if, deleted its file, and the publish then refused to go out (the deployed site had the file, the build did not). Cause: Goat's Eye has six filled temperature hours on 1 October, filled with a constant offset that is a mean over every station hour so far, so each new station hour changes the weather record of an already-issued forecast in the last digits.
+- Now, when the newest forecast's weather cannot be reproduced but the what-if file on hand was made from that same stored forecast (same issue, forcing hash, model and what-if version), the file is kept untouched and listed as before. Anything else still loses its file, as before. The fill offset itself is unchanged.
+- No model behaviour, score or site content changed, so verification numbers are unchanged. Test in `tests/unit/test_what_if.py`.
+
+## 2027-01-02 map page: the skier reading is worded as research, with no cut-off (ADR-1027 addendum)
+- The regional map no longer says "under 1, a skier could initiate an avalanche" for SK38-CCL. The dot legend, the layer bars beside a spot's profile, the spot forecast table and the "weak guide" note now say it is a research reading: lower means it would be easier for a skier to initiate an avalanche on that layer in the model, and on past winters it sorted the days no better than the weather record alone.
+- The red dashed line at 1 beside the profile is gone, and the layer bars take the map's colour scale instead of red below 1 and green above. The forecast table's column is now "Weakest layer (SK38-CCL)". The alpine and treeline charts keep their own stated steps. No number, model or data file changed. Decision support only, not an avalanche forecast.
+
+## 2027-01-02 map page: wording of the alpine note
+- The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
+
+## 2027-01-02 pit files: last 108 chart pits read by eye, four blank grain types filled in the CAAML files only (ADR-1029)
+- The 108 chart pits nobody had read by eye were read against their sheets, 896 layers and 132 test results: no wrong value. Every chart pit has now been read by eye.
+- Four layers on three pits whose symbol had been left blank get their grain type in the CAAML files (depth hoar twice as a second type and once at a base, one sun crust), listed in `observations/caaml_corrections.json`.
+- The typed-in pit records, training and scoring are unchanged; no model behaviour changed, so verification numbers are unchanged.
+
 ## 2027-01-02 map page: treeline persistent slab chart, research (ADR-1028)
 - A second folded section on the regional map page: the alpine chart's twin for the treeline band. Likelihood against size, one dot a day since mid November, from the share of treeline start zones where SK38-CCL is under 1.3 (under 5% unlikely, 5 to 27% possible, 27 to 60% likely, 60% and over very likely). On ten past winters the forecasters rated persistent slabs likely or higher on 2%, 3%, 14% and 30% of days in those steps.
 - Both charts now say that snowfall history and the date sort those days about as well, so the reading is not shown to add to the weather record; the treeline chart says its size is a weak guide. No model or score changed. Research and decision support, not an avalanche forecast or danger rating.
