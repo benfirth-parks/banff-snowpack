@@ -176,3 +176,23 @@ def test_corrections_reach_the_file_and_not_the_record(tmp_path):
     assert "100-70.5 cm is 4F, first read as F" in text and "Test added from the sheet" in text
     got = [(t["result"], t["height_cm"]) for t in parse_caaml_v6(f, TZ)["tests"]]
     assert ("CT23", 40) in got and got.count(("ECTP14", 70)) == 1
+
+
+def test_blank_grain_types_are_filled_in_the_file_only(tmp_path):
+    rec = copy.deepcopy(REC)
+    rec["layers"][0]["grain_form"] = None
+    top, bottom = rec["layers"][0]["top_cm"], rec["layers"][0]["bottom_cm"]
+    second = rec["layers"][1]
+    fix = {"grain_form": [{"top_cm": top, "bottom_cm": bottom, "is": "DHla"},
+                          {"top_cm": second["top_cm"], "bottom_cm": second["bottom_cm"], "is": "PPrm"}],  # not blank
+           "grain_size_2": [{"top_cm": top, "bottom_cm": bottom, "mm": [2.0]}]}
+    fixes = tmp_path / "fixes.json"
+    fixes.write_text(json.dumps({"pits": {rec["source_sha256"]: fix}}))
+    before = copy.deepcopy(rec)
+    rep = export([rec], tmp_path / "out", TZ, corrections=fixes)
+    f = tmp_path / "out" / "2025-2026" / f"{rec['profile_id']}.caaml"
+    got = parse_caaml_v6(f, TZ)["layers"]
+    assert rec == before and rep["read_back_problems"] == {}
+    assert got[0]["grain_form"] == "DHla" and got[1]["grain_form"] == second["grain_form"] != "PPrm"
+    text = f.read_text()
+    assert "Grain type filled from the sheet's symbol" in text and "second grain size 2 mm" in text
