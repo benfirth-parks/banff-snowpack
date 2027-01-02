@@ -209,6 +209,7 @@
       const hb = $("hexband"); for (const b of HEX.data.bands) if (HEX.BAND[b]) hb.append(el("option", { value: b, text: HEX.BAND[b] }));
       if (![...hb.options].some((o) => o.value === S.hexBand)) S.hexBand = hb.options[0].value;
       hb.value = S.hexBand; hb.onchange = () => { S.hexBand = hb.value; $("hex-pick").hidden = true; refresh(); };
+      if (new URLSearchParams(location.search).has("hex")) { S.hex = true; $("hex").checked = true; $("hex").closest("details").open = true; }  // region.html?hex opens with the layer on
       $("hex").onchange = () => { S.hex = $("hex").checked; $("hex-pick").hidden = true; refresh(); };
     }
     $("pitchecks").closest("label").hidden = !S.rel;

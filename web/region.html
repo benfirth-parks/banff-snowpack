@@ -92,8 +92,6 @@
   <div class="bar" id="controls">
     <label>Winter <select id="winter"></select></label>
     <label>Colour by <select id="metric"></select></label>
-    <label class="tick" id="hexwrap" hidden><input type="checkbox" id="hex"> 2.5 km hexagons (research)</label>
-    <label id="hexbandwrap" hidden>Hexagon start zones <select id="hexband"></select></label>
     <label id="weekwrap" hidden><span><span id="weekname">Week</span> <span id="weeklab" class="muted"></span></span> <input type="range" id="week" min="0" max="0" value="0"></label>
   </div>
 
@@ -112,6 +110,8 @@
       <details class="fold"><summary>More map options</summary>
         <div class="bar">
           <label>Show <select id="layer"><option value="both">Sample slopes and named places</option><option value="sample">Sample slopes only</option><option value="named">Named places only</option></select></label>
+          <label class="tick" id="hexwrap" hidden><input type="checkbox" id="hex"> 2.5 km hexagons (research)</label>
+          <label id="hexbandwrap" hidden>Hexagon start zones <select id="hexband"></select></label>
           <label class="tick"><input type="checkbox" id="heat"> Smooth colours between spots</label>
           <label class="tick" hidden><input type="checkbox" id="pitchecks"> Past pit checks</label>
         </div>
