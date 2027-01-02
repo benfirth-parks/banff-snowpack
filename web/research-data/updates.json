@@ -4,6 +4,136 @@
  "label": "EXPERIMENTAL research. Decision support only: not an avalanche forecast.",
  "days": [
   {
+   "date": "2027-01-02",
+   "written_utc": "2027-01-02T13:36:07Z",
+   "main_model": {
+    "name": "Carver Daniels",
+    "genome_id": "dab696a510",
+    "settings_fingerprint": "a061ede237",
+    "chosen_utc": "2026-12-29T23:53:11+00:00",
+    "changed": false,
+    "previous_id": null,
+    "settings_changed": []
+   },
+   "items": [
+    {
+     "kind": "site",
+     "text": "The map page now offers a 2.5 km hexagon layer as a research preview, off until selected. Each hexagon is coloured by SK38-CCL for the weakest layer at its typical avalanche start zone, for alpine, treeline, below-treeline or all start zones, with the range, layer depth and snow depth on request. It is refreshed each morning; the first issue, for 1 January, ran all 3,342 start zones on 2.5 km forecast weather with none failing. No hazard class or cut-off is shown, and the reading has not been compared with any pit or bulletin this winter. This is research, not an avalanche forecast.",
+     "verdict": "info",
+     "important": true,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "On the map page, SK38-CCL is now worded as a research reading with no cut-off: a lower value means that, in the model, a skier would more easily initiate an avalanche on that layer. The statement that a skier could initiate one below 1, the dashed line at 1 and the red-green layer colouring were removed; the alpine and treeline charts keep their own stated steps. The note on alpine spots now states that there are no pits above treeline to check against. No number or model changed.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "Two folded research charts on the map page now show persistent slab likelihood against size, for the alpine and for treeline, with one point a day since mid November. Likelihood is derived from the share of start zones in the band where SK38-CCL is below a stated value. Both charts state that snowfall history and the date sort past days about as well, and the treeline chart states that its size estimate is a weak guide. These are research displays, not an avalanche forecast or danger rating.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "A new Skier reading tab under Instability shows SK38-CCL through a season, by day and by layer, for a study plot or named place. At the study plots, finished winters reach back to 1996-97 at the earliest (129 plot-winters to 2025-26), replayed once with the current evolved model on station weather, or reanalysis where there was no station; these are not forecasts made at the time and were not scored. The five 2025-26 replays match the run already on the site, with equal snow depth every day. Research, not an avalanche forecast.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "data",
+     "text": "All pits transcribed from field charts have now been read by eye. The last 108 (896 layers, 132 test results) showed no wrong value, as did a separate outside check of 50 chart pits. Grain types that had been left blank were filled in the observed profile records for export to the standard snow profile format: 16 layers in one pass and four layers on three pits in another. Records used for training and scoring are unchanged, so no score or model output changes.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "site",
+     "text": "A fault in the what-if card was corrected after the evening update of 1 January could not rebuild one plot's what-if. When the weather of the stored forecast cannot be rebuilt exactly, the card now keeps the what-if already made from that same forecast; in other cases the what-if is still withdrawn. No model behaviour, score or site content changed.",
+     "verdict": "kept",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "The evolved model with its new layer drawing was scored once on the check winters (68 Banff and 24 Parker Ridge forecasts). Project composite, profile-initialised then weather-only: Banff 64.7 and 63.2, Parker Ridge 60.1 and 64.3. Against best-configured SNOWPACK the differences were +3.6 and +9.4 at Banff (95% ranges above zero) and −4.2 and +8.6 at Parker Ridge (ranges including zero). This indicates a more realistic typical snowpack at Banff, not better knowledge of a given winter.",
+     "verdict": "info",
+     "important": true,
+     "source": "check-winters-new-drawing-2027-01-02"
+    },
+    {
+     "kind": "check",
+     "text": "The new layer drawing alone, compared with the previous one on the same check-winter forecasts: at Banff in profile-initialised mode, published similarity (Herla et al., 2021) rose from 55.6 to 58.5 (+2.9; 95% range +1.1 to +4.8; better in 48 forecasts, worse in 17), while the project composite was unchanged (64.6 to 64.7). At Parker Ridge in weather-only mode the composite rose from 60.5 to 64.3 (24 forecasts). The one-time look tuned and changed nothing.",
+     "verdict": "info",
+     "important": false,
+     "source": "check-winters-new-drawing-2027-01-02"
+    },
+    {
+     "kind": "check",
+     "text": "False crusts at Banff rose on the check winters (profile-initialised, per 100 profiles: 72 with the old drawing, 138 with the new, 94 with the thin-crust rule). Reruns of 877 earlier forecasts indicate that the main cause is the simulated snow under measured station weather, which held 43 false crusts before any drawing change, against 19 under the older reanalysis weather. Month, plot and crust-rich pits did not explain it, and stronger rules removed real crusts too. Part of the check-winter level remains unexplained.",
+     "verdict": "info",
+     "important": false,
+     "source": "false-crusts-check-winters-2027-01-02"
+    },
+    {
+     "kind": "test",
+     "text": "An independent audit reproduced the ranking by SK38-CCL, across start zones over ten past winters, of days bulletins rated persistent slabs likely (0.81; 0.5 is chance), but found that weather history alone does as well: snowfall over 1 to 30 days, snow depth and date scored 0.82 (difference −0.009; 90% range −0.040 to +0.023; better in 4 of 9 winters). Adding SK38-CCL to that weather description gave +0.006 (−0.018 to +0.025). The 134 likely days fall in only 29 separate spells. Research, not a forecast.",
+     "verdict": "no gain",
+     "important": true,
+     "source": "sk38-audit-2027-01-01"
+    },
+    {
+     "kind": "test",
+     "text": "Whether SK38-CCL adds to weather on days when bulletins raised the persistent-slab likelihood was tested once, with pass marks set beforehand, on ten past winters (1,729 days, 167 rises), each winter withheld from the fit in turn. Weather alone ranked rise days at 0.608 (0.5 is chance), weather with SK38-CCL at 0.608 (difference −0.001; 90% range −0.015 to +0.013; better in 5 of 10 winters), and three-day snowfall alone at 0.627. The question is closed on these winters.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "likelihood-rises-2027-01-01"
+    },
+    {
+     "kind": "test",
+     "text": "Public avalanche reports from Avalanche Canada's Mountain Information Network were tried as an independent test of SK38-CCL (2016-17 to 2021-22; 731 days with a report, 107 with a skier-triggered avalanche). The number of reports and the weekend or holiday effect sorted those days better (0.619; 0.5 is chance) than weather did (0.535), and adding SK38-CCL to weather and reporting lowered the score by 0.009. For persistent-slab avalanche days it added 0.011 (90% range −0.005 to +0.025), so no gain is shown.",
+     "verdict": "no gain",
+     "important": false,
+     "source": "public-avalanche-records-2027-01-01"
+    },
+    {
+     "kind": "test",
+     "text": "A training test was set up on five past study-plot pits (December 2014 to December 2022) that had been read in but never used, because a duplicate check took them for copies. Twelve paired retrainings, with and without them, are to be scored on the same eleven winters withheld from training. The pass mark, set beforehand, is a gain of at least 0.5 points in project composite at Banff in weather-only mode. The five pits are under 2% of the training forecasts, so a tie is the expected outcome.",
+     "verdict": "running",
+     "important": false,
+     "source": "unused-past-pits-2027-01-02"
+    },
+    {
+     "kind": "score",
+     "text": "Three-day forecasts of the evolved model against the plot sensors (84 day-1 checks, kept as issued): the day-1 change in snow depth missed by 1.8 cm on average against 3.5 cm for assuming no change, and day 3 by 3.5 against 5.6 cm; day-1 air temperature missed by 2.9 °C. On snow days the day-1 forecasts gave 61 of the 118 cm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Snow load against the Goat's Eye snow pillow: the evolved model holds 199 mm of water against 187 mm measured (6% heavier), above the usual gap for the month, with mean density 217 kg/m³ in both. Over the last seven days the model added 17 mm and the pillow 16 mm, and on six loading days the day-1 forecasts gave 40 of the 50 mm measured.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    },
+    {
+     "kind": "score",
+     "text": "Regional map against this winter's field profiles (14 pits, scored on the map as issued on each pit's day, one more than on 1 January): the modelled layer type matched 76.7% of pit depth against 79.9% for the fixed reference picture, mean depth 14.9 cm short, and 17 of 18 pit weak layers present, none extra; none of 7 buried surface hoar layers resolved. Against 58 public backcountry reports: facets agree 34 of 35, snow depth 14 of 23, crusts 7 of 15, depth hoar 9 of 12, surface hoar 0 of 21.",
+     "verdict": "info",
+     "important": false,
+     "source": null
+    }
+   ],
+   "references": [
+    "Herla, F., Horton, S., Mair, P., and Haegeli, P. (2021). Snow profile alignment and similarity assessment for aggregating, clustering, and evaluating snowpack model output for avalanche forecasting. Geoscientific Model Development, 14, 239-258. doi:10.5194/gmd-14-239-2021"
+   ]
+  },
+  {
    "date": "2027-01-01",
    "written_utc": "2027-01-01T13:38:04Z",
    "main_model": {
