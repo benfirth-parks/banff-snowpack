@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02 map page: wording of the alpine note
+- The note "Alpine spots are the least certain" on the regional map page now reads "There are no pits above treeline to check against", without the aside in brackets. Words only; nothing else changed.
+
+## 2027-01-02 pit files: last 108 chart pits read by eye, four blank grain types filled in the CAAML files only (ADR-1029)
+- The 108 chart pits nobody had read by eye were read against their sheets, 896 layers and 132 test results: no wrong value. Every chart pit has now been read by eye.
+- Four layers on three pits whose symbol had been left blank get their grain type in the CAAML files (depth hoar twice as a second type and once at a base, one sun crust), listed in `observations/caaml_corrections.json`.
+- The typed-in pit records, training and scoring are unchanged; no model behaviour changed, so verification numbers are unchanged.
+
 ## 2027-01-02 map page: treeline persistent slab chart, research (ADR-1028)
 - A second folded section on the regional map page: the alpine chart's twin for the treeline band. Likelihood against size, one dot a day since mid November, from the share of treeline start zones where SK38-CCL is under 1.3 (under 5% unlikely, 5 to 27% possible, 27 to 60% likely, 60% and over very likely). On ten past winters the forecasters rated persistent slabs likely or higher on 2%, 3%, 14% and 30% of days in those steps.
 - Both charts now say that snowfall history and the date sort those days about as well, so the reading is not shown to add to the weather record; the treeline chart says its size is a weak guide. No model or score changed. Research and decision support, not an avalanche forecast or danger rating.
