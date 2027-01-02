@@ -152,18 +152,37 @@ def issue_forcing(plot: str, issue: pd.Timestamp, cfg: dict, p: dict, unit, wx, 
     return mm.forecast_forcing(wx, times, ref, issue, fc)
 
 
+def _still_answers(f: Path, rec: dict, model: dict) -> bool:
+    """True when the what-if file ``f`` was made from the stored forecast ``rec`` of ``model`` by this version (ADR-1030).
+
+    A season with a filled station gap can't always rebuild an issued forecast's weather to the last digit: the fill's
+    constant offset is a mean over every station hour so far, so each new hour moves it. The stored forecast has not
+    changed, so the what-if made from it still answers it."""
+    try:
+        old = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return False
+    return (isinstance(old, dict) and old.get("version") == VERSION and old.get("issue") == rec["issue"]
+            and (old.get("forecast") or {}).get("forcing_hash") == rec["forcing_hash"] and old.get("model") == model
+            and bool(old.get("runs")))
+
+
 def build_what_if(y: int, out_dir: Path, now: pd.Timestamp | None = None, config: Path = mm.CONFIG,
                   observed: Path | None = None) -> dict:
     """Write each plot's what-ifs for the newest issue of its main model forecasts file. Never raises for one plot: a
-    plot that fails, or whose forecast can't be reproduced exactly, loses its file, and the page hides the card."""
+    plot that fails, or whose forecast can't be reproduced exactly, loses its file, and the page hides the card.
+
+    One exception (ADR-1030): when the forecast can't be reproduced but the what-if file already there was made from
+    that same stored forecast (same issue, forcing hash, model and what-if version), the file is kept as it is. The
+    plot is then in both ``plots`` and ``kept``."""
     from snowagent.web.build import SITES
 
     now = now or pd.Timestamp.now(tz="UTC")
     season, out_dir = f"{y}-{y + 1}", Path(out_dir)
-    built, warnings = [], []
+    built, kept, warnings = [], [], []
     model = mm.load_main(config)
     if model is None:
-        return {"plots": built, "warnings": warnings}
+        return {"plots": built, "kept": kept, "warnings": warnings}
     g, new_ext, _ = mm.model_parts(model.checked_genome())
     for plot, name in SITES.items():
         f = out_dir / plot / f"{season}_main_whatif.json"
@@ -183,6 +202,10 @@ def build_what_if(y: int, out_dir: Path, now: pd.Timestamp | None = None, config
             issue = pd.Timestamp(rec["issue"] + ":00", tz="UTC")
             made = issue_forcing(plot, issue, cfg, p, unit, wx, smet.index, ref)
             if made is None or forcing_hash(made[0]) != rec["forcing_hash"]:
+                if _still_answers(f, rec, fcs["model"]):  # ADR-1030: the file on hand is this forecast's what-if
+                    built.append(plot)
+                    kept.append(plot)
+                    continue
                 raise ValueError(f"the weather of the {rec['issue']} forecast could not be reproduced")
             keep = {(issue + pd.Timedelta(hours=h)).strftime("%Y-%m-%dT%H") for h in LEADS}
             runs = run_what_ifs(*made, issue, starts, g, new_ext, mm.PLOT_CODES[plot])
@@ -202,4 +225,4 @@ def build_what_if(y: int, out_dir: Path, now: pd.Timestamp | None = None, config
             f.unlink(missing_ok=True)
             warnings.append({"level": "info", "source": f"what_if:{plot}",
                              "message": f"no what-if runs at {name} today: {type(exc).__name__}: {str(exc)[:200]}"})
-    return {"plots": built, "warnings": warnings}
+    return {"plots": built, "kept": kept, "warnings": warnings}

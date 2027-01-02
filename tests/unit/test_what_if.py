@@ -90,6 +90,46 @@ def test_a_plot_whose_forecast_cannot_be_reproduced_loses_its_file(tmp_path, mon
     assert out["initial_state_run_id"] == "r" and [r["id"] for r in out["runs"]] == ["storm"]
 
 
+def test_a_what_if_made_from_the_same_stored_forecast_is_kept(tmp_path, monkeypatch):
+    """ADR-1030: new station hours move a filled gap's offset, so the issued forecast's weather can't be rebuilt to
+    the last digit; the what-if already made from that forecast stays."""
+    model = mm.load_main(ROOT / "config" / "site_main_model.json")
+    cfg = ROOT / "config" / "site_main_model.json"
+    d = tmp_path / "goats_eye"
+    d.mkdir()
+    wx = _wx()
+    src = d / "2026-2027_main_forecasts.json"
+    fcs = {"model": {"genome_hash": model.checked_genome().genome_hash, "code_version": "c"}, "initial_state_run_id": "r",
+           "issues": [{"issue": "2027-01-17T23", "forcing_hash": wi.forcing_hash(wx), "P": []}]}
+    src.write_text(json.dumps(fcs))
+    monkeypatch.setattr(wi, "_season_inputs", lambda *a: ({}, {}, None, pd.DataFrame(index=TIMES), wx, TIMES[0], []))
+    monkeypatch.setattr(wi, "issue_forcing", lambda *a: (wx, TIMES))
+    assert wi.build_what_if(2026, tmp_path, config=cfg)["kept"] == []
+    f = d / "2026-2027_main_whatif.json"
+    first = f.read_bytes()
+
+    monkeypatch.setattr(wi, "issue_forcing", lambda *a: (_wx(ta=-10.01), TIMES))  # a later build: the fill has moved
+    res = wi.build_what_if(2026, tmp_path, config=cfg)
+    assert res["plots"] == ["goats_eye"] and res["kept"] == ["goats_eye"] and res["warnings"] == []
+    assert f.read_bytes() == first  # untouched, not rewritten
+
+    monkeypatch.setattr(wi, "issue_forcing", lambda *a: None)  # the forecast's weather is gone altogether: still kept
+    assert wi.build_what_if(2026, tmp_path, config=cfg)["kept"] == ["goats_eye"] and f.read_bytes() == first
+
+    # not kept: a file of another what-if version, of another build of the model, or of an older forecast
+    monkeypatch.setattr(wi, "issue_forcing", lambda *a: (_wx(ta=-10.01), TIMES))
+    for change in ({"version": "what-if-0"}, {"model": {**fcs["model"], "code_version": "d"}}, {"issue": "2027-01-16T23"},
+                   {"forecast": {"forcing_hash": "other"}}, {"runs": []}):
+        f.write_text(json.dumps({**json.loads(first), **change}))
+        res = wi.build_what_if(2026, tmp_path, config=cfg)
+        assert not f.exists() and res["plots"] == [] and res["kept"] == [], change
+        assert "could not be reproduced" in res["warnings"][0]["message"]
+    f.write_bytes(first)
+    fcs["issues"].append({"issue": "2027-01-18T23", "forcing_hash": "a newer forecast", "P": []})
+    src.write_text(json.dumps(fcs))
+    assert wi.build_what_if(2026, tmp_path, config=cfg)["plots"] == [] and not f.exists()
+
+
 def test_the_index_and_the_deploy_carry_the_file(tmp_path):
     from snowagent.ops.deploy import DATA_KEYS
 
