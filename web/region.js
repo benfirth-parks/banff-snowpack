@@ -40,6 +40,8 @@
   const REL = window.MapReliability;
   const isLive = () => S.winter === "live" && !!S.live;
   const curMetric = () => (isLive() ? LIVE_METRICS[S.lmetric] : METRICS[S.metric]);
+  const HEX = window.MapHex;  // ADR-1027: 2.5 km hexagon layer, this winter only, research preview
+  const hexOn = () => !!(HEX && HEX.data && S.hex && isLive());
   const HOT = new Set(["instab", "pslab"]);  // instab: SK38-CCL in hundredths, low = unstable
   const hotMetric = () => (isLive() ? HOT.has(S.lmetric) : HOT.has(S.metric));
   const weekly = (m = S.metric) => !!(METRICS[m] && METRICS[m].weekly);
@@ -97,7 +99,7 @@
   const tip = $("tooltip");
 
   const S = { idx: null, variant: null, winter: "avg", metric: "mar15", f: { zone: new Set(), z_band: new Set(), aspect: new Set(), steep: new Set() },
-    sel: null, dwinter: null, snap: null, chunks: {}, view: null, layer: "both", week: null, wk: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs", rel: null, pits: false };
+    sel: null, dwinter: null, snap: null, chunks: {}, view: null, layer: "both", week: null, wk: {}, heat: false, live: null, liveById: {}, lt: 0, lmetric: "hs", rel: null, pits: false, hex: false, hexBand: "alpine" };
 
   // ---------- data ----------
   async function getJSON(path) {
@@ -173,7 +175,7 @@
 
   let scale = { lo: 0, hi: 1 };
   function computeScale() {
-    if (hotMetric()) { scale = isCcl() ? { lo: 0, hi: 150 } : { lo: 0, hi: 100 }; return; }
+    if (hotMetric()) { scale = isCcl() ? { lo: 0, hi: hexOn() ? 100 * HEX.TOP : 150 } : { lo: 0, hi: 100 }; return; }
     if (catMetric()) return;
     const vals = S.idx.spots.filter(isLive() ? (s) => !!S.liveById[s.id] : sample).map((s) => value(s)).filter((v) => v != null);
     scale = { lo: quant(vals, 0.05) ?? 0, hi: quant(vals, 0.95) ?? 1 };
@@ -203,6 +205,13 @@
     ms.onchange = async () => { if (isLive()) S.lmetric = ms.value; else S.metric = ms.value; await ensureInstab(); refresh(); };
     $("week").oninput = () => { if (isLive()) S.lt = +$("week").value; else S.week = +$("week").value; refresh(); if (isLive() && S.sel && S.liveById[S.sel.id]) { S.snap = liveSnapKey(); showSpot(S.sel); } };
     $("heat").onchange = () => { S.heat = $("heat").checked; heatGrid = null; draw(); };
+    if (HEX && HEX.data) {  // ADR-1027
+      const hb = $("hexband"); for (const b of HEX.data.bands) if (HEX.BAND[b]) hb.append(el("option", { value: b, text: HEX.BAND[b] }));
+      if (![...hb.options].some((o) => o.value === S.hexBand)) S.hexBand = hb.options[0].value;
+      hb.value = S.hexBand; hb.onchange = () => { S.hexBand = hb.value; $("hex-pick").hidden = true; refresh(); };
+      if (new URLSearchParams(location.search).has("hex")) { S.hex = true; $("hex").checked = true; $("hex").closest("details").open = true; }  // region.html?hex opens with the layer on
+      $("hex").onchange = () => { S.hex = $("hex").checked; $("hex-pick").hidden = true; refresh(); };
+    }
     $("pitchecks").closest("label").hidden = !S.rel;
     $("pitchecks").onchange = () => { S.pits = $("pitchecks").checked; draw(); drawLegend(); };
     const ls = $("layer");
@@ -256,6 +265,8 @@
     box.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
     box.addEventListener("click", (e) => {
       if (e.target.closest("button, .spot, .rshmark, .pitcheck") || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      const hx = hexOn() ? document.elementsFromPoint(e.clientX, e.clientY).find((q) => hexHtml.has(q)) : null;  // ADR-1027: a tap keeps the hexagon's numbers under the map
+      if (hx) { const p = $("hex-pick"); p.innerHTML = hexHtml.get(hx).replace(/<br>/g, ". ").replace('<span class="tk">', '<span class="muted">'); p.hidden = false; }
       const r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const far = (s) => Math.hypot(M.x + s.xy[0] * M.w * M.s - x, M.y + s.xy[1] * M.h * M.s - y);
       const s = S.idx.spots.filter((q) => q.xy && passes(q)).reduce((a, q) => (a && far(a) <= far(q) ? a : q), null);
@@ -267,7 +278,12 @@
     window.addEventListener("resize", () => draw());
     fit();
   }
-  let heatGrid = null;
+  let heatGrid = null; const hexHtml = new WeakMap();
+  function syncHex() {  // ADR-1027: the tick shows under "This winter" only
+    const have = !!(HEX && HEX.data), on = hexOn();
+    $("hexwrap").hidden = !(have && isLive()); $("hexbandwrap").hidden = !on; $("hex-note").hidden = !on; if (!on) $("hex-pick").hidden = true;
+    if (on) $("hex-note").innerHTML = HEX.note(S.hexBand);
+  }
   function computeHeat() {
     // smooth the shown spots' values onto a grid over the map picture (Gaussian weights, 7 km), faded where no spot is near
     const b = S.idx.map ? S.idx.map.bounds : [0, 0, 135000, 185000];
@@ -299,6 +315,15 @@
     }
     const svg = $("mapsvg"); svg.replaceChildren();
     const P = (xy) => [M.x + xy[0] * M.w * M.s, M.y + xy[1] * M.h * M.s];
+    if (hexOn()) for (const h of HEX.data.hexagons) {  // ADR-1027: under the roads and the spots
+      const g = sv("polygon", { points: h.xy.map((q) => P(q).map((x) => x.toFixed(1)).join(",")).join(" "), class: "hex", ...HEX.style(h, S.hexBand) });
+      const html = HEX.describe(h, S.hexBand);
+      if (html) {
+        g.addEventListener("pointermove", (e) => showTip(e, html)); g.addEventListener("pointerleave", hideTip);
+        hexHtml.set(g, html);
+      }
+      svg.append(g);
+    }
     for (const r of S.idx.roads || []) {
       for (const line of r.lines) {
         const d = line.map((q, i) => { const [x, y] = P(q); return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }).join("");
@@ -575,7 +600,7 @@
     const d = wkData(); if (!d || S.week == null) return "";
     return dayName(305 + d.weeks[S.week]).replace(/^(\w+) (\d+)$/, "$1 $2");
   }
-  function refresh() { heatGrid = null; if (isLive() || weekly()) $("weeklab").textContent = weekLabel(); computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawGroups(); drawNamed(); }
+  function refresh() { heatGrid = null; if (isLive() || weekly()) $("weeklab").textContent = weekLabel(); syncHex(); computeScale(); syncChips(); draw(); drawLegend(); drawRose(); drawZoneTable(); drawGroups(); drawNamed(); }
 
   // ---------- spot detail ----------
   const liveSnapKey = () => { const k = liveKeys()[S.lt]; return k === "now" ? "now" : k; };
@@ -980,6 +1005,7 @@
       } catch (e) { S.rsh = null; }
     } catch (e) { S.live = null; }
     try { S.rel = REL ? await getJSON(BASE + "reliability.json") : null; } catch (e) { S.rel = null; }
+    try { if (HEX && S.live) HEX.accept(await getJSON("research-data/start-zones/hexagons.json")); } catch (e) { /* optional layer (ADR-1027) */ }
     try {  // ADR-743: optional files
       const [u, f] = S.live && S.rel ? await Promise.all([getJSON(BASE + "live/unsure.json"), getJSON(BASE + "weather_copies.json")]) : [null, null];
       if (u && f && u.run_id === S.live.index.run_id) { S.unsure = u; S.unsureFit = f; }
