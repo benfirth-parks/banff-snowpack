@@ -418,7 +418,7 @@ def test_alpine_chart_data_is_well_formed():  # ADR-1024
 
 
 
-def test_treeline_chart_data_is_well_formed():  # ADR-1027
+def test_treeline_chart_data_is_well_formed():  # ADR-1028
     from snowagent.ops import deploy
 
     web = Path(__file__).resolve().parents[2] / "web"

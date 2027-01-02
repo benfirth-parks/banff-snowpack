@@ -1,4 +1,4 @@
-// Persistent slab charts on the regional map page, alpine (ADR-1024) and treeline (ADR-1027): likelihood from the share
+// Persistent slab charts on the regional map page, alpine (ADR-1024) and treeline (ADR-1028): likelihood from the share
 // of that height band's start zones where SK38-CCL is under the band's cut-off, against size from the depth of the weak
 // layer. Each chart reads its own data file, which carries its band, cut-off and steps. Research only.
 (function () {
