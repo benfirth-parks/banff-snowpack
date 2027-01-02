@@ -170,3 +170,27 @@ def test_the_command_runs_once_and_keeps_everything_in_the_vault(tmp_path, monke
     if (out / "settings.json").is_file():
         s = json.loads((out / "settings.json").read_text())
         assert len(s["evolved"]) == 12 and all(float(f"{v:.3g}") == v for v in s["evolved"])
+
+
+def test_settings_leave_once_and_only_after_a_yes(tmp_path):
+    root = samples.make(tmp_path / "vault")
+    out = tmp_path / "settings.json"
+    run = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(out)])
+    assert run.exit_code == 2 and "run sk38-evolve first" in run.output and not out.exists()
+    folder = root / E.FOLDER
+    folder.mkdir()
+    evolved = [0.12345, -0.2, 0.0, 0.31, 0.0, 0.1, 0.05, -2.123456, 5.0, 0.0, 0.2, 0.0]
+    (folder / "settings.json").write_text(json.dumps({"line": "human", "names": E.NAMES, "start": E.X0.tolist(), "evolved": evolved, "columns": "abc"}))
+    (folder / "result.json").write_text(json.dumps({"lead": "human", "lines": {"human": {"answer": "can't tell", "avalanche_days": 41}}}))
+    run = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(out)])
+    assert run.exit_code == 2 and "not yes" in run.output and not out.exists()
+    (folder / "result.json").write_text(json.dumps({"lead": "human", "lines": {"human": {"answer": "yes", "avalanche_days": 41}}}))
+    inside = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(root / "x.json")])
+    assert inside.exit_code == 2 and not (root / "x.json").exists()
+    run = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(out)])
+    assert run.exit_code == 0, run.output
+    got = json.loads(out.read_text())
+    assert set(got) == {"format", "what", "names", "start", "evolved", "columns"} and got["evolved"][0] == 0.123 and got["evolved"][7] == -2.12
+    assert "41" not in out.read_text() and "human" not in out.read_text()
+    again = CliRunner().invoke(cli.app, ["sk38-export", str(root), "--out", str(tmp_path / "b.json")])
+    assert again.exit_code == 2 and "once" in again.output and not (tmp_path / "b.json").exists()

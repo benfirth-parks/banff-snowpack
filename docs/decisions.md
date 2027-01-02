@@ -8213,6 +8213,8 @@ beside it and leads when the first has too few winters. Unknown days as in ADR-9
 **Answer.** "Yes" only if the evolved reading beats today's by 0.03, weather + evolved beats weather + today's by 0.02, both with the range above zero,
 and weather + evolved beats weather + a chance version (evolved on another winter's avalanche days) with the range above zero. The answer and the evolved settings stay in the
 vault. Exporting the settings is a separate step on the owner's own yes, under the export rules of ADR-835, and would be tested on the public record before any use.
+`snowagent-infoex sk38-export` does it: once, only after a "yes", twelve numbers rounded to three figures, to a file outside the vault, with no
+record, score, count, date or line name in it. The random start was never written.
 **Test.** Invented avalanche days on the real columns file, marks written first (test cards 23 and 23b of the SK38-CCL accuracy study). Three cards with the first version each failed as written on one planted set (never a
 false yes, but only one of five planted gains confirmed), and the owner chose not to run it. Sharpened on practice sets kept apart from the proof: the
 search reads only the winters it is scored on, is larger (24 versions, 30 rounds) and is held close to today's settings; hidden winters are read with the

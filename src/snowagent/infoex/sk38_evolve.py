@@ -435,3 +435,23 @@ def answer(root: Path, data: dict[str, pd.DataFrame], st: Settings, file: Path, 
     (out / "answer.md").write_text(words(res, lead, name, today))
     (out / "result.json").write_text(json.dumps({"columns": name, "list": exclude.list_hash(st), "read": str(today), "lead": lead, "lines": res}, indent=1))
     return out / "answer.md"
+
+
+def export(root: Path, out: Path) -> Path:
+    """Copy the evolved settings out of the vault, once, and only after a "yes". Twelve rounded numbers: no record, score, count or date."""
+    folder = root / FOLDER
+    try:
+        res, kept = json.loads((folder / "result.json").read_text()), json.loads((folder / "settings.json").read_text())
+    except (OSError, ValueError):
+        raise VaultError("There is nothing to export: run sk38-evolve first.") from None
+    if res["lines"][res["lead"]].get("answer") != "yes":
+        raise VaultError("Nothing is exported: the answer was not yes, so the evolved settings are not shown to be better than today's.")
+    if (folder / "exported.json").is_file():
+        raise VaultError("The settings were exported once already. They are exported once only.")
+    values = [float(f"{float(v):.3g}") for v in kept["evolved"]]
+    if len(values) != len(NAMES) or not all(math.isfinite(v) and lo <= v <= hi for v, lo, hi in zip(values, LOW, HIGH, strict=True)):
+        raise VaultError("The stored settings are not twelve values inside the search's limits; nothing is exported.")
+    out.write_text(json.dumps({"format": FORMAT, "what": "SK38-CCL settings evolved in the vault (ADR-1025)", "names": list(NAMES), "start": X0.tolist(),
+                               "evolved": values, "columns": kept["columns"]}, indent=1) + "\n")
+    (folder / "exported.json").write_text(json.dumps({"on": str(dt.date.today())}) + "\n")
+    return out

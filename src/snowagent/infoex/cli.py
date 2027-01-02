@@ -545,6 +545,23 @@ def sk38_evolve(path: Path,
         typer.echo(out.read_text())
 
 
+@app.command("sk38-export")
+def sk38_export(path: Path,
+                out: Annotated[Path, typer.Option("--out", help="file for the settings, outside the vault")] = Path("~/infoex-sk38-settings.json")) -> None:
+    """Once, and only after a yes from sk38-evolve: copy the twelve evolved settings out of the vault, rounded. No record, score or count."""
+    from snowagent.infoex import sk38_evolve as E
+
+    out = out.expanduser().resolve()
+    v = _open(path)
+    if guard._inside(out, v.root):
+        _fail("Choose a place outside the vault for --out: the settings are the part you share.")
+    try:
+        E.export(v.root, out)
+    except guard.VaultError as e:
+        _fail(str(e))
+    typer.echo(f"Twelve settings written to {out} (no record, score, count or date in it).")
+
+
 @app.command("answers")
 def answers(path: Path) -> None:
     """Print the last run's private answers on this screen. They are for you, not for any AI tool."""
